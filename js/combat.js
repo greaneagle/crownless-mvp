@@ -209,6 +209,7 @@
     // A tournament bout (P7-09): the hero alone, in the loaner kit, against one fighter; its result goes
     // to the bracket (js/tourney.js), never the encounter commit path.
     g.duel = enc.duel ? { opponent: { ...enc.duel.opponent }, kit: { ...enc.duel.kit } } : null;
+    g.contest = null; // P11-19: an archery contest's round (js/tourney.js beginContest)
     g.group = 'infantry';
     g.orders = CL.divisions.startOrders(); // per division (P9-B4): its role's to start with
     Object.assign(g, { formations: {}, facings: {}, captains: {}, timed: [] }); // P9-B4: each division's formation, facing and captain; layer 4's timed orders
@@ -632,6 +633,7 @@
     const g = game();
     if (!target.alive) return null;
     if (target === g.hero && g.godMode) return 'blocked'; // debug panel
+    if (target.contestTarget) return CL.tourney.onTarget(g, target, source, shot); // P11-19: scored, never hurt
     const climbing = Boolean(CL.assault?.climbing?.(g, target));
     if (climbing) raw *= CLIMB.exposed;
     const guard = target.guard && !climbing ? guardOf(target) : 'none';
@@ -1511,6 +1513,9 @@
     // P8-06b: the attackers holding the courtyard decide an assault.
     const held = CL.assault?.update(g, dt);
     if (held) return CL.party.endBattle(g.siege.side === 'attack');
+    // P11-19: the archery contest's round ends when its time is up (the score decides it).
+    const contest = g.contest ? CL.tourney.update(g, dt) : null;
+    if (contest != null) return CL.party.endBattle(contest);
     // GDD §15 edge case: the battle only ends when no one is left waiting to step in.
     if (g.enemies.every((e) => !e.alive) && !g.enemyReserve?.length) {
       if (g.wave < g.totalWaves) {
