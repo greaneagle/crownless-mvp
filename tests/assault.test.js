@@ -287,3 +287,157 @@ test('P11-09: a climber is off balance: no guard on the ladder, and a blow lands
   assert.ok(up >= ground * 2, `${up} on the ladder against ${ground} on the ground`);
   assert.equal(CL.combat.CLIMB.exposed > 1, true);
 });
+
+// ---- P11-18: the walls under the new rules ----
+
+/** A practice assault with these troops a side (storming unless `side`). */
+function walls(CL, { side = 'attack', mine = ['footman', 'footman', 'hunter'], theirs = { spearman: 3 }, ladders = 2 } = {}) {
+  CL.combat.startBattle({ id: 'p11_18', name: 'walls', mapDef: CL.arena.assault({ ladders, defend: side === 'defend' }), waves: [theirs], practice: mine, reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, siege: { sid: null, side, ladders, ram: false } });
+  const g = CL.game;
+  const w = g.battleMap.wall;
+  return { g, w, ladder: w.gaps.find((x) => x.kind === 'ladder'), gate: w.gaps.find((x) => x.kind === 'gate') };
+}
+
+test('P11-18: no horses on the walls: riders fight on foot at a foot pace, the hero too, and Prepare says so', () => {
+  const { CL } = loadGame();
+  CL.ui = headlessUi(CL);
+  for (const side of ['attack', 'defend']) {
+    const { g } = walls(CL, { side, mine: ['rider', 'footman'], theirs: { rider: 2, footman: 2 } });
+    const riders = [...g.allies, ...g.enemies].filter((u) => u.troop === 'rider');
+    assert.equal(riders.length, 3, side);
+    for (const u of riders) assert.deepEqual([u.mounted, u.mount, u.afoot, u.speed <= CL.units.AFOOT.speed], [false, null, true, true], `${side}: a rider on foot`);
+  }
+  // Elsewhere they ride as before.
+  CL.combat.startBattle({ id: 'field', name: 'field', map: 'grass_field', waves: [{ rider: 1 }], practice: ['rider'], reward: { goldBase: 0, goldPerKill: 0, renown: 0 } });
+  assert.equal(CL.game.enemies.every((u) => u.mounted), true);
+  // The hero's horse stays below, said at Prepare (the gear line, P11-08's rule) and in the field's notes.
+  const c = CL.campaign;
+  Object.assign(c.equipment, { horse: 'rouncey' });
+  c.character.skills.riding = 3;
+  for (const defend of [false, true]) {
+    const map = CL.arena.assault({ ladders: 2, defend });
+    const st = CL.gear.rideState(c, c.equipment, 'primary', map);
+    assert.deepEqual([st.ride, st.reason], [false, 'Horses can’t go onto the walls: you fight on foot.']);
+    assert.ok(CL.prep.terrainNotes(map).some((t) => t.includes('riders fight on foot')));
+  }
+  const { g } = walls(CL, { side: 'defend' });
+  assert.equal(g.hero.mounted, false, 'a mounted hero in a defence fights on foot');
+});
+
+test('P11-18: a pike is slung to climb: the hero draws the other weapon, or climbs with fists and takes it up at the top', () => {
+  for (const second of ['arming_sword', null]) {
+    const { CL } = loadGame({ content: (C) => { C.items.flats_pike.req = {}; } });
+    const said = [];
+    CL.ui = { ...headlessUi(CL), message: (t) => said.push(t) };
+    const c = CL.campaign;
+    Object.assign(c.equipment, { weapon: 'flats_pike', weapon2: second });
+    const plan = CL.assault.ladderPlan(c, c.equipment, 'primary', CL.arena.assault({ ladders: 2 }));
+    assert.equal(plan.code, second ? 'ladder_other' : 'ladder_fists', 'said at Prepare');
+    assert.equal(CL.assault.ladderPlan(c, c.equipment, 'primary', CL.arena.assault({ ladders: 2, defend: true })), null, 'defending, nobody climbs');
+    const { g, w, ladder } = walls(CL, { theirs: { spearman: 1 } });
+    for (const e of g.enemies) Object.assign(e, { x: w.centre + 600, aiTimer: 99 }); // test setup: nobody near
+    const pikeReach = g.hero.reach;
+    Object.assign(g.hero, { x: w.centre, y: ladder.y });
+    CL.combat.update(0.02);
+    assert.ok(said.includes(plan.text), plan.text);
+    if (second) {
+      assert.equal(g.loadout.switching?.to, 'secondary', 'the sword comes to hand');
+      for (let i = 0; i < 60; i++) {
+        Object.assign(g.hero, { x: w.centre, y: ladder.y });
+        CL.combat.update(0.02);
+      }
+      assert.equal(g.loadout.which, 'secondary');
+      assert.equal(CL.gear.switchWeapon(g), false, 'no pike on the ladder');
+      assert.ok(said.includes('No room on a ladder for the Flats Pike'));
+    } else {
+      assert.equal(g.loadout.slung, 'primary');
+      assert.equal(g.hero.reach, CL.profile.weaponOf(null).family.reach, 'fists');
+      Object.assign(g.hero, { x: w.centre + 90 }); // up and off the ladder
+      for (let i = 0; i < 60; i++) CL.combat.update(0.02);
+      assert.equal(g.loadout.slung, null);
+      assert.equal(g.hero.reach, pikeReach, 'the pike in hand again');
+      assert.ok(said.some((t) => t.startsWith('Off the ladder')));
+    }
+  }
+});
+
+test('P11-18: long weapons reach climbers from the wall head; two-handers on the walkway; formations break on a ladder, hold on the walkway and at the gate', () => {
+  const { CL } = loadGame();
+  CL.ui = headlessUi(CL);
+  const { g, w, ladder, gate } = walls(CL, { side: 'defend', mine: Array(8).fill('footman'), theirs: { footman: 2 } });
+  // The defenders' post at the head of a ladder (holdWall) to a climber on its outer half: a spear reaches, a sword doesn't.
+  const post = { x: w.centre - w.outside * 34, y: ladder.y };
+  const climber = { x: w.centre + w.outside * 22, y: ladder.y };
+  const far = Math.hypot(post.x - climber.x, post.y - climber.y);
+  const reach = (fam) => CL.profile.weaponOf(fam).family.reach;
+  assert.ok(reach('spear') >= far && reach('pike') >= far, `spears and pikes over the parapet (${far} px)`);
+  assert.ok(reach('sword') < far, 'a sword waits for them to come up');
+  // Two-handers are allowed on the walkway: the gear check finds nothing on the walls for a greatsword.
+  const c = CL.campaign;
+  c.character.attributes.str = 8;
+  assert.equal(CL.gear.check(c, { ...c.equipment, weapon: 'great_sword', offhand: null }, { which: 'primary' }).filter((f) => f.kind === 'incompatible').length, 0);
+  // Formations: the company's infantry in a shield wall on Hold.
+  g.formations.infantry = 'wall';
+  g.orders.infantry = 'hold';
+  const [a, b, d] = g.allies.filter((u) => u.role === 'infantry');
+  Object.assign(a, { x: w.centre, y: ladder.y });
+  assert.equal(CL.formations.of(g, a), 'loose', 'none on a ladder');
+  Object.assign(a, { x: post.x, y: gate.y });
+  assert.equal(CL.formations.of(g, a), 'wall', 'a wall on the walkway');
+  g.formations.infantry = 'line';
+  assert.equal(CL.formations.of(g, a), 'line', 'a line on the walkway');
+  g.formations.infantry = 'wall';
+  // At the gate the wall shares a blocked blow's pressure with the shields beside.
+  Object.assign(a, { x: w.centre - w.outside * 60, y: gate.y });
+  Object.assign(b, { x: a.x, y: gate.y - 22 });
+  Object.assign(d, { x: a.x, y: gate.y + 22 });
+  assert.ok(CL.formations.sharePressure(g, a, 1, 4) < 1, 'shield pressure shared at the gate');
+});
+
+test('P11-18: archers on the walkway shoot further and over the parapet; a raised shield there takes arrows from below', () => {
+  const { CL } = loadGame();
+  CL.ui = headlessUi(CL);
+  const { g, w, gate } = walls(CL, { side: 'defend', mine: ['hunter', 'footman'], theirs: { hunter: 1 } });
+  const archer = g.allies.find((u) => u.role === 'archer');
+  const walkway = g.battleMap.high[0];
+  Object.assign(archer, { x: walkway.x, y: gate.y - 150 });
+  assert.ok(CL.formations.rangeOf(archer) > archer.ranged.range, 'high ground: further');
+  // The wall and the shut gate are a parapet, not a screen: arrows fly over both ways (merlons are cover only for the shield behind them).
+  for (const y of [gate.y, gate.y - 150]) assert.equal(CL.units.arrowBlocked(w.centre, y), false);
+  const below = g.enemies[0];
+  Object.assign(below, { x: w.centre + w.outside * 160, y: gate.y - 150 });
+  assert.equal(CL.groups.clearShot(below, archer), true);
+  assert.equal(CL.groups.clearShot(archer, below), true);
+  // A footman on the walkway with his shield up, facing out, takes the arrow on it.
+  const f = g.allies.find((u) => u.troop === 'footman');
+  const took = (guard) => {
+    Object.assign(f, { x: walkway.x, y: gate.y + 150, face: w.outside > 0 ? 'right' : 'left', hp: f.maxhp, guard, alive: true, press: 0 });
+    Object.assign(below, { y: gate.y + 150 });
+    CL.combat.hit(f, 12, below, true);
+    return f.maxhp - f.hp;
+  };
+  assert.ok(took(true) < took(false), 'the shield takes it');
+});
+
+test('P11-18: the wagon under the new rules: styles leave it to the simple rule, its HP and armour as P11-09 set them', () => {
+  const { CL } = loadGame();
+  CL.ui = headlessUi(CL);
+  CL.combat.startBattle({ id: 'escort', name: 'escort', map: 'grass_field', objective: 'wagon', waves: [{ reaver: 6 }], practice: ['footman', 'footman'], reward: { goldBase: 0, goldPerKill: 0, renown: 0 } });
+  const g = CL.game;
+  assert.deepEqual([g.wagon.maxhp, g.wagon.armor], [CL.objective.WAGON.hp, CL.objective.WAGON.armor]);
+  const raider = g.enemies.find((e) => e.raider);
+  assert.ok(raider, 'every third goes for the wagon');
+  assert.equal(CL.styles.melee(g, raider, g.wagon, 0.02), null, 'no spacing or patience against a wagon');
+  CL.combat.hit(g.wagon, 12, raider);
+  assert.equal(g.wagon.hp < g.wagon.maxhp, true);
+  assert.equal(g.wagon.guard, false, 'it never blocks');
+});
+
+test('P11-18: the field line before an assault: no horses, your own left below, a pike on the ladders', () => {
+  const { CL } = loadGame({ content: (C) => { C.items.flats_pike.req = {}; } });
+  const c = CL.campaign;
+  assert.equal(CL.assault.fieldLine(c, 'attack'), 'On the walls: no horses, riders fight on foot.');
+  Object.assign(c.equipment, { horse: 'rouncey', weapon: 'flats_pike', weapon2: null });
+  assert.equal(CL.assault.fieldLine(c, 'attack'), 'On the walls: no horses, riders fight on foot. Your Rouncey stays below. No room on a ladder for the Flats Pike: slung to climb, fists ready.');
+  assert.equal(CL.assault.fieldLine(c, 'defend'), 'On the walls: no horses, riders fight on foot. Your Rouncey stays below.', 'defending, nobody climbs');
+});

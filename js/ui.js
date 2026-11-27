@@ -1107,6 +1107,7 @@
       }).filter(Boolean);
       if (camp.length) card.append(el('p', 'siegeLords', `${camp.join('; ')}.`));
       card.append(el('p', '', odds ? `Storm it now: about ${Math.round(odds * 100)}%.` : 'No assault until the ladders are ready.'));
+      card.append(Object.assign(el('p', 'setNote', CL.assault.fieldLine(c, 'attack')), { id: 'siegeField' })); // P11-18: said before the battle
       const row = el('div', 'row');
       row.append(
         btn('siegeStorm', 'Storm the walls', () => S.storm(c), !odds),
@@ -1121,6 +1122,7 @@
       card.dataset.siege = 'theirs';
       card.append(el('h3', '', `${CL.content.get('settlements', sid).name} is ${s.phase === 'gathering' ? 'about to be besieged' : 'under siege'}`));
       card.append(el('p', '', `By the ${CL.realm.faction(s.realm)?.name}: ${s.lords.map((id) => CL.realm.titled(id, c)).join(', ')}.`));
+      if (c.world.location === sid) card.append(Object.assign(el('p', 'setNote', CL.assault.fieldLine(c, 'defend')), { id: 'siegeField' })); // P11-18: if they storm it with you inside
       return [card];
     }
     const p = S.preview(c, sid);
@@ -2356,6 +2358,8 @@
     if (lo.message) notes.push(lo.message);
     if (horse && st && !st.ride && st.reason && !findings.some((x) => x.text === st.reason)) notes.push(st.reason); // the field or the weapon (a requirement is a finding already)
     else if (rides && c.roster.length && c.roster.every((s) => CL.content.troop(s.troop)?.role !== 'cavalry')) notes.push('Your soldiers are on foot: gallop ahead and you arrive alone.'); // measured (P11-08)
+    const climb = CL.assault?.ladderPlan(c, c.equipment, lo.which, map); // P11-18: a pike on the ladders
+    if (climb) notes.push(climb.text);
     for (const n of notes) box.append(el('p', { className: 'finding finding-note' }, el('b', { className: 'findingMark', ariaHidden: 'true', textContent: G.ICONS.note }), el('span', { className: 'findingText', textContent: n })));
     box.append(...findingRows(findings, 'p'));
     return box;

@@ -233,6 +233,17 @@
   // Heavier units give way less: the hero isn't shoved around by their own soldiers, riders less than footmen.
   /** P11-04: is this fighter on a horse? (A state: `u.mounted`, from the troop for now.) */
   const mounted = (u) => Boolean(u?.mounted);
+  /**
+   * P11-18: on a field horses can't go (the walls: the map's `mounts: false`), a rider fights on foot,
+   * at a foot soldier's pace, with the same weapon. The hero's own horse is P11-08's (js/gear.js).
+   * @param {any} u @param {any} [map] the battle map (the current one by default)
+   */
+  const AFOOT = { speed: 90 };
+  function afoot(u, map = CL.game?.battleMap) {
+    if (map?.mounts !== false || !u?.mounted || u.role === 'hero') return u;
+    Object.assign(u, { mounted: false, mount: null, afoot: true, speed: Math.min(u.speed, AFOOT.speed) });
+    return u;
+  }
   const mass = (u) => (u.role === 'hero' ? 3 : mounted(u) ? 2 : 1);
   const GOLDEN = 2.399963; // spreads units that stand on exactly the same point, deterministically
   // GDD §7: cavalry "accelerate toward a target, pass through, and turn for another run". A rider at
@@ -362,6 +373,8 @@
 
   CL.units = {
     mounted,
+    afoot,
+    AFOOT,
     charging, // P11-08: the mounted hero rides through foot by the same rule
     passesThrough,
     FACE_VECTORS,

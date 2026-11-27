@@ -214,7 +214,7 @@
     for (const troop of list) {
       if (room > 0) {
         room--;
-        if (ally) g.allies.push(place(g, j, CL.units.makeUnit(0, 0, 'ally', troop)));
+        if (ally) g.allies.push(place(g, j, CL.units.afoot(CL.units.makeUnit(0, 0, 'ally', troop))));
         else CL.combat.addEnemy(g, { troop, join: j.id });
       } else {
         waiting++;

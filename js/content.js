@@ -192,6 +192,7 @@
       brace: (v) => typeof v === 'boolean', // P11-11
       switch: (v) => Number.isFinite(v) && v >= 0 && v <= 3, // P11-02: seconds to bring it to hand
       mounted: (v) => ['yes', 'no', 'penalty'].includes(v), // from horseback (P11-08 sets them)
+      ladder: (v) => ['yes', 'no'].includes(v), // P11-18: on a siege ladder ('no': slung to climb)
       armourLimit: (v) => Number.isFinite(v) && v >= 0, // the heaviest armour it works well with (P11-06)
       stagger: (v) => Number.isFinite(v) && v >= 0 && v <= 5,
       poise: (v) => Number.isFinite(v) && v >= 0 && v <= 5,
@@ -206,7 +207,7 @@
     };
     for (const [k, ok] of Object.entries(RULES)) {
       if (f[k] == null) {
-        if (!partial && !['look', 'mounted', 'armourLimit', 'skill', 'pierce', 'brace'].includes(k)) out.push(`${at}: needs ${k}`);
+        if (!partial && !['look', 'mounted', 'ladder', 'armourLimit', 'skill', 'pierce', 'brace'].includes(k)) out.push(`${at}: needs ${k}`);
         continue;
       }
       if (!ok(f[k])) out.push(`${at}: bad ${k}`);

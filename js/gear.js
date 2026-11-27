@@ -14,7 +14,7 @@
 
   const LOADOUTS = ['primary', 'secondary'];
   /** The findings' codes (data/gear_text.js has a line for each, and no other). */
-  const CODES = ['two_hands', 'shoots', 'unarmed', 'no_second', 'fallback', 'loaner', 'mounted', 'heavy', 'attribute', 'skill', 'training', 'no_weapon', 'load_heavy', 'load_over', 'horse_travel', 'horse_field', 'ride_weapon', 'horse_down', 'lance'];
+  const CODES = ['two_hands', 'shoots', 'unarmed', 'no_second', 'fallback', 'loaner', 'mounted', 'heavy', 'attribute', 'skill', 'training', 'no_weapon', 'load_heavy', 'load_over', 'horse_travel', 'horse_field', 'ride_weapon', 'horse_down', 'lance', 'ladder_other', 'ladder_fists'];
   /** P11-03: the ways to meet a requirement, the last sentence of its finding (data/gear_text.js too). */
   const FIXES = ['fix_spend', 'fix_level', 'fix_untaught', 'fix_teacher'];
   /** Every line data/gear_text.js has, and no other. */
@@ -456,6 +456,11 @@
     }
     L.wanted = false;
     const to = L.which === 'primary' ? 'secondary' : 'primary';
+    if (CL.assault && !CL.assault.canDraw(g, to)) {
+      CL.ui.message(`No room on a ladder for the ${nameOf(weaponIn(L.kit, to))}`); // P11-18
+      return false;
+    }
+    L.slung = null; // P11-18: a pike slung on a ladder stays slung; the other weapon comes to hand
     L.ready[L.which] = g.t + h.attackCooldown; // this weapon is ready again no sooner than it would have been
     const p = CL.profile.weaponOf(weaponIn(L.kit, to));
     L.switching = { to, at: g.t + (p.item?.combat?.switch ?? p.family.switch ?? 0.4) };

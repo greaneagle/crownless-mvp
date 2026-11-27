@@ -480,7 +480,7 @@
   function terrainNotes(map, plan = null) {
     const out = [];
     const a = anchorOf(map);
-    if (map.wall) out.push('Walls: the fight is at the gate and on the walkway. Archers on the walkway shoot further; horses stay below.');
+    if (map.wall) out.push('Walls: the fight is at the ladders, the gate and the walkway. Archers on the walkway shoot further. No horses here: riders fight on foot.'); // P11-18
     if (map.high?.length) {
       const prevMap = CL.game.battleMap;
       CL.game.battleMap = map;

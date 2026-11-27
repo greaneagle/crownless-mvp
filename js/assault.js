@@ -147,6 +147,90 @@
     return [g.hero, ...g.allies, ...g.enemies].filter((v) => v?.alive && !v.routing && attacking(g, v) && ladderAt(g, v) === gap).length >= RULES.ladder.at;
   }
 
+  // ---- P11-18: weapons on a ladder ----
+
+  /** A weapon's use on a ladder (its family's `ladder`; 'no' for a pike: slung to climb). @param {string | null} id */
+  const ladderUse = (id) => CL.profile.weaponOf(id || null).family.ladder || 'yes';
+  /** The weapon a loadout holds. @param {any} kit @param {string} which */
+  const weaponOf = (kit, which) => (which === 'secondary' ? kit?.weapon2 : kit?.weapon) || null;
+  const nameOf = (id) => (id ? CL.content.item(id)?.name : null) || 'fists';
+  const otherOf = (which) => (which === 'primary' ? 'secondary' : 'primary');
+
+  /**
+   * What a hero storming the walls does with a weapon too long for a ladder: climb with the other one
+   * in hand (when it can climb and be used), else with it slung and fists ready. Null when it climbs
+   * (or nobody climbs: a defence). @param {any} c @param {any} kit @param {string} which @param {any} map
+   * @returns {{ code: 'ladder_other' | 'ladder_fists', text: string, other: string | null } | null}
+   */
+  function ladderPlan(c, kit, which, map) {
+    if (!map?.wall || map.wall.outside !== -1) return null; // only the attackers climb
+    const held = weaponOf(kit, which);
+    if (ladderUse(held) !== 'no') return null;
+    const to = otherOf(which);
+    const other = weaponOf(kit, to);
+    const ok = other && ladderUse(other) !== 'no' && CL.gear.usable(c, kit, to, { loaner: kit !== c?.equipment });
+    const code = ok ? 'ladder_other' : 'ladder_fists';
+    return { code, text: CL.gear.words(code, { item: nameOf(held), other: nameOf(other) }), other: ok ? to : null };
+  }
+
+  /**
+   * Each frame of the hero's (js/combat.js), storming: stepping onto a ladder with a pike, they bring
+   * the other weapon to hand, or sling the pike and climb with fists ready; off the ladder, a slung pike
+   * is taken up again. Said each time. @param {any} g
+   */
+  function heroHands(g) {
+    const L = g.loadout;
+    const h = g.hero;
+    if (!g.siege || !L || !h?.alive) return;
+    const on = climbing(g, h);
+    if (L.slung) {
+      if (on || L.switching) return;
+      const to = L.slung;
+      L.slung = null;
+      const p = CL.profile.weaponOf(weaponOf(L.kit, to));
+      L.switching = { to, at: g.t + (p.item?.combat?.switch ?? p.family.switch ?? 0.4) };
+      CL.ui.message(`Off the ladder: taking up your ${nameOf(weaponOf(L.kit, to))}…`);
+      return;
+    }
+    if (!on || L.switching || h.swing || ladderUse(weaponOf(L.kit, L.which)) !== 'no') return;
+    const plan = ladderPlan(CL.campaign, L.kit, L.which, g.battleMap);
+    if (!plan) return;
+    if (plan.other && L.can) {
+      CL.gear.switchWeapon(g);
+      CL.ui.message(plan.text);
+      return;
+    }
+    // Slung: fists until the top (the body, HP and armour stay as they are).
+    L.slung = L.which;
+    const c = CL.campaign;
+    const kit = { ...CL.gear.kitFor(c, L.kit, L.which), weapon: null };
+    const p = CL.profile.resolve({ hero: c, equipment: kit, carried: L.kit });
+    CL.profile.apply(h, p, ['damage', 'armor', 'reach', 'speed', 'ranged']);
+    h.canBlock = p.canBlock;
+    h.guardKind = p.guardKind;
+    h.guard = false;
+    CL.ui.message(plan.text);
+    CL.ui.gearButtons?.();
+  }
+
+  /** Can the hero bring this loadout to hand now? Not a pike while on a ladder. @param {any} g @param {string} to */
+  const canDraw = (g, to) => !(g.siege && g.loadout && climbing(g, g.hero) && ladderUse(weaponOf(g.loadout.kit, to)) === 'no');
+
+  /**
+   * P11-18: the walls' field line, said before the battle (an assault has no Prepare: the siege's card
+   * says it): no horses, the hero's own left below, and a pike on the ladders. @param {any} c @param {'attack' | 'defend'} side
+   */
+  function fieldLine(c, side) {
+    const map = CL.arena.assault({ ladders: 1, defend: side === 'defend' });
+    const out = ['On the walls: no horses, riders fight on foot.'];
+    const kit = c.equipment;
+    if (kit?.horse && CL.gear.mountOf(kit.horse)?.battle !== 'no') out.push(`Your ${nameOf(kit.horse)} stays below.`);
+    const lo = CL.gear.battleLoadout(c, kit);
+    const climb = ladderPlan(c, kit, lo.which, map);
+    if (climb) out.push(climb.text);
+    return out.join(' ');
+  }
+
   /** The gate breaks: open to everyone from now on. @param {any} g */
   function breakGate(g) {
     const s = g.siege;
@@ -250,5 +334,5 @@
     };
   }
 
-  CL.assault = { RULES, onThisWall, climbing, ladderTop, waitAtLadder, encounter, begin, announce, update, breakGate, gatePoint, inCourtyard, ramPost, holdWall, anchors, resolve, practice };
+  CL.assault = { RULES, onThisWall, climbing, ladderUse, ladderPlan, heroHands, canDraw, fieldLine, ladderTop, waitAtLadder, encounter, begin, announce, update, breakGate, gatePoint, inCourtyard, ramPost, holdWall, anchors, resolve, practice };
 })(typeof window !== 'undefined' ? window : globalThis);
