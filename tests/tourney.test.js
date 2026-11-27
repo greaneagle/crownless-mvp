@@ -121,7 +121,7 @@ test('losing costs the fee and a little renown, never the company; whoever beat 
   T.enter(c, 'stonebridge');
   const foe = T.state(c).bracket.fighters[0];
   const text = bout(CL, c, false);
-  assert.match(text, new RegExp(`^${foe.name} beats you in the first bout\\. Out in the first bout: 1 renown lost, and the fee\\. ${foe.name} is your rival now\\.$`));
+  assert.match(text, new RegExp(`^${foe.name} beats you in the first bout\\. Their style: comes straight at you\\. Out in the first bout: 1 renown lost, and the fee\\. ${foe.name} is your rival now\\.$`));
   assert.equal(c.renown, 9);
   assert.deepEqual(plain(c.roster), roster, 'nobody hurt, nobody lost');
   assert.equal(T.state(c).rival.name, foe.name);

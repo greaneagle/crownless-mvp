@@ -51,7 +51,7 @@
   /** @param {number} [day] */
   function blank(day = 0) {
     const R = rules();
-    /** @type {Record<string, { next: number, wins: number, entered: number | null }>} */
+    /** @type {Record<string, { next: number, wins: number, entered: number | null, format: string | null, won: Record<string, number> }>} */
     const hosts = {};
     (R?.hosts || []).forEach((sid, i) => {
       if (!settlement(sid)) return; // a world without this town (the old March, in tests): no lists there
@@ -87,7 +87,10 @@
     if (!tr.length) return formatOf(null).id;
     const total = tr.reduce((n, [, w]) => n + w, 0);
     let x = roll(c, day, R.hosts.indexOf(sid) * 101 + 77) * total;
-    for (const [id, w] of tr) if ((x -= w) < 0) return id;
+    for (const [id, w] of tr) {
+      x -= w;
+      if (x < 0) return id;
+    }
     return tr[tr.length - 1][0];
   }
 
@@ -419,7 +422,9 @@
       lines.push(`You have bested your rival, ${o.name}.`);
     }
     if (!win) {
-      lines.unshift(`${o.name} beats you in the ${o.round}.`);
+      // P11-19: why, in words: the style they fought with (a contest: the score said it already).
+      const how = o.style ? CL.content.table('fighting_styles')[o.style]?.words : null;
+      lines.unshift(`${o.name} beats you in the ${o.round}.${how ? ` Their style: ${how}.` : ''}`);
       lines.push(finish(c, b.round === 2 ? 'final' : 'out', o));
     } else if (b.round === 2) {
       lines.unshift(`You beat ${o.name} in the final!`);
