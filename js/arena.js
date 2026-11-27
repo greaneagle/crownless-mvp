@@ -171,6 +171,9 @@
 
   // ---- The assault (P8-06b) ----
 
+  // P11-18 (the merlons reviewed): the wall and the shut gate don't stop arrows (`blocksArrows: false`):
+  // the parapet is chest-high, so archers on the walkway and below shoot over it both ways, and the
+  // cover behind it is the raised shield's (the ordinary rule). The keep's blocks do stop them.
   const WALL = { at: 0.56, thick: 26, gate: 96, ladder: 48, walkway: 70, keep: 0.86, climb: 0.25, foot: 20 };
   const LADDER_YS = [0.24, 0.76, 0.1];
 
