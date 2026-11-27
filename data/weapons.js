@@ -85,4 +85,6 @@
   // P11-08: each family's use from the saddle ('yes', 'penalty': less damage and slower, Riding eases it; 'no').
   var MOUNTED = { sword: 'yes', axe: 'yes', mace: 'yes', greatsword: 'penalty', greataxe: 'no', spear: 'yes', pike: 'no', lance: 'yes', shortbow: 'penalty', longbow: 'no', composite: 'yes', crossbow: 'no', unarmed: 'yes' };
   for (var k in MOUNTED) C.weapon_families[k].mounted = MOUNTED[k];
+  // P11-18: a weapon too long to climb a siege ladder with: slung to climb (the hero draws the other, or fists).
+  C.weapon_families.pike.ladder = 'no';
 })(typeof window !== 'undefined' ? window : globalThis);

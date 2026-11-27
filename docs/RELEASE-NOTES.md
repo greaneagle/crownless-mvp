@@ -1,5 +1,18 @@
 # Crownless — Release Notes
 
+## v5.18.0 — The walls and other special fields (P11-18) · 2026-11-28
+
+### New
+- On the walls nobody rides: your riders and the enemy's fight on foot, at a walking soldier's pace. The siege's card says so before you storm, and if your own horse stays below.
+- A pike is too long for a ladder. Climbing with one, you draw your other weapon, or sling the pike and climb with your fists ready, and take it up again at the top. The siege's card tells you first.
+### Changed
+- Storming a fort, more of its garrison meets you on your stretch of wall (70% instead of 58%): fought assaults were won far more often than their odds said.
+- The walls' field notes: the fight is at the ladders, the gate and the walkway; no horses.
+### Under the hood
+- `units.afoot` for fields with `mounts: false`; a weapon family's `ladder` field (`'no'` for the pike, checked by the content checks); `assault.ladderPlan`, `heroHands`, `canDraw`, `fieldLine`; two gear-text lines (`ladder_other`, `ladder_fists`).
+- Tests: `tests/assault.test.js` 17 (6 new); `tests/browser/assault.spec.js` 3 (the field line, a climb with a pike), desktop and phone.
+- Checks: `npm test` 1,123 pass; lint clean (two old warnings); browser `assault`, `sieges`, `extras` pass on both projects.
+
 ## v5.17.0 — Prepare and the battle report (P11-15, Milestone M4) · 2026-11-27
 
 ### New

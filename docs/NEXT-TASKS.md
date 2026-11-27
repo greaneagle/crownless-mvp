@@ -4064,7 +4064,7 @@ The aim: easy to fight, rewarding to fight well, meaningful to command. The play
 | P11-15 | Prepare and the battle report | M | 5.17.0 | ✅ Done (merged at the owner's word; M4 play to come) |
 | P11-16 | Regional arms | M | 5.14.0 | ✅ Done |
 | P11-17 | Masters at arms: specialist training and the practice yard | L | 5.16.0 | ✅ Done |
-| P11-18 | The walls and other special fields | M | 5.18.0 | Specified |
+| P11-18 | The walls and other special fields | M | 5.18.0 | ✅ Done (merged at the owner's word; storming's 30-seed check pending) |
 | P11-19 | The lists: tournament formats | L | 5.19.0 | Specified |
 | P11-20 | Auto-resolve, military balance and the world | M–L | 5.20.0 | Specified |
 | P11-T | Tuning and acceptance | M | 6.0.0 | Specified |
@@ -5540,7 +5540,16 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 
 ---
 
-### P11-18 · The walls and other special fields (M) — 5.18.0, Specified
+### P11-18 · The walls and other special fields (M) — ✅ Done in 5.18.0
+
+**Done (5.18.0).** Built in the Brief's order; merged at the owner's word (2026-11-28); H-13 at M5.
+- **Horses:** on a field with `mounts: false` (the walls, storming and defending) every rider fights on foot at a foot pace (90) with the same weapon (`units.afoot`); the hero's horse stays below as P11-08 had it. The siege's card says it before the battle (an assault has no Prepare): "On the walls: no horses, riders fight on foot. Your Rouncey stays below." The field's notes say it too.
+- **Long weapons:** a family's new `ladder` field (`'no'` for the pike). Stepping onto a ladder with a pike, the hero draws the other weapon, or slings it and climbs with fists, taking it up again at the top; Q to a pike on a ladder is refused. Said on the card and in battle. Spears and pikes reach a climber on the ladder's outer half from the wall head; a sword doesn't (their reach, unchanged). Two-handers are allowed on the walkway.
+- **Shields and archers:** unchanged rules, now tested on the walls: a raised shield on the walkway takes arrows from below; the walkway's archers shoot a quarter further. The merlons reviewed: the wall and the shut gate stay `blocksArrows: false` (a chest-high parapet; the cover is the shield's).
+- **Formations:** none on a ladder (slow ground breaks ranks); a wall or a line holds on the walkway and at the gate, and the wall shares shield pressure there.
+- **The wagon:** unchanged by measurement (`extras.js 40` identical to main: win 85 / 88, wagon saved 15% / 5% minding it or not); the styles leave it to the simple rule; 120 HP, armour 2.
+- **Siege parity** (`parity.js --siege 10`, about 7 min): main and the branch alike before tuning, storming +39 (80 against 41), defending +25 (90 against 65). Storming retuned (two tries, 20 seeds, storming only): the garrison on your stretch of wall 58% → 70% (−6); 80% gave −36. Shipped 70%, 1 under the band: **open** for the 30-seed run (pending).
+- **Measured:** the siege at 150 on the phone profile: 60 fps, p95 16.7 ms, draw 1.2 ms. Open: the climbing pose (a weapon slung) is art, left for an art pass; H-13 at M5.
 
 **Now.** The assault (P8-06b, P9-B5): the wall, gate, ladders (two at a time, no blows from a ladder), the walkway as high ground, the courtyard, the keep line, the ram; 58% of the garrison storming, 95% defending (P10-T: +19 storming, +5 defending at 150); the escort's wagon; the ford and hills; the lair.
 

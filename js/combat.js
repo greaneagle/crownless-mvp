@@ -285,7 +285,7 @@
         const b = g.battleMap.bounds || CL.units.BOUNDS;
         [x, y] = [Math.max(b.minX, Math.min(b.maxX, x)), Math.max(b.minY, Math.min(b.maxY, y))];
       }
-      const u = CL.traits.apply(CL.blacksmith.applyKit(makeUnit(x, y, 'ally', s.troop, s.id), s), s); // fine kit (P7-03), trait (P7-07)
+      const u = CL.units.afoot(CL.traits.apply(CL.blacksmith.applyKit(makeUnit(x, y, 'ally', s.troop, s.id), s), s)); // fine kit (P7-03), trait (P7-07); P11-18: on foot on the walls
       u.div = divOf(s);
       CL.units.resolveObstacles(u); // form up around trees and walls
       g.allies.push(u);
@@ -315,7 +315,7 @@
       const w = g.battleMap.wall;
       const room = Math.max(0, Math.min(g.allyCap ?? BATTLE.activeCap, BATTLE.activeCap) - g.allies.length - 1);
       guard.slice(0, room).forEach((troopId, i) => {
-        const u = makeUnit(w.centre - w.outside * (50 + (i % 3) * 30), w.gaps[0].y + ((i * 47) % (g.battleMap.height - 200)), 'ally', troopId);
+        const u = CL.units.afoot(makeUnit(w.centre - w.outside * (50 + (i % 3) * 30), w.gaps[0].y + ((i * 47) % (g.battleMap.height - 200)), 'ally', troopId));
         u.outside = true;
         CL.units.resolveObstacles(u);
         g.allies.push(u);
@@ -395,7 +395,7 @@
     const box = g.battleMap.spawn.enemies;
     let [x, y] = [rand(box.x0, box.x1), rand(box.y0, box.y1)];
     for (let tries = 0; tries < 30 && CL.units.blocked(x, y); tries++) [x, y] = [rand(box.x0, box.x1), rand(box.y0, box.y1)];
-    const e = makeUnit(x, y, 'enemy', troopId);
+    const e = CL.units.afoot(makeUnit(x, y, 'enemy', troopId)); // P11-18: no horses on the walls
     CL.units.resolveObstacles(e);
     e.face = 'left';
     const j = typeof spec === 'string' ? null : g.joining?.find((x) => x.id === spec.join);
@@ -412,6 +412,7 @@
       const s = CL.campaign.roster.find((x) => x.id === r.soldierId);
       CL.traits.apply(CL.blacksmith.applyKit(u, s), s); // fine kit (P7-03), trait (P7-07)
     }
+    CL.units.afoot(u); // P11-18: no horses on the walls
     CL.units.resolveObstacles(u);
     u.face = 'right';
     u.holdX = u.x;
@@ -1187,6 +1188,7 @@
     // P11-02: bringing the other weapon to hand: no blow and no block until it is.
     if (g.loadout?.wanted && !h.swing) CL.gear.switchWeapon(g); // P11-09: a switch asked for mid-swing
     if (g.loadout?.switching) CL.gear.tick(g);
+    CL.assault?.heroHands(g); // P11-18: a pike is slung to climb a ladder
     const drawing = CL.gear.switching(g);
     // GDD §6: blocking needs a shield equipped; P11-05: or a weapon that guards (two-handed, a spear).
     if (blockInput && !g.blockWasHeld) g.blockPressedAt = g.t; // for the parry experiment (D-P11j)

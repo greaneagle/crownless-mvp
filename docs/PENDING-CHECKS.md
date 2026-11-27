@@ -4,6 +4,14 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For P11-18 (5.18.0):**
+
+| Run | What to look for |
+|---|---|
+| `node scripts/parity.js --siege 30` (about 20–28 min) | Storming (garrison share 70%, P11-18) and defending both −5 to +25 over their odds. At 20 seeds storming was −6; if it stays under, 0.65 is the next try (P11-T). |
+| `node --test --test-concurrency=1 tests/slow/battle-parity.test.js` (the whole) | The sieges with the 70% storming share; nothing else should move (P11-18 changes only fields without horses and pikes on ladders). |
+| Owner H-13 at M5: a storming and a defence | No horses on the walls, said before the battle; a pike slung on a ladder; sieges that feel fair. |
+
 **For P11-15 (5.17.0):**
 
 | Run | What to look for |

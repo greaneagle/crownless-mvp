@@ -682,3 +682,11 @@ Times are simulated combat seconds from the scripted pilots. Travel, dialogue an
 - Taps from Attack to Fight: two by default; one with "Skip this screen" (browser `prep.spec.js`).
 - The report's summary fits one screen at 812×375, Larger text (played); the spec checks that the modal does not scroll before More, on both projects.
 - Combat unchanged: `tests/golden-battles.test.js` passes with the hooks in.
+
+## The walls and other special fields (5.18.0, P11-18)
+
+- `parity.js --siege 10` (about 7 min), main 5.17.0 and the branch before tuning, identical: storming 80% against odds of 41 (+39), defending 90% against 65 (+25). The siege setups have no riders and the bot hero no pike, so the new rules don't move them.
+- Storming retune (storming only, 20 seeds, `garrisonShare.attack`): 0.7 → 35% against 41 (−6); 0.8 → 5% (−36). Shipped 0.7. Defending (+25 at 10 seeds) left at 95%.
+- `extras.js 40`, identical to 5.17.0: wall against reavers 93 / 85; wall against crossbows 15 / 0; wedge 98 / 100; hill 25 / 13; ford 100 / 93; wagon 85 / 88, saved 15% / 5%.
+- `bench-browser.js 8 --scenarios siege --sizes 150 --profiles phone --sharpness balanced`: 60 fps, sim 1.3 ms, draw 1.2 ms, p95 16.7 ms, none over 16.7.
+- At merge, `parity.js 40` on main (over the odds): lone hero +11, small +11, close +21, veterans +21, outnumbered +4, as 5.15.0 to 5.17.0. `npm test` 1,123 pass; lint clean (two old warnings); browser `assault` 6 pass.
