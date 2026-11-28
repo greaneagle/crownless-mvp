@@ -1,5 +1,12 @@
 # Crownless — Release Notes
 
+## v5.18.1 — After the night run · 2026-11-28
+
+### Changed
+- Defending a fort, fewer of its garrison stand on the stretch of wall the enemy climbs (85% instead of 95%): fought defences were won far more often than their odds said.
+### Under the hood
+- The night run of 5.18.0 (owner's yes): `npm test`, siege and field parity, the extras, the whole slow suite, the full browser suite and the 30-year run; results and what stays open in `docs/PENDING-CHECKS.md`. The visual baselines could not run (Docker did not start).
+
 ## v5.18.0 — The walls and other special fields (P11-18) · 2026-11-28
 
 ### New
