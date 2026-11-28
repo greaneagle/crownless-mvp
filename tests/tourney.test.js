@@ -339,7 +339,7 @@ test('P11-19: the announcement before the fee: rules, kit, who may enter, prizes
   assert.match(v.title, /^Heavy weapons at Hrothgard · entries close day \d+$/);
   assert.equal(v.lines[0], T.formats().heavy.words);
   assert.equal(v.lines[1], 'The loaner kit is provided (Greatsword); your own stays in your pack.');
-  assert.ok(v.lines.some((l) => l.startsWith("You can't enter: Heavy weapons: The Greatsword needs Strength 7")), v.lines.join('\n'));
+  assert.match(v.reason, /^Heavy weapons: The Greatsword needs Strength 7/, 'said by the board (and the gear check’s rows for the lent kit)');
   assert.ok(v.lines.some((l) => l.startsWith('Champion: 150 crowns')));
   const gold = c.gold;
   const r = T.enter(c, 'hrothgard');
