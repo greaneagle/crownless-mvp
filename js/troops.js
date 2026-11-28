@@ -26,7 +26,7 @@
 
   const troops = () => CL.content.table('troops');
   /** @param {string} id */
-  const isTroop = (id) => Boolean(troops()[id]) && id !== 'hero';
+  const isTroop = (id) => Boolean(troops()[id]) && id !== 'hero' && !troops()[id].lists; // P11-19: a lists-only fighter is no troop of the tree
   /** Upgrade targets of a troop, main path first. @param {string} id @returns {string[]} */
   const paths = (id) => [troops()[id]?.upgradeTo, troops()[id]?.altUpgradeTo].filter((x) => x && isTroop(x));
   /** Troops that upgrade into this one. @param {string} id */

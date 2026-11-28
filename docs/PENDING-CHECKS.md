@@ -4,6 +4,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For P11-19 (5.19.0):**
+
+| Run | What to look for |
+|---|---|
+| Owner M5 (H-14): a tournament of each kind | The board says the rules before the fee; the archery contest is fair to play at 812×375; own arms feels like your build; the mounted lists ride. |
+
 **After the night run of 5.18.0 (2026-11-28)** (what it ran is under "Done"; what it could not run stays here):
 
 | Run | What to look for |

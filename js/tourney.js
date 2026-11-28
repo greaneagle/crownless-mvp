@@ -21,7 +21,15 @@
  *
  * A bout left unfinished (the page reloaded mid-fight) counts as lost: the bracket keeps `bout` until the
  * bout ends, and `settle` forfeits it outside a battle.
- * State: c.tourney = { hosts, open, bracket, rival } (saved, schema v17). */
+ * P11-19 (plan §14, D-P11h): formats. Each host has a tradition (data/tournaments.js) and the schedule
+ * rolls a format when it announces a tournament: the standard lists (the loaner kit, as before),
+ * own-arms duels (your own kit through the gear check), heavy weapons (a loaned greatsword), the mounted
+ * lists (a loaned lance and horse) and the archery contest (your own bow at the butts: each round is
+ * won by scoring more than that round's entrant, whose score is rolled from their skill). The rules,
+ * kit, eligibility, prizes and fee are announced before you pay; a format you can't enter is refused
+ * before the fee. A town's prize falls with each earlier win in that town and format.
+ * State: c.tourney = { hosts, open, bracket, rival } (saved, schema v17; P11-19: `format` on hosts, open
+ * tournaments and the bracket, and each host's wins by format in `won`). */
 (function (root) {
   'use strict';
   const CL = root.Crownless;
@@ -30,6 +38,11 @@
   const RESULTS = ['champion', 'final', 'out'];
 
   const rules = () => Object.values(CL.content.table('tournaments'))[0];
+  // P11-19: the formats (a world without them has the standard lists only, from the shared rules).
+  const formats = () => rules().formats || { lists: { id: 'lists', name: 'The standard lists', kit: 'loan', loan: rules().kit, mount: 'foot', weapons: 'melee', bouts: 'duel', rounds: rules().rounds, words: 'Eight fighters on foot, three bouts.' } };
+  /** A format by id (an unknown one is the standard lists). @param {string | null | undefined} id */
+  const formatOf = (id) => formats()[id] || formats().lists || Object.values(formats())[0];
+  const roundsOf = (f) => f.rounds || rules().rounds;
   const settlement = (id) => CL.content.table('settlements')[id] || null;
   const num = (n) => typeof n === 'number' && Number.isFinite(n);
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -38,13 +51,13 @@
   /** @param {number} [day] */
   function blank(day = 0) {
     const R = rules();
-    /** @type {Record<string, { next: number, wins: number, entered: number | null }>} */
+    /** @type {Record<string, { next: number, wins: number, entered: number | null, format: string | null, won: Record<string, number> }>} */
     const hosts = {};
     (R?.hosts || []).forEach((sid, i) => {
       if (!settlement(sid)) return; // a world without this town (the old March, in tests): no lists there
       const first = R.first + R.stagger * i;
       const next = day <= first ? first : first + Math.ceil((day - first) / R.every) * R.every;
-      hosts[sid] = { next, wins: 0, entered: null };
+      hosts[sid] = { next, wins: 0, entered: null, format: null, won: {} };
     });
     return { hosts, open: [], bracket: null, rival: null };
   }
@@ -66,6 +79,20 @@
   const ownerOf = (c, sid) => CL.realm.owner(sid, c);
 
   // ---- Schedule ----
+
+  /** P11-19: the format a host holds on a day: rolled from its tradition (its own roll, as the draw's). */
+  function pickFormat(c, sid, day) {
+    const R = rules();
+    const tr = Object.entries(R.traditions?.[sid] || { lists: 1 }).filter(([id, w]) => formats()[id] && w > 0);
+    if (!tr.length) return formatOf(null).id;
+    const total = tr.reduce((n, [, w]) => n + w, 0);
+    let x = roll(c, day, R.hosts.indexOf(sid) * 101 + 77) * total;
+    for (const [id, w] of tr) {
+      x -= w;
+      if (x < 0) return id;
+    }
+    return tr[tr.length - 1][0];
+  }
 
   /** The seven fighters of a tournament: the host's people, and your rival perhaps. */
   function fighters(c, sid, day) {
@@ -98,8 +125,10 @@
         h.next += R.every;
         if (c.day >= day + R.openDays) continue; // long past (a long wait): never announced
         t.open = t.open.filter((o) => o.host !== sid);
-        t.open.push({ host: sid, start: day, until: day + R.openDays, fighters: fighters(c, sid, day) });
-        const text = `A tournament at ${hostName(sid)}: eight fighters on foot. Entries close on day ${CL.party.dayNumber(day + R.openDays)}.`;
+        const format = pickFormat(c, sid, day);
+        h.format = format;
+        t.open.push({ host: sid, start: day, until: day + R.openDays, fighters: fighters(c, sid, day), format });
+        const text = `A tournament at ${hostName(sid)}: ${formatOf(format).name.toLowerCase()}. Entries close on day ${CL.party.dayNumber(day + R.openDays)}.`;
         CL.news.record(c, 'tourney', { place: sid, text });
         CL.diag.log('info', 'Tournament announced', { host: sid, day });
       }
@@ -119,20 +148,76 @@
     return Math.round(clamp(f.base + f.perRenown * Math.max(0, c.renown || 0), f.min, f.max));
   }
 
-  /** What a win is worth in this town: each earlier win here takes a share off, down to the floor. */
-  function prizeFactor(c, sid) {
+  /** The format of the tournament open (or being fought) at a town. */
+  function formatAt(c, sid) {
+    const b = state(c).bracket;
+    if (b?.host === sid) return formatOf(b.format);
+    return formatOf(openAt(c, sid)?.format);
+  }
+
+  /**
+   * What a win is worth in this town: each earlier win here in this format takes a share off, down to
+   * the floor (P11-19: a different town or format is fresh).
+   */
+  function prizeFactor(c, sid, format = formatAt(c, sid).id) {
     const r = rules().repeat;
-    return Math.max(r.floor, r.factor ** (state(c).hosts[sid]?.wins || 0));
+    return Math.max(r.floor, r.factor ** (state(c).hosts[sid]?.won?.[format] || 0));
   }
 
   /** The prizes on offer in this town now. */
-  function prizes(c, sid) {
+  function prizes(c, sid, format = formatAt(c, sid).id) {
     const p = rules().prize;
-    const f = prizeFactor(c, sid);
+    const f = prizeFactor(c, sid, format);
     return {
       champion: { gold: Math.round(p.champion * f), renown: Math.max(1, Math.round(p.renown.champion * f)), rep: p.rep.champion },
       finalist: { gold: Math.round(p.finalist * f), renown: Math.max(0, Math.round(p.renown.finalist * f)), rep: p.rep.finalist },
     };
+  }
+
+  // ---- P11-19: the format's kit and who may enter ----
+
+  /** Can this weapon be used for the format's kind of fighting (melee or ranged)? @param {string} id @param {any} f */
+  function fits(c, id, f) {
+    if (!id || !CL.gear.meets(c, id)) return false;
+    const { family } = CL.profile.weaponOf(id);
+    return f.weapons === 'ranged' ? Boolean(family.ranged) : f.weapons === 'melee' ? !family.ranged : true;
+  }
+
+  /**
+   * The kit a format's bouts are fought in: its loaned gear, or (own arms) a copy of yours with the
+   * weapon that fits the format in hand; null when yours has none. Your own gear is never moved: the
+   * bout reads this copy. @param {Campaign} c @param {any} f
+   */
+  function kitFor(c, f) {
+    if (f.kit !== 'own') return { ...(f.loan || rules().kit) };
+    const own = { ...c.equipment };
+    if (f.mount !== 'horse') delete own.horse;
+    const weapon = [own.weapon, own.weapon2].find((id) => fits(c, id, f));
+    if (!weapon) return null;
+    const other = weapon === own.weapon ? own.weapon2 : own.weapon;
+    own.weapon = weapon;
+    own.weapon2 = other && fits(c, other, f) ? other : null;
+    if (f.weapons === 'ranged') own.offhand = null;
+    return own;
+  }
+
+  /** Why the hero can't fight this format (said before the fee), or ''. @param {Campaign} c @param {any} f */
+  function ineligible(c, f) {
+    if (!c.character) return '';
+    const kit = kitFor(c, f);
+    if (!kit) return f.weapons === 'ranged' ? `${f.name} needs a bow or crossbow you can use.` : `${f.name} needs a weapon you can use.`;
+    if (f.kit !== 'own') {
+      const w = CL.gear.unmet(c, kit.weapon);
+      if (w.length) return `${f.name}: ${w[0].text}`;
+    }
+    if (f.mount === 'horse') {
+      const st = CL.gear.rideState({ ...c, loadout: { ...c.loadout, ride: true } }, kit, 'primary', { mounts: true });
+      if (!st.ride) return `${f.name}: ${st.reason || 'you need a horse you can ride'}`;
+    }
+    const e = f.eligibility || {};
+    if (e.renown && (c.renown || 0) < e.renown) return `${f.name} needs ${e.renown} renown.`;
+    if (e.level && (c.character.level || 1) < e.level) return `${f.name} needs level ${e.level}.`;
+    return '';
   }
 
   /** Why the company cannot enter here now, or ''. */
@@ -148,6 +233,8 @@
     const right = CL.rights.may(c, 'player', 'enterTourney', sid); // P8-03
     if (!right.ok) return right.why;
     if (!c.character) return 'Create your hero first';
+    const why = ineligible(c, formatOf(openAt(c, sid).format)); // P11-19: before the fee
+    if (why) return why;
     if (c.gold < fee(c)) return `The fee is ${fee(c)} crowns`;
     return '';
   }
@@ -161,7 +248,7 @@
     const paid = fee(c);
     CL.accounts.spend(c, paid, `tournament entry at ${hostName(sid)}`);
     t.hosts[sid].entered = c.day;
-    t.bracket = { host: sid, start: o.start, fee: paid, fighters: o.fighters.map((f) => ({ ...f })), rounds: [[0, 1, 2, 3, 4, 5, 6, 7]], round: 0, bout: null };
+    t.bracket = { host: sid, start: o.start, fee: paid, fighters: o.fighters.map((f) => ({ ...f })), rounds: [[0, 1, 2, 3, 4, 5, 6, 7]], round: 0, bout: null, format: formatOf(o.format).id };
     CL.training?.report(c, 'challenge', { host: sid, round: 1 });
     CL.diag.log('info', 'Tournament entered', { host: sid, fee: paid });
     CL.ui.message(`You pay ${paid} crowns and take your place in the lists of ${hostName(sid)}.`);
@@ -184,11 +271,17 @@
    */
   function boutFighter(c, b, round = b.round, slot = opponentSlot(b)) {
     const R = rules();
-    const r = R.rounds[round];
+    const F = formatOf(b.format);
+    const r = roundsOf(F)[round];
     const f = fighterAt(b, slot);
-    const t = CL.content.troop(r.troop);
     const town = 1 + R.townWins * (state(c).hosts[b.host]?.wins || 0);
     const sk = f?.skill ?? 1;
+    if (F.bouts === 'targets') {
+      // P11-19: the archery contest: the entrant's score to beat, from their skill and a roll of the day.
+      const score = Math.round(r.score * town * sk * (0.85 + 0.3 * roll(c, b.start, 300 + round * 10 + (slot || 0))));
+      return { name: f?.name || 'an archer', rival: Boolean(f?.rival), troop: null, round: r.name, score, style: null };
+    }
+    const t = CL.content.troop(r.troop);
     return {
       name: f?.name || 'a fighter',
       rival: Boolean(f?.rival),
@@ -227,19 +320,60 @@
     return next;
   }
 
-  /** The battle definition of the next bout (the duel). */
+  /** The battle definition of the next bout (the duel, or the archery contest's round at the butts). */
   function encounter(c) {
     const b = state(c).bracket;
     const R = rules();
+    const F = formatOf(b.format);
     const o = boutFighter(c, b);
-    return {
-      id: 'tourney_bout',
-      name: `${hostName(b.host)} lists: ${o.round}`,
-      map: R.map,
-      waves: [{ [o.troop]: 1 }],
-      reward: { goldBase: 0, goldPerKill: 0, renown: 0 },
-      duel: { opponent: o, kit: { ...R.kit } },
-    };
+    const kit = kitFor(c, F) || { ...R.kit };
+    const base = { id: 'tourney_bout', name: `${hostName(b.host)} lists: ${o.round}`, reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, format: F.id };
+    if (F.bouts === 'targets') {
+      const opponent = { name: 'Target', hp: 1, damage: 0, armor: 0, style: null };
+      return { ...base, mapDef: CL.arena.mapFor(R.map), waves: [{ looter: F.targets.length }], duel: { opponent, kit }, contest: { seconds: F.seconds, mark: F.mark, targets: F.targets, against: o.score } };
+    }
+    const map = F.mount === 'horse' ? { mapDef: { ...CL.arena.mapFor(R.map), mounts: true } } : { map: R.map };
+    return { ...base, ...map, waves: [{ [o.troop]: 1 }], duel: { opponent: o, kit } };
+  }
+
+  // ---- P11-19: the archery contest on the battle engine ----
+
+  /** Set up a contest round: the targets stand still and can't strike; the hero shoots from the mark. @param {any} g */
+  function beginContest(g) {
+    const k = g.encounterDef?.contest;
+    g.contest = null;
+    if (!k) return;
+    g.contest = { score: 0, hits: 0, shots: 0, until: k.seconds, mark: k.mark, against: k.against };
+    g.enemies.forEach((u, i) => {
+      const [x, y] = k.targets[i % k.targets.length];
+      Object.assign(u, { contestTarget: true, drillTarget: 'range', x, y, speed: 0, reach: 0, hp: 1e6, maxhp: 1e6, damage: 0, armor: 0, ranged: null, canBlock: false, guardKind: 'none', attackCooldown: 1e9, aiTimer: 1e9, face: 'left' });
+    });
+    Object.assign(g.hero, { x: Math.min(g.hero.x, k.mark), face: 'right' });
+  }
+
+  /** Points for a hit at this distance: 1, and 1 more for each 150 px. */
+  const POINTS_EVERY = 150;
+  const pointsAt = (d) => 1 + Math.floor(d / POINTS_EVERY);
+
+  /** A shot struck a target (from combat.strike): scored, never hurt. @param {any} g @param {any} target @param {any} source @param {boolean} shot */
+  function onTarget(g, target, source, shot) {
+    if (!g.contest || source !== g.hero || !shot) return 'blocked';
+    const pts = pointsAt(Math.hypot(target.x - source.x, target.y - source.y));
+    g.contest.score += pts;
+    g.contest.hits += 1;
+    target.flash = 0.15;
+    g.effects.push({ x: target.x, y: target.y - 18, t: 0.4, color: '#f7c86a', kind: 'hit' });
+    return 'hit';
+  }
+
+  /** Each step of a contest round: the hero stays behind the mark; the time decides it. @param {any} g @param {number} dt */
+  function update(g, dt) {
+    const k = g.contest;
+    if (!k || g.mode !== 'battle') return null;
+    if (g.hero.x > k.mark) g.hero.x = k.mark;
+    k.until -= dt;
+    if (k.until > 0) return null;
+    return k.score > k.against;
   }
 
   /** Step into the lists for the next bout. Returns false if there is no bout to fight. */
@@ -249,8 +383,10 @@
     b.bout = { round: b.round };
     CL.save.write(); // the bout is on: reloading now forfeits it, never replays it
     CL.combat.startBattle(encounter(c));
+    beginContest(CL.game);
     const o = boutFighter(c, b);
-    CL.ui.message(`The ${o.round}: you face ${o.name}${o.rival ? ', your rival' : ''}.`);
+    if (formatOf(b.format).bouts === 'targets') CL.ui.message(`The ${o.round}: beat ${o.name}'s ${o.score} points. Shoot from behind the mark.`);
+    else CL.ui.message(`The ${o.round}: you face ${o.name}${o.rival ? ', your rival' : ''}.`);
     return true;
   }
 
@@ -261,7 +397,10 @@
   function endBout(win) {
     const c = CL.campaign;
     const g = CL.game;
-    const text = decide(c, win);
+    const k = g.contest;
+    const scored = k ? `You scored ${k.score} (${k.hits} hits); ${boutFighter(c, state(c).bracket).name} scored ${k.against}. ` : '';
+    const text = scored + decide(c, win);
+    g.contest = null;
     g.result = { win, duel: { text }, html: `<p>${text}</p>` };
     CL.save.write();
     CL.ui.changeMode('result');
@@ -283,7 +422,9 @@
       lines.push(`You have bested your rival, ${o.name}.`);
     }
     if (!win) {
-      lines.unshift(`${o.name} beats you in the ${o.round}.`);
+      // P11-19: why, in words: the style they fought with (a contest: the score said it already).
+      const how = o.style ? CL.content.table('fighting_styles')[o.style]?.words : null;
+      lines.unshift(`${o.name} beats you in the ${o.round}.${how ? ` Their style: ${how}.` : ''}`);
       lines.push(finish(c, b.round === 2 ? 'final' : 'out', o));
     } else if (b.round === 2) {
       lines.unshift(`You beat ${o.name} in the final!`);
@@ -304,13 +445,15 @@
     const t = state(c);
     const b = t.bracket;
     const sid = b.host;
-    const p = prizes(c, sid);
+    const p = prizes(c, sid, formatOf(b.format).id);
     let text = '';
     if (result === 'champion') {
       CL.accounts.earn(c, p.champion.gold, `the tournament at ${hostName(sid)}`);
       c.renown += p.champion.renown;
       CL.realm.adjust(c, ownerOf(c, sid), p.champion.rep, 'tournament champion');
       t.hosts[sid].wins += 1;
+      const fmt = formatOf(b.format).id;
+      t.hosts[sid].won = { ...(t.hosts[sid].won || {}), [fmt]: (t.hosts[sid].won?.[fmt] || 0) + 1 }; // P11-19: per format
       text = `Champion of ${hostName(sid)}! ${p.champion.gold} crowns and ${p.champion.renown} renown.`;
       if (!t.rival) t.rival = { name: foe.name, culture: fighterAt(b, opponentSlotOf(b, foe.name))?.culture || CL.soldiers.cultureFor('', sid, c), skill: 1, from: sid, beatYou: 0, beaten: 1 };
     } else if (result === 'final') {
@@ -330,7 +473,7 @@
       t.rival = { name: foe.name, culture: f?.culture || t.rival?.culture || CL.soldiers.cultureFor('', sid, c), skill: Number(skill.toFixed(2)), from: sid, beatYou: (same ? t.rival.beatYou : 0) + 1, beaten: same ? t.rival.beaten : 0 };
       text += ` ${foe.name} is your rival now.`;
     }
-    CL.chronicle.add(c, { day: c.day, kind: 'tourney', place: sid, result, foe: short(foe.name), round: b.round });
+    CL.chronicle.add(c, { day: c.day, kind: 'tourney', place: sid, result, foe: short(foe.name), round: b.round, format: formatOf(b.format).id });
     const hero = c.character?.name || 'A wanderer';
     const news = { champion: `${hero} won the tournament at ${hostName(sid)}, beating ${foe.name} in the final.`, final: `${foe.name} won the tournament at ${hostName(sid)}, beating ${hero} in the final.`, out: `The tournament at ${hostName(sid)} is over; ${hero} went out early.` }[result];
     CL.news.record(c, 'tourney_end', { place: sid, text: news });
@@ -371,34 +514,52 @@
     const b = t.bracket;
     if (b && b.host === sid) {
       const o = boutFighter(c, b);
+      const F = formatOf(b.format);
       const done = b.rounds
         .slice(1)
-        .map((list, r) => `${rules().rounds[r].name}: ${list.includes(0) ? 'you won' : 'others went on'}`)
+        .map((list, r) => `${roundsOf(F)[r].name}: ${list.includes(0) ? 'you won' : 'others went on'}`)
         .join(' · ');
+      const next = F.bouts === 'targets' ? `Next: the ${o.round}: beat ${o.name}'s score.` : `Next: the ${o.round} against ${o.name}${o.rival ? ', your rival' : ''}.`;
       return {
         kind: 'bracket',
-        title: `Tournament at ${hostName(sid)} · the ${o.round}`,
-        lines: [
-          `Next: the ${o.round} against ${o.name}${o.rival ? ', your rival' : ''}.${done ? ` ${done}.` : ''}`,
-          'You fight in tournament gear; your own stays in your pack.',
-        ],
+        format: F.id,
+        title: `${F.name} at ${hostName(sid)} · the ${o.round}`,
+        lines: [`${next}${done ? ` ${done}.` : ''}`, kitLine(c, F)],
         fight: `Fight the ${o.round}`,
       };
     }
     const o = openAt(c, sid);
     if (!o) return null;
-    const p = prizes(c, sid);
+    const F = formatOf(o.format);
+    const p = prizes(c, sid, F.id);
     const rival = o.fighters.find((f) => f.rival);
+    // P11-19: the announcement, before the fee: the rules, the kit, who may enter, the prizes.
+    const why = c.character && !kitFor(c, F) ? ineligible(c, F) : ''; // with a kit, the gear check's rows say it
     return {
       kind: 'open',
-      title: `Tournament at ${hostName(sid)} · entries close day ${CL.party.dayNumber(o.until)}`,
+      format: F.id,
+      title: `${F.name} at ${hostName(sid)} · entries close day ${CL.party.dayNumber(o.until)}`,
       lines: [
-        `Eight fighters on foot, three bouts. Champion: ${p.champion.gold} crowns and ${p.champion.renown} renown; finalist: ${p.finalist.gold} crowns. Falling in the first bout costs a little renown.`,
+        F.words,
+        kitLine(c, F),
+        why ? `You can't enter: ${why}` : '',
+        `Champion: ${p.champion.gold} crowns and ${p.champion.renown} renown; finalist: ${p.finalist.gold} crowns. Falling in the first ${F.bouts === 'targets' ? 'round' : 'bout'} costs a little renown.`,
         ...(rival ? [`Your rival ${rival.name} is in the draw.`] : []),
-      ],
+      ].filter(Boolean),
       enter: `Enter (${fee(c)} crowns)`,
       reason: blocked(c, sid),
     };
+  }
+
+  /** The format's kit, in words: the loaner gear provided, or your own (which weapon). */
+  function kitLine(c, F) {
+    if (F.kit !== 'own') {
+      const k = F.loan || rules().kit;
+      const names = [k.weapon, k.offhand, k.horse].filter(Boolean).map((id) => CL.content.item(id)?.name).filter(Boolean);
+      return `The loaner kit is provided (${names.join(', ')}); your own stays in your pack.`;
+    }
+    const kit = kitFor(c, F);
+    return kit ? `You fight in your own arms: ${CL.gear.describe(c, kit, 'primary')}.` : 'You fight in your own arms.';
   }
 
   // ---- Save ----
@@ -416,12 +577,14 @@
         if (num(h.next)) t.hosts[sid].next = h.next;
         if (Number.isInteger(h.wins) && h.wins >= 0) t.hosts[sid].wins = Math.min(h.wins, 999);
         if (num(h.entered)) t.hosts[sid].entered = h.entered;
+        if (formats()[h.format]) t.hosts[sid].format = h.format; // P11-19
+        for (const [f, n] of Object.entries(h.won && typeof h.won === 'object' ? h.won : {})) if (formats()[f] && Number.isInteger(n) && n > 0) t.hosts[sid].won[f] = Math.min(n, 999);
       }
       for (const o of Array.isArray(raw.open) ? raw.open.slice(0, R.hosts.length) : []) {
         if (!t.hosts[o?.host] || !num(o.start) || !num(o.until) || t.open.some((x) => x.host === o.host)) continue;
         const fs = (Array.isArray(o.fighters) ? o.fighters : []).map(fighter).filter(Boolean);
         if (fs.length !== R.entrants - 1) continue;
-        t.open.push({ host: o.host, start: o.start, until: o.until, fighters: fs });
+        t.open.push({ host: o.host, start: o.start, until: o.until, fighters: fs, format: formatOf(o.format).id }); // P11-19: none is the standard lists
       }
       const b = raw.bracket;
       if (b && t.hosts[b.host] && num(b.start) && Array.isArray(b.rounds) && Number.isInteger(b.round) && b.round >= 0 && b.round < R.rounds.length) {
@@ -429,7 +592,7 @@
         const rounds = b.rounds.slice(0, b.round + 1).map((l) => (Array.isArray(l) ? l.filter((x) => Number.isInteger(x) && x >= 0 && x < R.entrants) : []));
         const sizes = rounds.every((l, r) => l.length === R.entrants >> r && l[0] === 0);
         if (fs.length === R.entrants - 1 && rounds.length === b.round + 1 && sizes) {
-          t.bracket = { host: b.host, start: b.start, fee: num(b.fee) ? Math.max(0, Math.round(b.fee)) : 0, fighters: fs, rounds, round: b.round, bout: b.bout && Number.isInteger(b.bout.round) ? { round: b.round } : null };
+          t.bracket = { host: b.host, start: b.start, fee: num(b.fee) ? Math.max(0, Math.round(b.fee)) : 0, fighters: fs, rounds, round: b.round, bout: b.bout && Number.isInteger(b.bout.round) ? { round: b.round } : null, format: formatOf(b.format).id };
         }
       }
       const r = fighter(raw.rival);
@@ -456,6 +619,35 @@
     for (const r of R.rounds || []) if (!C.troops?.[r.troop]) err(`tournaments: unknown troop ${r.troop}`);
     for (const k of ['every', 'openDays', 'cooldown']) if (!(num(R[k]) && R[k] > 0)) err(`tournaments: needs a positive ${k}`);
     if (!(R.repeat?.factor > 0 && R.repeat.factor < 1 && R.repeat.floor > 0 && R.repeat.floor <= 1)) err('tournaments: repeat factor and floor must be between 0 and 1');
+    // P11-19: the formats and the traditions.
+    const F = R.formats || {};
+    for (const [id, f] of Object.entries(F)) {
+      const at = `tournaments: format ${id}`;
+      if (f.id !== id || typeof f.name !== 'string' || typeof f.words !== 'string') err(`${at} needs its id, name and words`);
+      if (!['loan', 'own'].includes(f.kit)) err(`${at}: kit is loan or own`);
+      if (!['foot', 'horse'].includes(f.mount)) err(`${at}: mount is foot or horse`);
+      if (!['melee', 'ranged', 'mixed'].includes(f.weapons)) err(`${at}: weapons is melee, ranged or mixed`);
+      if (!['duel', 'targets'].includes(f.bouts)) err(`${at}: bouts is duel or targets`);
+      if ((f.rounds || []).length !== 3) err(`${at}: three rounds`);
+      if (f.kit === 'loan') {
+        for (const [slot, item] of Object.entries(f.loan || {})) if (C.items?.[item]?.slot !== slot) err(`${at}: loan ${slot} is not a ${slot} item: ${item}`);
+        if (!f.loan?.weapon) err(`${at}: a loaned kit needs a weapon`);
+        if (f.mount === 'horse' && !f.loan?.horse) err(`${at}: the mounted lists lend a horse`);
+      }
+      if (f.bouts === 'duel') for (const r of f.rounds || []) if (!C.troops?.[r.troop]) err(`${at}: unknown troop ${r.troop}`);
+      if (f.bouts === 'targets') {
+        if (!(num(f.seconds) && f.seconds > 0 && num(f.mark) && Array.isArray(f.targets) && f.targets.length)) err(`${at}: targets need seconds, a mark and their places`);
+        for (const r of f.rounds || []) if (!(num(r.score) && r.score > 0)) err(`${at}: each round needs a score to beat`);
+      }
+    }
+    for (const [sid, tr] of Object.entries(R.traditions || {})) {
+      if (!(R.hosts || []).includes(sid)) err(`tournaments: tradition for ${sid}, not a host`);
+      for (const [id, w] of Object.entries(tr || {})) {
+        if (!F[id]) err(`tournaments: ${sid}'s tradition names an unknown format ${id}`);
+        else if (F[id].mount === 'horse' && !(R.grounds?.horse || []).includes(sid)) err(`tournaments: ${sid}'s lists are on foot only: no ${id}`);
+        if (!(num(w) && w >= 0)) err(`tournaments: ${sid}'s weight for ${id}`);
+      }
+    }
   }
 
   /** A chronicle entry in words (js/chronicle.js). */
@@ -463,7 +655,7 @@
     const at = hostName(e.place);
     if (e.result === 'champion') return `Won the tournament at ${at}, beating ${e.foe} in the final.`;
     if (e.result === 'final') return `Lost the final of the tournament at ${at} to ${e.foe}.`;
-    return `Fell in the ${rules().rounds[e.round]?.name || 'first bout'} of the tournament at ${at} to ${e.foe}.`;
+    return `Fell in the ${roundsOf(formatOf(e.format))[e.round]?.name || 'first bout'} of the tournament at ${at} to ${e.foe}.`;
   }
 
   CL.tourney = {
@@ -492,5 +684,15 @@
     sanitize,
     migrate,
     validate,
+    formats,
+    formatOf,
+    formatAt,
+    pickFormat,
+    kitFor,
+    ineligible,
+    beginContest,
+    onTarget,
+    update,
+    pointsAt,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -26,10 +26,12 @@ function go(CL, c, sid) {
   const s = CL.content.table('settlements')[sid];
   Object.assign(c.world, { x: s.mapX, y: s.mapY, location: sid });
 }
-function open(CL, c, sid) {
+function open(CL, c, sid, format = 'lists') {
   const h = c.tourney.hosts[sid];
   h.next = c.day;
   CL.tourney.tick(c);
+  const o = CL.tourney.openAt(c, sid);
+  if (o && format) o.format = format; // test setup: the format under test (P11-19: the tradition rolls one)
 }
 /** Fight the next bout to an end: won or lost. */
 function bout(CL, c, win) {
@@ -52,7 +54,7 @@ test('content checks out; each host town holds one every two weeks, staggered, t
   CL.party.advanceDays(R.first + 0.01);
   assert.deepEqual(plain(T.state(c).open.map((o) => o.host)), ['stonebridge']);
   assert.equal(T.state(c).open[0].fighters.length, 7);
-  assert.match(c.news.events.at(-1).text, /^A tournament at Stonebridge: eight fighters on foot\. Entries close on day \d+\.$/);
+  assert.match(c.news.events.at(-1).text, /^A tournament at Stonebridge: the (standard|mounted) lists\. Entries close on day \d+\.$/);
   CL.party.advanceDays(R.openDays);
   assert.equal(T.openAt(c, 'stonebridge'), null, 'entries closed');
   assert.equal(T.state(c).hosts.stonebridge.next, R.first + R.every);
@@ -73,12 +75,13 @@ test('fees rise with renown within their bounds; prizes fall with each win in th
   assert.equal(T.fee(c), R.fee.max);
   const h = T.state(c).hosts.stonebridge;
   const gold = (w) => {
-    h.wins = w;
+    h.won = { lists: w }; // P11-19: by town and format
     return T.prizes(c, 'stonebridge').champion.gold;
   };
   assert.deepEqual([0, 1, 2, 3].map(gold), [150, 90, 54, 32]);
   assert.equal(gold(50), Math.round(150 * R.repeat.floor), 'never below the floor');
-  h.wins = 0;
+  assert.equal(T.prizes(c, 'stonebridge', 'mounted').champion.gold, 150, 'a different format is fresh');
+  h.won = {};
   assert.ok(T.prizes(c, 'eastwatch').champion.gold === 150, 'each town counts its own');
 });
 
@@ -118,7 +121,7 @@ test('losing costs the fee and a little renown, never the company; whoever beat 
   T.enter(c, 'stonebridge');
   const foe = T.state(c).bracket.fighters[0];
   const text = bout(CL, c, false);
-  assert.match(text, new RegExp(`^${foe.name} beats you in the first bout\\. Out in the first bout: 1 renown lost, and the fee\\. ${foe.name} is your rival now\\.$`));
+  assert.match(text, new RegExp(`^${foe.name} beats you in the first bout\\. Their style: comes straight at you\\. Out in the first bout: 1 renown lost, and the fee\\. ${foe.name} is your rival now\\.$`));
   assert.equal(c.renown, 9);
   assert.deepEqual(plain(c.roster), roster, 'nobody hurt, nobody lost');
   assert.equal(T.state(c).rival.name, foe.name);
@@ -292,4 +295,168 @@ test('saves: kept; junk repaired; a v16 save migrates to v17', () => {
   assert.equal(m.version, CL.save.VERSION); // on through v18 (businesses, P7-10)
   assert.equal(m.tourney.bracket, null);
   for (const h of Object.values(m.tourney.hosts)) assert.ok(h.next >= c.day);
+});
+
+// ---- P11-19: formats, traditions, the announcement, own arms, the archery contest ----
+
+test('P11-19: formats as data, each host a tradition (D-P11h); the schedule rolls one from it, seeded', () => {
+  const { CL, c, T } = lists();
+  const R = T.rules();
+  assert.deepEqual(Object.keys(R.formats).sort(), ['archery', 'heavy', 'lists', 'mounted', 'own_arms']);
+  for (const sid of R.hosts) assert.ok(R.traditions[sid], `${sid} has a tradition`);
+  // Each host holds only its tradition's formats, and over a year more than one of them.
+  for (const sid of R.hosts) {
+    const seen = new Set(Array.from({ length: 30 }, (_, k) => T.pickFormat(c, sid, k * R.every)));
+    for (const f of seen) assert.ok(R.traditions[sid][f] > 0, `${sid}: ${f}`);
+    assert.ok(seen.size >= 2, `${sid}: ${[...seen]}`);
+  }
+  assert.equal(T.pickFormat(c, 'hrothgard', 40), T.pickFormat(c, 'hrothgard', 40), 'the same roll every time');
+  // Announced with its format, in the news and on the host.
+  c.news.events = [];
+  open(CL, c, 'hrothgard', null);
+  const o = T.openAt(c, 'hrothgard');
+  assert.equal(T.state(c).hosts.hrothgard.format, o.format);
+  assert.ok(c.news.events.at(-1).text.includes(T.formatOf(o.format).name.toLowerCase()));
+  // Data errors: a mounted format where the lists are on foot only; an unknown format; a broken format.
+  const C = plain({ ...Object.fromEntries(CL.content.TABLES.map((t) => [t, CL.content.table(t)])), forge: CL.content.table('forge'), gear_text: CL.content.table('gear_text') });
+  const L = C.tournaments.lists;
+  L.traditions.merrow.mounted = 1;
+  L.traditions.calder.jousting = 1;
+  L.formats.archery.rounds[1].score = 0;
+  L.formats.heavy.loan.weapon = 'kite_shield';
+  const e = plain(CL.content.validate(C));
+  assert.ok(e.includes("tournaments: merrow's lists are on foot only: no mounted"), e.join('\n'));
+  assert.ok(e.includes("tournaments: calder's tradition names an unknown format jousting"));
+  assert.ok(e.includes('tournaments: format archery: each round needs a score to beat'));
+  assert.ok(e.includes('tournaments: format heavy: loan weapon is not a weapon item: kite_shield'));
+});
+
+test('P11-19: the announcement before the fee: rules, kit, who may enter, prizes; a format you can’t enter takes nothing', () => {
+  const { CL, c, T } = lists('hrothgard');
+  T.openAt(c, 'hrothgard').format = 'heavy';
+  const v = T.view(c, 'hrothgard');
+  assert.equal(v.format, 'heavy');
+  assert.match(v.title, /^Heavy weapons at Hrothgard · entries close day \d+$/);
+  assert.equal(v.lines[0], T.formats().heavy.words);
+  assert.equal(v.lines[1], 'The loaner kit is provided (Greatsword); your own stays in your pack.');
+  assert.match(v.reason, /^Heavy weapons: The Greatsword needs Strength 7/, 'said by the board (and the gear check’s rows for the lent kit)');
+  assert.ok(v.lines.some((l) => l.startsWith('Champion: 150 crowns')));
+  const gold = c.gold;
+  const r = T.enter(c, 'hrothgard');
+  assert.equal(r.ok, false);
+  assert.equal(c.gold, gold, 'no fee taken');
+  assert.equal(T.state(c).bracket, null);
+  // Met (Strength 7, Two-Handed 1): in, and the bout is fought in the loaned greatsword.
+  Object.assign(c.character.attributes, { str: 7 });
+  c.character.skills.two_handed = 1;
+  assert.equal(T.view(c, 'hrothgard').reason, '');
+  assert.equal(T.enter(c, 'hrothgard').ok, true);
+  assert.equal(c.gold, gold - T.state(c).bracket.fee);
+  T.fight(c);
+  assert.equal(CL.game.duel.kit.weapon, 'great_sword');
+  assert.equal(CL.game.enemies[0].troop, 'lists_champion', 'the fighters in the format’s kit');
+  assert.equal(CL.game.enemies[0].styleId, 'rusher');
+  // The mounted lists: a loaned horse and lance, Riding 2 to enter; ridden on lists that take horses.
+  const m = lists('stonebridge');
+  m.T.openAt(m.c, 'stonebridge').format = 'mounted';
+  assert.match(m.T.blocked(m.c, 'stonebridge'), /^The mounted lists: The War Lance needs Riding 2/);
+  m.c.character.skills.riding = 2;
+  assert.equal(m.T.enter(m.c, 'stonebridge').ok, true);
+  m.T.fight(m.c);
+  assert.deepEqual([m.CL.game.hero.mounted, m.CL.game.enemies[0].mounted, m.CL.game.battleMap.mounts], [true, true, true]);
+});
+
+test('P11-19: own-arms duels in your own kit through the gear check; your gear never moves; no bow, no archery', () => {
+  const { CL, c, T } = lists('eastwatch');
+  T.openAt(c, 'eastwatch').format = 'own_arms';
+  Object.assign(c.equipment, { weapon: 'short_bow', weapon2: 'worn_sword' });
+  c.inventory.mail_hauberk = 1;
+  const own = () => plain({ equipment: c.equipment, inventory: c.inventory });
+  const before = own();
+  assert.equal(T.kitFor(c, T.formats().own_arms).weapon, 'worn_sword', 'the weapon that fits the format');
+  assert.match(T.view(c, 'eastwatch').lines[1], /^You fight in your own arms: Worn Sword/);
+  assert.equal(T.enter(c, 'eastwatch').ok, true);
+  T.fight(c);
+  assert.equal(CL.game.duel.kit.weapon, 'worn_sword');
+  CL.debugTools.endBattleNow(true);
+  assert.deepEqual(own(), before, 'nothing moved, nothing loaned kept');
+  // No bow or crossbow: the archery contest is refused before the fee.
+  const a = lists('harrowgate');
+  a.T.openAt(a.c, 'harrowgate').format = 'archery';
+  Object.assign(a.c.equipment, { weapon: 'arming_sword', weapon2: null });
+  assert.equal(a.T.blocked(a.c, 'harrowgate'), 'The archery contest needs a bow or crossbow you can use.');
+  const gold = a.c.gold;
+  assert.equal(a.T.enter(a.c, 'harrowgate').ok, false);
+  assert.equal(a.c.gold, gold);
+});
+
+test('P11-19: the archery contest: standing targets on the battle engine, scored by hits and range in the time', () => {
+  const { CL, c, T } = lists('harrowgate');
+  T.openAt(c, 'harrowgate').format = 'archery';
+  Object.assign(c.equipment, { weapon: 'short_bow', weapon2: null, offhand: null });
+  assert.equal(T.enter(c, 'harrowgate').ok, true);
+  const F = T.formats().archery;
+  assert.equal(T.fight(c), true);
+  const g = CL.game;
+  assert.equal(g.enemies.length, F.targets.length);
+  for (const t of g.enemies) assert.deepEqual([t.contestTarget, t.speed, t.damage], [true, 0, 0]);
+  assert.ok(g.hero.x <= F.mark);
+  const against = g.contest.against;
+  assert.equal(against, T.boutFighter(c, T.state(c).bracket).score, 'the entrant’s score, rolled from their skill');
+  // A hit scores by distance and hurts nothing; a stray blow from anyone else doesn't count.
+  const t = g.enemies[0];
+  const hp = t.hp;
+  CL.combat.hit(t, 10, g.hero, true);
+  assert.equal(t.hp, hp);
+  assert.equal(g.contest.score, T.pointsAt(Math.hypot(t.x - g.hero.x, t.y - g.hero.y)));
+  CL.combat.hit(t, 10, g.enemies[1], true);
+  assert.equal(g.contest.hits, 1);
+  // The hero can't walk past the mark; the time decides the round.
+  g.hero.x = F.mark + 200;
+  CL.combat.update(0.02);
+  assert.ok(g.hero.x <= F.mark + 1);
+  g.contest.score = against + 1;
+  g.contest.until = 0.01;
+  CL.combat.update(0.02);
+  assert.equal(g.mode, 'result');
+  assert.equal(g.result.win, true);
+  assert.match(g.result.duel.text, new RegExp(`^You scored ${against + 1} \\(1 hits\\); .+ scored ${against}\\. You beat .+ in the first round\\.`));
+  assert.equal(T.state(c).bracket.round, 1);
+});
+
+test('P11-19: styles by round and format; a rival keeps theirs in every format; the bracket keeps its format through a save', () => {
+  const { CL, c, T } = lists('eastwatch');
+  T.openAt(c, 'eastwatch').format = 'own_arms';
+  T.enter(c, 'eastwatch');
+  const b = T.state(c).bracket;
+  const styles = [0, 1, 2].map((r) => T.boutFighter(c, b, r, b.rounds[0][1]).style);
+  assert.deepEqual(plain(styles), plain(T.formats().own_arms.rounds.map((r) => r.style)));
+  b.fighters[0] = { ...b.fighters[0], rival: true };
+  const rival = T.boutFighter(c, b, 2, 1).style;
+  b.format = 'heavy';
+  assert.equal(T.boutFighter(c, b, 0, 1).style, rival, 'the rival’s own style, whatever the format');
+  b.format = 'own_arms';
+  const back = CL.save.fromRaw(plain(c)).campaign.tourney;
+  assert.equal(back.bracket.format, 'own_arms');
+  const junk = plain(c);
+  junk.tourney.bracket.format = 'jousting';
+  junk.tourney.open[0].format = 42;
+  junk.tourney.hosts.eastwatch.won = { lists: 2, nope: 3, heavy: -1 };
+  const s = CL.save.fromRaw(junk).campaign.tourney;
+  assert.equal(s.bracket.format, 'lists', 'an unknown format is read as the standard lists');
+  assert.equal(s.open[0].format, 'lists');
+  assert.deepEqual(plain(s.hosts.eastwatch.won), { lists: 2 });
+});
+
+test('P11-19: prizes fall by town and format; one commit for results and rewards', () => {
+  const { CL, c, T } = lists();
+  T.enter(c, 'stonebridge');
+  const gold = c.gold;
+  for (let i = 0; i < 3; i++) bout(CL, c, true);
+  assert.equal(c.gold, gold + 150, 'paid once');
+  assert.deepEqual(plain(T.state(c).hosts.stonebridge.won), { lists: 1 });
+  assert.equal(T.decide(c, true), 'The bout is over.', 'nothing more to commit');
+  assert.equal(c.gold, gold + 150);
+  assert.equal(T.prizes(c, 'stonebridge', 'lists').champion.gold, 90);
+  assert.equal(T.prizes(c, 'stonebridge', 'mounted').champion.gold, 150);
 });

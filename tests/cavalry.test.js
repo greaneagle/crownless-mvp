@@ -152,7 +152,9 @@ test('every troop type can appear in play (the 15 from the GDD, the Sellsword fr
   // Enemies: encounter waves and bandit bands.
   for (const e of Object.values(CL.content.table('encounters'))) for (const w of e.waves) for (const id of Object.keys(w)) reach.add(id);
   for (const t of Object.values(CL.content.table('party_templates'))) for (const id of Object.keys(t.troops || {})) reach.add(id);
+  // P11-19: the lists' own fighters (the heavy weapons' champion) meet you there.
+  for (const f of Object.values(CL.tourney.formats())) for (const r of f.rounds || []) if (r.troop) reach.add(r.troop);
   const all = Object.keys(CL.content.table('troops')).filter((id) => id !== 'hero');
-  assert.equal(all.length, 41); // 15 from the GDD; the Sellsword (V2-03b) is trained from Mercenaries; 6 each for Hrothmark and Vessaro (W-05b); 3 each for Ostrand and Saltreach (P10-02); the women's lines and the outlaws' huntress (P10-09)
+  assert.equal(all.length, 42); // P11-19: the Lists Champion; // 15 from the GDD; the Sellsword (V2-03b) is trained from Mercenaries; 6 each for Hrothmark and Vessaro (W-05b); 3 each for Ostrand and Saltreach (P10-02); the women's lines and the outlaws' huntress (P10-09)
   assert.deepEqual(all.filter((id) => !reach.has(id)), []);
 });

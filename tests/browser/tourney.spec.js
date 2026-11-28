@@ -2,7 +2,7 @@
 // the lists at Stonebridge, fight the first bout with the ATTACK button (no orders in a duel), and come
 // back to the town with the bracket moved on. (The rules, anti-farm and gear safety are in
 // tests/tourney.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, isTouch } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, isTouch, hold } = require('./helpers');
 
 test('Tournament: enter the lists, win a bout with ATTACK, and the bracket moves on', async ({ page }) => {
   await open(page);
@@ -15,17 +15,18 @@ test('Tournament: enter the lists, win a bout with ATTACK, and the bracket moves
     c.gold = 300;
     c.tourney.hosts.stonebridge.next = c.day;
     CL.tourney.tick(c);
+    CL.tourney.openAt(c, 'stonebridge').format = 'lists'; // P11-19: the standard lists (the tradition rolls one)
     CL.ui.refreshRoster();
   });
   const card = page.locator('#tourneyHere .tourney');
   await card.scrollIntoViewIfNeeded();
-  await expect(card).toContainText(/^Tournament at Stonebridge · entries close day \d+/);
+  await expect(card).toContainText(/^The standard lists at Stonebridge · entries close day \d+/);
   await expect(card).toContainText('Champion: 150 crowns and 5 renown');
   const box = await card.boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
   await press(page, '#tourneyEnter');
   await expect(card).toHaveAttribute('data-tourney', 'bracket');
-  await expect(card).toContainText('You fight in tournament gear; your own stays in your pack.');
+  await expect(card).toContainText('The loaner kit is provided (Arming Sword, Kite Shield); your own stays in your pack.');
   const own = await game(page, (CL) => JSON.stringify(CL.campaign.equipment));
   await press(page, '#tourneyFight');
   await waitMode(page, 'battle');
@@ -55,4 +56,84 @@ test('Tournament: enter the lists, win a bout with ATTACK, and the bracket moves
   await waitMode(page, 'settlement');
   await expect(card).toContainText(/the semi-final/);
   expect(await game(page, (CL) => ({ round: CL.campaign.tourney.bracket.round, gear: JSON.stringify(CL.campaign.equipment) }))).toEqual({ round: 1, gear: own });
+});
+
+/** P11-19: a tournament of this format open at this town, the company there with crowns. */
+async function openFormat(page, sid, format) {
+  await open(page, { settings: { tips: false } });
+  await newGame(page);
+  await game(page, (CL, [sid, format]) => {
+    const c = CL.campaign;
+    const s = CL.content.get('settlements', sid);
+    Object.assign(c.world, { x: s.mapX, y: s.mapY, location: sid });
+    c.gold = 300;
+    c.tourney.hosts[sid].next = c.day;
+    CL.tourney.tick(c);
+    CL.tourney.openAt(c, sid).format = format; // test setup: the format under test
+    CL.town.enterPlace();
+  }, [sid, format]);
+  await waitMode(page, 'settlement');
+  const card = page.locator('#tourneyHere .tourney');
+  await card.scrollIntoViewIfNeeded();
+  return card;
+}
+
+test('P11-19: own-arms duels: announced before the fee, fought in your own kit', async ({ page }) => {
+  const card = await openFormat(page, 'eastwatch', 'own_arms');
+  await expect(card).toHaveAttribute('data-format', 'own_arms');
+  await expect(card).toContainText('Own-arms duels at Eastwatch');
+  await expect(card).toContainText('each in their own arms and armour');
+  await expect(card).toContainText('You fight in your own arms:');
+  const gold = await game(page, (CL) => CL.campaign.gold);
+  await press(page, '#tourneyEnter');
+  await expect(card).toHaveAttribute('data-tourney', 'bracket');
+  expect(await game(page, (CL) => CL.campaign.gold)).toBeLessThan(gold);
+  await press(page, '#tourneyFight');
+  await waitMode(page, 'battle');
+  expect(await game(page, (CL) => CL.game.duel.kit.weapon === CL.campaign.equipment.weapon)).toBe(true);
+  // Test setup: a weary first opponent close by, so a few blows decide it.
+  await game(page, (CL) => {
+    CL.groups.shouldGuard = () => false;
+    Object.assign(CL.game.enemies[0], { hp: 1, x: CL.game.hero.x + 34, y: CL.game.hero.y });
+    CL.game.hero.face = 'right';
+  });
+  for (let i = 0; i < 30 && (await game(page, (CL) => CL.game.mode)) === 'battle'; i++) {
+    await game(page, (CL) => Object.assign(CL.game.enemies[0], { x: CL.game.hero.x + 34, y: CL.game.hero.y }));
+    const attack = page.locator('#attackBtn');
+    await (isTouch(page) ? attack.tap({ timeout: 2000 }) : attack.click({ timeout: 2000 })).catch(() => {});
+    await page.waitForTimeout(250);
+  }
+  await waitMode(page, 'result');
+  await expect(page.locator('#overlayTitle')).toHaveText('BOUT WON');
+});
+
+test('P11-19: the archery contest: no bow, no entry and no fee; with one, shoot the targets with ATTACK', async ({ page }) => {
+  let card = await openFormat(page, 'harrowgate', 'archery');
+  await expect(card).toContainText('The archery contest at Harrowgate');
+  await expect(card).toContainText("You can't enter: The archery contest needs a bow or crossbow you can use.");
+  await expect(page.locator('#tourneyEnter')).toBeDisabled();
+  // Test setup: a shortbow in hand (the card follows the kit).
+  await game(page, (CL) => {
+    Object.assign(CL.campaign.equipment, { weapon: 'short_bow', weapon2: 'worn_sword', offhand: null });
+    CL.ui.refreshRoster();
+  });
+  card = page.locator('#tourneyHere .tourney');
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toContainText('A far target scores more.');
+  await expect(card).toContainText('You fight in your own arms: Shortbow');
+  await press(page, '#tourneyEnter');
+  await press(page, '#tourneyFight');
+  await waitMode(page, 'battle');
+  await expect(page.locator('#message')).toContainText("points. Shoot from behind the mark.");
+  // Hold ATTACK to draw and let go (P11-07), a few times; the targets are scored, never felled.
+  for (let i = 0; i < 4; i++) {
+    await hold(page, '#attackBtn', () => page.waitForTimeout(700));
+    await page.waitForTimeout(300);
+  }
+  await expect.poll(() => game(page, (CL) => CL.game.contest?.hits || 0), { timeout: 8000 }).toBeGreaterThan(0);
+  expect(await game(page, (CL) => CL.game.enemies.every((t) => t.alive))).toBe(true);
+  // Test setup: the round's time runs out.
+  await game(page, (CL) => (CL.game.contest.until = 0.01));
+  await waitMode(page, 'result');
+  await expect(page.locator('#result')).toContainText(/^You scored \d+ \(\d+ hits\); .+ scored \d+\./);
 });

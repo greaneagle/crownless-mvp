@@ -1,5 +1,23 @@
 # Crownless — Release Notes
 
+## v5.19.0 — The lists: tournament formats (P11-19, Milestone M5) · 2026-11-28
+
+### New
+- Each great town holds its own kind of tournament, by its custom: the standard lists, own-arms duels, heavy weapons, the archery contest and the mounted lists. Stonebridge also runs the mounted lists; Eastwatch own-arms duels; Hrothgard heavy weapons; Vessara, Calder and Harrowgate archery contests; Merrow and Gullhaven own-arms duels.
+- The board tells you the rules before you pay: the kit, who may enter, the prizes and the fee. If you can't enter (no bow, or the greatsword or the lance needs more), it says why and takes nothing.
+- Own-arms duels: fight in your own weapon and armour.
+- The archery contest: your own bow or crossbow, 30 seconds at the butts from behind the mark; a far target scores more; beat each round's archer.
+- Heavy weapons: a lent greatsword against greatsword champions. The mounted lists: a lent lance and rouncey, rider against rider.
+- How to Play: "Tournaments".
+### Changed
+- Each opponent has a style by round and kind of tournament; your rival keeps theirs. A lost bout says the style that beat you.
+- A town's prize falls with each win there in the same kind of tournament; another town or kind pays in full.
+### Under the hood
+- `data/tournaments.js`: `formats`, `traditions`, `grounds`; `js/tourney.js`: `pickFormat`, `kitFor`, `ineligible`, the contest (`beginContest`, `onTarget`, `update`); two one-line hooks in `js/combat.js` (a contest target is scored, never hurt; the round ends on time). A new lists-only troop, `lists_champion` (`lists: true`: not in the troop tree or lords' ranks).
+- Save: `tourney.hosts[*].format` and `won`, the open tournament's and bracket's `format`, through `sanitize` (none read as the standard lists); no migration (D-P11a).
+- `scripts/duel-lab.js --tourney --format …`.
+- Tests: `tests/tourney.test.js` 16 (6 new); `tests/browser/tourney.spec.js` 3 a project (own arms and the archery contest by real taps). `npm test` 1,129 pass; lint clean (two old warnings); browser `tourney`, `settlement` 30 pass.
+
 ## v5.18.1 — After the night run · 2026-11-28
 
 ### Changed

@@ -3028,9 +3028,11 @@
     card.dataset.tourney = v.kind;
     card.append(el('b', '', v.title));
     for (const l of v.lines) card.append(el('p', '', l));
-    // P11-02: the lists' loaner kit, through the gear check (what you fight with, and anything it finds).
-    const kit = CL.content.get('tournaments', 'lists').kit;
-    card.append(...findingRows(CL.gear.check(c, kit, { loaner: true }), 'p'));
+    if (v.format) card.dataset.format = v.format; // P11-19
+    // P11-02: the format's kit (P11-19: loaned, or your own), through the gear check: what you fight with, and anything it finds.
+    const F = CL.tourney.formatAt(c, sid);
+    const kit = CL.tourney.kitFor(c, F);
+    if (kit) card.append(...findingRows(CL.gear.check(c, kit, { which: 'primary', loaner: F.kit !== 'own', mounted: F.mount === 'horse' }), 'p'));
     const row = el('div', 'row');
     const button = (text, id, fn, reason = '') => {
       const b = el('button', '', text);

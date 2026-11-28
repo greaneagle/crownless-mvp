@@ -56,6 +56,8 @@
     // 1.5.0 (V2-03b, finding F-1): the Mercenary's own tier 3, so hired swords have somewhere to grow.
     // Not for hire; only trained. A little dearer than a kingdom's tier 3 (it is paid to stay).
     sellsword: {id:'sellsword',name:'Sellsword',shield:true,faction:'neutral',culture:'border',role:'infantry',weapon:'sword',tier:'T3',hp:70,damage:15,armor:6,speed:92,wage:14,recruitCost:60,upgradeTo:null,upgradeCost:0},
+    // P11-19: the heavy-weapons lists' fighter (the greatsword, no shield). Fights only at the lists: not for hire.
+    lists_champion: {id:'lists_champion',name:'Lists Champion',lists:true,faction:'neutral',culture:'border',role:'infantry',weapon:'greatsword',tier:'T3',hp:72,damage:16,armor:5,speed:88,wage:14,recruitCost:60,upgradeTo:null,upgradeCost:0},
 
     // P10-02: the coast's realms, Ostrand (shieldmen, cliff bowmen) and Saltreach (pikes, crossbows).
     ostrand_levy: { id: 'ostrand_levy', name: 'Ostrand Levy', faction: 'ostrand', role: 'infantry', weapon: 'axe', tier: 'T1', hp: 45, damage: 7, armor: 1, speed: 90, wage: 3, recruitCost: 15, upgradeTo: 'ostrand_shieldman', upgradeCost: 25, altUpgradeTo: 'ostrand_bowman', altUpgradeCost: 25 },
@@ -104,6 +106,7 @@
     reaver: { tunic: '#8a6a4a', armour: 'leather', helmet: 'hood', hoodColor: '#6e4c3a', weapon: 'axe' },
     mercenary: { tunic: '#7d7a72', armour: 'gambeson', helmet: 'kettle', shield: 'heater', weapon: 'sword' },
     sellsword: { armour: 'mail', pauldrons: true, helmet: 'great', shield: 'heater', weapon: 'sword' },
+    lists_champion: { tunic: '#6b5a7a', armour: 'mail', pauldrons: true, helmet: 'great', weapon: 'greatsword' },
     ostrand_levy: { tunic: '#8a8f94', armour: 'fur', helmet: 'cap', capColor: '#5a6470', weapon: 'axe' },
     ostrand_shieldman: { tunic: '#7d858c', armour: 'mail', tabard: true, helmet: 'nasal', shield: 'kite', weapon: 'sword' },
     ostrand_bowman: { tunic: '#7d858c', armour: 'leather', fur: true, helmet: 'hood', hoodColor: '#5a6470', weapon: 'bow', bowSize: 1.1, quiver: true },
@@ -128,7 +131,7 @@
   // P11-01: each troop's weapon (a family of data/weapons.js), the one its look carries: a club or a
   // hammer is a mace; a bow of size 1.15 a longbow, a smaller one a shortbow. The troop's own damage,
   // reach and shot still override the family's (P11-11 moves troops onto their weapons).
-  var LOOK_WEAPON = { sword: 'sword', axe: 'axe', greataxe: 'greataxe', spear: 'spear', pike: 'pike', lance: 'lance', crossbow: 'crossbow', arbalest: 'crossbow', club: 'mace', hammer: 'mace' };
+  var LOOK_WEAPON = { sword: 'sword', axe: 'axe', greataxe: 'greataxe', spear: 'spear', pike: 'pike', lance: 'lance', crossbow: 'crossbow', arbalest: 'crossbow', club: 'mace', hammer: 'mace', greatsword: 'greatsword' };
   Object.keys(C.troops).forEach(function (tid) {
     var t = C.troops[tid];
     var w = t.look?.weapon;

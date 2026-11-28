@@ -95,7 +95,7 @@
   function ranks(f) {
     // P9-05: a realm founded in play draws its men from the realm its troops come from (`troops`, P9-03).
     const from = typeof R().faction(f)?.troops === 'string' ? R().faction(f).troops : f;
-    const all = Object.values(CL.content.table('troops')).filter((t) => t.faction === from && t.id !== 'hero');
+    const all = Object.values(CL.content.table('troops')).filter((t) => t.faction === from && t.id !== 'hero' && !t.lists); // P11-19: not the lists' own fighters
     const by = (tier) => all.filter((t) => t.tier === tier).map((t) => t.id);
     return { T1: by('T1'), T2: by('T2'), T3: by('T3') };
   }
