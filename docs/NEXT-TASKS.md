@@ -1,6 +1,6 @@
 # Crownless — Task specifications after 2.0
 
-_Written 2026-11-18 at build 2.0.0; **reviewed and corrected the same day against commit c66d94c** (NEXT-PLAN §11); **Phase 8 re-specified 2026-11-20 at build 2.23.0** (NEXT-PLAN §5, §11 items 21–28); **Phase 11 specified 2026-11-26 at 5.0.0** (at the end of this file; its design in `PHASE-11-PLAN.md`). The detailed companion to [`NEXT-PLAN.md`](NEXT-PLAN.md): one specification per task, in the design's ticket format (design Part 2 §26.8), shortened to what a developer needs. NEXT-PLAN gives the order, readiness, schema steps and the owner's decisions; this file gives what each task is._
+_Written 2026-11-18 at build 2.0.0; **reviewed and corrected the same day against commit c66d94c** (NEXT-PLAN §11); **Phase 8 re-specified 2026-11-20 at build 2.23.0** (NEXT-PLAN §5, §11 items 21–28); **Phase 12 specified 2026-11-28 at 5.19.0** (at the very end; its design in `PHASE-12-ROADMAP.md`); **Phase 11 specified 2026-11-26 at 5.0.0** (near the end of this file; its design in `PHASE-11-PLAN.md`). The detailed companion to [`NEXT-PLAN.md`](NEXT-PLAN.md): one specification per task, in the design's ticket format (design Part 2 §26.8), shortened to what a developer needs. NEXT-PLAN gives the order, readiness, schema steps and the owner's decisions; this file gives what each task is._
 
 **How to read a task:**
 - **Readiness:**
@@ -5776,3 +5776,1334 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 - **Play:** H-15 to H-17.
 - **Explain:** How to Play reviewed whole once.
 - **Not here:** Phase 12.
+
+---
+
+## Phase 12 — The Living World (specified 2026-11-28 at 5.19.0; not started)
+
+The aim: make the existing game enjoyable, understandable, responsive, rewarding, balanced and worth returning to, **without new independent systems** (D-P12a). The map feels larger without growing, you see enough and have time to react, travel is believable, the opening is survivable, your character is yours and grows for a long campaign, battles last long enough for tactics, and archery shows where an arrow may go. The design, the verified starting points, the provisional numbers, the debug policy, the boundary with Phases 11 and 13, the open questions and the fate of the preliminary roadmap's areas are in [`PHASE-12-ROADMAP.md`](PHASE-12-ROADMAP.md); its sections are cited here as "plan §n". **Nothing in this phase is built until 6.0.0 ships and the owner says so.**
+
+**Rules for the phase** (Phase 11's, kept):
+- **Starts after 6.0.0.** Every task needs P12-00, the baseline on the finished Phase 11. The "Now" lines below were verified at 5.19.0 (ae80c6d); each task re-checks them when it starts (Phase 11 may still move them).
+- **The way of working** is "How each task runs from P9-L1" above, on the task's own branch and worktree (`AGENTS.md`, D-AG1): read this introduction, the task's section and the files its Brief names; build in the Brief's order; each check once; **tuning time-boxed to two tries a number**; failures outside the task noted, not fixed; play only what "Play" names; a Done paragraph of at most eight bullets.
+- **Numbers.** "Decided" values are the owner's; "Provisional" ones (plan §11) are starting points a task may move by measurement, recording why; nothing is final because this plan names it. The owner's play has the last word.
+- **Long runs:** nothing over 20 minutes and nothing overnight without the owner's yes (D-P10a, D-P10f); deferred checks in `docs/PENDING-CHECKS.md`.
+- **Saves:** old saves are ignored (D-P12r: D-P11a and D-P10g kept). New saved state gets defaults through `sanitize`; no migrations, fixture folders or old-save tests; a task that changes the save's shape adds a line to SAVE-FORMAT. Current-format saves must round-trip.
+- **Debug** (D-P12q, plan §9): tuning values through P12-01's `CL.tuning`; the three legacy switches (role-based deployment, the day-and-night picture, constant-size map miniatures) off by default with **no dedicated regression suites for their legacy behaviour** (one smoke test each: off by default, toggles without throwing); debug values never in a save, never leaking after a reset.
+- **Controls stay.** No change to travel, selection, chasing, shortcuts, touch input, the camera or automatic pauses (the owner rejected them, 2026-11-28). The speed selector's third state and the creator's new rows are the only control changes.
+- **Art:** by D-P10k, D-P11m and `docs/ART-STYLE.md`; drawn in code; a graphical change never changes a rule and a rule change never rides in an art commit (`AGENTS.md`).
+- **Phones first:** every screen at 812×375 and desktop; 44 px targets; Larger text; no colour-only meaning.
+- **Versions:** P12-00 a patch on 6.0.0; each later task a minor version **at merge, in merge order** (D-AG1); P12-T ships 7.0.0 (D-P12s). The versions in the table are the expected order only.
+
+**Handed over from Phase 11** (each Phase 11 "Out" line that named Phase 12, and where it went): inherited political tuning → P12-16; trade rebalance → P12-18; manpower → P12-17 (narrowed: no pool); non-combat progression (area D) → P12-08, P12-23; soldier personalities (area G) → Phase 13 (PHASE-13-ROADMAP); the social tournament (area L) → Phase 13; team melee and the mounted archery course (need engine work) → deferred, not in Phase 12; a line's equipment emphasis (needs a new upgrade choice) → deferred; broader quests and relationships with masters → Phase 13.
+
+**Order:** P12-00 → P12-01 → P12-02 ∥ P12-03 → P12-04 (**M1**) → P12-05 → P12-06 (**M2**) → P12-07 → P12-08 → P12-09 (**M3**) → P12-10 ∥ P12-11 → P12-12 (**M4**) → P12-13 → P12-14 ∥ P12-15 (**M5**) → P12-16 → P12-17 … P12-22 (pairs in plan §6) → P12-23 (**M6**) → P12-T (**M7**). The owner plays each milestone before the next task starts.
+
+| ID | Task | Size | Expected version | Readiness |
+|---|---|---|---|---|
+| P12-00 | The 6.0.0 baseline and the owner's observations | M | 6.0.1 | Specified (needs 6.0.0) |
+| P12-01 | Debug tuning: one store over the defaults | S–M | 6.1.0 | Specified |
+| P12-02 | Battle deployment and the global cap | M | 6.2.0 | Specified |
+| P12-03 | Daylight by default | S | 6.3.0 | Specified |
+| P12-04 | World-map miniatures to scale | M | 6.4.0 | Specified |
+| P12-05 | The Relaxed map speed | S–M | 6.5.0 | Specified |
+| P12-06 | Times of day on the HUD | S | 6.6.0 | Specified |
+| P12-07 | Your look: appearance in the creator and the sheet | M–L | 6.7.0 | Specified |
+| P12-08 | Progression to 99: caps, curve, the rank contract, points at creation | L | 6.8.0 | Specified (Q-6 open: the curve's scale) |
+| P12-09 | Attributes and skills across their new ranges | L | 6.9.0 | Specified |
+| P12-10 | Sight on the map, rebalanced | M | 6.10.0 | Specified |
+| P12-11 | Movement: the hierarchy and a party's size | L | 6.11.0 | Specified |
+| P12-12 | A safe opening, and what slower travel changes | M | 6.12.0 | Specified |
+| P12-13 | Melee targets and accuracy | M–L | 6.13.0 | Specified (after the owner's 6.0.0 combat notes) |
+| P12-14 | Battle tempo, morale and durations | L | 6.14.0 | Specified |
+| P12-15 | Archery: the aiming area and its dispersion | L | 6.15.0 | Specified |
+| P12-16 | World balance and the system links | M–L | 6.16.0 | Specified |
+| P12-17 | Recruitment, replenishment and recovery | M | 6.17.0 | Specified |
+| P12-18 | Trade, the merchant and the mill | M–L | 6.18.0 | Specified |
+| P12-19 | Contracts and world events | M | 6.19.0 | Specified |
+| P12-20 | The company's people shown | M | 6.20.0 | Specified |
+| P12-21 | Politics, fiefs and delegation made clear | M–L | 6.21.0 | Specified |
+| P12-22 | Tournaments, the Journal and coming back | M | 6.22.0 | Specified |
+| P12-23 | XP across careers: the final reward tuning | M | 6.23.0 | Specified |
+| P12-T | Integrated validation and acceptance | M–L | 7.0.0 | Specified |
+
+**Slow files by task** (the Brief's "Run" line names them; `battle-parity` and `gate-d-campaigns` are asked for, not assumed):
+
+| Slow file | Run it in |
+|---|---|
+| `battle-parity`, `battle-extras` | asked for at P12-02, P12-13, P12-14, P12-15, P12-T |
+| `campaign-bots`, `origins` | P12-05, P12-08, P12-09, P12-11, P12-12, P12-17, P12-23, P12-T |
+| `world-sim`, `landed`, `long-run` (asked) | P12-11, P12-16, P12-T |
+| `phase7-exit`, `happenings-bots` | P12-18, P12-19, P12-23 |
+| `phase8-exit`, `phase9-exit`, `prototype-d`, `prototype-f` | P12-16, P12-21 |
+| `gate-d-campaigns` | P12-11 (travel between the story's places), P12-T (asked; about 41 minutes) |
+
+---
+
+### P12-00 · The 6.0.0 baseline and the owner's observations (M) — 6.0.1, Specified
+
+**Now.** At 5.19.0 the tools exist (`scripts/duel-lab.js`, `tactics-lab.js`, `progression.js`, `parity.js`, `bench-battle.js`, `economy-report.js`, `landed.js`, `long-run.js`, `prototype-g.js`, `tests/helpers/pilots.js`, the campaign bot), but none reports a battle's **duration from first contact**, time to first casualty, attacks attempted against landed, or an early-defeat rate for new characters. P11-T's numbers are the last word on 6.0.0 combat. The historical durations quoted in the assignment do not match the record (plan §4.8) and are not used.
+
+**Problem.** Phase 12 changes pace, sight, travel, progression and lethality. Without a recorded 6.0.0 baseline and the owner's first notes on the finished Phase 11, no change can be judged, and Phase 11's own regressions would be mistaken for Phase 12's.
+
+**Experience.** None for players; for the owner, a short questionnaire after playing 6.0.0.
+
+**Outcome.** `docs/PHASE-12-VALIDATION.md` (new) with "The 6.0.0 baseline": every row below filled or marked "night run", and the owner's M0 notes.
+
+**Build.**
+- **Required (tools only):**
+  - Battle timing in the battle state, read by `scripts/tactics-lab.js`, `scripts/parity.js`, `scripts/duel-lab.js` and the battle report's More (Debug only): time to first contact (first swing or shot that could land), first casualty, the decisive moment (the first time a side's active fighters fall below a third, or its last group routs), the end; attacks attempted, landed, blocked, missed by geometry; damage per landed attack; blows that struck 2 or 3 targets; casualties per 10 s; morale states over time; first rout; reserve and reinforcement arrivals (own reserve against external party); the active count's maximum against the cap.
+  - `scripts/early-game.js` (new): new characters from every kingdom and origin, a **casual pilot** (travels to the nearest town, takes the first contract, doesn't check threats) and a **careful pilot** (avoids hostile parties it sees), 30 game days, several seeds; reports defeats in the first 3, 7 and 30 days, by whom, the retreat rolls taken, recovery (gold, soldiers, days to a first new win).
+  - `scripts/travel-lab.js` (new): journey times in game hours and real seconds between named pairs of places at each map speed, food and wages spent, contacts met; the speed of each party kind as it moves today.
+  - `scripts/sight-lab.js` (new) or a mode of `travel-lab.js`: the company's sight radius by condition (day, night, forest, hills, Pathfinding 0/5/10, Mara, scout, horse) and how often parties are first seen at what distance.
+- **Measure** (each under 20 minutes headless, one at a time): the battle timing over `tactics-lab` (10 v 10, 25 v 25, 50 v 50, 100 v 100 at caps 100 and 200), `parity.js 40` and `--big`, a siege (`--siege 10`), duels at 40 seeds; the early game (6 kingdoms × 5 origins × 2 pilots × 3 seeds); travel and sight; `progression.js` (XP by source; days to levels 5, 10, 15, 20); `npm run economy`; the campaign bots and Prototype G's three styles over 180 days; `landed.js 360` on three seeds; the deployment counts at caps 40, 100, 150, 200 for an infantry-only, archer-only, cavalry-only and mixed company.
+- **The night run** (on the owner's word): the whole slow suite, the 30-year `long-run` on three seeds, `tactics-lab` at 80 seeds.
+- **The owner's M0 session:** 6.0.0 played on the phone and desktop: a contract battle, a lair, a big battle, a siege, a tournament, a week of travel; the questionnaire (combat pace, travel pace, sight, the night, map scale, the clock, progression feel, what was missed).
+- **Not changed:** any rule, number, look or screen.
+
+**Layers.** None.
+
+**Save and packs.** None.
+
+**Edges.** A battle that ends before contact (a retreat, a give-up) records no contact time, not zero.
+
+**Tests.** `tests/battle-timing.test.js` (new: the timing fields on a seeded small battle; a battle with no contact); `tests/early-game.test.js` (new: the pilots run one seed deterministically).
+
+**Play.** The owner's M0 only.
+
+**Acceptance.** `docs/PHASE-12-VALIDATION.md` "The 6.0.0 baseline" filled; the new scripts run from `npm run early-game`, `travel-lab`; the owner's notes recorded; every "Now" line of P12-01 to P12-23 re-checked against 6.0.0, with any change written into that task's section before it starts.
+
+**Docs.** `docs/PHASE-12-VALIDATION.md` (new); `docs/PENDING-CHECKS.md` (the night run's items); the change note.
+
+**Out.** Any gameplay change.
+
+**Decisions.** None.
+
+**Brief.**
+- **Start from:** `scripts/tactics-lab.js`, `scripts/parity.js`, `scripts/duel-lab.js`, `tests/helpers/pilots.js`, `tests/helpers/campaign-bot.js`, `scripts/progression.js`, `scripts/economy-report.js`, `js/report.js` (where the battle's facts are kept), `js/combat.js` (`hit`, `resolveSwing`, `reinforce`), `js/reinforce.js`.
+- **Decided:** the decisive moment as defined above; "first contact" is the first attack whose target was in reach (or a shot released at a target in range), not the first step into sight.
+- **Save:** none.
+- **Build order:** battle timing → early-game pilots → travel and sight labs → measurements → validation doc → the owner's session.
+- **Write tests in:** `tests/battle-timing.test.js`, `tests/early-game.test.js`.
+- **Run:** those; `npm test`, lint; the measurements; ask for the night run.
+- **Play:** the owner's M0 only.
+- **Explain:** none.
+- **Not here:** any change to rules.
+
+---
+
+### P12-01 · Debug tuning: one store over the defaults (S–M) — 6.1.0, Specified
+
+**Now.** Balancing constants live in each module (`MELEE`, `DEPLOY_CAP`, `RATE` and `TERMS` in `js/morale.js`, `sight` in `data/world_map.js`, `MAP_SPEEDS` in `js/settings.js`, `baseSpeed` and templates' `speed`, the XP curve in `js/character.js`). The Debug panel (`js/debug.js`, `js/ui.js` `renderDebug`) has action buttons and a few toggles; there is no store of tunable values and no reset.
+
+**Problem.** Phase 12's owner wants to adjust balance in play (D-P12q) and compare three retired behaviours. Scattered overrides would leak into saves or production, and nobody could tell a measured battle from a tweaked one.
+
+**Experience.** The owner opens Debug → Tuning, sees groups of named values with their defaults, ranges and what they change, sets one, plays, and puts it back with one tap.
+
+**Outcome.** `CL.tuning` and a Tuning section in the Debug panel; no value of the game changes.
+
+**Build.**
+- **Required:**
+  - `js/tuning.js` (new): `register(id, { group, label, unit, help, default, min, max, step, kind: 'number' | 'switch', legacy? })`, `get(id)`, `set(id, v)` (refuses out-of-range or wrong kind, returns false), `reset(id | group | 'all')`, `overridden()` (the list), `isDefault()`. Defaults come from where the value lives today (data or the module's constant): the store never holds a second copy of a production number.
+  - The Debug panel's **Tuning** section: one group open at a time; a number field or switch per value with its unit, range and help; "Reset group", "Reset all"; legacy switches labelled "Legacy experiment, kept for comparison; not supported play".
+  - While anything is overridden: the battle report's More and the Logs say "Debug tuning on" with the list; `scripts/*` labs print it.
+  - Overrides live for the page session; never in `CL.campaign`, `crownless_settings` or an export (the save's `sanitize` cannot see them).
+  - Each later Phase 12 task registers its own values in this store as it builds them; P12-01 registers none but a test value.
+- **Not changed:** any rule or number.
+
+**Layers.** None (Debug only; hidden in release builds unless `?dev`).
+
+**Save and packs.** None, by design.
+
+**Edges.** A pack that changes a data default: the store reads the default after packs load. A value set, then a new game started: the override stays for the session (it is a test tool) and is listed. Text input in a number field: refused with the range shown.
+
+**Tests.** `tests/tuning.test.js` (new: defaults equal production; out-of-range refused; reset restores; a save written with an override holds no trace of it; `isDefault` after reset all).
+
+**Play.** Debug → Tuning at 812×375: set and reset the test value.
+
+**Acceptance.** No golden battle (`tests/golden-battles.test.js`) changes; the store's tests pass; the panel fits 812×375.
+
+**Docs.** The change note; `docs/PHASE-12-ROADMAP.md` §9 stays the policy.
+
+**Out.** A player-facing settings screen; persistence across reloads (Q-11: default no).
+
+**Decisions.** D-P12q.
+
+**Brief.**
+- **Start from:** `js/debug.js` (`populate`, `run`, `bind`), `js/ui.js` (`renderDebug`), `index.html` (the debug panel's markup and the script order), `js/save.js` (`sanitize`, to prove no leak).
+- **Decided:** session-only overrides; refusal, not silent clamping; one registry.
+- **Save:** none.
+- **Build order:** `js/tuning.js` → tests → the panel section → the "tuning on" notes.
+- **Write tests in:** `tests/tuning.test.js`.
+- **Run:** that; `npm test`, lint; `tests/browser/layout.spec.js` (the panel).
+- **Play:** as above.
+- **Explain:** none (Debug only).
+- **Not here:** any value's registration beyond the test value.
+
+---
+
+### P12-02 · Battle deployment and the global cap (M) — 6.2.0, Specified
+
+**Now** (plan §4.1). `DEPLOY_CAP { infantry 12, archer 8, cavalry 6 }` × `scaleOf()` limits **your side's** initial placement by role (`js/combat.js:265–293`); at 200 that is 60 / 40 / 30, at 150 45 / 30 / 23 (`tests/battle-size.test.js:29–31`). The excess waits in `allyReserve`, and `reinforce` sends it in at once because the side's cap has room. The enemy's first wave is limited only by `enemyCap`. When a party rides in to a shared battle, `arriveShared` (`js/reinforce.js:236–246`) re-shares both caps from the new totals; each side then fills against its own cap while the other side's living fighters stay, so the sum of active fighters (alive and not routing) can pass `BATTLE.activeCap`. The role caps also size the formation blocks (`startSpot`, `filesOf(deployCap(role))`).
+
+**Problem.** An infantry-only or archer-heavy company fights partly "in reserve" although the field has room, producing fake reinforcement waves at the start; and external arrivals can push a battle past the device's chosen size. Both make the battle size dishonest.
+
+**Experience.** A company of any make-up deploys whole when there is room. Reinforcements mean a real party arriving or men stepping in for the fallen. The field never holds more active fighters than the size you chose.
+
+**Outcome.** Role caps off by default (D-P12c); a global active cap shared by both sides in every path; arrivals that never break it.
+
+**Build.**
+- **Required:**
+  - **Deployment by capacity:** your side places up to `allyCap` from all eligible soldiers regardless of role; the formation blocks size from the real count per role (`startSpot` and `filesOf` take the number placed, not `deployCap`), kept inside the field's bounds; a company no larger than 3.1.0's blocks forms up as it did.
+  - **The legacy switch** `battle.roleDeployLimits` (P12-01, off): on, today's `DEPLOY_CAP` behaviour. Its help: "Legacy experiment, kept for comparison".
+  - **One active count:** a helper `activeCount(g)` (hero, companions, allies, enemies, garrison on this wall, arrivals; alive and not routing) used by every place that admits a fighter: the initial placement, `spawnWave`, `reinforce`, `arrive`, `arriveShared`, the walls' garrison.
+  - **Admission rule:** a fighter enters only if `activeCount(g) < activeCap` **and** its side is below its share. When `arriveShared` re-shares, a side already above its new share keeps everyone on the field (nobody living is removed or reset) and receives no one until it falls below; the other side fills only into the global room. Shares converge as men fall or rout.
+  - **Small forces and rounding:** `shareOf`'s floor of 10 (or all of a smaller side) kept; the two shares always sum to the cap when both sides exceed it; a side of one (a lone hero) always fields its hero.
+  - **Distinguish** your own reserve stepping in from an external party: messages and the battle report say which ("Your reserves: 8 step in" against "The Grey Company arrive"); P12-00's timing fields record both.
+- **Unchanged:** reinforcement timing and distance (`js/reinforce.js` `plan`), who joins whom, the walls' and lairs' waves, the reports, casualties, objectives, siege behaviour.
+
+**Layers.** None.
+
+**Save and packs.** None (battle state is not saved mid-battle).
+
+**Interactions.** `js/prep.js` (the Prepare screen's share line reads `fieldShare`: unchanged numbers), `js/divisions.js` (division slots from the soldiers placed), `js/formations.js`, `js/assault.js` (the garrison on this wall), `js/report.js`, auto-resolve (unchanged: it never used the role caps).
+
+**Edges.** Every soldier one role at 200; both armies within the cap (all deploy, no reserve); a 300 against 200 at 100 (60 and 40 as today); two parties arriving in the same second on opposite sides; an arrival while one side is mostly routing (routing fighters are not active: the room they leave is real); the hero falls (the hero's place is free); a fixed-wave lair at 200; the walls with a big garrison.
+
+**Balance.** Not a balance change in itself, but big battles will field more of a player's soldiers at the start: `parity.js --big` is re-measured and the change recorded (no retune here unless outside B-01's band; then two tries).
+
+**Measure.** Deployment counts and the active maximum at caps 40, 100, 150, 200 for infantry-only, archer-only, cavalry-only, mixed, uneven (150 against 30) and below-cap forces; `parity.js 40 --big`; one siege at 30 seeds (ask: about 15 min).
+
+**Tests.** Update `tests/battle-size.test.js` (its `deployCap` expectations describe the legacy behaviour: replace them with production deployment by capacity; no legacy-behaviour tests kept), `tests/battle-share.test.js`, `tests/reinforce.test.js`. New invariant in `tests/battle-cap.test.js`: across a seeded battle with arrivals, `activeCount ≤ activeCap` every frame, no living fighter removed, shares sum to the cap. A smoke test of the legacy switch (default off; toggles). Browser: `battle-share.spec.js`, `battle-size.spec.js`.
+
+**Play.** A big battle at 200 with an infantry-heavy company and a party arriving; check the counts in the Logs.
+
+**Performance.** `npm run bench` at 200 unchanged within noise (the same number of fighters).
+
+**Acceptance.** No fake reserve at the start when the field has room, for every composition; the cap holds every frame with arrivals; reports and sieges unchanged; parity recorded.
+
+**Docs.** The change note (release notes: "Changed: your whole company deploys when there is room"); `data/help.js`'s battle-size topic if it mentions roles.
+
+**Out.** Balancing compositions; new deployment options.
+
+**Decisions.** D-P12c.
+
+**Brief.**
+- **Start from:** `js/combat.js` (`DEPLOY_CAP`, `deployCap`, `startSpot`, `filesOf`, the deployment loop at 265–293, `spawnWave`, `reinforce`, `aliveCount`, `shareOf`), `js/reinforce.js` (`arrive`, `arriveShared`), `js/assault.js` (`onThisWall`), `tests/battle-size.test.js`, `tests/battle-share.test.js`, `tests/reinforce.test.js`.
+- **Decided:** active = alive and not routing; nobody living is removed to restore a share; the floor of 10 kept.
+- **Save:** none.
+- **Build order:** `activeCount` → admission in every path → deployment by capacity and block geometry → the legacy switch → messages → tests → measurements.
+- **Write tests in:** `tests/battle-cap.test.js` (new); update the three above.
+- **Run:** those; `npm test`, lint; `battle-share.spec.js`, `battle-size.spec.js`, `battle.spec.js`; `parity.js 40 --big`; ask for `battle-parity`.
+- **Play:** as above.
+- **Explain:** none.
+- **Not here:** pacing (P12-14).
+
+---
+
+### P12-03 · Daylight by default (S) — 6.3.0, Specified
+
+**Now** (plan §4.2). The map lays `#0b1530` at 0.28 over everything at night (`js/render.js:454–460`); towns shade by `G.town.nightOf` (1 from 20:00 to 05:00, 0.5 at dusk and dawn; lit windows, glows; `js/art/town.js:336–444`). Mechanical night (`CL.sight.isNight`) drives sight. The fog of sight is a separate pass.
+
+**Problem.** The owner finds the constant change between day and night annoying and spends much of the game looking at a dark world (D-P12d).
+
+**Experience.** The world always looks like day. The HUD still tells the time, and night still shortens sight (as tuned by P12-10).
+
+**Outcome.** No automatic darkening anywhere by default; the old picture behind a legacy switch.
+
+**Build.**
+- **Required:**
+  - The switch `map.dayNightPicture` (P12-01, off). Off: `render.js`'s night overlay is skipped and `G.town.draw` receives `night: 0`. On: today's behaviour, unchanged code.
+  - A search of every reader of the clock for a picture (`isNight`, `nightOf`, `hourOf` in `js/art/`, `js/render.js`, `js/town.js`, battles, the Art gallery): each routes through one function `G.lightOf(day)` that returns 0 when the switch is off.
+  - The Art gallery keeps a "night" view of the towns for comparison (it passes `night` explicitly).
+- **Unchanged:** the clock, `isNight`, sight's night factor, food, wages, healing, markets, deadlines, events, the fog of sight, forests, terrain, interiors, the storybook palette.
+
+**Layers.** None.
+
+**Save and packs.** None.
+
+**Edges.** Reduced effects (already skips some shading): unchanged. A screenshot baseline taken at night: re-recorded only where it changes (the visual baselines are Linux-only, D-T2).
+
+**Tests.** `tests/art-town.test.js` and `tests/art-map.test.js`: by default no night shade at 23:00 and at 06:00; `tests/clock.test.js` and `tests/sight.test.js` unchanged and passing (time rules intact). A smoke test of the switch. Browser: `world-map.spec.js`, `settlement.spec.js`.
+
+**Play.** The map and Stonebridge at 13:00, 19:00, 23:00 and 06:00 by Wait: the same daylight each time; the HUD time changes.
+
+**Acceptance.** Daylight at every hour on the map and in every town; every time-dependent test unchanged.
+
+**Docs.** The change note; `data/help.js` if any text says the map darkens at night.
+
+**Out.** Removing the night code or art; any time rule.
+
+**Decisions.** D-P12d.
+
+**Brief.**
+- **Start from:** `js/render.js` (the night pass), `js/art/town.js` (`nightOf`, `draw`, `shade`), `js/town.js`, `js/gfx/gallery.js`.
+- **Decided:** one `G.lightOf`; off by default.
+- **Save:** none.
+- **Build order:** `G.lightOf` → each reader → the switch → tests.
+- **Write tests in:** `tests/art-town.test.js`, `tests/art-map.test.js`.
+- **Run:** those, `tests/clock.test.js`, `tests/sight.test.js`; `npm test`, lint; `world-map.spec.js`, `settlement.spec.js`.
+- **Play:** as above.
+- **Explain:** none.
+- **Not here:** sight's night factor (P12-10).
+
+---
+
+### P12-04 · World-map miniatures to scale (M) — 6.4.0, Specified
+
+**Now** (plan §4.3). Settlements, sites, parties and your company keep about the same size on screen at every zoom (`js/art/worldmap.js:7–9`, `FIGURE 0.62`); the terrain scales with the camera (a cached layer a zoom step); zoom from "fit" (about 0.5×) to 2.4× (`js/mapview.js`). Labels, count badges, target rings and tap areas sit on the icons.
+
+**Problem.** Zoomed out, figures and towns stay large against the land and the 350 × 200 world looks small (D-P12e).
+
+**Experience.** Zoom out: the world is vast, its towns and companies small but recognisable. Zoom in: they grow with the land. Taps still land where you expect, on the phone too.
+
+**Outcome.** Physical miniatures in world scale; labels and tap areas stay readable and usable; the old behaviour behind a legacy switch.
+
+**Build.**
+- **Required:**
+  - **World-scale size** for every physical miniature (towns, villages, forts, lairs and other sites, parties, caravans, armies, bands, siege camps, your company): a size in map units per kind, chosen so the relative sizes are coherent (a town larger than a fort larger than a village; a party smaller than a village; roads and rivers unchanged), drawn at `size × zoom`. At the default zoom the sizes are close to today's; at "fit" smaller; at 2.4× larger.
+  - **A minimum drawn size** (a few pixels) so nothing vanishes at "fit"; below a threshold a party may draw as its simplest mark, using the existing cached miniatures at the nearest scale step (no new art kinds).
+  - **Screen-sized, kept:** labels, count badges, contract and quest rings, edge markers, the selection highlight, and the **invisible tap areas** (at least 44 px on phones), centred on the scaled miniature.
+  - **Offsets and bounds:** the company beside a settlement and parties on landmarks use world offsets that scale; marker bounds, culling and clipping from the scaled size; label placement (no overlap) re-run with the new sizes.
+  - **Caches:** the miniature cache keyed by the scale step it uses (bounded: the existing steps plus the minimum), so 200 parties stay cheap.
+  - **The switch** `map.constantMiniatures` (P12-01, off): on, today's screen-size compensation.
+- **Unchanged:** taps, selection, the camera, zoom gestures and buttons, travel commands, the input scheme, the terrain layer, any gameplay distance.
+
+**Layers.** None.
+
+**Save and packs.** None.
+
+**Interactions.** `js/mapview.js` (`toScreen`, zoom levels), `js/render.js` (`drawSettlement`, `drawParty`, the company, labels, rings), `js/gestures.js` and the tap tests (hit-testing by the tap areas).
+
+**Edges.** Two parties on one town at "fit" (the badge, not overlapping figures); a siege camp beside a fort; the company inside a town; a pack's new settlement kind (falls back to its type's size).
+
+**Tests.** `tests/art-map.test.js`: a miniature's drawn size proportional to zoom within its bounds, the minimum respected, labels and tap areas constant; `tests/mapview.test.js` and the existing "same journey and contacts at every zoom" test unchanged; a smoke test of the switch. Browser: `world-map.spec.js` and `map-camera.spec.js` (taps on a town, a party and the company at "fit", default and 2.4×, desktop and phone).
+
+**Play.** The map at "fit", default and 2.4× on the phone profile: tap a village, a band and your company at each; screenshots of the three zooms.
+
+**Performance.** `bench:map` drawing time at "fit" with Map stress 80 no worse than today by more than 10%.
+
+**Acceptance.** Miniatures smaller at "fit" and larger at 2.4× than today, in proportion; every tap test passes on both projects; labels readable at Larger text; the owner's M1 view ("the world feels larger").
+
+**Docs.** The change note; `docs/ART-STYLE.md` (the map's sizes table).
+
+**Out.** Redrawing the map, expanding its bounds, new map art, travel-control changes.
+
+**Decisions.** D-P12e.
+
+**Brief.**
+- **Start from:** `js/art/worldmap.js` (`FIGURE`, the miniatures and their cache), `js/render.js` (map drawing, labels, rings, tap areas), `js/mapview.js`, `tests/art-map.test.js`, `tests/browser/world-map.spec.js`, `tests/browser/map-camera.spec.js`.
+- **Decided:** physical art in world scale; UI in screen scale; tap areas at least 44 px on phones.
+- **Save:** none.
+- **Build order:** sizes table → drawing at world scale with a minimum → offsets, bounds, culling → labels → caches → the switch → tests → screenshots.
+- **Write tests in:** `tests/art-map.test.js`.
+- **Run:** that, `tests/mapview.test.js`; `npm test`, lint; `world-map.spec.js`, `map-camera.spec.js`, `layout.spec.js`; `npm run bench:map`.
+- **Play:** as above.
+- **Explain:** none.
+- **Not here:** anything about travel or the camera.
+
+---
+
+### P12-05 · The Relaxed map speed (S–M) — 6.5.0, Specified
+
+**Now** (plan §4.5). `MAP_SPEEDS { normal: 1, fast: 4 }` game hours a real second; the setting `mapSpeed` defaults to `normal`; `CL.world.rate()`; the ▶ button toggles two states (`js/ui.js:358–370`) with a title and `aria-label`; Settings has `#setMapSpeed`; `tests/map-speed.test.js` and the speed hint (after the first contract). A day passes in 24 s at Normal.
+
+**Problem.** The world moves too fast for a new player to follow: parties, opportunities and encounters are missed (D-P12g).
+
+**Experience.** A new player's map is calm: an hour every four seconds. Normal and Fast are one tap away for those who want them.
+
+**Outcome.** Three speeds, Relaxed the default for new devices; every simulated system scaled alike.
+
+**Build.**
+- **Required:**
+  - `MAP_SPEEDS { relaxed: 0.25, normal: 1, fast: 4 }` (0.25 provisional; registered in P12-01 for trying 0.33 and 0.5); the default `relaxed`.
+  - The ▶ button cycles Relaxed → Normal → Fast → Relaxed; its icon shows the state (one, two, three chevrons, in the kit, no colour-only meaning); the title and `aria-label` say the speed in words ("Map speed: Relaxed, an hour in four seconds"). Settings' select gains Relaxed. `sanitize` of settings accepts the three; anything else becomes the default.
+  - A device that chose a speed keeps it; a device that never chose follows the new default (as P9-B1's battle size did).
+  - **One rate for the whole world:** the player, NPC parties, armies, sieges' clocks and everything `advanceDays` runs move by the same campaign time; confirm there is no code that adds real-time-based movement outside `rate()` (search `dt`, `performance.now` and frame-based steps on the map).
+- **Unchanged:** the clock's rules (time passes only while travelling or waiting; menus, the overview, pauses and absence pass none), the Wait screen and its interruptions, travel controls, keyboard and touch.
+
+**Layers.** Basic: Relaxed by default. Expert: Fast for long journeys.
+
+**Save and packs.** None (a device setting).
+
+**Edges.** Switching speed mid-journey (no jump, no lost contact); a contact found in the frame the speed changes; Fast with a hidden page (no time passes hidden, as today).
+
+**Balance.** Independence: an identical journey at 0.25, 1 and 4 takes the same campaign hours, consumes the same food and wages, meets the same parties at the same campaign times on a seed, and resolves pursuit the same, within the step's precision. The step size at Fast must not skip contacts (swept contacts, W-07, kept).
+
+**Measure.** `travel-lab.js` at the three rates on three seeds (the same campaign outcomes); real seconds for five common journeys at Relaxed (tedium check: a town-to-village trip should stay under about a minute; else record for the owner, Q-1).
+
+**Tests.** Update `tests/map-speed.test.js` (three speeds, the default, the cycle, `sanitize`); `tests/world-sim.test.js`: a journey's campaign outcome identical at 0.25, 1 and 4 on a seed. Browser: `world-map.spec.js` (the button cycles, labels change), `layout.spec.js`, `text-size.spec.js` (the button at Larger).
+
+**Play.** A new game: the default Relaxed; follow a caravan for a while; cycle the speeds.
+
+**Acceptance.** Relaxed the default; outcomes independent of the speed; controls unchanged; the owner's M2 view of 0.25 (Q-1).
+
+**Docs.** The change note; `data/help.js` (the map speed topic); the speed hint's text.
+
+**Out.** Any travel-control change; auto-pausing.
+
+**Decisions.** D-P12g (Q-1 open).
+
+**Brief.**
+- **Start from:** `js/settings.js` (`MAP_SPEEDS`, defaults, `sanitize`), `js/world.js` (`rate`), `js/ui.js` (the speed button at 358–370, `#setMapSpeed` at 3824 and 4041), `js/tips.js` (the speed hint), `tests/map-speed.test.js`.
+- **Decided:** three speeds; the cycle order; the default for devices that never chose.
+- **Provisional:** 0.25.
+- **Save:** none.
+- **Build order:** settings → the button and select → the independence audit → tests → measurements.
+- **Write tests in:** `tests/map-speed.test.js`, `tests/world-sim.test.js`.
+- **Run:** those; `npm test`, lint; `world-map.spec.js`, `layout.spec.js`, `text-size.spec.js`; slow `campaign-bots`.
+- **Play:** as above.
+- **Explain:** `data/help.js` map speed.
+- **Not here:** movement speeds (P12-11), the clock label (P12-06).
+
+---
+
+### P12-06 · Times of day on the HUD (S) — 6.6.0, Specified
+
+**Now** (plan §4.5). `CL.world.clockLabel(day)` returns "Day 14, 13:00" (`js/world.js:592–595`) for the HUD; `js/clock.js` is the time authority. Deadlines, journey estimates (the scout's) and the Wait screen show hours.
+
+**Problem.** An hour-by-hour clock makes the map feel like a running stopwatch (D-P12h).
+
+**Experience.** The HUD reads "Day 14, Afternoon". The exact time is there when you want it; deadlines and estimates still say what they need.
+
+**Outcome.** A time-of-day label in the HUD; the exact time on request; the internal clock untouched.
+
+**Build.**
+- **Required:**
+  - `CL.world.periodOf(day)` and `CL.world.clockLabel(day, { exact })`: periods (provisional) Night 00–04, Dawn 04–08, Morning 08–12, Afternoon 12–16, Evening 16–20, Late evening 20–24, as data (`data/world_map.js` `time.periods`) so names and bounds change without code; the HUD uses the period; `exact: true` gives "Day 14, 13:00".
+  - **The exact time on request:** the HUD's clock text has a title (desktop hover) and a tap or long-press (phone) that shows "Day 14, 13:00" for a few seconds in the message line; screen readers get the exact time in the `aria-label`.
+  - **Precision kept where it is useful:** contract deadlines ("by Day 16, Evening (in 2 days 5 hours)"), journey estimates, the Wait screen (hours), quest deadlines; reviewed so none relies on the HUD's old label.
+  - The periods are words only: mechanical night stays `CL.sight.isNight` (20:00–05:00); "Dawn" from 04:00 overlaps the mechanical night's last hour, and "Late evening" is fully mechanical night: P12-06 records whether that reads clearly (Q-2) and adjusts the names or bounds if the owner wants.
+- **Unchanged:** `c.day`, every hourly or daily calculation, fixed charges, events, healing, markets, deadlines' mechanics.
+
+**Layers.** None.
+
+**Save and packs.** None.
+
+**Edges.** Midnight rollover (Day 14, Late evening → Day 15, Night); a pack's world with no `periods` (the defaults); text size Larger (the HUD's short form).
+
+**Tests.** `tests/world.test.js` (`periodOf` at every boundary and 23:59 → 00:00; the exact label); `tests/clock.test.js` unchanged (standing still, menus and the overview pass no time; a Wait of 6 hours across a boundary; a journey's arrival time; a deadline's words). Browser: `layout.spec.js`, `text-size.spec.js` (the HUD at Larger), `world-map.spec.js` (tap the clock for the exact time).
+
+**Play.** Wait across a period boundary and midnight; tap the clock on the phone.
+
+**Acceptance.** The HUD shows periods; the exact time one tap or hover away on both platforms; deadlines and waits still precise.
+
+**Docs.** The change note; `data/help.js` (the map topic: how to see the exact time).
+
+**Out.** Four-hour simulation steps; any clock change.
+
+**Decisions.** D-P12h (Q-2, Q-3 open).
+
+**Brief.**
+- **Start from:** `js/world.js` (`clockLabel`), the HUD in `js/ui.js`, `js/contracts.js` and `js/scout.js` (deadlines, estimates), `data/world_map.js` (`time`).
+- **Decided:** periods as data; exact time on request.
+- **Provisional:** the six names and bounds.
+- **Save:** none.
+- **Build order:** `periodOf` → HUD → exact on request → deadlines review → tests.
+- **Write tests in:** `tests/world.test.js`.
+- **Run:** that, `tests/clock.test.js`; `npm test`, lint; `layout.spec.js`, `text-size.spec.js`, `world-map.spec.js`.
+- **Play:** as above.
+- **Explain:** `data/help.js` map.
+- **Not here:** night sight (P12-10).
+
+---
+
+### P12-07 · Your look: appearance in the creator and the sheet (M–L) — 6.7.0, Specified
+
+**Now** (plan §4.10). The character saves `gender` and `cloak` (four named colours). `heroLook` gives every hero skin `SKINS[1]`, hair `HAIRS[2]`, a braid for a woman or short hair otherwise, a face hashed from the **name** and **no beard** (`js/art/ui.js:112–115`). The kit has 5 skins, 7 hair colours, 5 eye colours, six hairstyles (`short`, `long`, `braid`, `bun`, `bald`, `tied`), four facial-hair kinds (none, stubble, short with a moustache, full) and 81 faces (`shape`, `brow`, `nose`, `mouth`, three each). The creator's preview is 72 × 92 (`#heroPreview`). Portraits, the sheet, the map's company, towns and battles each build the hero's look through `heroFrom`/`heroLook`.
+
+**Problem.** The art can draw many people, but the player gets a fixed appearance (D-P12n).
+
+**Experience.** You choose a face, hair, beard, eyes, skin and cloak and see yourself large and bare-headed as you choose; Randomise suggests a look; Reset returns to the default. From the character sheet you can change it any time, free. You look the same in every portrait, on the map, in town and in battle.
+
+**Outcome.** Appearance stored on the character, edited in the creator and the sheet, drawn everywhere from one look.
+
+**Build.**
+- **Required:**
+  - **Saved look** `character.look = { skin, hair, hairStyle, beardKind, beard, eyes, cloak, face: { shape, brow, nose, mouth } }`; colours as `#rrggbb`; `cloak` may stay a named colour for the banner's mapping or become a colour (one representation, decided when built; the banner reads the same value).
+  - **Defaults** by `sanitize`: today's look (so a new game that changes nothing looks as before, except the face no longer follows the name); invalid colours, styles or face parts replaced field by field.
+  - **Palettes** (`data/character.js` `appearance`): skin, hair, facial hair, eyes and cloak, each from the kit's existing colours plus a few storybook-coherent additions, each ending in **Custom** (the browser's colour input, validated to `#rrggbb`; lightness bounds open, Q-12). Hairstyles: the six; facial hair: the four (offered for any presentation; the kit's "a woman's always 0" rule becomes the default, not a restriction). **Face presets:** a small named set (for example 8–12) chosen from the 81 combinations for clear differences, plus "Other" stepping through the rest.
+  - **The preview:** large enough to judge the face and hair (for example 160 × 200 on desktop, the largest that fits beside the fields at 812×375), drawn bare-headed by default with a "Show my gear" toggle; it updates on every change.
+  - **Randomise** (look only: never the name, origin, kingdom, attributes, skills or equipment) from the palettes' presets; **Reset** to the default look.
+  - **The character sheet** gains "Appearance": the same editor in a panel; changes apply at once, no cost, no timer.
+  - **One look everywhere:** `heroLook` reads `character.look`; check portraits (`js/art/ui.js`), the sheet, the map's company and banner (`js/art/worldmap.js:605`), towns, battles, Prepare, the lists, the report; the hero's portrait and figure caches keyed by a look signature so a change shows immediately (no stale art).
+- **Unchanged:** equipment rendering in play (helmets still hide hair as `HIDES_HAIR` says), stats, progression.
+
+**Layers.** Basic: the default look or Randomise. Expert: every field and Custom colours.
+
+**Save and packs.** `character.look` with defaults by `sanitize`; a SAVE-FORMAT line; export and import round-trip the look.
+
+**Interactions.** P12-08 adds the attribute step to the same creator: this task lays the creator out as steps or sections (Who you are, Your look, Who you were) that P12-08 extends without moving them.
+
+**Edges.** Custom colour input rejected (not `#rrggbb`) → the previous value kept and a word shown; a very dark custom skin with dark hair (outline contrast kept by the kit's tone function); a bald hero with a helmet; a beard under a closed helm; renaming the hero (the face no longer changes); a woman with a full beard (allowed: purely cosmetic).
+
+**Tests.** `tests/character.test.js` (look `sanitize`, defaults, Randomise touches only the look, Reset); `tests/art-ui.test.js` (the portrait signature changes with the look; one look feeds the portrait and the figure); `tests/save.test.js` (round-trip). Browser: `startup.spec.js` (create with a custom look on desktop and phone), `look.spec.js` (the sheet's editor; the look on the map and in battle), `layout.spec.js`, `text-size.spec.js`.
+
+**Play.** Create two characters with different looks; check the map, a town, a battle and the sheet; change the beard from the sheet.
+
+**Performance.** The creator's preview redraws within a frame on the phone profile; the bake cache bounded (one hero entry replaced on change).
+
+**Acceptance.** Every field visible in every representation; no stale art after a change; desktop and phone creation tests pass; the owner's M3 view.
+
+**Docs.** The change note; SAVE-FORMAT; `data/help.js` (character creation); `docs/ART-STYLE.md` (the palettes).
+
+**Out.** Sculpting sliders, new hairstyles or face geometry beyond the kit, images, a barber, hair growth, any gameplay effect.
+
+**Decisions.** D-P12n (Q-12, Q-15 open).
+
+**Brief.**
+- **Start from:** `js/character.js` (`create`, `sanitize`, `CLOAKS`), `js/art/figures.js` (`SKINS`, `HAIRS`, `EYES`, `features`, `faceOf`, `heroFrom`, `heroLook`, `CLOAKS`), `js/art/ui.js` (`heroLook`), `js/art/worldmap.js:605`, `js/ui.js` (the creator at 1948, the sheet at 2167), `index.html` (`#create`), `style.css`, `data/character.js`.
+- **Decided:** fields as listed; palettes end in Custom; free changes from the sheet.
+- **Save:** `character.look` (defaults).
+- **Build order:** the look model and `sanitize` → `heroLook` from it → caches → palettes → creator layout and preview → Randomise and Reset → the sheet's editor → tests → screenshots.
+- **Write tests in:** `tests/character.test.js`, `tests/art-ui.test.js`, `tests/save.test.js`.
+- **Run:** those; `npm test`, lint; `startup.spec.js`, `look.spec.js`, `layout.spec.js`, `text-size.spec.js`; the full browser suite (the creator is shared UI).
+- **Play:** as above.
+- **Explain:** `data/help.js` creation.
+- **Not here:** attribute allocation (P12-08).
+
+---
+
+### P12-08 · Progression to 99: caps, curve, the rank contract, points at creation (L) — 6.8.0, Specified
+
+**Now** (plan §4.7). `MAX_LEVEL 20`, `MAX_SKILL 10`, `MAX_ATTRIBUTE 20`, attributes start at 5 and skills at 0, an origin +1 and +1, a skill point a level, an attribute point every even level; XP `round(100 × L^1.35)` below 10, then 2,239 + 550 a level (cumulative 8,428 to 10, 55,568 to 20); `ch.xp` is progress to the next level; `INT_XP` +2% a point above 5; `budget { cap 20, middle 10, late 15 }` and the requirement rule (`js/gear.js`, `tests/requirements.test.js`); retraining at masters (P11-17) returns `spent` points.
+
+**Problem.** Progression ends too soon for a long sandbox (19 skill points and 10 attribute points by the cap) (D-P12k, D-P12l).
+
+**Experience.** Early levels come often; each brings a point to place. You start as a beginner with a few choices of your own; over a long campaign you become a specialist, and the last levels are a rare achievement nobody needs to enjoy the game.
+
+**Outcome.** The new caps and starting values, the exponential curve, five points at creation, and the **rank contract** every later task follows.
+
+**Build.**
+- **Required:**
+  - **Caps and starts:** `MAX_LEVEL 99`, `MAX_SKILL 20`, `MAX_ATTRIBUTE 20`; attributes and skills start at 1; origin +1 and +1 kept (once); a skill point every level, an attribute point every second level; `budget` re-set for 99 (the middle and late levels for the requirement rule re-chosen from the pacing bands, for example 30 and 60; measured).
+  - **Points at creation:** five free attribute points in the creator's new "Your strengths" step (after P12-07's look), each attribute's effect explained in plain words; points may be left unspent and spent later on the sheet; the budget validated (no negatives, no overspend, the origin bonus applied once, no repeated creation reward, unspent points kept through save and load). Optional one-tap "Suggested for this origin" (Q-7).
+  - **The XP curve:** cumulative `xpTotal(L) = S × Σ_{l<L} (l + 300 × 2^(l/7)) / 4` as the reference shape, with `S` and an early-level adjustment set from P12-00's XP rates so levels 1–10 come about as often as today's 1–10 did; the doubling roughly every 7 levels after the opening; proposed campaign-time targets (levels 10, 25, 40, 60, 99) written for the owner (Q-6) **before** fixing `S`. `ch.xp` stays progress to the next level (or becomes a running total; one representation, `sanitize` accordingly).
+  - **The rank contract** (`js/character.js` and `data/character.js` `rankCurves`): every rank-dependent effect is `effect(rank) = max × curve(rank)`, where `curve` is bounded, monotonic and (where a safety cap exists) concave: rank 1 gives a functional beginner value; no effect reaches 90% of its maximum before base rank 15; **effective** rank (base plus companions, retinue, equipment and training) may pass 20 up to an effective ceiling (provisional 25) and keeps a small gain; hard safety caps stay. Requirements read **base** ranks only, so no item qualifies itself.
+  - **Debug** (P12-01): XP reward multiplier, curve scale `S`, "set level", "grant points".
+  - **Every place that assumed the old numbers** re-checked: level displays and "max level", the sheet's point counters, retraining (P11-17's `spent`), masters' unlocks (training's capped +1), the requirement rule's budget levels (`tests/requirements.test.js`), the progression benchmark, origins' balance (`tests/slow/origins.test.js`), companions' and lords' own levels if any.
+- **Not here:** the effects' new values (P12-09) except the minimum that keeps a rank-1 character playable at this task's merge (P12-09 follows at once; P12-08 and P12-09 merge in sequence before M3 is played).
+
+**Layers.** Basic: the suggested allocation. Expert: points placed freely, kept for later.
+
+**Save and packs.** `level` up to 99, ranks 1–20, `attributePoints` and unspent creation points, by `sanitize` defaults; SAVE-FORMAT line; current-format saves round-trip.
+
+**Interactions.** `js/profile.js` (every effect), `js/gear.js` (requirements), `js/training.js` (masters), `js/autoresolve.js` (`heroPower`), the campaign bot's spending (`tests/helpers/campaign-bot.js`), Prototype G.
+
+**Edges.** All five points into one attribute (allowed, up to the cap); none spent; a level gained in the creator (impossible); level 99 reached (XP stops cleanly as at 20 today); retraining after a level-up; an origin whose bonus attribute is already high.
+
+**Balance.** The curve's shape against P12-00's XP by career; no career unable to level (P12-23 finishes the reward tuning).
+
+**Measure.** `progression.js` (days to levels 5, 10, 25, 40) for each bot style on three seeds at this task's merge (P12-23 re-measures on the final game).
+
+**Tests.** Update `tests/progression.test.js`, `tests/character.test.js`, `tests/requirements.test.js`, `tests/origins.test.js`; new `tests/rank-contract.test.js` (every registered curve bounded, monotonic, rank 1 functional, 90% not before 15, effective ceiling respected); point-accounting invariants (2,000 random allocations and level-ups: never negative, never overspent, origin once). Browser: `startup.spec.js` (allocation on desktop and phone), `look.spec.js` (the sheet's points).
+
+**Play.** Create a character with five points placed and one kept; level a few times; spend on the sheet.
+
+**Acceptance.** Caps, starts and point accounting as decided; the curve's targets proposed to and confirmed by the owner (or recorded as provisional); the contract tested.
+
+**Docs.** The change note; SAVE-FORMAT; `data/help.js` (levels, attributes, skills); `data/character.js`'s `effect` texts updated with P12-09.
+
+**Out.** New skills, attributes, perks, classes, prestige, use-based growth (D-P12k; P11's D-P11b kept).
+
+**Decisions.** D-P12k, D-P12l (Q-6, Q-7 open).
+
+**Brief.**
+- **Start from:** `js/character.js` (constants 28–41, `create`, `xpToNext`, `xpTotal`, `pointsAt`, `gainXp`, `spend*`, `sanitize`), `data/character.js`, `data/origins.js`, `js/gear.js` (the budget rule), `js/training.js`, `scripts/progression.js`, `tests/requirements.test.js`, the creator in `js/ui.js` (after P12-07).
+- **Decided:** caps, starts, points, the shape; base ranks for requirements.
+- **Provisional:** `S`, the early adjustment, the effective ceiling 25, the budget's middle and late levels.
+- **Save:** defaults only.
+- **Build order:** constants and `sanitize` → curve (proposal to the owner, then `S`) → the rank contract → the creator step → requirement budget → debug values → tests → measurements.
+- **Write tests in:** `tests/rank-contract.test.js` (new); update the four above.
+- **Run:** those; `npm test`, lint; `startup.spec.js`, `look.spec.js`; slow `origins`, `campaign-bots`.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** effect values (P12-09), Pathfinding (P12-10, P12-11), Archery's accuracy (P12-15).
+
+---
+
+### P12-09 · Attributes and skills across their new ranges (L) — 6.9.0, Specified
+
+**Now** (plan §4.7). Effects assume attributes around 5 and skills to 10: HP `60 + 5 × Str`; capacity `12 + 1.2 × (base Str − 5)`; Agility +2% pace above 5 and 6% less load penalty; Intelligence +2% XP above 5; Charisma story requests only; weapon skills +3% damage and −0.02 s recovery a point; Shield +10% capacity and recovery and +2° a side a point; Leadership +5 places a point (ceiling 200); Tactics +3% simulated power; Trade ±1% a point; Riding's turn, gather and saddle penalty per point; Archery's draw `max(0.6, 1 − 0.03 × rank)`; crossbow draw by `Str − 6`. Item requirements (`data/items.js`, `data/weapons.js` `req`) are set against P11-03's budget.
+
+**Problem.** With starts at 1 and ranks to 20, the old per-point formulas either cripple a new character (rank 1 Strength: HP 65, capacity 7.2) or run away at high ranks (rank 20 sword +60% damage; Shield +200% capacity; Leadership +100 places) (D-P12m).
+
+**Experience.** A new character is a capable beginner with the starting kit. Every rank helps a little more; specialists feel special; no single attribute is mandatory.
+
+**Outcome.** Every effect re-expressed by the rank contract, the requirement catalogue re-set, the starting kit usable, the sheet explaining each effect.
+
+**Build.**
+- **Required:**
+  - **Attributes** (each a curve from rank 1): Strength (HP: a new character's HP within ±10% of 5.19.0's 85 at a typical starting allocation, a veteran's higher but bounded; carrying capacity: the origins' starting kit stays light or medium at Strength 1–3); Agility (walking pace and load relief, measured from rank 1, never a negative bonus); Intelligence (XP gain useful but bounded: provisional at most +20% at 20, so it is not mandatory); **Charisma** (given value through existing mechanics, chosen from Q-8's list: recruitment price, toll and ransom bargaining, the gain of opinions from deeds, petitions' and requests' odds; its story checks kept).
+  - **Skills** (each through the contract): One-Handed, Two-Handed, Polearm (damage and recovery bounded: provisional at most about +30% damage at 20, recovery never below a floor); Shield (capacity, recovery and arc bounded so coverage stays possible to break); Riding (turn, gather, the saddle penalty, mounted horses' requirements; no maximum benefit by rank 10); Leadership (company places so the 200 ceiling is reached later in a career, not sooner: Q-9; officers, renown and land kept); Tactics (simulated odds bounded so auto-resolve never becomes trivially won); Trade (prices bounded so buying and selling at one market can never profit; measured with P12-18); Archery's draw (the floor reached late); Pathfinding's two effects left to P12-10 and P12-11, Archery's accuracy to P12-15.
+  - **Requirements:** the whole catalogue (`data/items.js`, `data/weapons.js`) re-set against the new budget levels (P12-08): starting kit and common alternatives need little; advanced and elite pieces become goals at the pacing bands' "developing" and "experienced" stages; no requirement above what level ~40 can reach in a specialism; horses' Riding needs on the new scale.
+  - **The sheet and comparisons:** `data/character.js` `effect` texts state the real effect at the current rank and the next ("Strength 3: 82 health, carry 10; at 4: 85, 11"); the gear check (`js/gear.js`) words updated.
+  - **Debug:** per-effect scales where useful (P12-01).
+- **Unchanged:** the company ceiling of 200, the battle size, troop data (P12-14 owns troops).
+
+**Layers.** None new.
+
+**Save and packs.** None beyond P12-08's.
+
+**Interactions.** `js/profile.js` (HP, damage, recovery, shield, saddle, draw), `js/party.js` (company limit), `js/autoresolve.js` (Tactics, `heroPower`), `js/trade.js`, `js/gear.js`, `js/encumbrance` code in `js/profile.js`, companions' and retinue's skill contributions (`js/companion.js`, `js/retinue.js`), masters' training, tournaments' own-arms bouts.
+
+**Edges.** Effective rank above 20 (from companions and equipment): bounded gain; a requirement met only with an item's own bonus (refused: base ranks); a rank-1 crossbow user (Strength-based draw still usable); Leadership 20 with no renown.
+
+**Balance.** A rank-1 character with the starting kit wins the first opening-quest fights as often as at 6.0.0 (duel-lab, P12-00's baseline); a specialised level-40 character is clearly stronger; no effect saturates by rank 10.
+
+**Measure.** `duel-lab.js` (each origin's starting kit, ranks as created; a level-40 specialist), `parity.js 40`, `npm run economy` (Trade), the company limit at levels 10, 25, 40 for the bots.
+
+**Tests.** Update `tests/profile.test.js`, `tests/encumbrance.test.js`, `tests/melee.test.js`, `tests/archery.test.js` (draw only), `tests/mounted.test.js`, `tests/party.test.js`, `tests/trade.test.js`, `tests/requirements.test.js`, `tests/gear.test.js`; each effect registered with the rank contract (`tests/rank-contract.test.js`). Browser: `gear.spec.js`, `look.spec.js` (the sheet's words).
+
+**Play.** A new character of each of two origins: the opening fight, the sheet's words, the first upgrades.
+
+**Acceptance.** Every effect on the contract; no rank-1 character crippled; no runaway at 20; requirements reachable; the owner's M3 view.
+
+**Docs.** The change note; `data/help.js` (attributes and skills); `data/character.js` effects.
+
+**Out.** New skills or attributes; perks; changing what a skill is for.
+
+**Decisions.** D-P12m (Q-8, Q-9 open).
+
+**Brief.**
+- **Start from:** `js/profile.js` (132 HP, 151–160 ranged draw and accuracy, 233 capacity), `js/character.js` (`skill`, `attribute`, `travelFactor`), `data/character.js` (`skills`, `attributes`, `body`, `encumbrance`), `js/party.js` (`LIMIT`), `js/autoresolve.js` (`TACTICS`), `js/trade.js`, `js/gear.js`, `data/items.js`, `data/weapons.js`.
+- **Decided:** rank 1 functional; base ranks for requirements; ceiling 200 unchanged.
+- **Provisional:** the maxima named above.
+- **Save:** none.
+- **Build order:** attributes → combat skills → Leadership, Tactics, Trade → requirements → sheet words → tests → measurements.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `gear.spec.js`, `look.spec.js`; slow `origins`, `campaign-bots`; `duel-lab.js`, `parity.js 40`.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** Pathfinding (P12-10, P12-11), archery accuracy (P12-15), troop balance (P12-14).
+
+---
+
+### P12-10 · Sight on the map, rebalanced (M) — 6.10.0, Specified
+
+**Now** (plan §4.4). Base 12; night ×0.6 (20:00–05:00); forest ×0.6 (the watched); high ground ×1.3; Pathfinding +4% a point; Mara +15%; the scout ×1.5; a horse +10%; forts 10, towns 8, your patrols 8; `factor()` scales every watcher, NPCs hunting you included; templates' `detection` 7–9; Hide ×0.4; quest parties always shown; last-seen marks for a day.
+
+**Problem.** The player is often effectively blind (12 × 0.6 × 0.6 = 4.3 units) and misses parties and opportunities; frustration, not tension (D-P12f).
+
+**Experience.** You usually see what is near in time to choose; forests and night still matter; a scout or Pathfinding helps you see far, but you can play well without them.
+
+**Outcome.** The provisional values of plan §11 built, measured and tuned; NPC detection balanced on purpose.
+
+**Build.**
+- **Required:**
+  - The world's `sight` row and `js/sight.js` constants to the starting values: base 16, night 0.8, forest 0.75, Pathfinding about 6% a point **through the rank contract** (bounded at high and effective ranks so the map never becomes trivially visible), Mara about 20%, the scout ×1.5, horse 10%, high ground 1.3, fort 15, town 12, your patrols 12; all registered in P12-01.
+  - **NPC detection decoupled where needed:** the night and forest factors applied to parties looking for you get their own values (default: today's 0.6, so NPCs do not see further merely because the player does); party `detection` unchanged unless measurement says otherwise.
+  - **An overall bound:** the company's radius never above a ceiling (provisional 2.5 × base) from all multipliers together.
+  - **Consistency:** the scout's warnings, route estimates' "known on the way", threat words and the map's fog drawing read the same radii.
+- **Unchanged:** forests' hiding, Hide, pursuit and search, last-seen marks, quest-critical visibility (always shown), the fog's look.
+
+**Layers.** None.
+
+**Save and packs.** None (world data; packs may override `sight`).
+
+**Edges.** Night in a forest on low ground with no bonuses (the floor case: 9.6); high Pathfinding with Mara, the scout and a horse at noon on a hill (the ceiling); a detachment far away; a hidden band in a forest; a story band.
+
+**Balance.** The ordinary floor case sees a band at least about as far as the band sees you by day; the early-game warning time (P12-12) is the real target.
+
+**Measure.** `sight-lab` (radii by condition at Pathfinding 1, 10, 20); first-sighting distances for bands and lords over 30 days with the careful pilot; detection of the company by bands, unchanged by default.
+
+**Tests.** Update `tests/sight.test.js`, `tests/scout.test.js`; new cases for the ceiling and the decoupled NPC factors. Browser: `sight.spec.js`, `scout.spec.js`.
+
+**Play.** A day and a night of travel through forest and hills with and without the scout.
+
+**Acceptance.** No ordinary condition below the floor case; no combination above the ceiling; NPC detection as intended; the owner's M4 view.
+
+**Docs.** The change note; `data/help.js` (sight).
+
+**Out.** A scouting skill, scout units or machinery.
+
+**Decisions.** D-P12f.
+
+**Brief.**
+- **Start from:** `js/sight.js`, `js/scout.js`, `data/world_map.js` (`sight`), `js/render.js` (the fog), `js/detachments.js`, `tests/sight.test.js`.
+- **Decided:** the means of seeing further are only the existing ones; NPC detection not raised in proportion.
+- **Provisional:** every value in plan §11's sight table and the ceiling.
+- **Save:** none.
+- **Build order:** values → decoupled NPC factors → ceiling → consistency → tests → measurements.
+- **Write tests in:** `tests/sight.test.js`, `tests/scout.test.js`.
+- **Run:** those; `npm test`, lint; `sight.spec.js`, `scout.spec.js`.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** movement (P12-11).
+
+---
+
+### P12-11 · Movement: the hierarchy and a party's size (L) — 6.11.0, Specified
+
+**Now** (plan §4.6). The player 4 × terrain × cargo × `(1 + 0.03 × Pathfinding) × (1 + horse.travel)` (horses 0.1 to 0.35); bands 3.8, lords 3.7, kingdom patrols 3.6, caravans 3, your patrols 3.8; NPCs `min(template, pace) × terrain`; armies at the slowest member's template speed, and none for the player's army; no size term; retreat by the absolute speed difference.
+
+**Problem.** Everyone moves too fast and alike: the player outruns nearly everything at any size, a lord with a host moves like a lone rider, and the world feels small (D-P12i; the earlier flat −25% proposal is superseded).
+
+**Experience.** A lone rider is quick; a small company brisk; a big army slow; caravans slow; a fast light force can catch the careless. Travel takes believable time and the map feels large.
+
+**Outcome.** The hierarchy and a size factor for the player and NPCs, one effective speed used everywhere, debug base speeds.
+
+**Build.**
+- **Required:**
+  - **Base speeds** (provisional, map units a game hour): player 3.2, bands and Reavers 3.0, your patrols 3.0, kingdom patrols 2.9, lords 2.8, caravans 2.2; "fast" about 3.5 for an existing party identity or troop mix that supports it (Q-4; no new party system).
+  - **The size factor** `sizeFactor(n)`: continuous, monotonic, bounded below (a floor, for example 0.5), matching plan §11's reference points within a few percent (one formula, for example a smooth logarithmic or rational curve), from the party's actual marching strength (fighters, with mounted troops counting less if the data supports it cleanly); the same function for the player and NPCs.
+  - **Armies:** pace from members' **effective** speeds (each with its own size factor) and the combined strength, applied once (never the member's size factor and the army's on top); recalculated on joining, leaving, casualties and composition changes; **the player's army too**, with followers keeping formation with their leader.
+  - **The horse fades with company size:** its travel bonus × a fade from 1 alone to 0 at a company size (Q-5; provisional gone by about 50).
+  - **Pathfinding's travel bonus** through the rank contract (the old 3%, a proposed 5%, bounded with diminishing returns so high skill shortens but never erases a big army's slowness); companions' contributions kept.
+  - **One effective speed:** `CL.world.speedOf(party)` used by player and NPC movement, pursuit and contact resolution, retreat odds, route estimates and the scout's reports, escorts, army following, reinforcement arrival estimates (`js/reinforce.js` `plan`), detachments; a search for raw template `speed` reads elsewhere; the interface never shows a speed that movement doesn't use.
+  - **Retreat** re-based on the speed **ratio** (or a difference scaled by the base), so lowering every speed doesn't change the odds by itself; then tuned with P12-12.
+  - **Debug** (P12-01): each base speed, a shared NPC scale, the size curve's points, the horse fade, Pathfinding's rate; reset to production.
+  - **Terrain and cargo** kept.
+
+**Layers.** None.
+
+**Save and packs.** None (world data; packs' templates keep a `speed` field).
+
+**Interactions.** `js/world.js`, `js/parties.js`, `js/armies.js`, `js/detachments.js`, `js/reinforce.js`, `js/scout.js`, `js/contracts.js` (escorts), `js/sieges.js` (relief timing), `js/trade.js` (cargo), the bots.
+
+**Edges.** A combined army above the company limit (400+): the floor; a company of 1 with a courser; an army whose slowest member is a caravan escort; casualties shrinking an army mid-march; a lord alone after a defeat.
+
+**Balance.** Ordinary bands slower than an unencumbered starting player on the same ground; fast forces faster than a beginner leading a large army; large bands slower than small.
+
+**Measure.** `travel-lab` journey times (game hours, real seconds at Relaxed) for five journeys, alone and with 20, 50, 100 soldiers; `landed.js 180` on three seeds (armies, sieges, relief still happen); `world-sim` (cost per game day unchanged within 10%).
+
+**Tests.** `tests/world.test.js` (`sizeFactor` monotonic, bounded, the reference points within tolerance), `tests/armies.test.js` (pace from effective speeds, the player's army, recalculation, no double penalty), `tests/parties.test.js` (one effective speed, retreat by ratio), `tests/terrain.test.js` (unchanged ratios), `tests/scout.test.js` (estimates from the effective speed). Browser: `world-map.spec.js`, `scout.spec.js`.
+
+**Play.** Travel alone, then with 50; meet a band; watch a lord's army march.
+
+**Performance.** The world's day time unchanged within 10% (`npm run bench:map`).
+
+**Acceptance.** The hierarchy holds by measurement; every travel computation uses one speed; debug speeds work and reset; the owner's M4 view.
+
+**Docs.** The change note; `data/help.js` (travel).
+
+**Out.** A logistics subsystem, a scout-party system, new travel controls.
+
+**Decisions.** D-P12i (Q-4, Q-5 open).
+
+**Brief.**
+- **Start from:** `js/world.js` (`speedAt`), `js/character.js` (`travelFactor`), `js/parties.js` (477, `retreatChance` 741), `js/armies.js` (`pace` 202), `js/reinforce.js` (`plan`), `js/scout.js` (`howLong`, `estimate`), `js/detachments.js`, `data/world_map.js` (`baseSpeed`), `data/world_parties.js`, `data/items.js` (horses).
+- **Decided:** the hierarchy's order; one size function for all; no double penalty; debug base speeds.
+- **Provisional:** every number.
+- **Save:** none.
+- **Build order:** `sizeFactor` → `speedOf` → every caller → armies → horse fade and Pathfinding → retreat → debug values → tests → measurements.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `world-map.spec.js`, `scout.spec.js`; slow `campaign-bots`, `world-sim`, `landed`, `gate-d-campaigns` (asked: the story's travel).
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** early-game tuning and the economy (P12-12, P12-18).
+
+---
+
+### P12-12 · A safe opening, and what slower travel changes (M) — 6.12.0, Specified
+
+**Now.** After P12-05, P12-10 and P12-11: a slower map, wider sight and slower travel. The AI pursues by sight and relative strength (`js/parties.js`); retreat by speed; capture and release after a defeat (V2-04, P8-01); spawns by a per-region budget (W-07); P12-00's early-game measurement on 6.0.0.
+
+**Problem.** Inexperienced players must not be routinely killed early because they cannot outrun ordinary bands (D-P12j); and slower travel changes food, wages, deadlines, trade, caravans, recruitment, wars, sieges and events, which must be measured, not guessed.
+
+**Experience.** A sensible new player sees danger coming and can usually avoid or escape ordinary bands; carelessness can still be punished; a defeat is a setback, not the end.
+
+**Outcome.** Early-game defeat risk at or below a target set with the owner; the downstream consequences of slower travel measured and the targeted adjustments made or handed to their tasks.
+
+**Build.**
+- **Required:**
+  - **Early-game tuning by existing levers only:** bands' speed against the starting player (P12-11), sight (P12-10), spawn distance and density near starting towns (W-07's budget), pursuit thresholds (how strong a band must be to chase), retreat odds, surrender and toll options, cargo load at the start; fast forces kept rare near starting settlements. No invulnerability, tutorial protection or difficulty system.
+  - **A target** with the owner from P12-00's numbers (for example: the careful pilot defeated in the first 7 days in under 5% of starts, the casual pilot in under 20%, every kingdom and origin within a band of each other), recorded in the Done paragraph as provisional.
+  - **The consequences review:** with `travel-lab`, `npm run economy`, the bots and `landed`: food and wages per journey, contract deadlines against the new journey times (each contract kind's success rate), escort and delivery timing, caravans' trips and their price effects, recruitment trips, army marches, siege relief arrival, reinforcement arrival in battles, events' reach. Targeted fixes (a deadline formula from the effective journey time, not a global multiplier) where a measured failure appears; economy-wide tuning handed to P12-18, contracts to P12-19, world balance to P12-16, each with the numbers.
+- **Unchanged:** the controls; the AI's model; capture's rules.
+
+**Layers.** None.
+
+**Save and packs.** None.
+
+**Edges.** A start in a kingdom at war; the noble origin with a horse; a start beside a lair; a defeat on day 1 (recovery path to a first win measured).
+
+**Measure.** `early-game.js` (every kingdom × origin × both pilots × 5 seeds); the consequences above on three seeds.
+
+**Tests.** `tests/early-game.test.js` (one seed's careful pilot survives the first week); `tests/contracts.test.js` (deadlines from journey time); slow `campaign-bots`, `origins`.
+
+**Play.** The owner's M4: several new characters from different kingdoms and origins (plan §6).
+
+**Acceptance.** The early-game target met (or the owner accepts the measured value); the consequences table filled with each finding fixed or assigned.
+
+**Docs.** `docs/PHASE-12-VALIDATION.md` (the early game and the consequences); the change note.
+
+**Out.** Economy-wide tuning (P12-18), contract variety (P12-19).
+
+**Decisions.** D-P12j.
+
+**Brief.**
+- **Start from:** `js/parties.js` (pursuit, `retreatChance`, spawning), `data/world_parties.js`, `data/world_map.js`, `js/contracts.js` (deadlines), `scripts/early-game.js`, `scripts/travel-lab.js`, `scripts/economy-report.js`, `scripts/landed.js`.
+- **Decided:** existing levers only; targets agreed with the owner.
+- **Save:** none.
+- **Build order:** measure → early-game levers (two tries each) → consequences review → targeted fixes → handover notes.
+- **Write tests in:** `tests/early-game.test.js`, `tests/contracts.test.js`.
+- **Run:** those; `npm test`, lint; slow `campaign-bots`, `origins`; `landed.js 180 ×3`.
+- **Play:** the owner's M4.
+- **Explain:** none.
+- **Not here:** new safety systems.
+
+---
+
+### P12-13 · Melee targets and accuracy (M–L) — 6.13.0, Specified
+
+**Now** (plan §4.8). `MELEE.second 0.7`; `maxTargets` sword 3, greatsword 3, greataxe 2, others 1; no accuracy roll on a geometrically valid blow (the family's `miss` is whiff recovery); AI blows aimed with tracking in the windup (P11-13); `GUARD_DELAY` by tier; P12-00's 6.0.0 battle timing and the owner's M0 notes.
+
+**Problem.** Battles end almost as soon as armies meet; ordinary soldiers cleave several foes and every valid swing lands (D-P12o).
+
+**Experience.** An ordinary blow strikes one foe; great weapons can catch a second; a hero's exceptional weapon may sweep three. Some blows miss, and you can see why (dodged, short, glanced). Better troops land more often; a skilled hero lands more still.
+
+**Outcome.** Target limits and secondary damage reduced; a bounded, deterministic melee accuracy in the existing hit resolution; measured alone before any tempo change.
+
+**Build.**
+- **Required:**
+  - **Targets:** swords, axes, maces, spears and pikes 1 for every fighter; greatswords and greataxes 2 for ordinary soldiers; exceptional player weapons (Q-10) up to 3 where their arc justifies it; as family and item data (an item may raise `maxTargets` only by its own field).
+  - **Secondary damage** about 30% (from 0.7), a third target lower (for example 20%); data, registered in P12-01.
+  - **Accuracy:** a chance per valid attack opportunity against each intended target, rolled **once** at a defined moment (the first frame the target is inside reach and arc during the active window), from the battle's seeded stream; never re-rolled per frame. Sources: troop tier and experience (T1 about 60–70%, T2 about 70–80%, T3 about 80–90%, mapping the reference points onto the existing tiers and styles), the weapon family, and the hero's relevant weapon skill through the rank contract (rank 1 near a regular soldier, rank 20 near elite, never 100%). A miss never makes an invalid blow hit, never passes damage to another target, and costs the family's whiff recovery.
+  - **Multi-target with accuracy:** the primary is rolled first; secondaries each rolled at their own reduced chance only if the primary landed or was blocked (a failed primary is not converted into a full-damage cleave).
+  - **Shields, stagger, knockback, formation frontage** coherent: a blocked blow is not a miss; a miss does not stagger; frontage protections unchanged.
+  - **Feedback** with the existing infrastructure: the hero's whiff words (`FEEDBACK`), a small miss mark distinct from a block, the report's attacks attempted, landed, blocked, missed.
+  - **Equal rules** for allied and enemy soldiers; the hero's edge only from skill and equipment.
+  - **Debug:** targets, secondary damage, accuracy by tier, the skill's curve (P12-01).
+- **Not here:** cooldowns, health, damage, morale (P12-14).
+
+**Layers.** None.
+
+**Save and packs.** None (data fields).
+
+**Interactions.** `js/combat.js` (`resolveSwing`, `hit`, the swing's active window), `js/profile.js`, `data/weapons.js`, `data/troops.js` (tiers), `js/styles.js`, `js/formations.js`, `js/autoresolve.js` (troop power from profiles: re-measured), `js/tourney.js`.
+
+**Edges.** A swing whose primary dies mid-window; two targets entering on one frame (nearest first, each rolled once); a staggered attacker (no roll); the hero's parry setting; a blow on a wagon or a ladder climber (`CLIMB.exposed` kept).
+
+**Balance.** Parity within B-01's band after the change (two tries); the hero's duel win rates by pilot against 6.0.0 (the timer pilot keeps an edge over the masher).
+
+**Measure.** P12-00's battle timing on `tactics-lab` (10 v 10 to 100 v 100), `parity.js 40 --big`, `duel-lab.js` (three pilots), accuracy statistics over 5,000 seeded attempts per tier.
+
+**Tests.** `tests/melee.test.js` (targets, secondary shares, one roll per opportunity, frame-rate independence: the same seed at 30 and 60 fps gives the same landed count, no cleave from a miss), `tests/combat.test.js`, `tests/golden-battles.test.js` (re-recorded with the reason), `tests/battle-balance.test.js`. Browser: `battle.spec.js` (miss feedback visible).
+
+**Play.** 10 v 10 and 25 v 25 fought manually; watch for unexplained misses.
+
+**Acceptance.** Targets and accuracy as specified and deterministic; parity in band; the hero's personal contribution kept (duel-lab); durations recorded for P12-14.
+
+**Docs.** The change note; `docs/PHASE-12-VALIDATION.md`; `data/help.js` (melee words).
+
+**Out.** New combat subsystems; NPC archery.
+
+**Decisions.** D-P12o (Q-10 open).
+
+**Brief.**
+- **Start from:** `js/combat.js` (`MELEE`, `resolveSwing`, `hit`, 783–785), `data/weapons.js` (families), `data/troops.js`, `js/profile.js`, `js/styles.js`, `scripts/tactics-lab.js`, `scripts/duel-lab.js`, `tests/melee.test.js`.
+- **Decided:** one roll per opportunity and target, seeded; equal rules for both sides; no cleave from a miss.
+- **Provisional:** 30%, the third-target share, the accuracy values.
+- **Save:** none.
+- **Build order:** targets → secondary damage → accuracy → feedback → debug → tests → measurements (two tries).
+- **Write tests in:** `tests/melee.test.js`, `tests/combat.test.js`.
+- **Run:** those; `npm test`, lint; `battle.spec.js`; `parity.js 40 --big`; `tactics-lab`; ask for `battle-parity`.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** tempo (P12-14).
+
+---
+
+### P12-14 · Battle tempo, morale and durations (L) — 6.14.0, Specified
+
+**Now.** After P12-02 and P12-13: an honest cap, fewer cleaves, melee accuracy. Cooldowns 0.68 to 1.04 s; troop HP and damage in `data/troops.js`; `RATE.down 15`; `routNearbyMax 24`; the concession after 2 s of a fully routed field; P12-00's timing baseline and the owner's notes.
+
+**Problem.** Balanced battles must last long enough for the player to look, order, flank, rally and fight, without health sponges, stalemates or long walks (D-P12o).
+
+**Experience.** In a balanced fight there is time after first contact to issue orders and act; decisive wins still end the battle by rout; lopsided fights stay short.
+
+**Outcome.** Tempo adjusted toward plan §11's duration targets by measured, separate changes, then combined; downstream effects reviewed.
+
+**Build.**
+- **Required:**
+  - **Experiments, one at a time first** (each with P12-00's timing fields, 40 seeds, several sizes): troop cooldown multiplier (1.3 to 1.5), troop HP multiplier (1.25 to 1.5), troop damage multiplier, AI attack cadence (its decision delay), morale decline (15 → 7 to 10), nearby routs' maximum (24 → 12 to 18), the concession interval; then the best two or three combined. The hero's own controls stay responsive: the hero's cooldowns change only if measurement shows the hero dominating.
+  - **Duration targets** (plan §11) measured in total and from first contact to the decisive moment; no empty walking added (spawn distances unchanged), no timers.
+  - **Reviews** (each measured, fixed only where it fails): hero and companion survivability; cavalry charges; archers (not dominant because melee slowed); shields and stalemates (no endless shield walls); heavy weapons; elite troops; siege ladders and walls; escort wagons; the final-survivor clean-up; reinforcement timing relative to the longer battle.
+  - **Auto-resolve and the economy:** fought outcomes against Simulate's odds (`parity.js`) after the change; casualties, healing, replacements, veterans' survival, loot, XP per battle, contract profit; non-combat careers that rely on Simulate still viable (P12-23 finishes XP).
+  - **Debug:** every multiplier and morale value used (P12-01).
+- **Not here:** the hero's archery (P12-15).
+
+**Layers.** None.
+
+**Save and packs.** None.
+
+**Interactions.** `js/morale.js`, `js/combat.js` (cadence), `data/troops.js`, `js/profile.js`, `js/formations.js`, `js/groups.js`, `js/styles.js`, `js/reinforce.js`, `js/report.js`, `js/autoresolve.js`, `js/assault.js`, `js/objective.js`.
+
+**Edges.** 5 against 50 (still short); 100 v 100 at 200 (performance with longer battles); a siege defence; the stall guard (`BATTLE.stall` 45 s) against longer quiet spells.
+
+**Balance.** Plan §11's duration bands for balanced fights; parity in B-01's band; stronger tactics measurably better (`tactics-lab`'s plans keep their edge over a charge); the hero significant but not universal.
+
+**Measure.** `tactics-lab` with the three pilots and hero passive or active, 10 v 10 to 100 v 100, open field, forest and hills, a siege and an escort; `parity.js 40 --big`, `--siege 10`; `duel-lab`; `npm run bench` at 200 (longer battles' frame times); `npm run economy`; the bots.
+
+**Tests.** `tests/morale.test.js`, `tests/battle-tuning.test.js`, `tests/battle-balance.test.js`, `tests/golden-battles.test.js` (re-recorded with the reason); a duration regression test on a seeded 10 v 10 (inside a wide band, so tuning doesn't make it flaky). Slow: ask for `battle-parity`, `battle-extras`.
+
+**Play.** The owner's M5 battles (plan §6), with P12-15.
+
+**Acceptance.** Balanced battles inside or near their bands (recorded honestly where not); routs still end decisive battles; parity in band; the owner's M5 view.
+
+**Docs.** `docs/PHASE-12-VALIDATION.md` (baseline, each experiment, the chosen values, what is open, the owner's notes); the change note.
+
+**Out.** Undoing Phase 11's architecture; new subsystems; artificial timers.
+
+**Decisions.** D-P12o (Q-13 open).
+
+**Brief.**
+- **Start from:** `js/morale.js` (36–66), `data/troops.js`, `data/weapons.js` (cooldowns), `js/combat.js` (AI cadence, `BATTLE.stall`), `js/autoresolve.js`, `scripts/tactics-lab.js`, `scripts/parity.js`, `scripts/bench-battle.js`.
+- **Decided:** separate experiments before combining; durations emerge, never enforced.
+- **Provisional:** every multiplier and target.
+- **Save:** none.
+- **Build order:** each experiment alone → combination (two tries) → reviews → auto-resolve and economy → debug → tests.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `battle.spec.js`; the measurements; ask for `battle-parity`, `battle-extras`.
+- **Play:** M5 with P12-15.
+- **Explain:** none.
+- **Not here:** archery (P12-15).
+
+---
+
+### P12-15 · Archery: the aiming area and its dispersion (L) — 6.15.0, Specified
+
+**Now** (plan §4.9). The hero's accuracy `min(0.95, max(0.75, family) + 0.03 × Archery)` caps at rank 7; a miss deviates 0.12–0.25 rad (binary); galloping adds 0.25, eased by Riding; walking has no penalty; draw `max(0.6, 1 − 0.03 × Archery)`; crossbows draw by Strength; the art shows a draw indicator and a fixed marker on the target (`js/art/battle.js`); assisted aim with lead, manual aim by pointer or a phone setting (P11-07).
+
+**Problem.** The marker says nothing about where the arrow will go, and the skill stops mattering at rank 7 (D-P12p).
+
+**Experience.** While you draw, an area around your aim shows where the arrow may fly: wide for a beginner, walking or galloping, at long range; tight for a steady, skilled archer. Arrows land where the area said they might.
+
+**Outcome.** One continuous dispersion model shared by the picture and the shot; the skill satisfying across 1 to 20.
+
+**Build.**
+- **Required:**
+  - **The model** (`js/profile.js` or a small `CL.aim` in `js/combat.js`): an angular spread σ (radians) from the weapon's base (family and item quality), Archery through the rank contract (a minimum at the top), the hero's **actual** motion (speed and, mounted, momentum and gait; Riding easing the saddle's share), the draw state (a full draw or a loaded crossbow at its best; an early release wider), and equipment characteristics; a bounded distribution (for example a truncated normal on the angle, clipped at k·σ) so most shots fly near the centre.
+  - **The area:** drawn at the intended aim distance as the region the clipped distribution covers (or a stated probability region; Q-14), centred on the actual solution (assisted aim's lead point, or the manual aim point); a circle or narrow ellipse in the two-dimensional projectile model; smoothed in its changes without lying about the spread at release; the existing draw indicator kept.
+  - **The release:** the deviation sampled once from the same function and seeded stream; the projectile flies; existing collision decides target, another fighter, a shield, an obstacle or nothing; **no second accuracy roll** and no guaranteed hit on the selected target.
+  - **Crossbows and bows** keep their own draw, reload, range and strength; no Crossbow skill.
+  - **Readable** on the storybook field at every battle zoom and at 812×375 (contrast, a thin outline, never colour alone).
+  - **Debug:** base dispersion, skill curve, walking, mounted, distance scaling, the clip k (P12-01).
+- **Unchanged:** controls for aiming, drawing, releasing, tapping, crossbow loading and switching; projectile speed, flight, range damage, shields, terrain, friendly-fire policy, ammunition; NPC archery (unless P12-14 shows a need, then a separate note).
+
+**Layers.** None.
+
+**Save and packs.** None.
+
+**Edges.** Aiming at a target beyond max range; a target behind an obstacle; switching weapons mid-draw; out of arrows; mounted at a halt; a moving target crossing; very close range (the area tiny but not zero).
+
+**Balance.** Rank 1 bows still useful against groups; a stationary rank 15 archer reliable on single targets at effective range; galloping archery hard without Riding; progression felt across the range (no saturation by 10).
+
+**Measure.** Seeded statistics: 2,000 shots a case at Archery 1, 5, 10, 15, 20 (and effective above 20), standing, walking, trotting, galloping, Riding 1/10/20, each family, short and long range; hit rates against a standing and a moving target and a group.
+
+**Tests.** `tests/archery.test.js` (the model's monotonic factors and bounds; preview and release from one function: the sampled deviations' empirical spread matches the drawn area's parameters within tolerance; manual and assisted aim centres; no second roll; seeded determinism), `tests/mounted.test.js` (gallop spread with Riding). Browser: `archery.spec.js`, `mounted.spec.js` (the area visible and sized on desktop and phone).
+
+**Play.** M5: manual archery on foot (still and walking) and from the saddle, assisted and manual.
+
+**Performance.** The area's drawing within the battle's frame budget at 200.
+
+**Acceptance.** One authoritative calculation for preview and shot; statistics as above; readable on the phone; the owner's M5 view.
+
+**Docs.** The change note; `data/help.js` (archery); `data/character.js` (Archery's effect).
+
+**Out.** Ballistic arcs, ground-target impact, a Crossbow skill, NPC archery tuning.
+
+**Decisions.** D-P12p (Q-14 open).
+
+**Brief.**
+- **Start from:** `js/profile.js` (151–160), `js/combat.js` (`MISS_ANGLE`, `SADDLE.gallopSpread`, the shot functions), `js/art/battle.js` (the aim marker, the draw indicator), `js/input.js` (aim inputs), `data/weapons.js`, `tests/archery.test.js`.
+- **Decided:** one model for picture and shot; once at release; physical collision decides.
+- **Provisional:** every factor.
+- **Save:** none.
+- **Build order:** the model → release from it → the area → smoothing → debug → tests → statistics → screenshots.
+- **Write tests in:** `tests/archery.test.js`, `tests/mounted.test.js`.
+- **Run:** those; `npm test`, lint; `archery.spec.js`, `mounted.spec.js`; ask for `battle-parity` if NPC numbers moved (they should not).
+- **Play:** M5.
+- **Explain:** `data/help.js`.
+- **Not here:** melee (P12-13, P12-14).
+
+---
+
+### P12-16 · World balance and the system links (M–L) — 6.16.0, Specified
+
+**Now.** The 30-year runs find a realm past half the land (seed 1 Aurelian from day 2,467, up to 69%; seed 2 Hrothmark 62%; seed 3 Valedorn 55%; also on 5.0.0) (`docs/PENDING-CHECKS.md` "Still open"); war frequency and risings were below target at P9-T and P10-T; P11-20's world check; P12-12's consequences of slower travel for wars and sieges.
+
+**Problem.** Careers are tuned on a world that drifts toward one dominant realm; the system links (raids, prosperity, recruitment, protection work; war, trade, supply; wealth, access; marriage, houses) are not mapped (preliminary area P, kept).
+
+**Experience.** The world stays varied over a long campaign: realms rise and fall, but none swallows the map unaided; setbacks never trap the player.
+
+**Outcome.** The runaway realm fixed within its tries; war, risings and survival measured on the slower world; a map of the existing links with their loops checked.
+
+**Build.**
+- **Required:**
+  - **The runaway:** existing anti-snowball levers only (one siege a realm, truces, consolidation, a last fort's defence, coalition reactions in diplomacy, rebellion pressure from overstretch: P10-00's "realms overstretched past a quarter" rule) tuned so no realm passes half the land in 30 years on three seeds (two tries a number; the 30-year run asked for).
+  - **War frequency, risings, kingdom survival** re-measured (`landed`, `long-run` 10 years) and tuned within two tries.
+  - **The links map** in `docs/PHASE-12-VALIDATION.md`: each existing link, where in code, measured strength, and any loop, runaway, duplicate reward or unrecoverable cascade found (fixed or assigned to P12-17 to P12-21).
+  - **Recovery** after losing land or a crown (P8-08, P9-04) re-checked on the slower world.
+- **Not here:** new diplomacy or political mechanics.
+
+**Save and packs.** None.
+
+**Measure.** `landed.js 360` on three seeds; `long-run.test.js` (10 years) and the 30-year run (asked: night run); Prototypes D and F; the Phase 8 and 9 exits.
+
+**Tests.** `tests/slow/long-run.test.js` (its half-the-land invariant passing); unit tests for any lever changed (`tests/sieges.test.js`, `tests/diplomacy.test.js`, `tests/rebellion.test.js`).
+
+**Play.** None (scripted).
+
+**Acceptance.** The half-the-land invariant passes on three seeds (or the owner accepts the measured result); the links map written.
+
+**Docs.** `docs/PHASE-12-VALIDATION.md`; `docs/PENDING-CHECKS.md` (the inherited item moved to Done when it passes); the change note.
+
+**Out.** New political systems.
+
+**Decisions.** None new.
+
+**Brief.**
+- **Start from:** `scripts/long-run.js`, `tests/slow/long-run.test.js`, `scripts/landed.js`, `js/sieges.js`, `js/armies.js`, `js/diplomacy.js`, `js/rebellion.js`, `js/realm.js`.
+- **Decided:** existing levers only.
+- **Save:** none.
+- **Build order:** measure → runaway levers → wars and risings → links map → recovery check.
+- **Write tests in:** the lever's own tests.
+- **Run:** those; `npm test`, lint; slow `landed`, `phase8-exit`, `phase9-exit`, `prototype-d`, `prototype-f`, `world-sim`; ask for `long-run` 30 years.
+- **Play:** none.
+- **Explain:** none.
+- **Not here:** recruitment (P12-17).
+
+---
+
+### P12-17 · Recruitment, replenishment and recovery (M) — 6.17.0, Specified
+
+**Now.** Recruiting by settlement and realm (`js/party.js`, `js/rights.js`), hiring five at once (P9-B3), the company limit, garrisons and households (`js/fiefs.js`, `js/lords.js`), the AI's armies (`js/armies.js`), veterans by tier and style (P11-10, P11-11); the preliminary roadmap's finding: a rich player can rebuild a destroyed army at once in one town.
+
+**Problem.** Losing an army costs little to a rich player, which flattens the value of veterans and of care; but rebuilding must never become impossible (narrowed area A).
+
+**Experience.** Recruits are a resource that recovers: a town offers some, then fewer for a while; veterans are worth keeping; after a defeat there is always a way back.
+
+**Outcome.** Existing recruitment availability and replenishment tuned so rebuilding takes time and travel, with an accessible path after defeat; the AI under the same rules.
+
+**Build.**
+- **Required:**
+  - Tune the existing availability (per settlement offers, their refill rate, prosperity, raids, war, security, reputation, policies, where these already exist) so a large company is rebuilt over several settlements and days, not one visit; the AI's lords and garrisons recruit through the same numbers (no AI collapse).
+  - The settlement's recruit screen states the expected refill in words ("More men in about 3 days").
+  - Recovery after total defeat: mercenaries and volunteers (existing) always reachable within a short ride; measured with the bot's capture path.
+  - Veterans' value checked after P12-14's longer battles (survival, upgrade costs).
+- **Not here:** a manpower pool, population simulation or new screens (deferred unless tuning proves insufficient; the owner decides).
+
+**Save and packs.** Only if an existing settlement field gains a default.
+
+**Measure.** Days to rebuild 50 and 150 soldiers for a rich bot; the AI's army sizes over 180 days (`landed`); recovery after a total loss.
+
+**Tests.** `tests/party.test.js`, `tests/lords.test.js`, `tests/armies.test.js`; slow `campaign-bots`.
+
+**Play.** Lose a company, rebuild it.
+
+**Acceptance.** Rebuilding takes measurable time and travel; never impossible; the AI keeps its armies.
+
+**Docs.** The change note; `data/help.js` (recruiting).
+
+**Out.** Manpower pools; population.
+
+**Decisions.** D-P12a (narrowing).
+
+**Brief.**
+- **Start from:** `js/party.js` (recruiting, `LIMIT`), `js/rights.js`, `js/fiefs.js`, `js/lords.js`, `js/armies.js`, `data/settlements.js`.
+- **Decided:** tuning existing machinery only.
+- **Save:** defaults only if needed.
+- **Build order:** measure → availability → AI parity → words → recovery check.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `settlement.spec.js`; slow `campaign-bots`, `landed`.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** trade (P12-18).
+
+---
+
+### P12-18 · Trade, the merchant and the mill (M–L) — 6.18.0, Specified
+
+**Now.** Markets, scarcity, cargo, caravans' price effects (`js/trade.js`, `js/parties.js`), the merchant follower (`js/merchant.js`), the mill (`js/business.js`), the economy report; Trade's price effect (P12-09); slower travel (P12-11, P12-12).
+
+**Problem.** The owner finds trading weak; slower travel changes every route's cost; the mill is the one business and its loop and reports are thin (areas B and C, narrowed).
+
+**Experience.** A merchant can make an honest living from routes and judgement; owning a mill is worthwhile and easy to understand.
+
+**Outcome.** Net trade profit measured after travel, food, wages and risk, and tuned through existing prices, regional variation and Trade; the mill's loop, delegation and money made clear.
+
+**Build.**
+- **Required:**
+  - **Measure** net profit for representative routes on the final travel (the economy report extended per route: buy, sell, days, food, wages, risk of loss); same-market flipping and one endless route stay impossible.
+  - **Tune** regional baselines, scarcity recovery, caravans' and war's effects, and Trade's curve (with P12-09) toward a viable merchant career at Basic (the merchant follower) and Expert (own trading).
+  - **The mill:** its weekly report and the money screen say what it earned, cost and why; delegation defaults that work; payback measured.
+  - **Reasons to travel** through existing regional goods and arms (no new content systems).
+- **Not here:** new enterprises (deferred), the merchant choosing routes (backlog).
+
+**Save and packs.** None expected.
+
+**Measure.** `npm run economy`; the bots' merchant style; the Phase 7 exit (mill, merchant).
+
+**Tests.** `tests/trade.test.js`, `tests/merchant.test.js`, `tests/business.test.js`; slow `phase7-exit`, `campaign-bots`.
+
+**Play.** A merchant career for an hour; buy and run a mill.
+
+**Acceptance.** A viable merchant route by measurement; no exploit loops; the mill's money clear; the owner's M6 view.
+
+**Docs.** `docs/PHASE-12-VALIDATION.md` (economy); the change note; `data/help.js` (trade, the mill).
+
+**Out.** New business types.
+
+**Decisions.** D-P12a (narrowing).
+
+**Brief.**
+- **Start from:** `js/trade.js`, `js/merchant.js`, `js/business.js`, `data/markets.js`, `data/businesses.js`, `scripts/economy-report.js`.
+- **Decided:** existing goods and businesses only.
+- **Save:** none.
+- **Build order:** measure → prices and regions → Trade → mill clarity → delegation → re-measure.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `business.spec.js`; slow `phase7-exit`, `campaign-bots`.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** contracts (P12-19).
+
+---
+
+### P12-19 · Contracts and world events (M) — 6.19.0, Specified
+
+**Now.** Bandit hunts, escorts, deliveries, envoy errands, lords' petitions (`js/contracts.js`, `js/nobles.js`); world events (`js/happenings.js`, `data/world_events.js`) with cooldowns per region and kind; P12-12's deadline findings; P12-14's battle changes.
+
+**Problem.** Contracts are the owner's main way to play and feel repetitive; their deadlines and rewards must fit the new travel and battles; events' frequency and spread need review (areas E and F, narrowed).
+
+**Experience.** There is usually fair work nearby, with clear rewards, reachable deadlines and some variety; the road surprises you now and then, never constantly.
+
+**Outcome.** Contract frequency, availability, difficulty, reward fairness, time limits, travel cost and discoverability tuned on existing kinds; variety through parameters and circumstances; events reviewed for frequency, distribution, discoverability, consequences and repetition.
+
+**Build.**
+- **Required:**
+  - Rewards by time, danger, cost and urgency (existing factors) re-fitted to the new journey times and battle casualties; deadlines from effective journey times (P12-12).
+  - Variety by parameters within existing objective logic (targets, places, sizes, circumstances from the world's state: raids, shortages, wars); difficulty shown before acceptance.
+  - Discoverability: contracts and events visible where the player looks (the settlement menu, the Journal, the scout's words).
+  - Events: frequency, geography and cooldowns measured over 90 days; repetition reduced by existing variation.
+- **Not here:** new contract kinds, branches, authored adventures (deferred / Phase 13).
+
+**Save and packs.** None expected.
+
+**Measure.** Contract success and profit by kind; events per region over 90 days (`happenings-bots`).
+
+**Tests.** `tests/contracts.test.js`, `tests/escort-delivery.test.js`, `tests/happenings.test.js`; slow `happenings-bots`, `phase7-exit`.
+
+**Play.** A mercenary career on contracts for an hour.
+
+**Acceptance.** Every kind's success rate and reward in a stated band; deadlines reachable; events spread; the owner's M6 view.
+
+**Docs.** The change note; `data/help.js` (contracts).
+
+**Out.** New kinds or subsystems.
+
+**Decisions.** D-P12a (narrowing).
+
+**Brief.**
+- **Start from:** `js/contracts.js`, `data/contracts.js`, `js/happenings.js`, `data/world_events.js`, `js/nobles.js` (petitions: read only; P12-21 owns it).
+- **Decided:** existing kinds only.
+- **Save:** none.
+- **Build order:** measure → rewards and deadlines → variety by parameters → discoverability → events.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `settlement.spec.js`, `happenings.spec.js`; slow `happenings-bots`, `phase7-exit`.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** politics (P12-21).
+
+---
+
+### P12-20 · The company's people shown (M) — 6.20.0, Specified
+
+**Now.** Named soldiers with service records, traits, the roll of honour, the chronicle, companions, officers and detachments (`js/soldiers.js`, `js/traits.js`, `js/chronicle.js`, `js/companion.js`, `js/retinue.js`, `js/detachments.js`); veterans by tier and style.
+
+**Problem.** Attachment is mostly hidden in records (area G, narrowed to presentation).
+
+**Experience.** You notice who your veterans are, what they did, and who leads your patrols, without reading a log.
+
+**Outcome.** Existing records surfaced: a soldier's notable deeds on the card, veterans highlighted in the Party screen and the battle report, officers and detachments clearer.
+
+**Build.**
+- **Required:** better presentation of existing data only (the card, the roll of honour, the report's notable moments, the chronicle's milestones kept for the whole campaign as P12-22 decides); no new data beyond small derived summaries.
+- **Not here:** personal events, conversations, personality (Phase 13).
+
+**Save and packs.** None expected.
+
+**Tests.** `tests/soldiers.test.js`, `tests/chronicle.test.js`, `tests/report.test.js`; browser `company.spec.js`, `detachments.spec.js`.
+
+**Play.** Open the Party screen after a hard campaign.
+
+**Acceptance.** The owner's M6 view.
+
+**Docs.** The change note.
+
+**Out.** Personality simulation, authored companion writing.
+
+**Decisions.** D-P12a, D-P12b.
+
+**Brief.**
+- **Start from:** `js/soldiers.js`, `js/chronicle.js`, `js/report.js`, the Party screen in `js/ui.js`.
+- **Decided:** presentation only.
+- **Save:** none.
+- **Build order:** card → Party screen → report → detachments.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `company.spec.js`, `detachments.spec.js`.
+- **Play:** as above.
+- **Explain:** none.
+- **Not here:** Phase 13's writing.
+
+---
+
+### P12-21 · Politics, fiefs and delegation made clear (M–L) — 6.21.0, Specified
+
+**Now.** Allegiance, holdings, nobles' needs and opinions with reasons, petitions, grants, claims, houses and marriage, diplomacy, factions, rebellion, founding, deposition; fief administration, castellans, policies, treasuries, offices, laws (Phases 8 and 9); the Realm screen; P12-16's links map.
+
+**Problem.** The political game is rich but opaque; power comes mostly through conquest; fiefs' reports and alerts are thin (areas H, I, K, narrowed; area J's courtship deferred).
+
+**Experience.** You can see what nobles want and why a request succeeds or fails; a merchant, mercenary or courtier has a readable path to influence without conquering; land runs well while you adventure and tells you what matters.
+
+**Outcome.** Existing mechanics explained and surfaced; defaults that work; concise fief reports and real alerts; marriage (as it exists) easier to understand; Basic, Guided and Expert kept where they exist.
+
+**Build.**
+- **Required:** the reasons already computed (opinions, needs, request answers) shown where decisions are made; the Realm screen's paths to influence listed from existing actions; fief reports folded to the week's essentials with alerts only for real problems; policy defaults checked for competent hands-off play; recovery after losing power confirmed (P12-16).
+- **Not here:** a courtship subsystem (deferred, owner decision needed), new relationship machinery, noble dialogue (Phase 13).
+
+**Save and packs.** None expected.
+
+**Tests.** `tests/nobles.test.js`, `tests/fiefs.test.js`, `tests/realm.test.js`, `tests/houses.test.js`; browser `nobles.spec.js`, `fiefs.spec.js`, `realm.spec.js`; slow `phase8-exit`, `phase9-exit`, `prototype-d`, `prototype-f`.
+
+**Play.** A courtier's path for a session; hold a fief while adventuring.
+
+**Acceptance.** The owner's M6 view; Prototype G's forced screens not increased.
+
+**Docs.** The change note; `data/help.js` (politics, fiefs).
+
+**Out.** Courtship, new political systems.
+
+**Decisions.** D-P12a (narrowing; courtship deferred).
+
+**Brief.**
+- **Start from:** `js/nobles.js`, `js/fiefs.js`, `js/realm.js`, `js/houses.js`, `js/allegiance.js`, the Realm screen in `js/ui.js`.
+- **Decided:** clarity on existing mechanics.
+- **Save:** none.
+- **Build order:** reasons shown → paths listed → fief reports and alerts → defaults → recovery.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; the three specs; slow as above.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** tournaments (P12-22).
+
+---
+
+### P12-22 · Tournaments, the Journal and coming back (M) — 6.22.0, Specified
+
+**Now.** P11-19's formats (standard, own arms, heavy weapons, archery contest, mounted lists), fees, prizes, renown, rivals (`js/tourney.js`, `data/tournaments.js`); the Journal, notifications, the chronicle (80 lines), regional news; autosave; the world never advances while away.
+
+**Problem.** Tournaments need balance and rewards on the new progression and combat; returning players need to find their place quickly without a new subsystem (areas L and O, narrowed).
+
+**Experience.** The lists are worth entering at every stage; coming back after a week, the Journal tells you in a minute where you are and what is pending.
+
+**Outcome.** Tournament balance, access and rewards tuned for the new ranges; the Journal's first page shows the company, money, food, contracts and deadlines, businesses, requests; major milestones kept for the whole campaign.
+
+**Build.**
+- **Required:** tournament fees, prizes, renown and opponents re-fitted to levels 1–99 and P12-13–15's combat (archery contest on the new dispersion); the Journal's summary from existing records; notifications reviewed for noise; the chronicle keeping major milestones for the campaign while routine lines fold (bounded save size).
+- **Not here:** social scenes, team melee, the mounted archery course, a new recap screen, daily obligations, login rewards, absence penalties, real-world timers.
+
+**Save and packs.** Possibly a milestone list in the chronicle (defaults).
+
+**Tests.** `tests/tourney.test.js`, `tests/chronicle.test.js`; browser `tourney.spec.js`, `layout.spec.js`.
+
+**Play.** A tournament of each kind at a low and a mid level; return to a saved game after a break.
+
+**Acceptance.** The owner's M6 view.
+
+**Docs.** The change note; `data/help.js` (tournaments, the Journal).
+
+**Out.** As above.
+
+**Decisions.** D-P12a.
+
+**Brief.**
+- **Start from:** `js/tourney.js`, `data/tournaments.js`, the Journal in `js/ui.js`, `js/chronicle.js`, `js/news.js`.
+- **Decided:** existing formats and the Journal only.
+- **Save:** defaults only.
+- **Build order:** tournaments → the Journal's summary → notifications → milestones.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `tourney.spec.js`, `layout.spec.js`.
+- **Play:** as above.
+- **Explain:** `data/help.js`.
+- **Not here:** XP tuning (P12-23).
+
+---
+
+### P12-23 · XP across careers: the final reward tuning (M) — 6.23.0, Specified
+
+**Now.** P12-08's curve and provisional scale; every XP source (battles, quests, contracts, tournaments, training, the existing non-combat rewards); P12-14's longer battles and casualties; P12-18's income; P12-19's contracts; P12-11's slower travel.
+
+**Problem.** The curve's scale and the rewards were set before combat, travel and the economy were final; non-combat careers must progress fairly without exploits (area D's goal; D-P12l).
+
+**Experience.** Every career levels at a satisfying pace by its own activity; early levels often, middle ones steadily, late ones rarely; no repetitive exploit.
+
+**Outcome.** XP rewards per source and the curve's scale tuned on the final game against the owner-confirmed pacing targets (Q-6).
+
+**Build.**
+- **Required:** measure XP per hour of play and per campaign day for the fighter, mercenary, merchant, business owner, politician and mixed bots; tune existing rewards (non-combat ones through the established XP system: trade profit milestones, contracts, petitions, fief administration, where existing events award XP or could through `gainXp` at existing moments) with caps against repetition; adjust `S` or the early-level adjustment within two tries; record the reasons.
+- **Not here:** new reward systems.
+
+**Save and packs.** None.
+
+**Measure.** `progression.js` 180 and 360 days, each style, three seeds (the 360-day run asked if over 20 minutes).
+
+**Tests.** `tests/progression.test.js`; slow `campaign-bots`, `origins`, `phase7-exit`.
+
+**Play.** The owner's M6 careers.
+
+**Acceptance.** Each career's days to levels 10, 25 and 40 in the owner's agreed bands (or recorded as open with the owner's word).
+
+**Docs.** `docs/PHASE-12-VALIDATION.md` (progression); the change note.
+
+**Out.** New skills or reward systems.
+
+**Decisions.** D-P12l (Q-6).
+
+**Brief.**
+- **Start from:** `js/character.js` (`gainXp`), every `gainXp` caller (grep), `scripts/progression.js`, `tests/helpers/campaign-bot.js`.
+- **Decided:** existing sources only; caps against repetition.
+- **Save:** none.
+- **Build order:** measure → rewards → scale → re-measure.
+- **Write tests in:** `tests/progression.test.js`.
+- **Run:** that; `npm test`, lint; slow as above.
+- **Play:** M6.
+- **Explain:** none.
+- **Not here:** —
+
+---
+
+### P12-T · Integrated validation and acceptance (M–L) — 7.0.0, Specified — **Milestone M7**
+
+**Now.** Every Phase 12 task done, each with its numbers; `docs/PHASE-12-VALIDATION.md` has the baseline, each milestone's notes and the open values.
+
+**Problem.** Phase 12 ends only when the whole game, not each feature, meets the phase's aim (plan §1, §10) with the owner's play.
+
+**Outcome.** `docs/PHASE-12-VALIDATION.md` complete; the scenario matrix extended; the night run; the owner's sessions; 7.0.0.
+
+**Build.**
+- **Required:**
+  - Every decision of plan §3 met or recorded as changed with the owner's word; every provisional value listed as confirmed by play or still provisional.
+  - **Integrated measurements** against P12-00's baseline: early defeat and recovery, threats avoided, travel times, trade, contracts, income and costs, XP by career, days to levels, troop survival, battle durations, morale collapse, kingdom balance, save continuity, controls after the scale and speed changes.
+  - **The scenario matrix:** new SC numbers (after Phase 11's) for each work area (deployment and the cap, daylight, map scale, sight, map speed and clock, movement, the opening, appearance, progression, effects, melee, tempo, archery, world balance, recruitment, trade, contracts, company, politics, tournaments and the Journal, XP, debug defaults).
+  - **Prototype G**'s three styles plus a merchant who never fights, a fighter who never trades and a delegating noble.
+  - **The night run** (on the owner's word): the whole slow suite with `gate-d-campaigns`, the full browser suite, the visual baselines, the 30-year long run, the labs at 80 seeds.
+  - **The owner's M7 session** across careers on the phone and desktop.
+  - Version 7.0.0 in its places; README's phase line; the sample pack's engine range raised past 7.0.0 if Phase 12 changes the format.
+
+**Layers.** Basic, Guided and Expert where systems have them, re-checked hands-off.
+
+**Acceptance.** Plan §10.
+
+**Docs.** `docs/PHASE-12-VALIDATION.md`; NEXT-PLAN (§6d ✅); ROADMAP; RELEASE-NOTES (7.0.0); README.
+
+**Brief.**
+- **Start from:** `docs/PHASE-12-ROADMAP.md` §3, §10, §11; `docs/PHASE-12-VALIDATION.md`; `scripts/prototype-g.js`.
+- **Decided:** two tries a number; the night run on the owner's word.
+- **Save:** none.
+- **Build order:** the decisions table → open numbers → integrated measurements → Prototype G → the night run → the owner's session → 7.0.0.
+- **Run:** `npm test`, lint; the night run (asked).
+- **Play:** M7.
+- **Explain:** How to Play reviewed whole once.
+- **Not here:** Phase 13.

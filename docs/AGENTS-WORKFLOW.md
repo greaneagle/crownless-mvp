@@ -35,6 +35,8 @@ Two tasks run in parallel only if (a) both tasks' **Needs** are done on `main`, 
 | Any task ∥ a docs-only or tools-only task (a new script, a lab, a Phase 12 specification) | No game file in common | The change note, not the shared files |
 | P11-17 ∥ P11-18 (after 13 and 16 are merged) | Training (`js/` trainer, the practice yard) against the walls (`js/assault.js`, `js/arena.js`) | `js/combat.js`: whichever merges second re-runs the parity checks |
 
+**Phase 12's pairs** (P12-02 ∥ P12-03, P12-10 ∥ P12-11, P12-14 ∥ P12-15, P12-18 ∥ P12-20, P12-19 ∥ P12-21) and the tasks that must not run together are in `docs/PHASE-12-ROADMAP.md` §6.
+
 Anything else waits, or the owner decides. `npm run agents` prints, for each pair of live branches, the files both have changed; any overlap means stop and ask.
 
 ## 4. On the branch: what to write and what not
