@@ -85,11 +85,11 @@
         archery: {
           id: 'archery', name: 'The archery contest', kit: 'own', mount: 'foot', weapons: 'ranged', bouts: 'targets', injuries: 'none',
           words: 'Three rounds at the butts: hit the targets as often as you can in 30 seconds. A far target scores more.',
-          seconds: 30, mark: 300, targets: [[600, 200], [700, 300], [820, 250], [920, 340]],
+          seconds: 30, mark: 300, targets: [[560, 190], [650, 330], [730, 220], [785, 380]],
           rounds: [
-            { name: 'first round', score: 36 },
-            { name: 'semi-final', score: 46 },
-            { name: 'final', score: 56 }
+            { name: 'first round', score: 24 },
+            { name: 'semi-final', score: 31 },
+            { name: 'final', score: 38 }
           ]
         },
         mounted: {

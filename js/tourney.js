@@ -534,7 +534,7 @@
     const p = prizes(c, sid, F.id);
     const rival = o.fighters.find((f) => f.rival);
     // P11-19: the announcement, before the fee: the rules, the kit, who may enter, the prizes.
-    const why = c.character ? ineligible(c, F) : '';
+    const why = c.character && !kitFor(c, F) ? ineligible(c, F) : ''; // with a kit, the gear check's rows say it
     return {
       kind: 'open',
       format: F.id,

@@ -5609,7 +5609,17 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 
 ---
 
-### P11-19 · The lists: tournament formats (L) — 5.19.0, Specified — **Milestone M5**
+### P11-19 · The lists: tournament formats (L) — ✅ Done (version at merge; branch `claude/p11-19-lists`) — **Milestone M5**
+
+**Done (version at merge).** Built in the Brief's order; the owner's M5 play (H-14) to come.
+- **Formats as data** (`data/tournaments.js` `formats`): the standard lists (the loaner kit, as before), own-arms duels (your own kit through the gear check), heavy weapons (a loaned greatsword; a new `lists_champion` fighter, lists-only, outside the troop tree and lords' ranks), the archery contest and the mounted lists (a loaned lance and rouncey; both sides ride, P11-08). Team melee and the mounted archery course not built (each needs engine work: open for Phase 12).
+- **Traditions** (D-P11h): each host's weighted formats; the schedule rolls one with the tournament's own seeded roll (no change to any other roll). A mounted format at a host whose lists are foot only, an unknown format, a broken one: refused by the content checks.
+- **The announcement before the fee:** the format's rules, the kit (loaned and named, or your own weapon), the gear check's rows for that kit, the prizes, the fee; a format you can't enter (no bow; Strength 7 and Two-Handed 1 for the greatsword; Riding 2 for the lance) says why, and no fee is taken.
+- **The archery contest** on the battle engine: four standing targets (the range's butts) that can't move or strike and are never hurt; 30 s from behind the mark; a hit scores 1 + 1 a 150 px; each round you must beat the entrant's score (24 / 31 / 38, by their skill and the town's wins). Own bow or crossbow.
+- **Styles:** a style per round and format (own arms: rusher, reach-keeper, counter; heavy: rusher, heavy, counter); heavy's and the mounted lists' multipliers below 1 as the styles and kit carry the difficulty; a rival keeps their style in every format; a lost bout says the opponent's style.
+- **Measured** (`duel-lab --tourney --format`, 40 seeds, a new character, champion %): lists masher / timer / turtle 100 / 100 / 100 (as before); own arms 100 / 0 / 100 (the timer can't close on the reach-keeper); heavy (Str 7, Two-Handed 1) 100 / 100 / 100; archery (shortbow, the archer pilot) 33; mounted (Riding 2, the rider pilot) 63. Archery's scores: shortbow median 36, longbow 36, light crossbow 24 (slower: open). Economy: contracts 41 crowns a campaign-day; a first tournament nets about 130, the fifth in one town about 19 (`--series`); a different town or format pays in full: not retuned.
+- **Safety:** loaned gear never enters the inventory; own gear never moves (the bout reads a copy); one commit for results and rewards (`decide` once); a reload mid-bout forfeits as before; injuries none. Prizes fall by town and format (`hosts[*].won`).
+- **Open:** crossbows score less at the butts; heavy weapons' timer and turtle bouts run long against a patient greatsword (no stall guard in a bout); the town card's tradition (optional) not shown.
 
 **Now.** Plan §2.4: one format (eight fighters, three foot bouts, one loaner kit), multipliers per round, fees and prizes, a cooldown, a rival.
 
