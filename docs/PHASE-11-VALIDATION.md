@@ -690,3 +690,8 @@ Times are simulated combat seconds from the scripted pilots. Travel, dialogue an
 - `extras.js 40`, identical to 5.17.0: wall against reavers 93 / 85; wall against crossbows 15 / 0; wedge 98 / 100; hill 25 / 13; ford 100 / 93; wagon 85 / 88, saved 15% / 5%.
 - `bench-browser.js 8 --scenarios siege --sizes 150 --profiles phone --sharpness balanced`: 60 fps, sim 1.3 ms, draw 1.2 ms, p95 16.7 ms, none over 16.7.
 - At merge, `parity.js 40` on main (over the odds): lone hero +11, small +11, close +21, veterans +21, outnumbered +4, as 5.15.0 to 5.17.0. `npm test` 1,123 pass; lint clean (two old warnings); browser `assault` 6 pass.
+
+## The night run of 5.18.0 (2026-11-28) and 5.18.1
+
+- `parity.js --siege 30`: storming 40% against odds of 41 (−1), defending 97% against 65 (+31). Defence retuned, the defence alone on the same seeds: 90% → 100% (+35), 85% → 87% (+21): 5.18.1 ships 85%.
+- `parity.js 40` and `extras.js 40`: as at P11-18 (above). The slow suite 20 of 24 (`docs/PENDING-CHECKS.md`, "Done"); the 30-year run only the half-the-land invariant (Aurelian 55% from day 2,467, 69% at most).
