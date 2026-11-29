@@ -1,6 +1,6 @@
 # Crownless — Phase 12, "The Living World" (plan for 7.0.0)
 
-_Revised 2026-11-28 at build 5.19.0 (commit ae80c6d), from the owner's Phase 12 assignment of the same day. It replaces the preliminary roadmap of 2026-11-26, which is kept whole in Appendix A as the record; §14 says what happened to each of its areas and why. **This is planning only: nothing in it is built, measured or validated.** Phase 11 is not finished (P11-20 and P11-T are still to come, and the owner has yet to play its final combat). Every Phase 12 task waits for 6.0.0 and starts with the baseline task, P12-00. Each task's specification and Brief are in [`NEXT-TASKS.md`](NEXT-TASKS.md) ("Phase 12"); the order and the owner's decisions (D-P12a to D-P12s) in [`NEXT-PLAN.md`](NEXT-PLAN.md) §6d and §8. The narrative work the owner moved out of this phase is in [`PHASE-13-ROADMAP.md`](PHASE-13-ROADMAP.md)._
+_Revised 2026-11-28 at build 5.19.0 (commit ae80c6d), from the owner's Phase 12 assignment of the same day. It replaces the preliminary roadmap of 2026-11-26, which is kept whole in Appendix A as the record; §14 says what happened to each of its areas and why. **This is planning only: nothing in it is built, measured or validated.** Phase 11 is not finished (P11-20 and P11-T are still to come, and the owner has yet to play its final combat). Every Phase 12 task waits for 6.0.0 and starts with the baseline task, P12-00. Each task's specification and Brief are in [`NEXT-TASKS.md`](NEXT-TASKS.md) ("Phase 12"); the order and the owner's decisions (D-P12a to D-P12t) in [`NEXT-PLAN.md`](NEXT-PLAN.md) §6d and §8. The narrative work the owner moved out of this phase is in [`PHASE-13-ROADMAP.md`](PHASE-13-ROADMAP.md)._
 
 **How to read the numbers.** Three kinds, always marked:
 - **Decided** — the owner's decision; changing it needs the owner's word.
@@ -56,6 +56,7 @@ All of them are in NEXT-PLAN §8 with their wording; in short:
 | D-P12q | Debug policy (§9): three legacy switches off by default with no dedicated legacy test suites; practical tuning controls with ranges and a reset; never in saves or production defaults | Decided |
 | D-P12r | Saves: D-P11a and D-P10g kept (old saves ignored; new state by `sanitize` defaults; current-format saves round-trip) | Decided |
 | D-P12s | Versions: P12-00 a patch on 6.0.0; then a minor version a task in merge order; P12-T ships 7.0.0 | Proposed default (D-V1, D-AG1) |
+| D-P12t | XP grows with what you do: battle victories by the enemy defeated (on top of personal fighting XP), trade by profit, conquest in chunks by size, weekly XP for each holding and more for a monarch, quests, contracts and tournaments by scale; level 99 hard but reachable | Decided direction; values provisional |
 
 The owner explicitly **rejected** the earlier suggestion to change travel controls (stopping, chasing, selecting parties, shortcuts, mobile input, camera, automatic pauses when enemies appear): the controls are satisfactory. Every task that touches the map keeps them as they are.
 
@@ -184,7 +185,7 @@ Sizes as Phase 11's (S, M, L, XL). Versions are the expected merge order only (D
 | **P12-20** | The company's people shown | M | P12-14 | M6 |
 | **P12-21** | Politics, fiefs and delegation made clear | M–L | P12-16 | M6 |
 | **P12-22** | Tournaments, the Journal and coming back | M | P12-09, P12-14 | M6 |
-| **P12-23** | XP across careers: the final reward tuning | M | P12-14, P12-17, P12-18, P12-19 | M6 |
+| **P12-23** | XP that grows with your deeds: the sources and the final tuning (D-P12t) | M–L | P12-14, P12-17, P12-18, P12-19, P12-21 | M6 |
 | **P12-T** | Integrated validation and acceptance (7.0.0) | M–L | all above | M7 |
 
 **Order:** P12-00 → P12-01 → (P12-02 ∥ P12-03, then P12-04) **M1** → P12-05 → P12-06 **M2** → P12-07 → P12-08 → P12-09 **M3** → P12-10 ∥ P12-11 → P12-12 **M4** → P12-13 → (P12-14 ∥ P12-15) **M5** → P12-16 → P12-17, P12-18, P12-19, P12-20, P12-21, P12-22 (pairs as below) → P12-23 **M6** → P12-T **M7**.
@@ -224,7 +225,7 @@ Not in parallel: P12-07 and P12-08 (both the creator), P12-08 and P12-09 (the sa
 | P12-12 before P12-16, P12-18, P12-19 | The economy, deadlines and world balance are tuned on the final travel |
 | P12-13 before P12-14 | Target limits and accuracy are measured alone before tempo multipliers are tried |
 | P12-14 and P12-15 at one acceptance (M5) | Separate tasks, one shared baseline and a joint troop-balance check |
-| P12-14, P12-17, P12-18, P12-19 before P12-23 | Final XP rewards follow the final combat duration, casualties, income and travel |
+| P12-14, P12-17, P12-18, P12-19, P12-21 before P12-23 | Final XP rewards follow the final combat duration, casualties, income and travel; its new sources touch trade, sieges and fiefs, so it comes after the tasks that own those files |
 | P12-16 first in M6 | The inherited political drift is settled before careers are tuned on it (Appendix A §A.8, item 4, kept) |
 
 ## 7. What Phase 12 needs from Phase 11
@@ -310,7 +311,24 @@ The worst ordinary case becomes 16 × 0.8 × 0.75 = 9.6 units (about 36% of a 16
 
 **Progression** (P12-08): a skill point a level (98 by level 99), an attribute point every second level (49); with ranks starting at 1 and the origin's bonus, 109 skill ranks of 200 and 59 attribute ranks of 80 by level 99 before training and bonuses. Today's 5 + 1 + 0 attribute and 0 + 1 skill starts become 1 + 1 + 5 free and 1 + 1.
 
-**The XP curve** (P12-08), the reference shape: `xpTotal(L) = S × Σ_{l<L} (l + 300 × 2^(l/7)) / 4` (RuneScape's formula with a Crownless scale `S`). RuneScape's own totals (1,154 at 10, 4,470 at 20, 101,333 at 50, 13,034,431 at 99) are **not targets**. The shape's consequence must be faced: the total at 99 is about 11,300 times the total at 10 and 129 times the total at 50. Scaled so that level 10 costs today's 8,428 (S ≈ 7.3), level 99 would need about 95 million XP; at 5.0.0's late pace (about 200 XP a day, P11-00) that is unreachable. So P12-08 sets `S`, the early-level tuning and the growth of rewards with a career's scale together, from P12-00's measured XP rates, and proposes campaign-time targets for the owner (Q-6). The pacing bands are descriptions, not gates: 1–10 the opening, 11–25 developing, 26–40 established, 41–60 experienced, 61–80 veterans, 81–90 exceptional, 91–99 mastery.
+**The XP curve** (P12-08), the reference shape: `xpTotal(L) = S × Σ_{l<L} (l + 300 × 2^(l/7)) / 4` (RuneScape's formula with a Crownless scale `S`). RuneScape's own totals (1,154 at 10, 4,470 at 20, 101,333 at 50, 13,034,431 at 99) are **not targets**. The shape's consequence must be faced: the total at 99 is about 11,300 times the total at 10 and 129 times the total at 50. Scaled so that level 10 costs today's 8,428 (S ≈ 7.3), level 99 would need about 95 million XP; at 5.0.0's late pace (about 200 XP a day, P11-00) that is unreachable. The answer is the owner's D-P12t (below): rewards grow with the scale of what you do, as in RuneScape, so the XP rate of a veteran commander, merchant or ruler is many times a beginner's. P12-08 sets `S` and the early-level tuning with that growth in mind, from P12-00's measured XP rates, and proposes campaign-time targets for the owner (Q-6); P12-23 builds the sources and tunes them on the final game. The pacing bands are descriptions, not gates: 1–10 the opening, 11–25 developing, 26–40 established, 41–60 experienced, 61–80 veterans, 81–90 exceptional, 91–99 mastery.
+
+**XP that grows with what you do** (D-P12t, owner 2026-11-28; P12-23 builds it, P12-08 sets the curve with it in mind). As in RuneScape, the XP you earn grows as your deeds grow, so the exponential curve stays reachable: harder at every step, never impossible. Today (verified at 5.19.0) the hero earns XP from only three places: a battle (a flat 25 for a win or 5 for a loss, plus 8 or 4 for each of the hero's own kills; `js/party.js:12, 237–239`), contracts (`xpBase` plus a share by size or distance; `js/contracts.js:88–93, 369`) and quests (`js/story.js:330, 438`). Trade, conquest, holdings and ruling give none. The sources to build, all through the one `gainXp` (Intelligence's bonus applied once), each tagged with its source for the measurements:
+
+| Source | XP from | Starting rule (provisional) |
+|---|---|---|
+| Battle victory | The strength of the enemy defeated (each beaten fighter's tier or troop power), on top of the hero's own fighting XP | Scaled by the enemy's power relative to your side's, so crushing a band of looters with 150 men gives little and a hard win against the odds gives most; a loss gives a small share |
+| Personal fighting | The hero's own kills and blows, as today | Kept, re-scaled with the curve |
+| Trade | Realised profit on a sale | XP grows with the profit, sub-linearly (for example with its square root) so huge trades are worth more but money is not XP one for one; nothing for a loss; the merchant follower's profit counts at a reduced share |
+| Businesses | The mill's weekly profit | A small weekly amount by profit |
+| Conquest | Taking a holding by siege or storm | A chunk by its size: village < fort < town < capital |
+| Holdings | Each fief held, once a week | Passive weekly XP by size: village < fort < town |
+| Ruling | Being a monarch, once a week | More than any single holding, growing with the realm's size |
+| Contracts | Completion | Kept, and scaling with their danger and size |
+| Quests | Completion | Kept; later and harder quests give more |
+| Tournaments | Rounds won and the title | By the round and the field's strength |
+
+Guards: no XP from losses, refunds, retraining or repeated same-target actions; the week's passive XP comes on the campaign clock only (never while away: the world doesn't advance); a cap per source per day where farming would be possible (for example the same band's lair cleared again and again). The target is a curve where every career can reach high levels by its own activity, level 99 stays a long achievement for a committed player, and no single source dominates. The pace is measured by source and career (P12-00, P12-23) and the targets agreed with the owner (Q-6).
 
 **Melee** (P12-13, P12-14): ordinary swords, axes, maces, spears and pikes 1 target; greatswords and greataxes 2 for ordinary soldiers; exceptional player weapons up to 3 where the weapon and its arc justify it; secondary damage about 30% (from 70%), a third target lower still. Accuracy reference points for a valid opportunity: untrained 60%, regular 70%, veteran 80%, elite 90%, mapped onto the existing T1 to T3 and experience (no new tier). Tempo experiments, one at a time first: troop cooldowns ×1.3 to ×1.5, troop health ×1.25 to ×1.5, morale decline 15 → 7 to 10 a second, nearby routs' maximum 24 → 12 to 18.
 
@@ -327,7 +345,8 @@ The worst ordinary case becomes 16 × 0.8 × 0.75 = 9.6 units (about 36% of a 16
 | Q-3 | Should the clock's exact time show on a long-press, a tap of the clock, or the Wait screen alone on phones? | P12-06 |
 | Q-4 | Which existing parties are the "fast" ones (about 3.5): Reaver horse, a light outlaw band, a realm's light cavalry? | P12-11 |
 | Q-5 | How strongly should the horse fade with company size (gone by 20? 50?)? | P12-11, M4 |
-| Q-6 | Campaign-time targets for levels 10, 25, 40, 60 and 99, and the curve's scale | P12-08, M3 |
+| Q-6 | Campaign-time targets for levels 10, 25, 40, 60 and 99 (and hours of play for a committed player to reach 99), and the curve's scale | P12-08, P12-23, M3, M6 |
+| Q-17 | The XP sources' weights (D-P12t): how much a monarch's week, a town held, a big trade or a capital taken is worth against a hard battle | P12-23, M6 |
 | Q-7 | The starting attribute allocation suggested in the creator for each origin (a one-tap "suggested" spread?) | P12-08 |
 | Q-8 | Which existing mechanics give Charisma its value (recruit prices, toll and ransom bargaining, opinions' gain, petitions' odds)? | P12-09 |
 | Q-9 | Leadership at 20: same company ceiling (200) reached later, or a lower slope? | P12-09 |
@@ -354,7 +373,7 @@ The worst ordinary case becomes 16 × 0.8 × 0.75 = 9.6 units (about 36% of a 16
 | A Recruitment and manpower | **Narrowed** → P12-17 | Tune existing replenishment and recovery; a manpower pool would be a new system (D-P12a). The problem it named (a rich player rebuilding at once) stays the target |
 | B Trading and the economy | **Kept, re-timed** → P12-18 | Final tuning after the movement changes, which alter every journey's cost |
 | C Businesses | **Narrowed** → P12-18; new enterprises **deferred** | New enterprises are new business simulations (D-P12a) |
-| D General progression | **Kept, widened** → P12-08, P12-09, P12-23 | Merged with the level-99 overhaul; non-combat XP through the existing rewards |
+| D General progression | **Kept, widened** → P12-08, P12-09, P12-23 | Merged with the level-99 overhaul; XP that grows with the scale of each career's deeds (D-P12t) through the one XP system |
 | E Contracts | **Narrowed** → P12-19; new kinds and branches **deferred** | Variety by parameters and circumstances on existing kinds; new quest subsystems excluded |
 | F Events and mini-quests | **Narrowed** → P12-19; authored adventures **to Phase 13** | Frequency and consequences of existing events in Phase 12; writing in Phase 13 |
 | G Company and companions | **Split**: presentation → P12-20; conversations, motives, personal events **to Phase 13** | No personality simulation; authored companion writing is narrative |

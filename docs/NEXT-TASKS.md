@@ -5797,7 +5797,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 **Handed over from Phase 11** (each Phase 11 "Out" line that named Phase 12, and where it went): inherited political tuning → P12-16; trade rebalance → P12-18; manpower → P12-17 (narrowed: no pool); non-combat progression (area D) → P12-08, P12-23; soldier personalities (area G) → Phase 13 (PHASE-13-ROADMAP); the social tournament (area L) → Phase 13; team melee and the mounted archery course (need engine work) → deferred, not in Phase 12; a line's equipment emphasis (needs a new upgrade choice) → deferred; broader quests and relationships with masters → Phase 13.
 
-**Order:** P12-00 → P12-01 → P12-02 ∥ P12-03 → P12-04 (**M1**) → P12-05 → P12-06 (**M2**) → P12-07 → P12-08 → P12-09 (**M3**) → P12-10 ∥ P12-11 → P12-12 (**M4**) → P12-13 → P12-14 ∥ P12-15 (**M5**) → P12-16 → P12-17 … P12-22 (pairs in plan §6) → P12-23 (**M6**) → P12-T (**M7**). The owner plays each milestone before the next task starts.
+**Order:** P12-00 → P12-01 → P12-02 ∥ P12-03 → P12-04 (**M1**) → P12-05 → P12-06 (**M2**) → P12-07 → P12-08 → P12-09 (**M3**) → P12-10 ∥ P12-11 → P12-12 (**M4**) → P12-13 → P12-14 ∥ P12-15 (**M5**) → P12-16 → P12-17 … P12-22 (pairs in plan §6) → P12-23 (**M6**; after P12-21, whose files it adds XP to) → P12-T (**M7**). The owner plays each milestone before the next task starts.
 
 | ID | Task | Size | Expected version | Readiness |
 |---|---|---|---|---|
@@ -5824,7 +5824,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 | P12-20 | The company's people shown | M | 6.20.0 | Specified |
 | P12-21 | Politics, fiefs and delegation made clear | M–L | 6.21.0 | Specified |
 | P12-22 | Tournaments, the Journal and coming back | M | 6.22.0 | Specified |
-| P12-23 | XP across careers: the final reward tuning | M | 6.23.0 | Specified |
+| P12-23 | XP that grows with your deeds: the sources and the final tuning | M–L | 6.23.0 | Specified |
 | P12-T | Integrated validation and acceptance | M–L | 7.0.0 | Specified |
 
 **Slow files by task** (the Brief's "Run" line names them; `battle-parity` and `gate-d-campaigns` are asked for, not assumed):
@@ -6278,7 +6278,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Required:**
   - **Caps and starts:** `MAX_LEVEL 99`, `MAX_SKILL 20`, `MAX_ATTRIBUTE 20`; attributes and skills start at 1; origin +1 and +1 kept (once); a skill point every level, an attribute point every second level; `budget` re-set for 99 (the middle and late levels for the requirement rule re-chosen from the pacing bands, for example 30 and 60; measured).
   - **Points at creation:** five free attribute points in the creator's new "Your strengths" step (after P12-07's look), each attribute's effect explained in plain words; points may be left unspent and spent later on the sheet; the budget validated (no negatives, no overspend, the origin bonus applied once, no repeated creation reward, unspent points kept through save and load). Optional one-tap "Suggested for this origin" (Q-7).
-  - **The XP curve:** cumulative `xpTotal(L) = S × Σ_{l<L} (l + 300 × 2^(l/7)) / 4` as the reference shape, with `S` and an early-level adjustment set from P12-00's XP rates so levels 1–10 come about as often as today's 1–10 did; the doubling roughly every 7 levels after the opening; proposed campaign-time targets (levels 10, 25, 40, 60, 99) written for the owner (Q-6) **before** fixing `S`. `ch.xp` stays progress to the next level (or becomes a running total; one representation, `sanitize` accordingly).
+  - **The XP curve:** cumulative `xpTotal(L) = S × Σ_{l<L} (l + 300 × 2^(l/7)) / 4` as the reference shape, with `S` and an early-level adjustment set from P12-00's XP rates so levels 1–10 come about as often as today's 1–10 did; the doubling roughly every 7 levels after the opening; proposed campaign-time targets (levels 10, 25, 40, 60, 99) written for the owner (Q-6) **before** fixing `S`. The scale assumes D-P12t: XP per day grows with a career's scale (P12-23 builds the sources), so `S` is set against the expected rate at each stage, not today's flat rate; until P12-23 the existing sources keep a provisional multiplier so levelling is testable. `ch.xp` stays progress to the next level (or becomes a running total; one representation, `sanitize` accordingly).
   - **The rank contract** (`js/character.js` and `data/character.js` `rankCurves`): every rank-dependent effect is `effect(rank) = max × curve(rank)`, where `curve` is bounded, monotonic and (where a safety cap exists) concave: rank 1 gives a functional beginner value; no effect reaches 90% of its maximum before base rank 15; **effective** rank (base plus companions, retinue, equipment and training) may pass 20 up to an effective ceiling (provisional 25) and keeps a small gain; hard safety caps stay. Requirements read **base** ranks only, so no item qualifies itself.
   - **Debug** (P12-01): XP reward multiplier, curve scale `S`, "set level", "grant points".
   - **Every place that assumed the old numbers** re-checked: level displays and "max level", the sheet's point counters, retraining (P11-17's `spent`), masters' unlocks (training's capped +1), the requirement rule's budget levels (`tests/requirements.test.js`), the progression benchmark, origins' balance (`tests/slow/origins.test.js`), companions' and lords' own levels if any.
@@ -7031,46 +7031,64 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-23 · XP across careers: the final reward tuning (M) — 6.23.0, Specified
+### P12-23 · XP that grows with your deeds: the sources and the final tuning (M–L) — 6.23.0, Specified
 
-**Now.** P12-08's curve and provisional scale; every XP source (battles, quests, contracts, tournaments, training, the existing non-combat rewards); P12-14's longer battles and casualties; P12-18's income; P12-19's contracts; P12-11's slower travel.
+**Now** (verified at 5.19.0). The hero earns XP from three places: a battle (`XP = { heroWin: 25, heroLoss: 5, heroPerKill: 8, heroPerKillLoss: 4 }`, `js/party.js:12, 237–239`: the same 25 for beating three looters or a lord's army), contracts (`xpBase` plus `xpPerTroop` × size or `xpPerLeague` × distance, `js/contracts.js:88–93, 369`) and quests (`js/story.js:330, 438`); Intelligence scales it in `gainXp`. Trade, the mill, conquest, holding land and ruling give none. P12-08's curve and provisional scale; P12-14's longer battles; P12-18's income; P12-19's contracts; P12-21's fiefs; P12-11's slower travel.
 
-**Problem.** The curve's scale and the rewards were set before combat, travel and the economy were final; non-combat careers must progress fairly without exploits (area D's goal; D-P12l).
+**Problem.** With a curve that doubles about every 7 levels, flat rewards make level 99 impossible and leave non-fighting careers behind. The owner's direction (D-P12t, 2026-11-28): as in RuneScape, XP grows as your deeds grow, so 99 is a real achievement, never trivial, never impossible.
 
-**Experience.** Every career levels at a satisfying pace by its own activity; early levels often, middle ones steadily, late ones rarely; no repetitive exploit.
+**Experience.** A beginner levels often from small fights and errands; a captain beating real armies, a merchant making big profits, a lord holding towns and a monarch ruling a realm each earn XP in proportion, so every career climbs by its own activity. The last levels still take a long, committed campaign.
 
-**Outcome.** XP rewards per source and the curve's scale tuned on the final game against the owner-confirmed pacing targets (Q-6).
+**Outcome.** XP sources that scale with the deed, through the one `gainXp`, guarded against farming, tuned with the curve's scale on the final game against the owner's targets (Q-6, Q-17).
 
 **Build.**
-- **Required:** measure XP per hour of play and per campaign day for the fighter, mercenary, merchant, business owner, politician and mixed bots; tune existing rewards (non-combat ones through the established XP system: trade profit milestones, contracts, petitions, fief administration, where existing events award XP or could through `gainXp` at existing moments) with caps against repetition; adjust `S` or the early-level adjustment within two tries; record the reasons.
-- **Not here:** new reward systems.
+- **Required:**
+  - **Battle victory XP** by the strength of the enemy defeated (the sum of beaten fighters' troop power or tier, the lord in person counting more), **on top of** the hero's personal fighting XP (kills, as today); scaled by the enemy's power relative to your side's, so a crushing win over weak foes gives little and a hard win gives most; a loss gives a small share. Fought and simulated battles alike (Simulate without the personal part).
+  - **Trade XP** from each sale's realised profit, growing sub-linearly (for example with its square root) so bigger trades and profits give more XP without money becoming XP one for one; nothing for a loss; the merchant follower's profit at a reduced share.
+  - **Business XP:** a small weekly amount from the mill's profit.
+  - **Conquest:** a chunk on taking a holding by siege or storm, by its size (village < fort < town < capital), once per holding per owner change.
+  - **Holdings:** passive XP each campaign week for each fief held, by size; **ruling:** more each week for a monarch, growing with the realm's holdings. On the campaign clock only (no XP while away; the world doesn't advance).
+  - **Quests, contracts, tournaments:** existing rewards scaled by their stage, danger and size (contracts already grow with size and distance; quests later in a chain give more; tournaments by round and field).
+  - **Guards:** no XP from losses, refunds, retraining, selling back what was just bought, or repeated identical targets (the same lair cleared again within its respawn gives a falling share); a per-source daily cap where farming would otherwise be possible; one `gainXp` call per event with a `source` tag (for the measurements and the battle report's "XP: +n for the victory, +m for your blows").
+  - **Tuning** (P12-01): a weight per source and the overall multiplier; the curve's `S`.
+  - **Measure and tune:** XP per campaign day and per hour of play by source, for the fighter, mercenary, merchant, business owner, landed noble, monarch and mixed bots; adjust the weights and `S` (two tries each) toward the owner's targets; record the reasons.
+- **Not here:** new skills, new reward systems outside `gainXp`, XP for soldiers (their troop XP is unchanged).
 
-**Save and packs.** None.
+**Layers.** None (it happens as you play); the sheet and the report say where XP came from.
 
-**Measure.** `progression.js` 180 and 360 days, each style, three seeds (the 360-day run asked if over 20 minutes).
+**Save and packs.** None expected (a per-source daily counter, if used, with defaults through `sanitize`).
 
-**Tests.** `tests/progression.test.js`; slow `campaign-bots`, `origins`, `phase7-exit`.
+**Interactions.** `js/party.js` (`awardXp`), `js/encounter.js` (the one result path), `js/autoresolve.js` (troop power), `js/trade.js`, `js/merchant.js`, `js/business.js`, `js/sieges.js`, `js/assault.js`, `js/fiefs.js` (the week), `js/realm.js` (the ruler), `js/contracts.js`, `js/story.js`, `js/tourney.js`, `js/character.js` (`gainXp`).
 
-**Play.** The owner's M6 careers.
+**Edges.** A battle won by allies with the hero passive (the victory share by the hero's side's part in it); a fief lost mid-week (no weekly XP for it); a fort taken, lost and retaken (a chunk each time only if held for some days); a monarch deposed (the weekly ruling XP stops); trade profit through a debug gold add (no XP: only real sales count); level 99 reached (XP stops cleanly).
 
-**Acceptance.** Each career's days to levels 10, 25 and 40 in the owner's agreed bands (or recorded as open with the owner's word).
+**Balance.** Every career reaches levels 10, 25 and 40 in the owner's bands by its own activity; no source more than about half of a balanced career's XP; level 99 reachable by a committed player in a long campaign, not by a short one (Q-6).
 
-**Docs.** `docs/PHASE-12-VALIDATION.md` (progression); the change note.
+**Measure.** `progression.js` 180 and 360 days, each style, three seeds, with XP by source (the 360-day run asked if over 20 minutes); a long scripted campaign to estimate the days and play hours to 99.
 
-**Out.** New skills or reward systems.
+**Tests.** `tests/progression.test.js` (each source, scaling, guards: no XP for a loss, the lopsided-battle reduction, repeated-target fall-off, no XP while the clock doesn't move; one tag per event); slow `campaign-bots`, `origins`, `phase7-exit`, `landed` (the AI unaffected: only the player levels).
 
-**Decisions.** D-P12l (Q-6).
+**Play.** The owner's M6 careers, watching where XP comes from.
+
+**Acceptance.** The owner's targets for each career met or recorded as open with the owner's word; level 99 estimated reachable and demanding.
+
+**Docs.** `docs/PHASE-12-VALIDATION.md` (progression by source); the change note; `data/help.js` (how you earn experience).
+
+**Out.** New reward systems; soldiers' XP.
+
+**Decisions.** D-P12l, D-P12t (Q-6, Q-17 open).
 
 **Brief.**
-- **Start from:** `js/character.js` (`gainXp`), every `gainXp` caller (grep), `scripts/progression.js`, `tests/helpers/campaign-bot.js`.
-- **Decided:** existing sources only; caps against repetition.
-- **Save:** none.
-- **Build order:** measure → rewards → scale → re-measure.
+- **Start from:** `js/character.js` (`gainXp`), `js/party.js` (`XP`, `awardXp`), every `gainXp` caller (`js/contracts.js:369`, `js/story.js:330, 438`), `js/trade.js` (sales), `js/sieges.js` and `js/realm.js` (`transfer`, the one change of hands), `js/fiefs.js` (the week), `scripts/progression.js`, `tests/helpers/campaign-bot.js`.
+- **Decided:** XP scales with the deed; one `gainXp` with a source tag; guards against farming; passive XP on the campaign clock only.
+- **Provisional:** every weight and the square-root shape for trade.
+- **Save:** none expected.
+- **Build order:** source tags → battle victory → trade and the mill → conquest, holdings and ruling → quests, contracts and tournaments → guards → tuning values → measurements and tuning.
 - **Write tests in:** `tests/progression.test.js`.
 - **Run:** that; `npm test`, lint; slow as above.
 - **Play:** M6.
-- **Explain:** none.
-- **Not here:** —
+- **Explain:** `data/help.js` experience.
+- **Not here:** new skills or systems.
 
 ---
 
