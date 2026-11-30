@@ -1,5 +1,15 @@
 # Crownless — Release Notes
 
+## v5.20.0 — Auto-resolve, military balance and the world (P11-20) · 2026-11-30
+
+### Changed
+- Simulate now judges each troop from its fighting profile: endurance, damage rate, armour, reach, shots and equipment matter instead of a tier number alone.
+- The odds say when braced spears blunt enemy horse, or horse can ride down archers without a foot screen.
+### Under the hood
+- The same cached profile power feeds encounters, reinforcements, contracts, detachments and off-screen world fights.
+- The parity lab can fly the timer pilot and labels siege defence as an estimate, not a player Simulate action.
+- Checks: parity, economy, three 360-day worlds, focused browser battle and divisions specs (desktop and phone). `npm test` has one independently reproduced unrelated troop-warning assertion failure; lint/typecheck pass with two old warnings.
+
 ## v5.19.0 — The lists: tournament formats (P11-19, Milestone M5) · 2026-11-28
 
 ### New

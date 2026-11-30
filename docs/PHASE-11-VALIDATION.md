@@ -239,7 +239,14 @@ Timing now pays: the *timer*, who steps out of a windup and strikes into the rec
 | veterans 10v10 | 79 | 73 | 100 | +21 (+4) | 1.00 |
 | outnumbered 6v11 | 61 | 60 | 68 | +6 (+16) | 2.90 |
 
-Plan §15's band: the masher no worse than about the odds holds everywhere. Close and veterans are further over the odds than B-01's 5–15 (the auto-resolve doesn't yet read the hero's new profile or the families: P11-20).
+Plan §15's band: P11-20's authorized parity run passed the ordinary, Auto, siege and big-battle checks after profile power and the bounded composition pass.
+
+### Auto-resolve, military balance and the world (5.20.0, P11-20)
+
+- Troop power is cached from the resolved profile: HP, expected damage rate, armour and reach. The hero, equipment, traits, reinforcements, contracts, detachments and off-screen parties use the same units.
+- The two bounded composition effects are braced foot against horse and horse against archers without a foot screen. The odds explain each effect in plain words.
+- The authorized extra-tune `battle-parity` run passed all four checks in 23:27. The siege defence figure remains a labelled laboratory estimate, not a player Simulate action.
+- `landed` 360 days, seeds 1–3, reported no invariant problems. `npm run economy` (12 campaigns × 60 days) reached median day-60 gold 220, level 9, 18 soldiers and 71% T3.
 
 ### Extras (`extras.js 40`): win % on / off
 
