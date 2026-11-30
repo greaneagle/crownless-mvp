@@ -5737,6 +5737,12 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 - **Explain:** none.
 - **Not here:** Phase 12.
 
+**Done (5.20.0).**
+- **Power and odds:** cached profile power uses HP, expected melee or ranged damage, armour and long reach; the hero uses their resolved profile. Fine kit, traits, reinforcements, contracts, detachments and off-screen parties use the same units.
+- **Composition and words:** braced foot against horse and horse against archers without a foot screen are proportional, capped effects; displayed odds name them.
+- **Parity:** the masher and timer parity harnesses, a labelled siege-defence estimate, and regression coverage are in place. The authorized extra-tune `battle-parity` run passed all four checks.
+- **Validation:** focused tests, lint/typecheck, economy, landed 360-day seeds 1–3, and desktop/phone battle and divisions browser specs passed. `npm test` has one independently reproduced pre-existing `troops.test.js` warning assertion failure; see `docs/changes/p11-20.md`.
+
 ---
 
 ### P11-T · Tuning and acceptance (M) — 6.0.0, Specified — **Milestone M6**

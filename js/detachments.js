@@ -49,7 +49,6 @@
   const find = (c, id) => list(c).find((d) => d.id === id) || null;
   const partyOf = (c, d) => (c.parties || []).find((p) => p.detachment === d.id) || null;
   const fit = (d) => d.soldiers.filter((s) => s.woundedUntil === null);
-  const tierPower = (s) => A().TIER_POWER?.[CL.content.troop(s.troop).tier] ?? { T1: 1, T2: 1.7, T3: 2.5 }[CL.content.troop(s.troop).tier];
   const settlement = (id) => CL.content.table('settlements')[id];
 
   /** Soldiers away on detachments now (for the party cap: they are still the company's). @param {Campaign} c */
@@ -185,7 +184,7 @@
 
   /** Its strength, the way auto-resolve counts a company (in ranks), with the companion if she leads it. */
   function power(c, d) {
-    let p = fit(d).reduce((n, s) => n + tierPower(s) * A().COMPANY_FACTOR * CL.traits.power(s), 0); // traits (P7-07)
+    let p = fit(d).reduce((n, s) => n + A().troopPower(s.troop) * A().COMPANY_FACTOR * CL.traits.power(s), 0); // traits (P7-07)
     const m = memberOf(c, d.captain);
     if (m && m === c.companion && m.woundedUntil === null) p += CL.companion.power({ ...c, companion: { ...c.companion, detached: null, away: false } }) || 0;
     else if (m && m.woundedUntil === null) p += CL.retinue.powerOf(m);
@@ -257,11 +256,15 @@
     const d = find(c, p.detachment);
     if (!d) return null;
     const bt = tpl(band);
+    const ready = fit(d);
     const mine = power(c, d);
     const theirs = A().troopsPower(band.troops);
-    const win = A().next(c) < A().winChance(mine, theirs);
-    const ready = fit(d);
-    const fallen = A().rollFallen(c, ready.map((s) => s.id), A().lossChance(win ? A().WINNER_LOSS : A().LOSER_LOSS, mine, theirs), win, (id) => CL.traits.fall(d.soldiers.find((s) => s.id === id))); // traits (P7-07)
+    const mineTroops = {};
+    for (const s of ready) mineTroops[s.troop] = (mineTroops[s.troop] || 0) + 1;
+    const assessed = A().estimate(mineTroops, band.troops, mine, theirs);
+    const win = A().next(c) < assessed.odds;
+    const [minePower, theirPower] = [assessed.ownPower, assessed.otherPower];
+    const fallen = A().rollFallen(c, ready.map((s) => s.id), A().lossChance(win ? A().WINNER_LOSS : A().LOSER_LOSS, minePower, theirPower), win, (id) => CL.traits.fall(d.soldiers.find((s) => s.id === id))); // traits (P7-07)
     const killed = [];
     const wounded = [];
     for (const id of fallen) (A().next(c) < DEATH ? killed : wounded).push(id);

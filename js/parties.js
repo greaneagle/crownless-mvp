@@ -51,6 +51,11 @@
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const pick = (c, list) => list[A().int(c, 0, list.length - 1)];
   const troopCount = (p) => Object.values(p.troops).reduce((a, b) => a + b, 0);
+  const mergeTroops = (...tables) => {
+    const out = {};
+    for (const troops of tables) for (const [id, n] of Object.entries(troops || {})) out[id] = (out[id] || 0) + n;
+    return out;
+  };
   const find = (c, id) => c.parties.find((p) => p.id === id) || null;
   /** Bands are always hostile; a kingdom's parties turn on the player once that kingdom is Hostile. */
   const hostileTo = (c, t) => t.hostile || CL.realm.isHostile(c, t.faction);
@@ -568,7 +573,8 @@
         if (fa >= fb || !CL.realm.atOdds(c, fa, fb) || sweptDist(a, b) > CONTACT) continue;
         // A skirmish, not a war: the loser loses a man or two and falls back home, the winner at
         // most one, so the border fights never strip either kingdom's roads of patrols.
-        const aWins = A().next(c) < A().winChance(A().troopsPower(a.troops), A().troopsPower(b.troops));
+        const assessed = A().estimate(a.troops, b.troops);
+        const aWins = A().next(c) < assessed.odds;
         const [winner, loser] = aWins ? [a, b] : [b, a];
         const lost = A().expand(loser.troops).slice(0, SKIRMISH_LOSS.loser[A().int(c, 0, 1)]);
         const won = A().next(c) < SKIRMISH_LOSS.winnerChance ? A().expand(winner.troops).slice(0, 1) : [];
@@ -816,6 +822,16 @@
   }
 
   /** GDD §7 auto-resolve for the player's encounter, applied through the normal result path. */
+  function autoEstimate(c = CL.campaign, e = current(c)) {
+    if (!e) return null;
+    const help = CL.reinforce.forAuto(c, e);
+    const ownTroops = mergeTroops(A().playerTroops(c), ...help.list.filter((j) => j.side === 'ally').map((j) => j.troops));
+    const enemyTroops = mergeTroops(e.troops, ...help.list.filter((j) => j.side === 'enemy').map((j) => j.troops));
+    const ownPower = A().playerPower(c) + help.allyPower;
+    const enemyPower = A().troopsPower(e.troops) + help.enemyPower;
+    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower), help, ownTroops, enemyTroops };
+  }
+
   function autoResolve() {
     const c = CL.campaign;
     const g = CL.game;
@@ -823,12 +839,12 @@
     if (!e || !CL.encounter.isOpen(c)) return null; // nothing to fight, or already settled (a double tap)
     assaultPenalty(c, e);
     // Nearby parties that would ride in count here too (V2-09): the same ones a fought battle gets.
-    const help = CL.reinforce.forAuto(c, e);
-    const pp = A().playerPower(c) + help.allyPower;
-    const pe = A().troopsPower(e.troops) + help.enemyPower;
-    const reasons = A().explain(c, e.troops); // before anyone falls (V2-07)
-    if (help.list.length) reasons.splice(-1, 1, ...help.lines, `Odds ${Math.round(A().winChance(pp, pe) * 100)}% with them: your side ${pp.toFixed(1)} against ${pe.toFixed(1)}, kept between 10% and 90%.`);
-    const win = A().next(c) < A().winChance(pp, pe);
+    const assessed = autoEstimate(c, e);
+    const { help } = assessed;
+    const [pp, pe] = [assessed.ownPower, assessed.otherPower];
+    const reasons = A().explain(c, assessed.enemyTroops, assessed); // before anyone falls (V2-07)
+    if (help.list.length) reasons.splice(-1, 1, ...help.lines, `Odds ${Math.round(assessed.odds * 100)}% with them: your side ${pp.toFixed(1)} against ${pe.toFixed(1)}, kept between 10% and 90%.`);
+    const win = A().next(c) < assessed.odds;
     const healthy = CL.party.healthySoldiers().map((s) => s.id);
     const enemyList = A().expand(e.troops);
     const traitFall = (id) => CL.traits.fall(c.roster.find((s) => s.id === id)); // traits (P7-07)
@@ -867,7 +883,7 @@
       win,
       auto: true, // drawn over the world map, not a battlefield
       ...r,
-      html: CL.party.resultHtml({ win, r, kills, killed, wounded, saved, medicineUsed, survivors: healthy.length - fallen.length, auto: { pp, pe, reasons }, names, wagon: e.def.objective === 'wagon' ? (win ? 'saved' : 'lost') : null }),
+      html: CL.party.resultHtml({ win, r, kills, killed, wounded, saved, medicineUsed, survivors: healthy.length - fallen.length, auto: { pp, pe, odds: assessed.odds, reasons }, names, wagon: e.def.objective === 'wagon' ? (win ? 'saved' : 'lost') : null }),
     };
     CL.diag.log('info', 'Auto-resolved', { ...outcome, encounter: e.def.id, pp, pe });
     CL.ui.changeMode('result');
@@ -1020,6 +1036,7 @@
     retreat,
     attack,
     autoResolve,
+    autoEstimate,
     onBattleResolved,
     sanitize,
   };

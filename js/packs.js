@@ -308,6 +308,7 @@
         continue;
       }
       apply(raw(), pack);
+      CL.autoresolve?.clearProfileCache?.();
       const m = pack.manifest;
       active.push({ id: m.id, version: m.version, title: m.title });
     }

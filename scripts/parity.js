@@ -2,7 +2,7 @@
 // fought in person by the campaign bot's hero and, from the same seeded game, auto-resolved through
 // the game's own Simulate path. Reports the stated odds, each way's win rate and soldiers lost, and
 // the gap. B-01's target is fought battles 5–15 points over the stated odds.
-//   node scripts/parity.js [seeds=40] [--preset balanced|defensive|aggressive] [--big] [--json]
+//   node scripts/parity.js [seeds=40] [--preset balanced|defensive|aggressive] [--pilot masher|timer] [--big] [--json]
 //
 // Seeds are spread with a hash: consecutive seeds fed straight to mulberry32 correlate their first
 // draws, which skewed the V2-T2 scratch runs. Each run is its own game (tests/helpers/load.js gives
@@ -11,6 +11,8 @@ const path = require('node:path');
 const ROOT = process.env.CL_ROOT || path.join(__dirname, '..');
 const { loadGame } = require(path.join(ROOT, 'tests/helpers/load'));
 const { headlessUi } = require(path.join(ROOT, 'tests/helpers/campaign-bot'));
+const { fly } = require(path.join(ROOT, 'tests/helpers/pilots'));
+const SIEGE_DEFENDER_SCREEN = 1.2; // The company fights behind the garrison; calibrated only for the defence lab.
 
 /** The encounters: a company (the hero is always there) against a band's actual troops. */
 const SCENARIOS = [
@@ -64,43 +66,30 @@ const fallen = (CL, before) => {
   return dead + c.roster.filter((s) => s.woundedUntil !== null).length;
 };
 
-/** The campaign bot's hero (tests/helpers/campaign-bot.js): walk at the nearest enemy and swing. */
-function fight(CL, preset) {
-  const g = CL.game;
+/** Fight the encounter through the same visible-input pilots used by the duel and tactics labs. */
+function fight(CL, preset, pilot = 'masher') {
   const e = CL.parties.current();
   const before = CL.campaign.roster.length;
   CL.parties.attack(CL.prep.plan(preset, CL.arena.mapFor(e.def.map)));
-  let t = 0;
-  for (; t < 30000 && g.mode === 'battle'; t++) {
-    const h = g.hero;
-    const foe = g.enemies.filter((x) => x.alive && !x.routing).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] || g.enemies.find((x) => x.alive);
-    if (foe && h.alive) {
-      const [dx, dy] = [foe.x - h.x, foe.y - h.y];
-      const L = Math.hypot(dx, dy) || 1;
-      g.joystick = L > 45 || !CL.units.inArc(h, foe, CL.units.ARC.attack) ? { x: dx / L, y: dy / L } : { x: 0, y: 0 };
-      g.attackHeld = L < 70;
-    }
-    CL.combat.update(0.02);
-  }
-  return { win: Boolean(g.result?.win), fallen: fallen(CL, before), seconds: t * 0.02, ended: g.mode !== 'battle' };
+  const result = fly(CL, pilot);
+  return { win: result.win, fallen: fallen(CL, before), seconds: result.seconds, ended: result.ended };
 }
 
 function simulate(CL) {
   const c = CL.campaign;
   const e = CL.parties.current();
-  const A = CL.autoresolve;
-  const odds = A.winChance(A.playerPower(c), A.troopsPower(e.troops));
+  const odds = CL.parties.autoEstimate(c, e).odds;
   const before = c.roster.length;
   const r = CL.parties.autoResolve();
   return { win: Boolean(r?.win), fallen: fallen(CL, before), odds };
 }
 
-function run({ seeds = 40, preset = 'balanced', tweak = null, only = null, big = false } = {}) {
+function run({ seeds = 40, preset = 'balanced', pilot = 'masher', tweak = null, only = null, big = false } = {}) {
   return (big ? BIG : SCENARIOS).filter((s) => !only || only.includes(s.id)).map((s) => {
     const rows = [];
     for (let i = 1; i <= seeds; i++) {
       const seed = spread(i);
-      rows.push({ fought: fight(setup(s, seed, tweak), preset), auto: simulate(setup(s, seed, tweak)) });
+      rows.push({ fought: fight(setup(s, seed, tweak), preset, pilot), auto: simulate(setup(s, seed, tweak)) });
     }
     const pct = (k) => (100 * rows.filter((r) => r[k].win).length) / seeds;
     const avg = (f) => rows.reduce((n, r) => n + f(r), 0) / seeds;
@@ -203,20 +192,33 @@ function siegeFight(CL, side, s) {
   return { win: Boolean(g.result?.win), fallen: fallen(CL, before), seconds: t * 0.02, ended: g.mode !== 'battle' };
 }
 
-/** Simulate it: your assault through Simulate, or theirs on your fort off the field (the walls' bonus both ways). */
-function siegeSimulate(CL, side, s) {
+/**
+ * The defending battle has no player-facing Simulate action. Keep its old square-law proxy beside the
+ * walls-law estimate so P11-20 never silently compares a new measurement with an old threshold.
+ */
+function siegeDefenceEstimate(CL, s) {
   const c = CL.campaign;
   const A = CL.autoresolve;
+  const d = CL.sieges.defence(c, s);
+  const attackers = CL.sieges.attack(c, s);
+  const defenders = d.power + A.playerPower(c) * d.wall * SIEGE_DEFENDER_SCREEN;
+  return {
+    priorProxy: 1 - A.winChance(attackers, defenders),
+    wallsLaw: 1 - A.winChance(attackers, defenders, true),
+  };
+}
+
+/** Simulate the player's assault, or measure the defending battle through its declared estimate. */
+function siegeSimulate(CL, side, s) {
+  const c = CL.campaign;
   const before = c.roster.length;
   if (side === 'attack') {
     const odds = CL.sieges.odds(c, s);
     const r = CL.sieges.playerAssault(c);
     return { win: Boolean(r?.win), fallen: fallen(CL, before), odds };
   }
-  // Defending: the company counts beside the garrison behind the walls.
-  const d = CL.sieges.defence(c, s);
-  const odds = 1 - A.winChance(CL.sieges.attack(c, s), d.power + A.playerPower(c) * d.wall);
-  return { win: A.next(c) < odds, fallen: 0, odds };
+  const estimate = siegeDefenceEstimate(CL, s);
+  return { win: CL.autoresolve.next(c) < estimate.wallsLaw, fallen: 0, odds: estimate.wallsLaw, priorProxy: estimate.priorProxy };
 }
 
 function runSiege({ seeds = 30, size = SIEGE_SIZE } = {}) {
@@ -230,7 +232,8 @@ function runSiege({ seeds = 30, size = SIEGE_SIZE } = {}) {
     }
     const pct = (k) => (100 * rows.filter((r) => r[k].win).length) / seeds;
     const odds = (100 * rows.reduce((n, r) => n + r.auto.odds, 0)) / seeds;
-    return { scenario: `siege-${side}`, size, odds, autoWin: pct('auto'), foughtWin: pct('fought'), overOdds: pct('fought') - odds, gap: pct('fought') - pct('auto'), foughtSeconds: rows.reduce((n, r) => n + r.fought.seconds, 0) / seeds, unfinished: rows.filter((r) => !r.fought.ended).length };
+    const priorProxy = side === 'defend' ? (100 * rows.reduce((n, r) => n + (r.auto.priorProxy || 0), 0)) / seeds : null;
+    return { scenario: `siege-${side}`, size, odds, priorProxy, autoWin: pct('auto'), foughtWin: pct('fought'), overOdds: pct('fought') - odds, gap: pct('fought') - pct('auto'), foughtSeconds: rows.reduce((n, r) => n + r.fought.seconds, 0) / seeds, unfinished: rows.filter((r) => !r.fought.ended).length };
   });
 }
 
@@ -238,7 +241,7 @@ if (require.main === module && process.argv.includes('--siege')) {
   const seeds = Number(process.argv.slice(2).find((a, i, all) => /^\d+$/.test(a) && all[i - 1] !== '--size') ?? 30);
   const size = Number(process.argv[process.argv.indexOf('--size') + 1]) || SIEGE_SIZE;
   console.log(`Sieges, fought on the walls versus simulated, ${seeds} seeds each, at a battle size of ${size}`);
-  for (const r of runSiege({ seeds, size })) console.log(`${r.scenario.padEnd(14)} odds ${r.odds.toFixed(0)}%  simulated ${r.autoWin.toFixed(0)}%  fought ${r.foughtWin.toFixed(0)}%  over-odds ${r.overOdds.toFixed(0)}  fought ${r.foughtSeconds.toFixed(0)} s${r.unfinished ? `  (${r.unfinished} never ended)` : ''}`);
+  for (const r of runSiege({ seeds, size })) console.log(`${r.scenario.padEnd(14)} odds ${r.odds.toFixed(0)}%${r.priorProxy == null ? '' : ` (prior proxy ${r.priorProxy.toFixed(0)}%)`}  simulated ${r.autoWin.toFixed(0)}%  fought ${r.foughtWin.toFixed(0)}%  over-odds ${r.overOdds.toFixed(0)}  fought ${r.foughtSeconds.toFixed(0)} s${r.unfinished ? `  (${r.unfinished} never ended)` : ''}`);
   console.log('B-01 aims for fought battles 5–15 points over the stated odds.');
 } else if (require.main === module) {
   const args = process.argv.slice(2);
@@ -248,10 +251,11 @@ if (require.main === module && process.argv.includes('--siege')) {
   };
   const seeds = Number(args.find((a, i) => /^\d+$/.test(a) && args[i - 1] !== '--preset') ?? 40);
   const preset = opt('--preset') ?? 'balanced';
-  const out = run({ seeds, preset, big: args.includes('--big') }); // --big: P9-B2's big battles at 40 and 100
-  if (args.includes('--json')) console.log(JSON.stringify({ seeds, preset, scenarios: out }, null, 2));
+  const pilot = opt('--pilot') ?? 'masher';
+  const out = run({ seeds, preset, pilot, big: args.includes('--big') }); // --big: P9-B2's big battles at 40 and 100
+  if (args.includes('--json')) console.log(JSON.stringify({ seeds, preset, pilot, scenarios: out }, null, 2));
   else {
-    console.log(`Fought (bot hero, ${preset}) versus auto-resolved, ${seeds} seeds each`);
+    console.log(`Fought (${pilot}, ${preset}) versus auto-resolved, ${seeds} seeds each`);
     const f = (n, d = 0) => n.toFixed(d).padStart(6);
     console.log(`${'scenario'.padEnd(16)}${'size'.padStart(8)}  odds%  auto%  fought%  over-odds  gap  auto-lost  fought-lost  fought-s`);
     for (const r of out) {
@@ -263,4 +267,4 @@ if (require.main === module && process.argv.includes('--siege')) {
   }
 }
 
-module.exports = { run, runSiege, siegeSetup, siegeFight, siegeSimulate, SCENARIOS, BIG, spread, setup, fight, simulate };
+module.exports = { run, runSiege, siegeSetup, siegeFight, siegeSimulate, siegeDefenceEstimate, SIEGE_DEFENDER_SCREEN, SCENARIOS, BIG, spread, setup, fight, simulate };

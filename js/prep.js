@@ -127,8 +127,7 @@
   function autoChoice() {
     const e = CL.parties?.current?.();
     if (!e?.troops) return 'balanced';
-    const A = CL.autoresolve;
-    const odds = A.winChance(A.playerPower(), A.troopsPower(e.troops));
+    const odds = CL.parties.autoEstimate(CL.campaign, e).odds;
     return odds >= AUTO.strong ? 'aggressive' : odds <= AUTO.weak ? 'defensive' : 'balanced';
   }
 

@@ -53,6 +53,7 @@
     const live = raw();
     for (const k of Object.keys(live)) if (!(k in C)) delete live[k];
     Object.assign(live, C);
+    CL.autoresolve?.clearProfileCache?.();
     CL.diag?.log('info', 'World', { world: id });
     return true;
   }

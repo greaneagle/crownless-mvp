@@ -474,7 +474,7 @@
     const A = CL.autoresolve;
     const theirs = {};
     for (const e of [...g.enemies, ...g.enemyReserve.map((t) => ({ troop: t.troop || t }))]) theirs[e.troop] = (theirs[e.troop] || 0) + 1;
-    const odds = A.winChance(A.playerPower(CL.campaign), A.troopsPower(theirs));
+    const odds = A.estimate(A.playerTroops(CL.campaign), theirs, A.playerPower(CL.campaign), A.troopsPower(theirs)).odds;
     const weak = odds >= CL.prep.AUTO.strong;
     g.enemyOrders = { infantry: weak ? 'hold' : 'charge', archer: weak ? 'hold' : 'charge', cavalry: weak ? 'hold' : 'charge' };
     // P11-14: by the same choices as the company's setups (js/prep.js choose), from what it sees of the

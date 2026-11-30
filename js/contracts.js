@@ -38,7 +38,7 @@
     while (n < most && (n < t.minTroops || power < target)) {
       const id = t.troopPool[Math.floor(A().next(c) * t.troopPool.length)];
       troops[id] = (troops[id] || 0) + 1;
-      power += A().TIER_POWER[CL.content.troop(id).tier];
+      power += A().troopPower(id);
       n++;
     }
     return troops;

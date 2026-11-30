@@ -77,6 +77,12 @@
   /** The army a realm has in the field, or null. */
   const ofRealm = (c, f) => list(c).find((a) => a.realm === f) || null;
   const parties = (c, a) => a.members.map((pid) => L().partyOf(c, pid)).filter(Boolean);
+  const armyTroops = (c, a) => {
+    const out = {};
+    for (const q of parties(c, a)) for (const [id, n] of Object.entries(q.troops)) out[id] = (out[id] || 0) + n;
+    if (a.commander === PLAYER) for (const [id, n] of Object.entries(A().playerTroops(c))) out[id] = (out[id] || 0) + n;
+    return out;
+  };
   /** The commander's party (or, when you command it, your company on the map). */
   const lead = (c, a) => (a.commander === PLAYER ? { id: null, x: c.world.x, y: c.world.y, player: true } : L().partyOf(c, a.commander));
   /** An army's power: every member party's troops (and your company, when you command it). */
@@ -658,8 +664,10 @@
   function battle(c, a, b) {
     const pa = powerOf(c, a);
     const pb = powerOf(c, b);
-    const aWins = A().next(c) < A().winChance(pa, pb);
-    const [w, l, pw, pl] = aWins ? [a, b, pa, pb] : [b, a, pb, pa];
+    const assessed = A().estimate(armyTroops(c, a), armyTroops(c, b), pa, pb);
+    const aWins = A().next(c) < assessed.odds;
+    const [paAdjusted, pbAdjusted] = [assessed.ownPower, assessed.otherPower];
+    const [w, l, pw, pl] = aWins ? [a, b, paAdjusted, pbAdjusted] : [b, a, pbAdjusted, paAdjusted];
     let lost = 0;
     for (const q of parties(c, w)) {
       const fallen = A().rollFallen(c, A().expand(q.troops), A().lossChance(A().WINNER_LOSS, pw, pl), true);
