@@ -19,7 +19,6 @@
 
   const TIER_POWER = { T1: 1, T2: 1.7, T3: 2.5 }; // Kept for old tools and packs; never used for combat power.
   const ARMOUR_FACTOR = 0.08;
-  const RANGED_OPENING = 0.5;
   // A looter's profile is the unit of military strength. The result is intentionally a constant rather
   // than a content lookup: it keeps a pack's unusual troop bounded by the same scale as built-in troops.
   const T1_BASELINE = 45 * (7 / 0.74) * (1 + ARMOUR_FACTOR);
@@ -46,6 +45,10 @@
 
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const troopPowerCache = new Map();
+  const reachFactor = (p) => (p.reach >= 65 ? 1.05 : 1);
+  /** Ranged fighters do not also make their weapon's melee attacks before the lines meet. */
+  const rangedRate = (p, reload) => (p.damage * p.ranged.accuracy * clamp(p.ranged.range / 62.5, 1, 4)) / Math.max(0.1, reload);
+  const profileRate = (p, cooldown) => (p.ranged ? rangedRate(p, cooldown) : (p.damage / Math.max(0.1, cooldown)) * reachFactor(p));
 
   // ---- Seeded RNG (mulberry32), state kept in the campaign so it is saved ----
 
@@ -104,12 +107,8 @@
     if (troopPowerCache.has(id)) return troopPowerCache.get(id);
     const t = CL.content.troop(id);
     const p = CL.profile.resolve({ troop: id });
-    // A bowman's melee is still relevant once the lines meet; its opening fire is a smaller, expected
-    // contribution based on its accuracy and reload. This is deliberately a profile-only calculation.
-    const meleeRate = p.damage / Math.max(0.1, p.cooldown.ai);
-    const rangedRate = p.ranged ? (p.damage * p.ranged.accuracy) / Math.max(0.1, p.ranged.cooldown) : 0;
     const stats = {
-      power: clamp((p.hp * (meleeRate + RANGED_OPENING * rangedRate) * (1 + ARMOUR_FACTOR * p.armor)) / T1_BASELINE, 0.1, 12),
+      power: clamp((p.hp * profileRate(p, p.ranged?.cooldown ?? p.cooldown.ai) * (1 + ARMOUR_FACTOR * p.armor)) / T1_BASELINE, 0.1, 12),
       role: t.role,
       brace: p.brace,
       shield: p.canBlock,
@@ -131,7 +130,8 @@
 
   function heroPower(c = CL.campaign) {
     const h = CL.profile.resolve({ hero: c, equipment: CL.gear.kitFor(c, c.equipment, CL.gear.bestLoadout(c)), carried: c.equipment }); // P11-01: the hero's profile; P11-02: in the loadout they fight with
-    const rate = h.damage / Math.max(0.1, h.cooldown.hero);
+    // A hero's ranged profile has its skill-, load- and armour-adjusted draw or reload time.
+    const rate = profileRate(h, h.ranged?.draw ?? h.ranged?.cooldown ?? h.cooldown.hero);
     return clamp((h.hp * rate * (1 + ARMOUR_FACTOR * h.armor)) / T1_BASELINE, 0.1, 20) * HERO_FACTOR * (h.canBlock ? SHIELD_FACTOR : 1);
   }
 
@@ -152,15 +152,14 @@
   }
 
   const roles = (troops) => {
-    const out = { total: 0, cavalry: 0, archer: 0, brace: 0, shield: 0, heavy: 0 };
+    const out = { total: 0, foot: 0, cavalry: 0, archer: 0, brace: 0 };
     for (const [id, n] of Object.entries(troops || {})) {
       const t = troopStats(id);
       out.total += n;
+      if (t.role === 'infantry') out.foot += n;
       if (t.role === 'cavalry') out.cavalry += n;
       if (t.role === 'archer') out.archer += n;
       if (t.brace) out.brace += n;
-      if (t.shield) out.shield += n;
-      if (t.heavy) out.heavy += n;
     }
     for (const key of Object.keys(out)) if (key !== 'total') out[key] = out.total ? out[key] / out.total : 0;
     return out;
@@ -178,11 +177,9 @@
     const add = (amount, text) => {
       if (amount >= 0.01) effects.push({ amount, text });
     };
-    add(0.5 * own.cavalry * other.archer * Math.max(0, 1 - other.shield), 'horse ride down unshielded archers');
-    add(0.5 * own.brace * other.cavalry, 'spears blunt enemy horse');
-    add(0.35 * own.shield * other.archer, 'shields blunt enemy arrows');
-    add(0.25 * own.archer * other.heavy, 'archers harry slow heavy foot');
-    const modifier = clamp(1 + effects.reduce((n, e) => n + e.amount, 0), 0.75, 1.25);
+    add(0.15 * own.brace * other.cavalry, 'spears blunt enemy horse');
+    add(0.1 * own.cavalry * other.archer * Math.max(0, 1 - other.foot), 'horse ride down archers without a foot screen');
+    const modifier = clamp(1 + effects.reduce((n, e) => n + e.amount, 0), 1, 1.15);
     return { modifier, effects, roles: own };
   }
 
@@ -281,7 +278,6 @@
   CL.autoresolve = {
     TIER_POWER,
     ARMOUR_FACTOR,
-    RANGED_OPENING,
     COMPANY,
     get COMPANY_FACTOR() {
       return COMPANY.factor;
