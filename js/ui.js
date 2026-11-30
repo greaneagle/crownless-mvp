@@ -1177,7 +1177,6 @@
   function renderEncounter() {
     const c = CL.campaign;
     const P = CL.parties;
-    const A = CL.autoresolve;
     const e = P.current();
     const box = $('#encounterOptions');
     const choice = (label, note, onClick, disabled = false) => {
@@ -1188,8 +1187,8 @@
       return b;
     };
     const buttons = [];
-    const help = CL.reinforce.forAuto(c, e); // nearby parties that would ride in count too (V2-09)
-    const oddsNow = () => Math.round(A.winChance(A.playerPower(c) + help.allyPower, A.troopsPower(e.troops) + help.enemyPower) * 100);
+    const assessed = P.autoEstimate(c, e); // nearby parties that would ride in count too (V2-09)
+    const oddsNow = () => Math.round(assessed.odds * 100);
     if (e.hostile) {
       const odds = oddsNow();
       buttons.push(choice('Attack', 'Fight the battle yourself', prepareBattle));
@@ -1722,7 +1721,7 @@
     const box = $('#prepPanel');
     const btn = (label, onclick, extra = {}) => Object.assign(document.createElement('button'), { type: 'button', textContent: label, onclick, ...extra });
     const own = fit.infantry + fit.archer + fit.cavalry;
-    const odds = Math.round(CL.autoresolve.winChance(CL.autoresolve.playerPower(), CL.autoresolve.troopsPower(e.troops)) * 100);
+    const odds = Math.round(CL.parties.autoEstimate(CL.campaign, e).odds * 100);
     const presets = document.createElement('div');
     presets.className = 'prepPresets';
     for (const id of CL.prep.PRESETS) {

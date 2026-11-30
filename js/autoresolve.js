@@ -1,9 +1,9 @@
 /* Crownless seeded randomness and auto-resolve (GDD §7).
  *
- *   Power = Σ(Count × TierPower × HealthFactor) × (1 + 0.03 × LeaderTactics)
+ *   Power = Σ(Count × ProfilePower × HealthFactor) × (1 + 0.03 × LeaderTactics)
  *   (from 1.19.0, V2-T2: your company's soldiers count × 1.5 for fighting in ranks behind shields,
  *   as they do in a fought battle since 1.11.0; enemy bands don't)
- *   TierPower = { T1: 1, T2: 1.7, T3: 2.5 }
+ *   ProfilePower = HP × damage rate × armour factor, relative to a looter
  *   WinChance(A) = clamp(PowerA² / (PowerA² + PowerB²), 0.1, 0.9)
  *   (from 2.11.0, B-01: powers squared, as Lanchester's law has it for a melee: in a fought battle the
  *   stronger side wins far more often than its share of the strength, and the odds now say so. Before,
@@ -17,13 +17,17 @@
   'use strict';
   const CL = root.Crownless;
 
-  const TIER_POWER = { T1: 1, T2: 1.7, T3: 2.5 };
-  // The hero is worth far more than one soldier in a real battle (a fresh hero alone reliably beats
-  // seven looters), so their auto-resolve power comes from their actual stats: HP × damage relative
-  // to a T1 soldier (45 HP × 7 damage), ×1.5 with a shield. A new Farmhand ≈ 7.5; grows with
-  // levels and gear. Deliberately below the hero's real-battle worth so playing it out still pays.
-  const T1_BASELINE = 45 * 7;
+  const TIER_POWER = { T1: 1, T2: 1.7, T3: 2.5 }; // Kept for old tools and packs; never used for combat power.
+  const ARMOUR_FACTOR = 0.08;
+  const RANGED_OPENING = 0.5;
+  // A looter's profile is the unit of military strength. The result is intentionally a constant rather
+  // than a content lookup: it keeps a pack's unusual troop bounded by the same scale as built-in troops.
+  const T1_BASELINE = 45 * (7 / 0.74) * (1 + ARMOUR_FACTOR);
   const SHIELD_FACTOR = 1.5;
+  // The hero uses the same profile formula, but one person cannot count as a whole ranked company.
+  // This keeps a new shielded Farmhand near the former 7.5-strength reference while gear and skills
+  // still change their profile-derived result.
+  const HERO_FACTOR = 0.9;
   const TACTICS = 0.03;
   const WIN_CLAMP = [0.1, 0.9];
   const ODDS_POWER = 2; // B-01: the square law
@@ -41,6 +45,7 @@
   const LOSER_LOSS = { scale: 0.6, min: 0.4, max: 0.9 };
 
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const troopPowerCache = new Map();
 
   // ---- Seeded RNG (mulberry32), state kept in the campaign so it is saved ----
 
@@ -94,53 +99,134 @@
 
   // ---- Power ----
 
+  /** One troop's profile-derived military facts, cached until a pack or world changes active content. */
+  function troopStats(id) {
+    if (troopPowerCache.has(id)) return troopPowerCache.get(id);
+    const t = CL.content.troop(id);
+    const p = CL.profile.resolve({ troop: id });
+    // A bowman's melee is still relevant once the lines meet; its opening fire is a smaller, expected
+    // contribution based on its accuracy and reload. This is deliberately a profile-only calculation.
+    const meleeRate = p.damage / Math.max(0.1, p.cooldown.ai);
+    const rangedRate = p.ranged ? (p.damage * p.ranged.accuracy) / Math.max(0.1, p.ranged.cooldown) : 0;
+    const stats = {
+      power: clamp((p.hp * (meleeRate + RANGED_OPENING * rangedRate) * (1 + ARMOUR_FACTOR * p.armor)) / T1_BASELINE, 0.1, 12),
+      role: t.role,
+      brace: p.brace,
+      shield: p.canBlock,
+      heavy: p.armor >= 6 && p.speed <= 88,
+    };
+    troopPowerCache.set(id, stats);
+    return stats;
+  }
+
+  /** One troop's profile-derived power. */
+  const troopPower = (id) => troopStats(id).power;
+
   /** Power of a troop table { troopId: count }. */
   function troopsPower(troops) {
     let p = 0;
-    for (const [id, n] of Object.entries(troops)) p += n * TIER_POWER[CL.content.troop(id).tier];
+    for (const [id, n] of Object.entries(troops || {})) p += n * troopPower(id);
     return p;
   }
 
   function heroPower(c = CL.campaign) {
     const h = CL.profile.resolve({ hero: c, equipment: CL.gear.kitFor(c, c.equipment, CL.gear.bestLoadout(c)), carried: c.equipment }); // P11-01: the hero's profile; P11-02: in the loadout they fight with
-    return ((h.hp * h.damage) / T1_BASELINE) * (h.canBlock ? SHIELD_FACTOR : 1);
+    const rate = h.damage / Math.max(0.1, h.cooldown.hero);
+    return clamp((h.hp * rate * (1 + ARMOUR_FACTOR * h.armor)) / T1_BASELINE, 0.1, 20) * HERO_FACTOR * (h.canBlock ? SHIELD_FACTOR : 1);
+  }
+
+  /** Healthy company soldiers by troop, for a composition estimate. */
+  function playerTroops(c = CL.campaign) {
+    const troops = {};
+    for (const s of c.roster) if (s.woundedUntil === null) troops[s.troop] = (troops[s.troop] || 0) + 1;
+    return troops;
   }
 
   /** The player's fighting power: healthy soldiers plus the hero, boosted by Tactics. */
   function playerPower(c = CL.campaign) {
     let p = heroPower(c);
-    for (const s of c.roster) if (s.woundedUntil === null) p += TIER_POWER[CL.content.troop(s.troop).tier] * COMPANY.factor * (CL.blacksmith?.powerFactor(s) ?? 1) * (CL.traits?.power(s) ?? 1); // fine kit (P7-03), trait (P7-07)
+    for (const s of c.roster) if (s.woundedUntil === null) p += troopPower(s.troop) * COMPANY.factor * (CL.blacksmith?.powerFactor(s) ?? 1) * (CL.traits?.power(s) ?? 1); // fine kit (P7-03), trait (P7-07)
     p += CL.companion?.power(c) || 0; // Mara, if she is fit
     p += CL.retinue?.power(c) || 0; // the other companions with you (P7-06)
     return p * (1 + TACTICS * CL.character.skill('tactics', c));
   }
 
+  const roles = (troops) => {
+    const out = { total: 0, cavalry: 0, archer: 0, brace: 0, shield: 0, heavy: 0 };
+    for (const [id, n] of Object.entries(troops || {})) {
+      const t = troopStats(id);
+      out.total += n;
+      if (t.role === 'cavalry') out.cavalry += n;
+      if (t.role === 'archer') out.archer += n;
+      if (t.brace) out.brace += n;
+      if (t.shield) out.shield += n;
+      if (t.heavy) out.heavy += n;
+    }
+    for (const key of Object.keys(out)) if (key !== 'total') out[key] = out.total ? out[key] / out.total : 0;
+    return out;
+  };
+
+  /**
+   * P11-14's consistently measured counters. Each modifier is proportional to both sides' relevant
+   * share, so a mixed army receives only a mixed benefit. The cap keeps a content pack from creating a
+   * one-line auto-resolve answer.
+   */
+  function composition(ownTroops, otherTroops) {
+    const own = roles(ownTroops);
+    const other = roles(otherTroops);
+    const effects = [];
+    const add = (amount, text) => {
+      if (amount >= 0.01) effects.push({ amount, text });
+    };
+    add(0.5 * own.cavalry * other.archer * Math.max(0, 1 - other.shield), 'horse ride down unshielded archers');
+    add(0.5 * own.brace * other.cavalry, 'spears blunt enemy horse');
+    add(0.35 * own.shield * other.archer, 'shields blunt enemy arrows');
+    add(0.25 * own.archer * other.heavy, 'archers harry slow heavy foot');
+    const modifier = clamp(1 + effects.reduce((n, e) => n + e.amount, 0), 0.75, 1.25);
+    return { modifier, effects, roles: own };
+  }
+
+  /** A read-only estimate shared by displayed odds, the roll and off-screen fights. */
+  function estimate(ownTroops, otherTroops, ownPower = troopsPower(ownTroops), otherPower = troopsPower(otherTroops), walls = false) {
+    const own = composition(ownTroops, otherTroops);
+    const other = composition(otherTroops, ownTroops);
+    const pa = ownPower * own.modifier;
+    const pb = otherPower * other.modifier;
+    return { ownPower: pa, otherPower: pb, ownBase: ownPower, otherBase: otherPower, ownEffects: own.effects, otherEffects: other.effects, odds: winChance(pa, pb, walls) };
+  }
+
+  const clearProfileCache = () => troopPowerCache.clear();
+  // Data scripts load before game logic. Warm the built-in table once; packs and worlds explicitly clear
+  // this small cache after they replace or merge content.
+  const warmProfileCache = () => Object.keys(CL.content.table('troops')).forEach(troopStats);
+
   /**
    * Why the odds are what they are (V2-07, "Simulate ... with reasons"): each side's strength, part by
    * part, in the same units as playerPower and troopsPower. Lines of plain text.
    */
-  function explain(c, enemyTroops) {
+  function explain(c, enemyTroops, estimateForBattle = null) {
     const own = [];
     own.push(`your hero ${heroPower(c).toFixed(1)}`);
-    const fit = { T1: 0, T2: 0, T3: 0 };
     let wounded = 0;
     for (const s of c.roster) {
       if (s.woundedUntil !== null) wounded++;
-      else fit[CL.content.troop(s.troop).tier]++;
     }
-    for (const t of ['T1', 'T2', 'T3']) if (fit[t]) own.push(`${fit[t]} ${t} soldier${fit[t] === 1 ? '' : 's'} ${(fit[t] * TIER_POWER[t] * COMPANY.factor).toFixed(1)}`);
+    for (const [id, n] of Object.entries(playerTroops(c))) own.push(`${n} ${CL.content.troop(id).name}${n === 1 ? '' : 's'} ${(n * troopPower(id) * COMPANY.factor).toFixed(1)}`);
     const mara = CL.companion?.power(c) || 0;
     if (mara) own.push(`your companion ${mara.toFixed(1)}`);
     const others = CL.retinue?.power(c) || 0;
     if (others) own.push(`your other companions ${others.toFixed(1)}`);
     const tactics = CL.character.skill('tactics', c);
-    const pp = playerPower(c);
-    const pe = troopsPower(enemyTroops);
+    const assessed = estimateForBattle || estimate(playerTroops(c), enemyTroops, playerPower(c), troopsPower(enemyTroops));
+    const pp = assessed.ownPower;
+    const pe = assessed.otherPower;
     const foes = Object.entries(enemyTroops).map(([id, n]) => `${n} ${CL.content.troop(id).name}${n === 1 ? '' : 's'}`);
     const lines = [`Your side ${pp.toFixed(1)}: ${own.join(', ')}${tactics ? `, then +${Math.round(TACTICS * tactics * 100)}% for Tactics` : ''}. Soldiers count half as much again for fighting in ranks.`];
     if (wounded) lines.push(`${wounded} wounded soldier${wounded === 1 ? '' : 's'} sat it out.`);
     lines.push(`Their side ${pe.toFixed(1)}: ${foes.join(', ')}.`);
-    lines.push(`Odds ${Math.round(winChance(pp, pe) * 100)}%: in a melee numbers count twice over, so the stronger side wins more often than its share of the strength, and more surely still in a big battle (kept between 10% and 90%).`);
+    for (const e of assessed.ownEffects) lines.push(`Your ${e.text}.`);
+    for (const e of assessed.otherEffects) lines.push(`Their ${e.text}.`);
+    lines.push(`Odds ${Math.round(assessed.odds * 100)}%: in a melee numbers count twice over, so the stronger side wins more often than its share of the strength, and more surely still in a big battle (kept between 10% and 90%).`);
     return lines;
   }
 
@@ -182,9 +268,9 @@
 
   /** Off-screen fight between two NPC parties. Loser is destroyed; winner suffers attrition. */
   function resolveParties(c, a, b) {
-    const pa = troopsPower(a.troops);
-    const pb = troopsPower(b.troops);
-    const aWins = next(c) < winChance(pa, pb);
+    const estimated = estimate(a.troops, b.troops);
+    const [pa, pb] = [estimated.ownPower, estimated.otherPower];
+    const aWins = next(c) < estimated.odds;
     const [winner, loser] = aWins ? [a, b] : [b, a];
     const [pw, pl] = aWins ? [pa, pb] : [pb, pa];
     const fallen = rollFallen(c, expand(winner.troops), lossChance(WINNER_LOSS, pw, pl), true);
@@ -194,11 +280,16 @@
 
   CL.autoresolve = {
     TIER_POWER,
+    ARMOUR_FACTOR,
+    RANGED_OPENING,
     COMPANY,
     get COMPANY_FACTOR() {
       return COMPANY.factor;
     },
     heroPower,
+    playerTroops,
+    troopPower,
+    clearProfileCache,
     WINNER_LOSS,
     LOSER_LOSS,
     next,
@@ -210,6 +301,8 @@
     roll,
     troopsPower,
     playerPower,
+    composition,
+    estimate,
     explain,
     winChance,
     ODDS_POWER,
@@ -222,4 +315,5 @@
     removeTroops,
     resolveParties,
   };
+  warmProfileCache();
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -596,7 +596,7 @@
   /**
    * Result screen text for a fought or auto-resolved battle. Only numbers and data names are interpolated.
    * @param {{ win: boolean, r: BattleResult | null, kills: number, routed?: number, fled?: number, helped?: number, standouts?: string[], killed: number[], wounded: number[], saved?: number[], medicineUsed?: number,
-   *   survivors: number, waves?: string, auto?: { pp: number, pe: number, reasons?: string[] }, names?: Record<number, string>, wagon?: 'saved' | 'lost' | null,
+   *   survivors: number, waves?: string, auto?: { pp: number, pe: number, odds?: number, reasons?: string[] }, names?: Record<number, string>, wagon?: 'saved' | 'lost' | null,
    *   report?: { summary: string, divisions: string[], hero: string | null, notable: string[] } | null }} info
    *   names: soldier names by ID, taken before the battle (soldiers can be renamed, so they are escaped)
    *   report: a fought battle's report (P11-15): its summary line on top, and the rest under "More"
@@ -610,7 +610,7 @@
     const more = report ? [] : lines;
     if (report) lines.push(`<span class="reportSummary">${escapeHtml(report.summary)}</span>`);
     if (auto) {
-      const odds = Math.round(CL.autoresolve.winChance(auto.pp, auto.pe) * 100);
+      const odds = Math.round((auto.odds ?? CL.autoresolve.winChance(auto.pp, auto.pe)) * 100);
       lines.push(`Auto-resolved: your strength ${auto.pp.toFixed(1)} vs ${auto.pe.toFixed(1)} (${odds}% odds)`);
       // Why those odds (V2-07): strength part by part, from before the fight.
       if (auto.reasons?.length) lines.push(`<small>${auto.reasons.map(escapeHtml).join('<br>')}</small>`);

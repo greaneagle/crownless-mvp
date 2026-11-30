@@ -257,11 +257,14 @@
     const d = find(c, p.detachment);
     if (!d) return null;
     const bt = tpl(band);
+    const ready = fit(d);
     const mine = power(c, d);
     const theirs = A().troopsPower(band.troops);
-    const win = A().next(c) < A().winChance(mine, theirs);
-    const ready = fit(d);
-    const fallen = A().rollFallen(c, ready.map((s) => s.id), A().lossChance(win ? A().WINNER_LOSS : A().LOSER_LOSS, mine, theirs), win, (id) => CL.traits.fall(d.soldiers.find((s) => s.id === id))); // traits (P7-07)
+    const mineTroops = ready.reduce((out, s) => ({ ...out, [s.troop]: (out[s.troop] || 0) + 1 }), {});
+    const assessed = A().estimate(mineTroops, band.troops, mine, theirs);
+    const win = A().next(c) < assessed.odds;
+    const [minePower, theirPower] = [assessed.ownPower, assessed.otherPower];
+    const fallen = A().rollFallen(c, ready.map((s) => s.id), A().lossChance(win ? A().WINNER_LOSS : A().LOSER_LOSS, minePower, theirPower), win, (id) => CL.traits.fall(d.soldiers.find((s) => s.id === id))); // traits (P7-07)
     const killed = [];
     const wounded = [];
     for (const id of fallen) (A().next(c) < DEATH ? killed : wounded).push(id);

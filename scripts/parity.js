@@ -88,8 +88,7 @@ function fight(CL, preset) {
 function simulate(CL) {
   const c = CL.campaign;
   const e = CL.parties.current();
-  const A = CL.autoresolve;
-  const odds = A.winChance(A.playerPower(c), A.troopsPower(e.troops));
+  const odds = CL.parties.autoEstimate(c, e).odds;
   const before = c.roster.length;
   const r = CL.parties.autoResolve();
   return { win: Boolean(r?.win), fallen: fallen(CL, before), odds };
@@ -215,7 +214,7 @@ function siegeSimulate(CL, side, s) {
   }
   // Defending: the company counts beside the garrison behind the walls.
   const d = CL.sieges.defence(c, s);
-  const odds = 1 - A.winChance(CL.sieges.attack(c, s), d.power + A.playerPower(c) * d.wall);
+  const odds = 1 - A.winChance(CL.sieges.attack(c, s), d.power + A.playerPower(c) * d.wall, true);
   return { win: A.next(c) < odds, fallen: 0, odds };
 }
 
