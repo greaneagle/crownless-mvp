@@ -53,7 +53,7 @@ test('GDD §7 power: profile powers, the hero (from real stats), and Tactics', (
   const A = CL.autoresolve;
   assert.equal(A.troopsPower({ looter: 3, reaver: 2 }), 3 * A.troopPower('looter') + 2 * A.troopPower('reaver'));
   const p = CL.profile.resolve({ hero: CL.campaign, equipment: CL.gear.kitFor(CL.campaign, CL.campaign.equipment, CL.gear.bestLoadout(CL.campaign)), carried: CL.campaign.equipment });
-  const hero = (p.hp * (p.damage / p.cooldown.hero) * (1 + A.ARMOUR_FACTOR * p.armor)) / (45 * (7 / 0.74) * 1.08) * 0.9 * 1.5;
+  const hero = (p.hp * (p.damage / p.cooldown.hero) * (1 + A.ARMOUR_FACTOR * p.armor)) / (45 * (7 / 0.74) * 1.08) * 1.05 * 1.5;
   assert.ok(Math.abs(A.heroPower() - hero) < 1e-9);
   const k = A.COMPANY_FACTOR; // the company's soldiers fight in ranks (V2-T2)
   assert.equal(k, 1.5);

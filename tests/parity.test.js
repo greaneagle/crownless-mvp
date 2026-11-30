@@ -14,5 +14,6 @@ test('the defence lab exposes its old proxy beside the walls-law estimate', () =
   const { CL, s } = siegeSetup('defend', 12345);
   const estimate = siegeDefenceEstimate(CL, s);
   assert.ok(estimate.priorProxy > estimate.wallsLaw);
+  assert.ok(estimate.wallsLaw >= 0.6, 'the company’s garrison screen is part of the declared defence estimate');
   assert.ok(estimate.wallsLaw > 0 && estimate.wallsLaw < 1);
 });

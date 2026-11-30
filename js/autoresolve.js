@@ -24,9 +24,9 @@
   const T1_BASELINE = 45 * (7 / 0.74) * (1 + ARMOUR_FACTOR);
   const SHIELD_FACTOR = 1.5;
   // The hero uses the same profile formula, but one person cannot count as a whole ranked company.
-  // This keeps a new shielded Farmhand near the former 7.5-strength reference while gear and skills
-  // still change their profile-derived result.
-  const HERO_FACTOR = 0.9;
+  // This keeps a new shielded Farmhand near the former reference while gear and skills still change
+  // their profile-derived result. P11-20's final parity correction is deliberately modest.
+  const HERO_FACTOR = 1.05;
   const TACTICS = 0.03;
   const WIN_CLAMP = [0.1, 0.9];
   const ODDS_POWER = 2; // B-01: the square law

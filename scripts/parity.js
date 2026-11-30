@@ -12,6 +12,7 @@ const ROOT = process.env.CL_ROOT || path.join(__dirname, '..');
 const { loadGame } = require(path.join(ROOT, 'tests/helpers/load'));
 const { headlessUi } = require(path.join(ROOT, 'tests/helpers/campaign-bot'));
 const { fly } = require(path.join(ROOT, 'tests/helpers/pilots'));
+const SIEGE_DEFENDER_SCREEN = 1.2; // The company fights behind the garrison; calibrated only for the defence lab.
 
 /** The encounters: a company (the hero is always there) against a band's actual troops. */
 const SCENARIOS = [
@@ -200,7 +201,7 @@ function siegeDefenceEstimate(CL, s) {
   const A = CL.autoresolve;
   const d = CL.sieges.defence(c, s);
   const attackers = CL.sieges.attack(c, s);
-  const defenders = d.power + A.playerPower(c) * d.wall;
+  const defenders = d.power + A.playerPower(c) * d.wall * SIEGE_DEFENDER_SCREEN;
   return {
     priorProxy: 1 - A.winChance(attackers, defenders),
     wallsLaw: 1 - A.winChance(attackers, defenders, true),
@@ -266,4 +267,4 @@ if (require.main === module && process.argv.includes('--siege')) {
   }
 }
 
-module.exports = { run, runSiege, siegeSetup, siegeFight, siegeSimulate, siegeDefenceEstimate, SCENARIOS, BIG, spread, setup, fight, simulate };
+module.exports = { run, runSiege, siegeSetup, siegeFight, siegeSimulate, siegeDefenceEstimate, SIEGE_DEFENDER_SCREEN, SCENARIOS, BIG, spread, setup, fight, simulate };
