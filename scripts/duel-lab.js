@@ -102,7 +102,8 @@ function game(seed, weapon, armour, regional) {
 function duel({ seed, pilot, opponent, weapon = DEFAULT.weapon, armour = DEFAULT.armour, field = false, count = 1, regional }) {
   const CL = game(seed, weapon, armour, regional);
   CL.combat.startBattle({ id: 'duel_lab', name: 'Duel lab', map: field ? 'grass_field' : 'tourney_lists', waves: [{ [opponent]: count }], practice: [], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
-  return fly(CL, pilot);
+  const result = fly(CL, pilot);
+  return { ...result, timing: JSON.parse(JSON.stringify(CL.report.timing(CL.game, true))) };
 }
 
 /** P11-10: the opponent's style's signature, sampled each frame of a duel. */
@@ -214,6 +215,12 @@ function sum(rows) {
     win: (100 * rows.filter((r) => r.win && !r.withdrew).length) / rows.length,
     withdrew: (100 * rows.filter((r) => r.withdrew).length) / rows.length,
     seconds: mean(rows.map((r) => r.seconds)),
+    timing: {
+      contact: mean(rows.map((r) => r.timing.firstContact ?? 0)),
+      casualty: mean(rows.map((r) => r.timing.firstCasualty ?? 0)),
+      decisive: mean(rows.map((r) => r.timing.decisive ?? 0)),
+      attacks: mean(rows.map((r) => r.timing.attacks.ally.attempted + r.timing.attacks.enemy.attempted)),
+    },
     hpLeft: 100 * mean(rows.filter((r) => r.win && !r.withdrew).map((r) => r.hpShare)),
     given: mean(rows.map((r) => r.given)),
     taken: mean(rows.map((r) => r.taken)),

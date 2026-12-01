@@ -226,6 +226,7 @@ function battle({ seed, plan, hero, map, army = ARMIES.mixed, size = 60, enemy =
     heldAlly: held([g.hero, ...g.allies]),
     heldEnemy: held(g.enemies),
     fellBack,
+    timing: CL.report.timing(g, true),
   };
 }
 
@@ -274,6 +275,12 @@ function run({ seeds = 40, plans = DEFAULT_PLANS, heroes = HEROES, maps = MAPS, 
           allyLost: 100 * mean(rows.map((r) => r.allyLost)),
           enemyLost: 100 * mean(rows.map((r) => r.enemyLost)),
           seconds: mean(rows.map((r) => r.seconds)),
+          timing: {
+            contact: mean(rows.map((r) => r.timing.firstContact ?? 0)),
+            casualty: mean(rows.map((r) => r.timing.firstCasualty ?? 0)),
+            decisive: mean(rows.map((r) => r.timing.decisive ?? 0)),
+            attacks: mean(rows.map((r) => r.timing.attacks.ally.attempted + r.timing.attacks.enemy.attempted)),
+          },
           heldAlly: 100 * mean(rows.map((r) => r.heldAlly)),
           heldEnemy: 100 * mean(rows.map((r) => r.heldEnemy)),
           unfinished: rows.filter((r) => !r.ended).length,

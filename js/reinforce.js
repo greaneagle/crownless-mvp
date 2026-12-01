@@ -221,6 +221,7 @@
         (ally ? g.allyReserve : g.enemyReserve).push(ally ? { troop, soldierId: null, join: j.id } : { troop, join: j.id });
       }
     }
+    CL.report?.onArrival(g, ally ? 'ally' : 'enemy', list.length, 'external');
     // Their side's share of the field grows by those who rode in, so reserves keep to the new size.
     if (ally) g.allyCap = Math.max(g.allyCap ?? 0, alive(g.allies) + (g.hero.alive ? 1 : 0));
     else g.enemyCap = Math.max(g.enemyCap ?? 0, alive(g.enemies));
@@ -243,6 +244,7 @@
     CL.ui.message(ally ? `The ${j.name} (${list.length}) arrive to fight beside you!` : `More ${j.name} (${list.length}) join the enemy!`);
     CL.diag.log('info', 'Reinforcements arrived', { party: j.id, side: j.side, troops: j.troops, share: s });
     CL.combat.reinforce(g); // as many as there is room for ride straight in
+    CL.report?.onArrival(g, ally ? 'ally' : 'enemy', list.length, 'external');
   }
 
   /** Each frame of a battle: warnings and arrivals. @param {any} g */
