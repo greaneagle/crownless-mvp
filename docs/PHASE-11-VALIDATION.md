@@ -708,3 +708,43 @@ Times are simulated combat seconds from the scripted pilots. Travel, dialogue an
 - The archery scores, 20 seeds standing at the mark (median): shortbow 36, hunting longbow (Archery 2) 36, light crossbow 24. Round scores tried: 8 / 11 / 14 (far too easy: a new archer scored 54–57), 36 / 46 / 56 with the first target places, then 24 / 31 / 38 with the targets inside the fence (shipped).
 - `duel-lab.js 40 --series` (five standard lists in a row at Stonebridge): masher 95 / 15 / 5 / 0 / 0 % champion, net 159 crowns over five; timer and turtle 95–100 %, net 235–237. `npm run economy` (12 × 60 days): contracts 41.4 crowns a campaign-day, spoils 56. A first tournament nets about 130; the prize curve, fee and cooldown kept.
 - At merge, `parity.js 40` on main: lone hero +11, small +11, close +21, veterans +21, outnumbered +4 (unchanged). `npm test` 1,129 pass; lint clean (two old warnings); browser `tourney` 6 pass.
+
+## Phase 11 acceptance (6.0.0, P11-T)
+
+The owner accepted the local 6.0.0 release with the post-release play and balance observations in `docs/PENDING-CHECKS.md`. H-15 passed: the first fight is understood without reading.
+
+### Scenario matrix (SC-53 to SC-73)
+
+| ID | Area | Evidence |
+|---|---|---|
+| SC-53 | Profiles | `tests/profile.test.js`, golden battles |
+| SC-54 | Loadouts and one-place invariant | `tests/gear.test.js`, `tests/items.test.js` |
+| SC-55 | Requirements and retraining | `tests/requirements.test.js`, `tests/training.test.js`, H-16 |
+| SC-56 | Hero look | gear and look browser coverage |
+| SC-57 | Melee rhythm | `duel-lab.js 80`, `tests/melee.test.js` |
+| SC-58 | Armour | `tests/encumbrance.test.js`, weapon lab |
+| SC-59 | Archery | Node and browser archery coverage |
+| SC-60 | Mounted combat | Node and browser mounted coverage |
+| SC-61 | Controls and stuck input | gestures and browser controls coverage |
+| SC-62 | AI styles | `tests/ai-styles.test.js`, duel lab |
+| SC-63 | Troops | troop and profile coverage |
+| SC-64 | Performance | benchmark and Sharpness-parity coverage; owner M3 approved |
+| SC-65 | Formations | formation tests, crowd lab and tactics lab |
+| SC-66 | Combined arms | tactics-lab comparisons |
+| SC-67 | Prepare and report | Node and browser Prepare coverage |
+| SC-68 | Regional arms | regional duel lab and requirements coverage |
+| SC-69 | Training | training tests, H-12 and H-16 |
+| SC-70 | Sieges | assault tests and siege parity |
+| SC-71 | Tournaments | tournament tests, browser coverage, H-14 and H-17 |
+| SC-72 | Auto-resolve | auto-resolve and battle-parity coverage |
+| SC-73 | Saves and packs | save, portable and pack coverage |
+
+### Acceptance measurements
+
+- `duel-lab.js 80`: the timer beat the masher against the huscarl (100% to 59%) and both beat the looter (100%).
+- `tactics-lab.js 80`: a passive hero's line won 100% on open country and hills. Active Auto won 100% open and 96% hills. Active fighting while a line holds remains a deliberate owner observation.
+- `prototype-g.js 180 3 hands-off presets expert`: every campaign resumed and held its invariants. Median money / soldiers / level: hands-off 386 / 21 / 15; presets 1,234 / 50 / 14; expert 1,177 / 32 / 14.
+- `economy-report.js`: 12 × 60-day campaigns reached median day-60 gold 220, level 9 and 18 soldiers.
+- Three 30-year worlds preserved every invariant except the inherited realm-consolidation guard: seed 1 Aurelian 64%, seed 2 Valedorn 71%, seed 3 Hrothmark 74%. Save size stayed below 200 KB. Phase 12 owns the retune.
+- The slow suite's battle parity, extras, campaign progress, story campaigns, happenings, origins, Phase 9, Prototype F, second world and world simulation passed. The Phase 7 economy and world scenario observations are in `docs/PENDING-CHECKS.md`.
+- The full browser run had three archery load failures; its isolated rerun passed 4/4. The screenshot-baseline system was retired and is no longer a release criterion.

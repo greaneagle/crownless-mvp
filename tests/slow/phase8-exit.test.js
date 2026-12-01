@@ -173,7 +173,7 @@ test('the Phase 8 exit: acquire, lose, go landless, change allegiance, retake, i
   assert.ok(CL.claims.mine(c).some((x) => x.sid === FORT), 'a claim kept');
   assert.ok(CL.allegiance.act(c, 'defect'), 'defect from Valedorn');
   days(8, 'stonebridge'); // a week between oaths
-  war('aurelian', 'hrothmark');
+  war('aurelian', R().owner(FORT, c));
   R().adjust(c, 'aurelian', Math.max(0, 30 - c.reputation.aurelian), 'test: you helped them');
   const cap = R().capitalOf('aurelian');
   stay(cap);
@@ -184,7 +184,7 @@ test('the Phase 8 exit: acquire, lose, go landless, change allegiance, retake, i
   assert.ok(CL.allegiance.act(c, 'swear', 'aurelian'), `swear to Aurelia: ${CL.rights.why(c, 'player', 'swear', 'aurelian')}`);
 
   // 6. Retake Ulfstead for Aurelia: the claim backed, it is the company's again.
-  war('aurelian', 'hrothmark');
+  war('aurelian', R().owner(FORT, c));
   c.sieges = c.sieges.filter((x) => x.realm !== 'aurelian' && x.sid !== FORT);
   c.holdings[FORT].weakUntil = c.day;
   recruit(16);

@@ -40,8 +40,7 @@ const sources = () => [
 ];
 
 test('the game ships no raster art except the home-screen icons', () => {
-  // The screenshot baselines (tests/browser/screenshots/, D-T2) are test data the game never loads.
-  const images = shippedFiles().filter((f) => IMAGE.test(f) && !LOCAL.test(f) && !f.startsWith('tests/browser/screenshots/'));
+  const images = shippedFiles().filter((f) => IMAGE.test(f) && !LOCAL.test(f));
   assert.deepEqual(images.sort(), ICONS, 'only icons/ holds images; everything else is drawn by js/art/');
   assert.equal(fs.existsSync(path.join(ROOT, 'assets')), false, 'assets/ is gone (P10-G6)');
   for (const f of ['js/assets.js', 'scripts/asset-manifest.js']) assert.equal(fs.existsSync(path.join(ROOT, f)), false, `${f} is gone`);

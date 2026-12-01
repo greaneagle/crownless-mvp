@@ -370,7 +370,7 @@ Every Phase 9 task is **Specified** (2026-11-22; NEXT-TASKS has each in full). T
 | **P11-18** ✅ | **The walls and other special fields:** no horses on walls, long weapons on ladders, archers and shields on the walkway; siege parity re-measured | M | P11-13, P11-08 |
 | **P11-19** ✅ | **The lists** (M5): tournament formats as data, traditions by host (D-P11h), the standard lists, own-arms duels and an archery contest required; announced before the fee | L | P11-10, P11-17 |
 | **P11-20** ✅ | **Auto-resolve, military balance and the world:** troop power from profiles, measured composition effects, honest odds in words, parity, `landed`, the economy | M–L | P11-14, P11-18, P11-19 |
-| **P11-T** | **Tuning and acceptance** (M6): plan §19's criteria, SC-53 onward, the night run, the owner's sessions, the sample pack's range; ships **6.0.0** | M | all above |
+| **P11-T** ✅ | **Tuning and acceptance** (M6): plan §19's criteria, SC-53 onward, the night run, the owner's sessions, the sample pack's range; shipped **6.0.0** | M | all above |
 
 ## 6d. Phase 12 — "The Living World" (planned for 7.0.0)
 
@@ -426,7 +426,7 @@ Every Phase 9 task is **Specified** (2026-11-22; NEXT-TASKS has each in full). T
 ### Versions (owner decision D-V1)
 - **From D-AG1 (2026-11-27):** a version is given when a task's branch is merged into `main`, the next minor in merge order (the plan's numbers are only the expected order); branches never bump it.
 - Proposed: each finished task bumps the minor version (2.1.0, 2.2.0, …); fixes bump the patch.
-- The end of Phase 8 ships **3.0.0**, the end of Phase 9 **4.0.0**, the end of Phase 10 **5.0.0**; the end of Phase 11 is planned as **6.0.0** (P11-00 5.0.1, then 5.1.0 to 5.20.0; D-P11l) and Phase 12 as **7.0.0** (P12-00 6.0.1, then a minor version a task in merge order; D-P12s). Phase 13 has no version.
+- The end of Phase 8 shipped **3.0.0**, the end of Phase 9 **4.0.0**, the end of Phase 10 **5.0.0**, and the end of Phase 11 **6.0.0** (P11-00 5.0.1, then 5.1.0 to 5.20.0; D-P11l). Phase 12 is planned as **7.0.0** (P12-00 6.0.1, then a minor version a task in merge order; D-P12s). Phase 13 has no version.
 - H-01 and documentation-only work bump the patch.
 
 ### Save schema steps (each with a migration, fixtures from the build before it, and SAVE-FORMAT updated)
@@ -501,7 +501,6 @@ Decisions marked **blocking** must be made before the named task starts. The oth
 |---|---|---|---|
 | **D-AG1** | Several agents at once (Claude Code and OpenAI Codex, interchangeable) | **Decided (owner, 2026-11-27):** one rulebook for all agents (`AGENTS.md`; `CLAUDE.md` imports it); one task a branch (`<agent>/<task-id>-<slug>`) in its own worktree, the branch being the claim; parallel only for tasks whose Needs are on `main` and whose files don't overlap; shared files (versions, release notes, ROADMAP, readiness tables, pending checks) written once at merge from a per-task change note (`docs/changes/`); versions given in merge order; any agent may merge a validated, accepted branch with `--no-ff`; still never push. `docs/AGENTS-WORKFLOW.md` | all tasks from P11-13 |
 | **D-T1** | Add Playwright as the project's first **development** dependency (with a `package-lock.json`)? | **Decided yes (owner, 2026-11-18):** `@playwright/test` 1.64.1, pinned, Chromium only; the game itself stays dependency-free | W-00 (done) |
-| **D-T2** | Where are screenshot baselines authoritative? | CI's Linux Chromium; local runs check behaviour and skip pixel comparison unless asked (fonts and rendering differ between machines) | W-00 |
 | **D-W1** | How big should the world be? | About 4× today's area (200 × 200 map units), four kingdoms plus the Reavers and a free city, about 32 settlements. **Owner, 2026-11-18: the default.** | **W-05a, W-05b (blocking)** |
 | **D-W2** | Keep the Border March inside the bigger world, and move existing saves in? | Yes and yes: the March whole in the middle at a fixed offset; every save migrates (W-06). **Owner, 2026-11-19: keep the March, but refuse old saves (kept safe, not migrated); W-06 dropped.** | W-05b, W-06 |
 | **D-W3** | New kingdoms' names, cultures and feel? | Placeholder names fitting each culture, data-driven and renameable later; troop lines with a distinct style each (northern heavy infantry, southern crossbows and light horse). **Owner, 2026-11-19: the default.** | W-05b |
@@ -611,7 +610,6 @@ Decisions marked **blocking** must be made before the named task starts. The oth
 | Saves broken between builds | W-05b and W-06 ship together; fixtures from 2.0.0 before content changes; the pre-migration copy; SC-33's protections |
 | Hidden 0–100 assumptions | W-04 removes every hard-coded bound, with a test that the literals are gone and a test world bigger than 100 |
 | Coarse world steps miss contacts or change outcomes | Swept (segment) contact tests; bots re-baselined and the change documented; determinism tests |
-| Screenshot tests are flaky | Baselines only from CI's Linux Chromium (D-T2); behaviour tests separate from pixel tests; a documented update procedure |
 | Scope creep (the design is huge) | Each phase has a stated exit; ideas failing the design's prioritisation rule (Part 2 §26.7) go to the backlog |
 | Management fatigue as holdings and nobles arrive | Defaults that work hands-off; Prototype G repeated each phase; "forced screens" counted |
 | One kingdom swallows the others once sieges exist | Design §20.7: one siege per realm at a time; sieges only at war, and wars end by exhaustion (W-07, now counting siege losses); a taken fort starts with half a garrison and 30 days of unrest; lords go home to refill after a siege; no free armies. `npm run landed` runs 180 days of the world alone (P8-06a, P8-T) |

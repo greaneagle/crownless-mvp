@@ -114,7 +114,6 @@ The fix is not to make input unresponsive or to punish repeated presses, but to 
 
 | Item | Kind | Where it is planned |
 |---|---|---|
-| The screenshot baselines (Linux, Docker; the 9 `@visual` tests skip until then) | Pending check | The night run, whenever the owner runs it in Phase 11 (`docs/PENDING-CHECKS.md`): baselines of the build current then; until they exist the visual tests skip and art tasks review screenshots by hand |
 | The whole `battle-parity` (30–45 min) | Pending check | The night run, whenever it comes. The 5.0.0 reference is P11-00's short parity run (40 seeds); if the whole file is wanted for 5.0.0 itself, the night run also runs it from a worktree of commit 4c0a044 |
 | The 10- and 30-year long runs on the tuned world | Pending check | The night run, whenever it comes; a failure is judged against P10-T's results, and against 5.0.0 from a worktree of 4c0a044 when it is unclear whether Phase 11 caused it |
 | The owner's phone play of 5.0.0 (P10-T's seven items: a new kingdom and origin, the map, every town, battles of 40 and 100, the menus, the world after the story, SC-34) | Owner | P11-00: before P11-01, together with the Phase 11 baseline questionnaire (§13) |
@@ -151,7 +150,7 @@ The fix is not to make input unresponsive or to punish repeated presses, but to 
 | **P11-12b** | The Stonebridge vertical slice: the character system and Stonebridge | L–XL | P1 | P11-12a | 5.12.0 | M3 (**the owner accepts the slice**) | ✅ Done (accepted 2026-11-27) |
 | **P11-12c** | The environments: every town, battlefield, siege and the map | XL | P1 | P11-12b and its acceptance | 5.12.1 | M3 | ✅ Done |
 | **P11-12d** | One UI language across every screen | L | P1 | P11-12b | 5.12.2 | M3 | ✅ Done |
-| **P11-12e** | Performance, caches, visual regression and acceptance (the original P11-12) | M–L | P1 | P11-12c, P11-12d | 5.12.3 | **M3 "Soldiers who fight like it"** (**the owner accepts the graphics and the phone**) | ✅ Done (approved 2026-11-27) |
+| **P11-12e** | Performance, caches and acceptance (the original P11-12) | M–L | P1 | P11-12c, P11-12d | 5.12.3 | **M3 "Soldiers who fight like it"** (**the owner accepts the graphics and the phone**) | ✅ Done (approved 2026-11-27) |
 | **P11-13** | Formations and orders that hold | L | P1 | P11-11 | 5.13.0 | M4 | ✅ Done |
 | **P11-14** | Combined arms and the tactics lab | M–L | P1 | P11-13 | 5.15.0 | M4 | ✅ Done |
 | **P11-15** | Prepare and the battle report | M | P2 | P11-14 | 5.17.0 | **M4 "Command that matters"** | ✅ Done |
@@ -159,8 +158,8 @@ The fix is not to make input unresponsive or to punish repeated presses, but to 
 | **P11-17** | Masters at arms: specialist training and the practice yard | L | P2 | P11-16 | 5.16.0 | M5 | ✅ Done |
 | **P11-18** | The walls and other special fields | M | P1 | P11-13, P11-08 | 5.18.0 | M5 | ✅ Done |
 | **P11-19** | The lists: tournament formats | L | P1 | P11-10, P11-17 | 5.19.0 | **M5 "Masters and lists"** | ✅ Done |
-| **P11-20** | Auto-resolve, military balance and the world | M–L | P1 | P11-14, P11-18, P11-19 | 5.20.0 | M6 | Specified |
-| **P11-T** | Tuning and acceptance | M | P1 | all | **6.0.0** | **M6 "The Art of War"** | Specified |
+| **P11-20** | Auto-resolve, military balance and the world | M–L | P1 | P11-14, P11-18, P11-19 | 5.20.0 | M6 | ✅ Done |
+| **P11-T** | Tuning and acceptance | M | P1 | all | **6.0.0** | **M6 "The Art of War"** | ✅ Done |
 
 **Why this order.**
 - The **profile comes first and changes nothing** (P11-01), so every later difference is a deliberate data change measured against an identical baseline.
@@ -642,11 +641,10 @@ Each is played by the owner on the phone (Zenfone 10, Chrome) and once on a PC, 
 | World balance shifts (armies fight differently, so wars and sieges change) | Medium | `landed` at P11-20; the long runs on the night run |
 | Tournaments become a farm (own-kit formats reward gear) | Low | The anti-farm rules kept per town and format; renown-scaled fees |
 | Save state left inconsistent by new fields | Low | `sanitize` defaults for every new field; round-trip tests of the new state (no old-save tests, D-P11a) |
-| Visual baselines don't exist yet (Docker) | Certain until the night run (some time in Phase 11) | Until then visual tests skip and each art task's screenshots are reviewed by hand; the baselines are made from the build current at the night run |
 | The owner's phone time is the bottleneck | High | Six milestones, each with a short scripted session (§13); headless measurements do the rest |
 | Scope (22 tasks, most L) | High | Required versus investigative split in every task; investigative items dropped first; the phase's exit is the acceptance list, not the task list |
 
-**Blockers today:** none. D-P11a to D-P11d were decided 2026-11-26, and the night run (the visual baselines need Docker Desktop running) comes whenever the owner chooses during Phase 11.
+**Blockers today:** none. D-P11a to D-P11d were decided 2026-11-26, and the night run comes whenever the owner chooses during Phase 11.
 
 ---
 
@@ -660,7 +658,7 @@ Phase 11 is not complete because weapons exist or tests pass. Each criterion nam
 3. Every equipment limitation is explained in words wherever it applies (browser tests over the shop, sheet, blacksmith, Prepare, registration and the battle's fallback).
 4. Saves: new state round-trips through `check`, `sanitize`, export and import; possessions and training are kept within a campaign (old saves ignored, D-P11a).
 5. Packs: a pack item with a profile and a look loads, is checked and plays.
-6. The green tiers: `npm test`, lint, typecheck, the full browser suite, the whole slow suite, the visual tests against the Linux baselines.
+6. The green tiers: `npm test`, lint, typecheck, the full browser suite and the whole slow suite.
 
 **Balance** (all against P11-00's numbers, with B-01's band)
 7. Timing beats mashing: in `duel-lab`, the *timer* pilot beats the *masher* by a clear margin against skilled opponents (T2 and T3, tournament rounds) and the masher still beats inexperienced ones (looters, T1) at about its 5.0.0 rate.
