@@ -21,6 +21,22 @@
   const ROLE_NAMES = { infantry: 'infantry', archer: 'archers', cavalry: 'cavalry' };
 
   const side = () => ({});
+  const timingSide = () => ({ attempted: 0, landed: 0, blocked: 0, missedGeometry: 0, damage: 0, twoTarget: 0, threeTarget: 0 });
+  const timingTeam = (u) => (u?.team === 'enemy' ? 'enemy' : 'ally');
+  const active = (g, team) => {
+    const units = team === 'enemy' ? g.enemies : [g.hero, ...(g.allies || [])];
+    return units.reduce((n, u) => n + (u?.alive && !u.routing ? 1 : 0), 0);
+  };
+  const moraleStates = (g, team) => {
+    const units = team === 'enemy' ? g.enemies : [g.hero, ...(g.allies || [])];
+    const out = {};
+    for (const u of units) {
+      if (!u?.alive) continue;
+      const state = g.moraleState?.[u.team === 'enemy' ? 'enemy' : 'ally'] || (u.routing ? 'rout' : 'steady');
+      out[state] = (out[state] || 0) + 1;
+    }
+    return out;
+  };
   /** A fresh tally for a battle. @param {any} g */
   function begin(g) {
     g.report = {
@@ -30,6 +46,69 @@
       braced: { ally: 0, enemy: 0 },
       flankRouts: { ally: 0, enemy: 0 },
     };
+    g.timing = {
+      firstContact: null,
+      firstCasualty: null,
+      decisive: null,
+      end: null,
+      firstRout: null,
+      attacks: { ally: timingSide(), enemy: timingSide() },
+      arrivals: [],
+      casualties: [],
+      morale: [],
+      active: { max: 0, cap: 0 },
+      initial: null,
+    };
+  }
+
+  /** Battle timing is measurement-only: it observes the same state the report already reads. */
+  function sample(g) {
+    const t = g?.timing;
+    if (!t) return;
+    const ally = active(g, 'ally');
+    const enemy = active(g, 'enemy');
+    if (!t.initial) t.initial = { ally, enemy };
+    t.active.max = Math.max(t.active.max, ally + enemy);
+    t.active.cap = Math.max(t.active.cap, CL.combat?.BATTLE?.activeCap ?? 0);
+    const states = { ally: moraleStates(g, 'ally'), enemy: moraleStates(g, 'enemy') };
+    const last = t.morale.at(-1);
+    if (!last || JSON.stringify(last.states) !== JSON.stringify(states)) t.morale.push({ t: g.t, states });
+    if (t.decisive == null && t.initial && ((t.initial.ally > 0 && ally <= t.initial.ally / 3) || (t.initial.enemy > 0 && enemy <= t.initial.enemy / 3))) t.decisive = g.t;
+  }
+
+  function onAttack(g, u) {
+    const t = g?.timing;
+    if (t && u) t.attacks[timingTeam(u)].attempted++;
+  }
+
+  function onContact(g) {
+    if (g?.timing && g.timing.firstContact == null) g.timing.firstContact = g.t;
+  }
+
+  function onMiss(g, u) {
+    const t = g?.timing;
+    if (t && u) t.attacks[timingTeam(u)].missedGeometry++;
+  }
+
+  function onArrival(g, sideName, count, kind) {
+    if (g?.timing && count > 0) g.timing.arrivals.push({ t: g.t, side: sideName, count, kind });
+  }
+
+  /** A plain snapshot for labs and the Debug-only report. @param {any} g */
+  function timing(g, ended = false) {
+    if (!g?.timing) return null;
+    sample(g);
+    if (ended && g.timing.end == null) g.timing.end = g.t;
+    const out = JSON.parse(JSON.stringify(g.timing));
+    for (const sideName of ['ally', 'enemy']) {
+      const a = out.attacks[sideName];
+      a.damagePerLanded = a.landed ? a.damage / a.landed : 0;
+    }
+    out.casualtiesPer10s = out.casualties.map((x) => ({
+      ...x,
+      count: out.casualties.filter((y) => y.side === x.side && y.t > x.t - 10 && y.t <= x.t).length,
+    }));
+    return out;
   }
 
   /** The division a unit counts in: a soldier's division, an enemy's role; null for the hero, a companion or the wagon. */
@@ -50,9 +129,25 @@
    * A blow's outcome (combat.hit): 'hit', 'down', 'blocked' or null. @param {any} g @param {any} target
    * @param {any} source @param {string | null} result @param {boolean} shot
    */
-  function onHit(g, target, source, result, shot) {
+  function onHit(g, target, source, result, shot, damage = 0) {
     const r = g?.report;
     if (!r || !result || target?.wagon) return;
+    const stats = source ? g.timing?.attacks[timingTeam(source)] : null;
+    if (stats) {
+      if (result === 'hit' || result === 'down') {
+        stats.landed++;
+        stats.damage += damage;
+        if (!shot && source.swing?.hit?.length === 2) stats.twoTarget++;
+        if (!shot && source.swing?.hit?.length === 3) {
+          stats.twoTarget--;
+          stats.threeTarget++;
+        }
+      } else if (result === 'blocked') stats.blocked++;
+    }
+    if (result === 'down' && g.timing) {
+      if (g.timing.firstCasualty == null) g.timing.firstCasualty = g.t;
+      g.timing.casualties.push({ t: g.t, side: timingTeam(target) });
+    }
     const landed = result === 'hit' || result === 'down';
     if (source?.role === 'hero') {
       if (shot && landed) r.hero.shotHits++;
@@ -73,11 +168,13 @@
   /** The hero began a swing. @param {any} g @param {any} u */
   function onSwing(g, u) {
     if (g?.report && u?.role === 'hero') g.report.hero.swings++;
+    onAttack(g, u);
   }
 
   /** A shot was loosed. @param {any} g @param {any} u */
   function onShot(g, u) {
     if (g?.report && u?.role === 'hero') g.report.hero.shots++;
+    onAttack(g, u);
   }
 
   /** A guard staggered by a blow. @param {any} g @param {any} target @param {any} source */
@@ -93,6 +190,7 @@
     if (s) s.broke++;
     const struck = Math.max(u.formFlankedAt ?? -99, u.flankedAt ?? -99);
     if (g.t - struck <= FLANK_WINDOW) r.flankRouts[u.team === 'enemy' ? 'enemy' : 'ally']++;
+    if (g.timing?.firstRout == null) g.timing.firstRout = g.t;
   }
 
   /** Braced spears (or a square) stopped a charging rider (js/groups.js). @param {any} g @param {any} by */
@@ -135,6 +233,13 @@
     return `You: ${bits.length ? bits.join(' · ') : 'no blow struck'}`;
   }
 
+  function timingLine(t) {
+    if (!t) return null;
+    const time = (n) => (n == null ? '—' : duration(n));
+    const attack = (s) => `${s.attempted} attempted, ${s.landed} landed, ${s.blocked} blocked, ${s.missedGeometry} missed`;
+    return `Debug timing: contact ${time(t.firstContact)} · first casualty ${time(t.firstCasualty)} · decisive ${time(t.decisive)} · end ${time(t.end)} · allies ${attack(t.attacks.ally)} · enemies ${attack(t.attacks.enemy)} · peak ${t.active.max}/${t.active.cap}`;
+  }
+
   /** One division's line: "Infantry: 9 felled, 2 lost, 1 broke". @param {string} name @param {any} s */
   function divLine(name, s) {
     const bits = [`${s.kills} felled`, `${s.losses} lost`];
@@ -158,7 +263,7 @@
    * The report of a fought battle: the summary line and More's parts (divisions, the hero, notable
    * moments). Null when nothing was counted (a practice battle, an old state).
    * @param {any} g @param {{ win: boolean, fallen: number, wounded: number }} o
-   * @returns {{ summary: string, divisions: string[], hero: string | null, notable: string[] } | null}
+   * @returns {{ summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null } | null}
    */
   function read(g, o) {
     const r = g?.report;
@@ -176,8 +281,9 @@
       divisions,
       hero: heroLine(r.hero),
       notable: notable(r),
+      timing: CL.dev ? timingLine(timing(g)) : null,
     };
   }
 
-  CL.report = { NOTABLE, FLANK_WINDOW, begin, divOf, onHit, onSwing, onShot, onStagger, onRout, onBrace, duration, summary, heroLine, divLine, notable, read };
+  CL.report = { NOTABLE, FLANK_WINDOW, begin, sample, timing, onAttack, onContact, onMiss, onArrival, divOf, onHit, onSwing, onShot, onStagger, onRout, onBrace, duration, summary, heroLine, timingLine, divLine, notable, read };
 })(typeof window !== 'undefined' ? window : globalThis);

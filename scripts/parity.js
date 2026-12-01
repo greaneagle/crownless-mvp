@@ -72,7 +72,7 @@ function fight(CL, preset, pilot = 'masher') {
   const before = CL.campaign.roster.length;
   CL.parties.attack(CL.prep.plan(preset, CL.arena.mapFor(e.def.map)));
   const result = fly(CL, pilot);
-  return { win: result.win, fallen: fallen(CL, before), seconds: result.seconds, ended: result.ended };
+  return { win: result.win, fallen: fallen(CL, before), seconds: result.seconds, ended: result.ended, timing: CL.report.timing(CL.game, true) };
 }
 
 function simulate(CL) {
@@ -106,6 +106,12 @@ function run({ seeds = 40, preset = 'balanced', pilot = 'masher', tweak = null, 
       autoLost: avg((r) => r.auto.fallen),
       foughtLost: avg((r) => r.fought.fallen),
       foughtSeconds: avg((r) => r.fought.seconds),
+      timing: {
+        contact: avg((r) => r.fought.timing.firstContact ?? 0),
+        casualty: avg((r) => r.fought.timing.firstCasualty ?? 0),
+        decisive: avg((r) => r.fought.timing.decisive ?? 0),
+        attacks: avg((r) => r.fought.timing.attacks.ally.attempted + r.fought.timing.attacks.enemy.attempted),
+      },
       unfinished: rows.filter((r) => !r.fought.ended).length,
     };
   });

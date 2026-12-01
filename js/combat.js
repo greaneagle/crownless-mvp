@@ -442,10 +442,13 @@
       if (free < Math.min(stack, s.reserve.length)) continue;
       const n = Math.min(free, s.reserve.length);
       const entry = g.share ? reserveEntry(g, s.team) : null; // P9-B2: in a group, from behind their own line
-      s.reserve.splice(0, n).forEach((r, i) => {
+      const stepping = s.reserve.splice(0, n);
+      stepping.forEach((r, i) => {
         const u = s.add(r);
         if (entry && r?.join == null) formAt(u, entry, i);
       });
+      const own = stepping.filter((r) => r?.join == null).length;
+      if (own) CL.report?.onArrival(g, s.team, own, 'reserve');
       // A shared battle's reserves come often: a word at most every few seconds a side.
       const quiet = g.share && g.t - (g.reserveNoteAt?.[s.team] ?? -99) < RESERVES.noteEvery;
       if (!quiet) {
@@ -624,8 +627,9 @@
 
   /** A blow (or a shot) at a target: its outcome, told to the battle report (P11-15), which only counts it. */
   function hit(target, raw, source, shot = false) {
+    const before = target?.hp ?? 0;
     const result = strike(target, raw, source, shot);
-    CL.report?.onHit(game(), target, source, result, shot);
+    CL.report?.onHit(game(), target, source, result, shot, Math.max(0, before - (target?.hp ?? before)));
     return result;
   }
 
@@ -743,7 +747,7 @@
           const off = rand(MISS_ANGLE[0], MISS_ANGLE[1]) * (Math.random() < 0.5 ? -1 : 1);
           [dx, dy] = [dx * Math.cos(off) - dy * Math.sin(off), dx * Math.sin(off) + dy * Math.cos(off)];
         }
-        loose(u, dx, dy, u.damage * (u.moraleMul || 1));
+        loose(u, dx, dy, u.damage * (u.moraleMul || 1), target);
         if (u.team === 'ally' && !u.outside) game().lastVolley = game().t; // the company's archers loose (P9-B4's timed orders)
         if (u.team === 'enemy') game().enemyVolley = game().t; // P11-14: the enemy's horse goes in on it
       }
@@ -780,6 +784,7 @@
     for (const [, v] of near) {
       if (u.swing.hit.length >= most) break;
       if (u.swing.hit.length && !CL.formations.frontage(game(), v, u)) continue; // P11-13: a formed front meets one blow a slot
+      CL.report?.onContact(game());
       const share = u.swing.hit.length ? MELEE.second : 1;
       u.swing.hit.push(v.id);
       const landed = hit(v, u.damage * (u.chargeBonus || 1) * (u.moraleMul || 1) * wedge * share, u);
@@ -814,6 +819,7 @@
   function whiff(u) {
     u.swing.done = true;
     if (u.swing.hit.length || u.ranged) return;
+    CL.report?.onMiss(game(), u);
     u.swing.miss = P.of(u)?.miss || 0;
     if (!u.swing.miss) return;
     const g = game();
@@ -1229,12 +1235,13 @@
    * P11-07: a shot leaves `u` along (dx, dy): it carries its effective and far range, so how far it flies
    * decides its damage, not the moment it was loosed. @param {Unit} u
    */
-  function loose(u, dx, dy, damage) {
+  function loose(u, dx, dy, damage, target = null) {
     const r = u.ranged;
     // High ground (P7-11: a quarter further) lengthens the flight too, not only when they may shoot.
     const k = u.role === 'hero' ? 1 : Math.max(1, CL.formations.rangeOf(u) / (r.range || 1));
     const far = (r.maxRange ?? r.range * FLIGHT.far) * k;
     CL.report?.onShot(game(), u);
+    if (target) CL.report?.onContact(game());
     game().arrows.push({ x: u.x, y: u.y - 20, dx, dy, speed: r.projectileSpeed, team: u.team, life: far / r.projectileSpeed + 0.2, source: u, damage, flown: 0, range: r.range * k, far, shot: true });
   }
 
@@ -1318,6 +1325,7 @@
       if (cover > 0 && Math.random() < cover) {
         // P11-14: the trees round the target take it.
         a.life = 0;
+        CL.report?.onMiss(g, a.source);
         sound('thunk');
         g.effects.push({ x: a.x, y: a.y, t: 0.15, color: '#d9c8a2', kind: 'thunk' });
         continue;
@@ -1331,12 +1339,14 @@
       }
       if (stopAt != null) {
         a.life = 0;
+        CL.report?.onMiss(g, a.source);
         sound('thunk');
         g.effects.push({ x: a.x, y: a.y, t: 0.15, color: '#d9c8a2', kind: 'thunk' });
         continue;
       }
       if (a.far != null && a.flown >= a.far - 1e-6) {
         a.life = 0; // spent: it falls
+        CL.report?.onMiss(g, a.source);
         g.effects.push({ x: a.x, y: a.y + 14, t: 0.15, color: '#d9c8a2', kind: 'thunk' });
       }
     }
@@ -1467,7 +1477,7 @@
       [dx, dy] = [dx * Math.cos(off) - dy * Math.sin(off), dx * Math.sin(off) + dy * Math.cos(off)];
     }
     h.face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-    loose(h, dx, dy, h.damage * (h.moraleMul || 1));
+    loose(h, dx, dy, h.damage * (h.moraleMul || 1), v);
     h.shot = SHOT_FLASH;
     h.drawT = 0;
     h.loaded = false;
@@ -1495,6 +1505,7 @@
     CL.morale.update(g, dt); // hold · waver · fall back · rout (V2-08b)
     CL.reinforce.update(g); // nearby parties riding in (V2-09)
     reinforce(g);
+    CL.report?.sample(g);
     CL.tactics.scan(g, dt); // what the company can see (V2-06)
     CL.tactics.tickOrders(g); // timed orders, and divisions falling back (P9-B4)
     if (g.enemyHorseWaits != null && (g.enemyVolley != null || g.t >= g.enemyHorseWaits)) {
