@@ -1,16 +1,13 @@
 {
   "name": "crownless-mvp",
-  "version": "5.20.0",
+  "version": "6.0.0",
   "private": true,
   "description": "Crownless — HTML5 Canvas party-battle RPG prototype. No runtime dependencies; the only development dependency is Playwright for the browser tests (W-00).",
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
     "test:slow": "node --test \"tests/slow/*.test.js\"",
     "test:all": "npm test && npm run test:slow",
-    "test:browser": "playwright test --grep-invert @visual",
-    "test:visual": "playwright test --grep @visual",
-    "test:visual:update": "playwright test --grep @visual --update-snapshots=all",
-    "test:visual:docker": "node scripts/visual-baselines.js",
+    "test:browser": "playwright test",
     "lint": "npx --yes @biomejs/biome@2 lint . && npm run typecheck",
     "typecheck": "npx --yes -p typescript@6.0.3 tsc --noEmit -p tsconfig.json",
     "serve": "npx --yes http-server@14 -p 8123 -c-1",

@@ -327,6 +327,17 @@
     const w = place(fort);
     for (const q of c.parties.filter((p) => p.lordId && c.people[p.lordId].realm === enemy)) Object.assign(q, { x: w.mapX + 4, y: w.mapY - 4, tx: null, ty: null, troops: CL.lords.troopsFor(c, q.lordId), intent: 'campaign' });
     const s = CL.sieges.plan(c, enemy, fort);
+    // Prototype D is a demonstration start, not a random world campaign: the enemy has already
+    // closed the ring and the fort's stores are spent, so the promised loss happens while the player
+    // is away instead of depending on twenty days of AI siege rolls.
+    if (s) {
+      Object.assign(s, { phase: 'encircled', began: c.day, gatherBy: null, lastDay: Math.floor(c.day) - 1, steppedTo: c.day });
+      c.holdings[fort].food = 0;
+      for (const pid of s.lords) {
+        const q = CL.lords.partyOf(c, pid);
+        if (q) Object.assign(q, { intent: 'besiege', siegeId: s.id });
+      }
+    }
     return { fort, village, enemy, siege: s?.sid || null, mill: CL.business.get(c)?.place || null };
   }
 

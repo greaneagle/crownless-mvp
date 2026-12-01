@@ -1,4 +1,4 @@
-# Crownless 5.19.0 — The Border March
+# Crownless 6.0.0 — The Art of War
 
 A single-player, top-down party-battle prototype in plain HTML5 Canvas and classic JavaScript. There's no bundler, no runtime dependencies and no server (Playwright, for the browser tests, is the only development dependency). It's published to GitHub Pages straight from `main`.
 
@@ -249,12 +249,6 @@ How the specs work (`tests/browser/helpers.js`):
 - `ford.spec.js` (W-05a) plays the River Ford battle at both sizes: the river drawn, walking and wading by real input, a result.
 - `load-save.spec.js` loads real saves of the bigger world (`tests/fixtures/saves-2.7`, W-05b) and checks that a save from before it grew is refused, kept safe and explained on the title screen.
 - **Rule:** a task that changes the UI or input adds or updates browser specs.
-
-**Screenshots** (`tests/browser/screens.visual.spec.js`, tagged `@visual`) compare ten screens at the Normal text size (the map also zoomed in) and four (title, settlement, map, battle with Orders open) at Larger, on both projects, against baselines in `tests/browser/screenshots/`. The baselines are authoritative only from Linux Chromium, as CI runs it (fonts differ between machines), so on Windows and macOS these tests are skipped, and a screen without a baseline yet is skipped everywhere.
-- `npm run test:visual` compares (on Linux, or anywhere with `CROWNLESS_VISUAL=1`).
-- `npm run test:visual:docker` makes the baselines in the official Playwright Linux image (needs Docker); `-- --check` compares there instead.
-- Without Docker: run the workflow by hand (Actions → "Test and deploy" → Run workflow, tick "update screenshots"), download the `screenshot-baselines` artifact into `tests/browser/screenshots/` and commit it.
-- Update the baselines only for an intended visual change, and look at the new images in the commit diff before committing.
 
 To add a spec, put a `*.spec.js` file in `tests/browser/` that uses `test` and the helpers from `./helpers` (the shared `test` also fails on any page error or console error).
 

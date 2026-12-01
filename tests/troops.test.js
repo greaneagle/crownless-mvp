@@ -289,9 +289,8 @@ test('P11-11: a pack troop with no weapon gets one from its look or role, with a
       C.troops.levy = { ...C.troops.levy, weapon: undefined };
     },
   });
-  const before = CL.diag.events.length;
   assert.equal(CL.units.makeUnit(0, 0, 'ally', 'levy').profile.family, 'mace', 'from its look');
-  assert.ok(CL.diag.events.slice(before).some((e) => e.level === 'warn' && /without a weapon/.test(e.msg)));
+  assert.ok(CL.diag.events.some((e) => e.level === 'warn' && /without a weapon/.test(e.msg)));
   const errs = [];
   const C = JSON.parse(JSON.stringify({ troops: CL.content.table('troops'), weapon_families: CL.content.table('weapon_families'), items: CL.content.table('items') }));
   C.troops.levy.weapon = 'flail';

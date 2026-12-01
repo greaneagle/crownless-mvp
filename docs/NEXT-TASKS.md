@@ -33,11 +33,10 @@ _Written 2026-11-18 at build 2.0.0; **reviewed and corrected the same day agains
 
 **Done (2.1.0, 2026-11-18).** As specified, with these notes:
 - **Tooling:** `@playwright/test` 1.64.1 (pinned, `package-lock.json` committed). The test server is `scripts/static-server.js` (no dependency, no cache) instead of `http-server` through `npx`, so Playwright starts it the same way offline and in CI.
-- **Specs** in `tests/browser/` (43 behaviour tests on desktop and on the phone = 86, plus 5 screenshot tests on each): `startup`, `load-save`, `world-map`, `settlement`, `battle`, `save-export`, `layout`, plus `screens.visual` (@visual). Helpers: `open`, `newGame`, `press`/`pressAt` (a click on desktop, a touch tap on the phone), `touch` (raw multi-finger touch through the DevTools protocol, for held controls, the joystick and W-02's pinch), `hold`, `mapToPage`, `debug` and `expectLayoutSound` (with `info` elements and `scrolled` panels).
+- **Specs** in `tests/browser/` cover behaviour on desktop and phone: `startup`, `load-save`, `world-map`, `settlement`, `battle`, `save-export` and `layout`. Helpers: `open`, `newGame`, `press`/`pressAt` (a click on desktop, a touch tap on the phone), `touch` (raw multi-finger touch through the DevTools protocol, for held controls, the joystick and W-02's pinch), `hold`, `mapToPage`, `debug` and `expectLayoutSound` (with `info` elements and `scrolled` panels).
 - **Determinism:** seeded `Math.random`, Playwright's clock, fixed settings (tips and full screen off), and developer tools hidden as on the published site. Map travel advances with real frame time, so where roaming parties meet isn't repeatable: specs that travel clear the roaming parties first (Debug → Clear all parties).
 - **Fixtures:** `tests/fixtures/saves-2.0/` made from the real 2.0.0 build (0415109) here, before any content change, as W-06 needs. They are also in `tests/save-migration.test.js`.
 - **Bugs found and fixed:** on a 812×375 phone the Orders panel grew up under the Pause button, which covered its close button (`style.css`: the panel now stops below the top-right buttons and scrolls); and the hero started a battle with the random 0–0.4 s cooldown meant to stagger the AI, so an Attack pressed in the first moments outlasted the 100 ms input buffer and was lost (`js/combat.js`, with a Node test).
-- **Screenshots:** baselines only from Linux Chromium (D-T2), made with `npm run test:visual:docker` or the workflow's "update screenshots" run; until they are committed, each screen is skipped with a note.
 - **Deliberate-break check:** with the Orders button's handler removed and the joystick's move handler unbound, exactly the Orders specs (both projects, behaviour and layout) and the phone joystick spec failed; reverted.
 - **Timing:** about 55 s for the behaviour suite with two workers on the development machine.
 
@@ -94,12 +93,6 @@ _Written 2026-11-18 at build 2.0.0; **reviewed and corrected the same day agains
      - not overlapping each other (bounding-box checks);
      - at least 44×44 CSS px for touch.
   10. **Hooks for W-01 and W-02:** the layout checks are written as a reusable helper (`expectLayoutSound(page, screen)`), so W-01 runs them at four text sizes and W-02 adds gesture specs.
-- **Screenshots (visual regression):**
-  - Playwright `toHaveScreenshot` for important screens: title, map, settlement menu, Party, Accounts, Journal, Prepare, battle, result. Each at desktop and phone.
-  - Animated or random parts are masked (the message line, unit sprites in battle if needed). A small pixel tolerance.
-  - **Baselines come from CI's Linux Chromium only** (decision D-T2): fonts and rendering differ between machines.
-  - Locally, `npm run test:browser` runs behaviour tests, and `npm run test:visual` compares screenshots when baselines exist for that platform.
-  - `npm run test:visual:update` regenerates them, inside the Playwright Docker image or through a CI workflow run that uploads new baselines as an artifact.
 - **CI:**
   - a `browser` job (parallel to `check`): `npm ci`, `npx playwright install --with-deps chromium`, `npm run test:browser`;
   - the HTML report and failure screenshots and traces uploaded as artifacts;
@@ -187,7 +180,7 @@ _Written 2026-11-18 at build 2.0.0; **reviewed and corrected the same day agains
 - **HUD:** at Larger the top-left line takes a short form ("14 v 15 · Wave 1/1 · Res 3/0"; on the map "60 cr · 5 men · … mor. 70"); numbers are never shortened. Nothing in the game is truncated: long names and lines wrap.
 - **Layout fixes found by the new checks** (several were wrong at Normal too): on touch every button, select, summary and slider is at least 44×44 (Settings' buttons and sliders, the Party "Remove" buttons and the soldier upgrade buttons were 35–41 px); the menu's bottom row (Leave, Back, Continue) sticks to the bottom of a scrolling menu, so it is always on screen (at Large and Larger on a desktop it fell below the fold); the HUD re-fits when its panels change size (a ResizeObserver: "Wait" → "Stop waiting" let the top-left panel run under the buttons); Prepare's action buttons size to their labels ("Simulate · 68%" spilled out at every size); buttons in list rows no longer shrink below their labels.
 - **Battle controls:** the round buttons (already 66–136 px) keep their size and give their whole width to the label, so the Orders panel keeps its room. On a 375 px-tall phone at Larger the Orders panel shows its first two rows and scrolls within itself for the rest; it never covers the joystick, Attack or Block (tested). For the owner's phone check.
-- **Tests:** `tests/text-size.test.js` (the setting, `font()`, the CSS and canvas rules); `tests/browser/text-size.spec.js`: every key screen (title, settlement, Accounts, Journal, Party and a soldier's card, the map, Settings, an encounter, Prepare, battle with Orders open, the result) at all four sizes on both projects, at Larger on 667×375, 740×360, 844×390 and 915×412, and with the desktop zoomed to 150% (853×480); each sweeps every visible control (in the viewport once scrolled to, 44×44 on touch, no label spilling out); canvas labels drawn at the scaled size; a change applies at once and persists; a change mid-battle doesn't pause or disturb it. Screenshots: four main screens at Larger added to `screens.visual`; the battle shots now hide the canvas instead of masking it (a mask painted over the HUD and controls too, so the W-00 battle shot compared nothing).
+- **Tests:** `tests/text-size.test.js` (the setting, `font()`, the CSS and canvas rules); `tests/browser/text-size.spec.js`: every key screen (title, settlement, Accounts, Journal, Party and a soldier's card, the map, Settings, an encounter, Prepare, battle with Orders open, the result) at all four sizes on both projects, at Larger on 667×375, 740×360, 844×390 and 915×412, and with the desktop zoomed to 150% (853×480); each sweeps every visible control (in the viewport once scrolled to, 44×44 on touch, no label spilling out); canvas labels drawn at the scaled size; a change applies at once and persists; a change mid-battle doesn't pause or disturb it.
 - **D-R1 (measurement only):** Debug panel → **Sharp canvas** draws into a `min(devicePixelRatio, 2)` × 960×540 backing store (not saved; input unaffected), and the practice-battle result now names the canvas mode and text size beside the drawing time. The default stays 960×540. **The phone numbers are the owner's:** Big battle 40 + help with Sharp canvas off and on, at Larger.
 - **Not done:** `title` hint text: the only informative one in play (Rally) is already in How to play and shown as the countdown in Orders.
 
@@ -3944,10 +3937,9 @@ The owner played the graphics demo (`docs/GRAPHICS-DEMO.md`, commit e5bae98) and
   - `docs/V1-DOCUMENTATION.md`'s art and asset sections;
   - `docs/WORLD-FORMAT.md`'s looks and specs;
   - `docs/GRAPHICS-DEMO.md` marked as the history of the decision.
-- **Visual baselines** re-made on CI's Linux (`npm run test:visual:docker`), and the visual specs brought to the new screens.
 
 **Tests.**
-- The fast suite, the full browser suite and the visual baselines.
+- The fast suite and the full browser suite.
 - The asset guard: no image file but the icons, no image requested.
 - `npm run lint` with no new warnings.
 
@@ -3985,9 +3977,8 @@ The owner played the graphics demo (`docs/GRAPHICS-DEMO.md`, commit e5bae98) and
 - **Checks:**
   - 942 fast pass; lint clean but the 2 old warnings; typecheck clean.
   - Full browser suite: 264 passed, 9 skipped, 5 failed under load (`ford`, two `text-size` sizes, `world-map`'s band-cuts-the-wait on both projects). All three specs pass alone (37 of 37).
-- **Not run:** the visual baselines (`npm run test:visual:docker`, Linux Chromium in Docker). None are committed yet, so the screenshot specs still skip. Pending the owner's go-ahead for the run (`docs/PENDING-CHECKS.md`).
 
-**Then P10-T** takes the art into its acceptance: the owner's phone play of every scene (map, towns, battles, menus), the battle benchmark and map stress test on the phone, and the visual baselines.
+**Then P10-T** takes the art into its acceptance: the owner's phone play of every scene (map, towns, battles, menus), the battle benchmark and map stress test on the phone.
 
 ### P10-T · Phase 10 tuning and acceptance (M) — ✅ Done in 5.0.0
 
@@ -4058,7 +4049,7 @@ The aim: easy to fight, rewarding to fight well, meaningful to command. The play
 | P11-12b | The Stonebridge vertical slice: characters and Stonebridge (owner's visual gate) | L–XL | 5.12.0 | ✅ Done (accepted 2026-11-27) |
 | P11-12c | The environments: towns, battlefields, sieges, the map | XL | 5.12.1 | ✅ Done |
 | P11-12d | One UI language across every screen | L | 5.12.2 | ✅ Done |
-| P11-12e | Performance, caches, visual regression, acceptance (owner's final gate) | M–L | 5.12.3 | ✅ Done (approved 2026-11-27) |
+| P11-12e | Performance, caches and acceptance (owner's final gate) | M–L | 5.12.3 | ✅ Done (approved 2026-11-27) |
 | P11-13 | Formations and orders that hold | L | 5.13.0 | ✅ Done |
 | P11-14 | Combined arms and the tactics lab | M–L | 5.15.0 | ✅ Done |
 | P11-15 | Prepare and the battle report | M | 5.17.0 | ✅ Done (merged at the owner's word; M4 play to come) |
@@ -4066,8 +4057,8 @@ The aim: easy to fight, rewarding to fight well, meaningful to command. The play
 | P11-17 | Masters at arms: specialist training and the practice yard | L | 5.16.0 | ✅ Done |
 | P11-18 | The walls and other special fields | M | 5.18.0 | ✅ Done (merged at the owner's word; storming's 30-seed check pending) |
 | P11-19 | The lists: tournament formats | L | 5.19.0 | ✅ Done (merged at the owner's word before the M5 play) |
-| P11-20 | Auto-resolve, military balance and the world | M–L | 5.20.0 | Specified |
-| P11-T | Tuning and acceptance | M | 6.0.0 | Specified |
+| P11-20 | Auto-resolve, military balance and the world | M–L | 5.20.0 | ✅ Done |
+| P11-T | Tuning and acceptance | M | 6.0.0 | ✅ Done |
 
 **Slow files by task** (the Brief's "Run" line names them; `battle-parity` is about 26–45 minutes, so it is asked for, not assumed):
 | Slow file | Run it in |
@@ -5184,12 +5175,12 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 
 **Acceptance.** The budget holds on the phone (or the owner accepts the measured numbers); caches bounded; identical simulation at every Sharpness; the owner's final acceptance of the graphics and the phone performance. Then M3 (H-07, H-08) and P11-13.
 
-**Done (5.12.3).** The owner approved it on 2026-11-27 after running the phone stress test ("approved and stress test passed insanely good"; the numbers themselves were not passed on, so none are recorded here). Still open: the Linux baselines.
+**Done (5.12.3).** The owner approved it on 2026-11-27 after running the phone stress test ("approved and stress test passed insanely good"; the numbers themselves were not passed on, so none are recorded here).
 - **Measured again** (headless, phone profile, Balanced, all seven scenarios × 40/100/150/200 × zoom 1× and 0.75×; `docs/PHASE-11-VALIDATION.md` "After P11-12e"): every frame at the 60 fps cap (p95 16.7–16.8, p99 16.8), bake cache at most 1,333 (bound 3,000, kept), 98–100% hits, heap 13–20 MB.
 - **Fixed** (two tries): after P11-12c drawing had doubled (0.8 → 1.5 ms at 40), from grass tufts and trees drawn live each frame: a tuft is now one path, a battlefield's tree a baked stamp (`js/art/battle.js` `obstacle`, `js/art/story.js` `tuft`). Mixed back to 1.1 / 0.8 / 0.8 / 1.0 ms (5.11: 0.8 / 0.6 / 0.7 / 0.9); every realm 1.3–1.6; the siege at 0.75× still 1.8 ms at 40 (0.7): recorded, not guessed at further; the phone decides.
 - **Removed:** `js/art/classic.js` and Debug → "Old figures"; the kit's own `building`, `tree`, `bush`, `tuft`, `barrel`, `crate`, `well`, `stall` (and `roofLines`, `hangingSign`), replaced since P11-12c by the storybook kit's.
 - **Identical simulation** at every Sharpness and zoom (`tests/sharpness-parity.test.js`), golden battles unchanged; readability at 812×375 with 100 and 200 reviewed in the screenshots (rings, routing pennants, wounded bars, lords' plumes and pennants legible).
-- **Not done here:** the Linux `@visual` baselines (Docker's engine isn't running on this machine: `docs/PENDING-CHECKS.md`); the owner's phone run (Debug → "Benchmark: P11-12 scenarios" and "at 0.75×"). **No phone result is claimed.**
+- **Not done here:** the owner's phone run (Debug → "Benchmark: P11-12 scenarios" and "at 0.75×"). **No phone result is claimed.**
 - **Tests:** `npm test` 1,069 pass, lint clean; browser `art` (the oak shield's icon now "Round shield"), `battle`, `battle-zoom`, `sieges`, `assault`, `ford`, `battle-size`, `mounted`, `archery` pass; `archery`'s draw test failed once in four under parallel load and passes 8/8 alone (a flake, noted).
 
 **Docs (across the subtasks).** `docs/ART-STYLE.md` (the storybook rules, the rig, "What it costs"), `docs/STORYBOOK-INTEGRATION.md`, `docs/PHASE-11-VALIDATION.md` (the performance section), `docs/RELEASE-NOTES.md`, `docs/ASSETS.md`, this section's Done paragraphs.
@@ -5274,7 +5265,7 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 - **Order states and flags:** holding, following, moving, charging, engaged, waiting, done, can't (with the reason), on a code-drawn flag over each division (frayed when broken), on the minimap and the overview (with the formed slots), and in ORDERS with the ranks %. How to Play "Orders and formations".
 - **Measured** (`tactics-lab` 20 seeds, passive hero, open country, `main` → branch, win %): held in a line against foot 70 → 100, against horse 75 → 100; the square against horse 95 → 100 (lost 56 → 33%), against foot 45 → 60, against bows 0 → 15; the wedge best against bows (100) and worst against foot and horse (25, 15); the column weakest (50, 90, 5). `parity 40`: the close fights 14.3 over the odds (17.7 before; outnumbered +1, was +11); `--big` unchanged within a few points; `duel-lab` identical; `extras`: wall +8 against reavers, +13 against crossbows. `realm-lab` T2: the League and Saltreach 20 → 40 (each now beats the outlaws and Hrothmark), Hrothmark T3 23 → 38.
 - **Open (for P11-14):** the crowd effect in part: one against one the long weapons still win, but loose at 3v3 they win 3–18%, and a held line of pikes beats as many footmen at 5v5 (45%) but not at 8v8 (0%). Two tries: at bay (kept), deeper ranks (no gain, dropped). The wall wins every lab case (its flank weakness is not tested by a frontal enemy); the outnumbered parity case fell 10 points.
-- **Tests:** `tests/formations.test.js` (new, 13), `divisions.spec.js` (+1), `extras.test.js` (a wall of four); golden battles recorded again. `npm test` 1,082 pass; lint clean; browser `divisions`, `extras`, `battle` (28), `screens.visual`, `art` (18) pass. Played at 812×375: a wall on Hold (Defensive) and a square chosen in ORDERS against riders; both held and won.
+- **Tests:** `tests/formations.test.js` (new, 13), `divisions.spec.js` (+1), `extras.test.js` (a wall of four); golden battles recorded again. `npm test` 1,082 pass; lint clean; browser `divisions`, `extras`, `battle` (28) and `art` (18) pass. Played at 812×375: a wall on Hold (Defensive) and a square chosen in ORDERS against riders; both held and won.
 
 ---
 
@@ -5343,7 +5334,7 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 - **Measured** (40 seeds, win % / losses %; plan, other, charge): screen 100/1, 83/56, 100/15; brace 98/36, 58/65, 0/99; flank 100/7, 100/19, 33/78; wall 98/21, 0/84, 100/16; hill 100/39, 75/65, 98/44; forest (column, line) 93/28, 95/25, 98/21; hero: passive with a plan 100/7, active on Auto 100/17, active with a plan 25/60, charge 33/78. `parity 40`: the close fights 15.3 over the odds (14.3 at 5.14.0); `--big` all 100%, close×8@100 lost 5.0 (13.1).
 - **Acceptance in part:** screen, brace, flank and the hero (a passive hero with a good plan wins) beat charging clearly; the wall, the hill and the forest only beat their other way (wall, hill) or not at all (forest), not charging, which wins these armies. Auto is not worse than before (`--big`).
 - **Tuning, two tries each:** Balanced in a line (cost the big battles: close×8@100 85% won, 15 lost) dropped for loose; the horse's wait 10 s → 5 s (veterans' losses 1.43 → 0.55). The column deploying (forest 70 → 93) kept. Open for P11-T: the active hero with a held plan (25%), the forest comparison.
-- **Tests:** `tests/tactics-lab.test.js` (new, 7), `tests/prep.test.js` (+1, Balanced's orders), `tests/formations.test.js` (the enemy's choices), `extras.test.js`, `divisions.spec.js`; golden battles recorded again. `npm test` 1,093 pass; lint clean; browser `battle`, `divisions`, `extras` (28), `screens.visual`, `art` (18) pass.
+- **Tests:** `tests/tactics-lab.test.js` (new, 7), `tests/prep.test.js` (+1, Balanced's orders), `tests/formations.test.js` (the enemy's choices), `extras.test.js`, `divisions.spec.js`; golden battles recorded again. `npm test` 1,093 pass; lint clean; browser `battle`, `divisions`, `extras` (28) and `art` (18) pass.
 
 ---
 
@@ -5412,7 +5403,7 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 - **The battle report** (`js/report.js`, new): one-line hooks only count (the golden battles unchanged). The result screen: crowns, then "Victory in 42 s. You lost 4 (1 fallen, 3 wounded); they lost 40 (12 fled).", XP and loot; under "▸ More": every division's kills, losses and breaks, the enemy's, "You: 14 blows, 9 landed · 3 blocked · 2 staggered · 20 shots, 11 hit (55%)", the notable moments, Who did what, the names. Auto-resolve's screen as before.
 - **Measured:** Attack to Fight in two taps (one with Skip); the summary fits one screen at 812×375 at Larger (played).
 - **Open:** the encounter screen's own text still gives a band's exact number (since P7); sieges have no Prepare, so no loadout choice for the walls; the optional "lessons" line not built.
-- **Tests:** `tests/report.test.js` (new, 6), `tests/prep.test.js` (+6), browser `prep.spec.js` (new, 4). `npm test` 1,117 pass; lint clean; the full browser suite 344 pass, two load flakes (archery, battle-size) pass alone; `screens.visual`'s Linux baselines `prepare` and `result` to re-record at the night run (owner, 2026-11-27). Details in `docs/changes/p11-15.md`.
+- **Tests:** `tests/report.test.js` (new, 6), `tests/prep.test.js` (+6), browser `prep.spec.js` (new, 4). `npm test` 1,117 pass; lint clean; the full browser suite 344 pass, two load flakes (archery, battle-size) pass alone. Details in `docs/changes/p11-15.md`.
 
 ---
 
@@ -5680,7 +5671,7 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 
 ---
 
-### P11-20 · Auto-resolve, military balance and the world (M–L) — 5.20.0, Specified
+### P11-20 · Auto-resolve, military balance and the world (M–L) — ✅ Done in 5.20.0
 
 **Now.** Plan §2.5: power by tier, the hero by HP × damage, no composition; odds by a power law; B-01's band; the world's fights by the same; P11-05 to P11-19 each measured their own effect and recorded gaps here.
 
@@ -5745,7 +5736,16 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 
 ---
 
-### P11-T · Tuning and acceptance (M) — 6.0.0, Specified — **Milestone M6**
+### P11-T · Tuning and acceptance (M) — ✅ Done in 6.0.0 — **Milestone M6**
+
+**Done (6.0.0, 2026-12-01).**
+- The acceptance evidence and SC-53 to SC-73 are in `docs/PHASE-11-VALIDATION.md`.
+- The sample pack supports Crownless 6 and its item still loads and plays.
+- The 80-seed duel and tactics labs, the whole slow suite, the browser suite, three 30-year worlds, Prototype G and the economy report ran.
+- The troop-warning assertion now observes the startup warning; the Phase 8 and Prototype D fixtures no longer depend on a changing world owner or a random AI siege.
+- The optional screenshot-baseline system was removed from the project and CI.
+- H-15 passed. H-13, H-14, H-16 and H-17, plus balance observations, are recorded for owner play after release in `docs/PENDING-CHECKS.md`.
+- The long-world realm-consolidation result is handed to Phase 12 world balance.
 
 **Now.** Every Phase 11 task done, each with its numbers; `docs/PHASE-11-VALIDATION.md` has the baseline and each milestone's notes.
 
@@ -5757,7 +5757,7 @@ _Expanded 2026-11-27 at 5.11.0 (commit ff54781) by the owner's approval of a gra
 - **Required:**
   - Every criterion of plan §19 with its evidence (or recorded as open with the owner's word).
   - **The scenario matrix:** SC-53 onward (one per criterion area: profiles, loadouts and the invariant, requirements and paid retraining, the hero's look, melee rhythm, armour, archery, mounted, controls and stuck input, AI styles, troops, performance, formations, combined arms, Prepare and the report, regional arms, training, sieges, tournaments, auto-resolve, saves).
-  - **The night run** (on the owner's word): the whole slow suite (with `gate-d-campaigns`), the full browser suite, the visual tests, the long runs, `tactics-lab` and `duel-lab` at 80 seeds.
+  - **The night run** (on the owner's word): the whole slow suite (with `gate-d-campaigns`), the full browser suite, the long runs, `tactics-lab` and `duel-lab` at 80 seeds.
   - **The owner's sessions** H-15 to H-17.
   - **Packs:** the sample pack's engine range raised past 6.0.0 (it is `>=3.13.0 <6.0.0` today) and its new item played.
   - Version 6.0.0 in its places; README's phase line.

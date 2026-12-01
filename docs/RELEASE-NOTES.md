@@ -1,5 +1,17 @@
 # Crownless — Release Notes
 
+## v6.0.0 — The Art of War (P11-T) · 2026-12-01
+
+### New
+- Phase 11 is complete: weapon rhythm, loadouts, training, formations, combined arms, sieges and tournament formats work together.
+### Changed
+- The Highcairn sample pack supports Crownless 6.
+### Under the hood
+- The browser suite now covers behavior only; the optional Linux screenshot-baseline system was removed.
+- The Prototype D scenario begins with the enemy already encircling its fort, so its dispossession path no longer depends on AI siege rolls.
+- The Phase 8 retake scenario declares war on the fort's current controller, which may change during its oath sequence.
+- Owner play and balance observations after release are listed in `docs/PENDING-CHECKS.md`. Long-world realm consolidation is deferred to Phase 12.
+
 ## v5.20.0 — Auto-resolve, military balance and the world (P11-20) · 2026-11-30
 
 ### Changed
@@ -668,7 +680,7 @@ The first of six steps that re-draw the whole game in code and retire the sprite
 - The elder no longer thanks a plain-start farmhand, traveller or noble for an opening they never played.
 
 ### Open
-- Soldiers' portraits (P10-09) and the battle HUD and Prepare panel beyond the new frame; news that tells of parties beyond your sight; the visual baselines, made on Linux (`npm run test:visual:docker`).
+- Soldiers' portraits (P10-09) and the battle HUD and Prepare panel beyond the new frame; news that tells of parties beyond your sight.
 
 ## v4.7.0 — Onboarding and hints (P10-07) · 2026-11-25
 

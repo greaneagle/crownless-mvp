@@ -245,6 +245,7 @@ test('P9-T: the sample pack and every official world work with this build (a ver
   const { CL } = loadGame({ party: false });
   const sample = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'packs', 'sample', 'sample.json'), 'utf8'));
   assert.ok(CL.packs.satisfies(CL.BUILD, sample.manifest.engine), `sample: ${sample.manifest.engine} for ${CL.BUILD}`);
+  assert.ok(CL.packs.satisfies('6.0.0', sample.manifest.engine), `sample: ${sample.manifest.engine} for 6.0.0`);
   for (const { id } of CL.worlds.installed().filter((x) => x.id !== CL.worlds.BUILTIN)) {
     const { engine } = CL.worlds.package(id).manifest;
     assert.ok(CL.packs.satisfies(CL.BUILD, engine), `${id}: ${engine} for ${CL.BUILD}`);

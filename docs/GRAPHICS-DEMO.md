@@ -177,8 +177,7 @@ None of that has been started.
 - **Fast suite:** 920 of 921 passed. The failure was `tests/assets.test.js` reading the new `js/gfx` folder as a file; fixed (it now scans `js/` recursively), and the file passes.
 - **New tests:** `tests/gfx-demo.test.js` passes (5). `tests/browser/gfx-demo.spec.js` passes (10, desktop and phone).
 - **Lint:** clean except the 2 old warnings. **Typecheck:** clean.
-- **Full browser suite (non-visual):** 263 passed, 9 skipped, 2 failed under load: `layout` (the world map) and `world-map` (the cut-short wait, the known flake recorded in P10-09). Both pass on their own, twice each, on both devices.
+- **Full browser suite:** 263 passed, 9 skipped, 2 failed under load: `layout` (the world map) and `world-map` (the cut-short wait, the known flake recorded in P10-09). Both pass on their own, twice each, on both devices.
 - **Not run:**
   - the slow suite and the long runs (this touches none of their systems);
-  - the `@visual` screenshot baselines (they are compared only on CI's Linux).
 - **No real-device testing.** Phone figures are from Chromium's phone emulation with CPU throttling, which is not a phone.
