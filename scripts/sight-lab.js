@@ -1,6 +1,8 @@
 // P12-00: the current sight equations, sampled without changing world rules.
 // node scripts/sight-lab.js [--json]
 const { loadGame } = require('../tests/helpers/load');
+const { newCampaign } = require('./simulate-campaign');
+const { makeBot } = require('../tests/helpers/campaign-bot');
 
 const GRASS = [125, 70];
 const FOREST = [70, 80];
@@ -30,10 +32,34 @@ function run() {
   return conditions.map(sample);
 }
 
-if (require.main === module) {
-  const rows = run();
-  if (process.argv.includes('--json')) console.log(JSON.stringify(rows, null, 2));
-  else console.table(rows);
+/** First live sightings during ordinary seeded travel, before the bot acts on them. */
+function traffic({ seeds = 3, days = 30 } = {}) {
+  const rows = [];
+  for (let seed = 1; seed <= seeds; seed++) {
+    const { CL } = newCampaign(seed);
+    const first = new Set();
+    const distances = [];
+    const look = CL.sight.look;
+    CL.sight.look = (c, day) => {
+      look(c, day);
+      for (const p of c.parties) {
+        if (!p.seenAt || first.has(p.id)) continue;
+        first.add(p.id);
+        distances.push(CL.world.mapDist(c.world.x, c.world.y, p.x, p.y));
+      }
+    };
+    makeBot(CL).play(days);
+    rows.push({ seed, firstSeen: distances.length, averageDistance: +(distances.reduce((a, b) => a + b, 0) / (distances.length || 1)).toFixed(3) });
+  }
+  return rows;
 }
 
-module.exports = { GRASS, FOREST, HILLS, sample, run };
+if (require.main === module) {
+  const rows = run();
+  const sights = process.argv.includes('--traffic') ? traffic() : null;
+  if (process.argv.includes('--json')) console.log(JSON.stringify(sights ? { conditions: rows, traffic: sights } : rows, null, 2));
+  else console.table(rows);
+  if (sights) console.table(sights);
+}
+
+module.exports = { GRASS, FOREST, HILLS, sample, run, traffic };

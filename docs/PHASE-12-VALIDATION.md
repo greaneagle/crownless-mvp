@@ -50,7 +50,8 @@ Travel: Stonebridge → Eastwatch takes 3.06 game hours (3.10 s Normal, 0.80 s F
 Eastwatch → Hrothgard 12.24/12.00 hours (12.25/3.05 s); Hrothgard → Stonebridge
 13.59/13.41 hours (13.60/3.40 s). Each trip met no contact in this seeded run. Base sight is
 12 map units; night and sight into forest 7.2; hills 15.6; Pathfinding 5/10 14.4/16.8; Mara
-13.8; scout 18; horse 13.2.
+13.8; scout 18; horse 13.2. Three 30-day seeded traffic runs first saw 43, 66 and 50 parties
+at mean distances 9.851, 10.120 and 9.978 map units.
 
 The 180 early-game campaigns averaged 16.58 casual defeats (2.23 by day 3, 5.60 by day 7)
 against 7.80 careful defeats (1.13 by day 3, 2.24 by day 7). Casual runs made no retreats;
