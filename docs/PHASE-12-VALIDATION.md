@@ -18,16 +18,25 @@ labs. Debug builds add its compact line to the battle report's **More** section.
 
 An ended fight with no attack in reach keeps first contact and first casualty as `null`.
 
-| Short instrument check | 6.0.0 observation |
+| Timing measurement | 6.0.0 observation |
 |---|---|
 | Seeded looter duel, masher, seed 1 | first contact 1.50 s; first casualty/end 2.86 s; 3 allied and 2 enemy attempts; peak 2/40 |
-| Tactics lab, one seed | completed 10–29 s examples; timing is now present in every result row |
-| Parity lab, one seed | completed five scenarios; fought timing is now present in every scenario row |
-| Duel lab, one seed | completed the nine default pilot/opponent rows; timing is now present in every row |
+| Tactics, 10 seeds each, active Auto, open field | See cap matrix below. |
+| Parity, 40 seeds | Lone hero through outnumbered: fought wins 97.5%, 100%, 100%, 100%, 65%; fought duration 14.8–26.0 s. |
+| Parity big, 40 seeds | At cap 40: 34.4–39.0 s; at cap 100: 18.2–31.7 s. |
+| Siege, 10 seeds | Attack: 37% odds, 40% fought, 32 s; defend: 62% odds, 80% fought, 52 s. |
+| Duels, 40 seeds | 2.9–13.0 s for looter/footman; huscarl: masher 67.5% wins in 6.6 s, timer/turtle 100% in 7.6/6.1 s. |
 
-The required multi-seed timing matrix (10/25/50/100 at caps 100 and 200, parity 40 and big,
-siege 10, and duels 40) remains to be run as the Phase 12 baseline measurement. It is not a
-night run and needs to be completed before a tuning task relies on a comparison.
+| Per-side fighters | Cap | Contact s | Casualty s | Decisive s | End s | Attempts | Peak active |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 100 | 10.39 | 11.57 | 15.66 | 17.13 | 115.0 | 21 |
+| 10 | 200 | 13.92 | 15.74 | 18.84 | 21.04 | 113.5 | 21 |
+| 25 | 100 | 10.08 | 11.55 | 15.48 | 19.10 | 270.8 | 51 |
+| 25 | 200 | 13.25 | 14.65 | 18.70 | 20.79 | 262.7 | 51 |
+| 50 | 100 | 15.63 | 16.77 | 21.93 | 24.20 | 366.0 | 100 |
+| 50 | 200 | 20.92 | 21.69 | 25.90 | 28.44 | 369.4 | 101 |
+| 100 | 100 | 15.63 | 16.77 | 30.39 | 32.47 | 791.3 | 100 |
+| 100 | 200 | 20.92 | 21.63 | 28.41 | 30.49 | 601.2 | 200 |
 
 ### Early game, travel and sight
 
@@ -37,12 +46,30 @@ night run and needs to be completed before a tuning task relies on a comparison.
 | `npm run travel-lab` | Named settlement pairs at Normal and Fast, game hours, real seconds, food, wages, contacts and party-kind speeds on grass, forest and hills. |
 | `npm run sight-lab` | Company radius at day/night, forest and hills, Pathfinding 0/5/10, Mara, scout and horse. |
 
-Spot checks: Stonebridge → Eastwatch takes about 3.06 game hours and 3.10 real seconds at
-Normal; base sight is 12 map units, night and sight into forest are 7.2, hills are 15.6,
-Pathfinding 5/10 are 14.4/16.8, Mara is 13.8, a scout 18, and a horse 13.2.
+Travel: Stonebridge → Eastwatch takes 3.06 game hours (3.10 s Normal, 0.80 s Fast);
+Eastwatch → Hrothgard 12.24/12.00 hours (12.25/3.05 s); Hrothgard → Stonebridge
+13.59/13.41 hours (13.60/3.40 s). Each trip met no contact in this seeded run. Base sight is
+12 map units; night and sight into forest 7.2; hills 15.6; Pathfinding 5/10 14.4/16.8; Mara
+13.8; scout 18; horse 13.2.
 
-The full early-game, progression, economy, campaign-bot, Prototype G, landed and deployment
-matrix has not yet been run. Record its output here before using it as a comparison.
+The 180 early-game campaigns averaged 16.58 casual defeats (2.23 by day 3, 5.60 by day 7)
+against 7.80 careful defeats (1.13 by day 3, 2.24 by day 7). Casual runs made no retreats;
+careful runs averaged 5.54. Looter, reaver and mercenary parties were the recorded opponents.
+
+Progression, three 360-day seeds: hands-off reached levels 20/20/20; presets 18/20/20; expert
+19/19/19. At day 360, XP was entirely from battles and contracts in this baseline. The 12
+campaign, 60-day economy run produced daily income of 46.5 spoils and 30.7 contracts, against
+32.0 training, 15.5 hiring, 10.8 wages, 7.5 food, 5.3 gear and 3.5 captor spending.
+
+Campaign bots, 180 days, seeds 1–3: level 15/16/14, 171/180/157 wins, 27/21/26 losses, zero
+starvation, desertions or stuck runs. Prototype G, three 180-day seeds per style: hands-off
+ended with median 386 crowns, 21 soldiers and level 15; presets 1,234/50/14; expert
+1,177/32/14. All 9 runs resumed after the halfway save and none stuck.
+
+The three 360-day landed worlds held their invariants. They recorded 36/17/16 wars,
+8/10/6 forts taken and 26/33/13 grants. Deployment snapshots used 200 soldiers per company:
+infantry deployed 12/30/45/60 and archers 8/20/30/40 at caps 40/100/150/200; cavalry
+6/15/23/30; the mixed company 19/49/74/99 plus the hero.
 
 ### Owner M0 — pending
 
