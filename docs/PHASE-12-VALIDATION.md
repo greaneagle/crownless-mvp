@@ -72,10 +72,11 @@ The three 360-day landed worlds held their invariants. They recorded 36/17/16 wa
 infantry deployed 12/30/45/60 and archers 8/20/30/40 at caps 40/100/150/200; cavalry
 6/15/23/30; the mixed company 19/49/74/99 plus the hero.
 
-### Owner M0 — pending
+### Owner M0 — deferred
 
-The owner has **not yet played 6.0.0**. This is intentionally still pending, not inferred from
-headless results.
+The owner has **not yet played 6.0.0**. Manual playtesting is deferred by owner direction
+(2026-12-01) until explicitly resumed. This is not inferred from headless results and is not a
+gate for ongoing development. The full route is in `docs/PENDING-CHECKS.md`.
 
 When the owner does the phone and desktop M0 session, record observations for:
 

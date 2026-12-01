@@ -1,10 +1,15 @@
-# Crownless — checks for the next long run
+# Crownless — deferred owner checks
 
 _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes asks: run it now, or add it to the next run? Each "add it" lands here, with exactly what to run and what to look for. The night run (asked for by the owner) does everything below, with P10-00. Afterwards, what ran is moved to "Done", and the next task fixes what it found first._
 
+> **Owner direction, 2026-12-01:** Manual playtesting is deferred until the owner explicitly
+> resumes it. It is not a gate for ongoing development or automated validation. Add every new
+> owner-play requirement here with its build, route and observation goal; do not infer acceptance
+> from headless or browser automation.
+
 ## Pending
 
-**For 6.0.0 (owner play after release):**
+**For 6.0.0 (owner play, deferred):**
 
 | Run | What to look for |
 |---|---|
@@ -15,6 +20,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Command and fighting together | Hold a line with archers screened and send cavalry after the first volley; then fight personally while the line holds. Does personal fighting make the plan feel usefully different rather than needlessly worse? |
 | Recovery after losses | Lose a few ordinary contracts, rebuild the company, and judge whether the warnings, food, wages and recovery feel fair. |
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
+| P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
 **Earlier milestone play still useful at 6.0.0:**
 
