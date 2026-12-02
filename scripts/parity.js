@@ -247,6 +247,7 @@ if (require.main === module && process.argv.includes('--siege')) {
   const seeds = Number(process.argv.slice(2).find((a, i, all) => /^\d+$/.test(a) && all[i - 1] !== '--size') ?? 30);
   const size = Number(process.argv[process.argv.indexOf('--size') + 1]) || SIEGE_SIZE;
   console.log(`Sieges, fought on the walls versus simulated, ${seeds} seeds each, at a battle size of ${size}`);
+  console.log(`Debug tuning: ${loadGame({ party: false }).CL.tuning.summary()}`);
   for (const r of runSiege({ seeds, size })) console.log(`${r.scenario.padEnd(14)} odds ${r.odds.toFixed(0)}%${r.priorProxy == null ? '' : ` (prior proxy ${r.priorProxy.toFixed(0)}%)`}  simulated ${r.autoWin.toFixed(0)}%  fought ${r.foughtWin.toFixed(0)}%  over-odds ${r.overOdds.toFixed(0)}  fought ${r.foughtSeconds.toFixed(0)} s${r.unfinished ? `  (${r.unfinished} never ended)` : ''}`);
   console.log('B-01 aims for fought battles 5–15 points over the stated odds.');
 } else if (require.main === module) {
@@ -259,9 +260,11 @@ if (require.main === module && process.argv.includes('--siege')) {
   const preset = opt('--preset') ?? 'balanced';
   const pilot = opt('--pilot') ?? 'masher';
   const out = run({ seeds, preset, pilot, big: args.includes('--big') }); // --big: P9-B2's big battles at 40 and 100
-  if (args.includes('--json')) console.log(JSON.stringify({ seeds, preset, pilot, scenarios: out }, null, 2));
+  const tuning = loadGame({ party: false }).CL.tuning.summary();
+  if (args.includes('--json')) console.log(JSON.stringify({ seeds, preset, pilot, tuning, scenarios: out }, null, 2));
   else {
     console.log(`Fought (${pilot}, ${preset}) versus auto-resolved, ${seeds} seeds each`);
+    console.log(`Debug tuning: ${tuning}`);
     const f = (n, d = 0) => n.toFixed(d).padStart(6);
     console.log(`${'scenario'.padEnd(16)}${'size'.padStart(8)}  odds%  auto%  fought%  over-odds  gap  auto-lost  fought-lost  fought-s`);
     for (const r of out) {

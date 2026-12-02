@@ -599,7 +599,7 @@
    * Result screen text for a fought or auto-resolved battle. Only numbers and data names are interpolated.
    * @param {{ win: boolean, r: BattleResult | null, kills: number, routed?: number, fled?: number, helped?: number, standouts?: string[], killed: number[], wounded: number[], saved?: number[], medicineUsed?: number,
    *   survivors: number, waves?: string, auto?: { pp: number, pe: number, odds?: number, reasons?: string[] }, names?: Record<number, string>, wagon?: 'saved' | 'lost' | null,
-   *   report?: { summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null } | null }} info
+   *   report?: { summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning?: string | null } | null }} info
    *   names: soldier names by ID, taken before the battle (soldiers can be renamed, so they are escaped)
    *   report: a fought battle's report (P11-15): its summary line on top, and the rest under "More"
    */
@@ -625,6 +625,7 @@
       if (report.hero) more.push(escapeHtml(report.hero));
       for (const n of report.notable) more.push(`<b class="reportNotable">${escapeHtml(n)}</b>`);
       if (report.timing) more.push(`<small>${escapeHtml(report.timing)}</small>`);
+      if (report.tuning) more.push(`<small>${escapeHtml(report.tuning)}</small>`);
     }
     if (standouts.length) more.push(`Who did what: ${standouts.map(escapeHtml).join(' · ')}`); // V2-10
     if (who(killed)) more.push(`Fallen: ${who(killed)}`);

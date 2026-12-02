@@ -333,16 +333,17 @@ if (require.main === module) {
   const json = args.includes('--json');
   const f = (n, d = 0) => (n == null ? '–' : n.toFixed(d)).padStart(6);
   const t0 = Date.now();
+  const tuning = loadGame({ party: false }).CL.tuning.summary();
   if (args.includes('--regional')) {
     const out = runRegional(seeds);
-    if (json) console.log(JSON.stringify({ seeds, regional: out }, null, 2));
+    if (json) console.log(JSON.stringify({ seeds, tuning, regional: out }, null, 2));
     else {
       console.log(`Regional gear on the open field, ${seeds} paired seeds each (regional / baseline)`);
       for (const r of out) console.log(`${r.item} / ${r.base}, ${r.pilot} vs ${r.count} ${r.opponent}: ${r.regional.win}% / ${r.baseline.win}% won; ${r.regional.seconds.toFixed(1)}s / ${r.baseline.seconds.toFixed(1)}s; ${r.regional.withdrew}% / ${r.baseline.withdrew}% left`);
     }
   } else if (args.includes('--ai')) {
     const out = runStyles({ seeds, pilots });
-    if (json) console.log(JSON.stringify({ seeds, styles: out }, null, 2));
+    if (json) console.log(JSON.stringify({ seeds, tuning, styles: out }, null, 2));
     else {
       console.log(`Fighting styles against the pilots, the tournament ground, ${seeds} seeds each (the hero: Arming Sword, medium)`);
       console.log(`${'style'.padEnd(13)}${'body'.padEnd(9)}${'pilot'.padEnd(8)}  win%  secs  hp-left%  taken  into-opening%  keeps-px  guarded%`);
@@ -350,7 +351,7 @@ if (require.main === module) {
     }
   } else if (args.includes('--series')) {
     const out = runSeries({ seeds, pilots });
-    if (json) console.log(JSON.stringify({ seeds, series: out }, null, 2));
+    if (json) console.log(JSON.stringify({ seeds, tuning, series: out }, null, 2));
     else {
       console.log(`Five tournaments in a row at ${TOURNEY_TOWN}, a new character, ${seeds} seeds`);
       for (const r of out) console.log(`${r.pilot.padEnd(8)} champion of the first ${f(r.first)}%  each: ${r.champion.map((x) => `${x.toFixed(0)}%`).join(' ')}  fees ${r.fee.map((x) => x.toFixed(0)).join(' ')}  net over five ${f(r.net)} crowns`);
@@ -358,7 +359,7 @@ if (require.main === module) {
   } else if (args.includes('--tourney')) {
     const tw = opt('--town-wins') != null ? opt('--town-wins').split(',').map(Number) : [0, 1, 2, 3];
     const out = (opt('--format') || 'lists').split(',').flatMap((format) => runTourney({ seeds, pilots, townWins: tw, format }));
-    if (json) console.log(JSON.stringify({ seeds, tourney: out }, null, 2));
+    if (json) console.log(JSON.stringify({ seeds, tuning, tourney: out }, null, 2));
     else {
       console.log(`The lists by format (P11-19), ${seeds} seeds; per round: reached, win%, seconds, HP left% when won`);
       for (const r of out) console.log(`${r.format.padEnd(9)} town wins ${r.townWins}  ${r.pilot.padEnd(8)} champion ${f(r.champion)}%   ${r.rounds.map((x, k) => `R${k + 1} ${String(x.reached).padStart(2)} ${f(x.win)}% ${f(x.seconds)}s ${f(x.hpLeft)}%`).join('  ')}`);
@@ -370,14 +371,17 @@ if (require.main === module) {
     const mounted = args.includes('--mounted');
     const kits = mounted ? [{ weapon: 'war_lance', armour: 'knight', style: 'lance knight' }, { weapon: 'arming_sword', armour: 'lightHorse', style: 'sword rider' }, { weapon: 'short_bow', armour: 'horseArcher', style: 'horse archer' }] : ranged ? ['short_bow', 'hunting_longbow', 'light_crossbow'].map((weapon) => ({ weapon, armour: 'light' })) : args.includes('--styles') ? Object.entries(STYLES).map(([style, k]) => ({ ...k, style })) : args.includes('--weapons') ? [...WEAPONS.map((weapon) => ({ weapon, armour: DEFAULT.armour })), ...Object.keys(ARMOUR).filter((a) => a !== DEFAULT.armour).map((armour) => ({ weapon: DEFAULT.weapon, armour }))] : (armours || [DEFAULT.armour]).map((armour) => ({ weapon: DEFAULT.weapon, armour }));
     const out = runDuels({ seeds, pilots: mounted && !opt('--pilots') ? ['rider', 'circler'] : ranged && !opt('--pilots') ? ['archer', 'masher'] : pilots, opponents: mounted && !opt('--opponents') ? ['looter', 'footman', 'spearman', 'hunter', 'rider'] : ranged && !opt('--opponents') ? (args.includes('--wall') ? ['footman'] : ['looter', 'footman', 'huscarl', 'hunter', 'rider']) : opponents, kits, field: ranged || mounted || args.includes('--field'), wall: args.includes('--wall') });
-    if (json) console.log(JSON.stringify({ seeds, field: args.includes('--field'), duels: out }, null, 2));
+    if (json) console.log(JSON.stringify({ seeds, field: args.includes('--field'), tuning, duels: out }, null, 2));
     else {
       console.log(`Duels on the ${args.includes('--field') ? 'open field' : 'tournament ground'}, ${seeds} seeds each`);
       console.log(`${'weapon'.padEnd(14)}${'armour'.padEnd(8)}${'opponent'.padEnd(9)}${'pilot'.padEnd(8)}  win%  left%  secs  hp-left%  given  taken  blocked`);
       for (const r of out) console.log(`${(r.style || r.weapon).padEnd(14)}${r.armour.padEnd(8)}${r.opponent.padEnd(9)}${r.pilot.padEnd(8)}${f(r.win)}${f(r.withdrew).padStart(7)}${f(r.seconds, 1)}${f(r.hpLeft).padStart(10)}${f(r.given, 1).padStart(7)}${f(r.taken, 1).padStart(7)}${f(r.blocked, 1).padStart(9)}${r.unfinished ? `  (${r.unfinished} never ended)` : ''}`);
     }
   }
-  if (!json) console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  if (!json) {
+    console.log(`Debug tuning: ${tuning}`);
+    console.log(`(${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  }
 }
 
 module.exports = { AI_STYLES, styleDuel, runStyles, STYLES, PILOTS, OPPONENTS, WEAPONS, ARMOUR, DEFAULT, duel, tourney, series, runDuels, runTourney, runSeries };

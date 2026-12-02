@@ -263,7 +263,7 @@
    * The report of a fought battle: the summary line and More's parts (divisions, the hero, notable
    * moments). Null when nothing was counted (a practice battle, an old state).
    * @param {any} g @param {{ win: boolean, fallen: number, wounded: number }} o
-   * @returns {{ summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null } | null}
+   * @returns {{ summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning: string | null } | null}
    */
   function read(g, o) {
     const r = g?.report;
@@ -282,6 +282,7 @@
       hero: heroLine(r.hero),
       notable: notable(r),
       timing: CL.dev ? timingLine(timing(g)) : null,
+      tuning: CL.dev && !CL.tuning?.isDefault() ? `Debug tuning on: ${CL.tuning.summary()}` : null,
     };
   }
 

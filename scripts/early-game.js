@@ -30,6 +30,7 @@ function runOne({ seed = 1, realm = 'valedorn', origin = 'farmhand', pilot = 'ca
     gold: c.gold, goldChange: c.gold - startGold, soldiers: c.roster.length,
     firstWinDay: firstWin?.day ?? null,
     daysToRecovery: firstAfterLoss && losses.length ? +(firstAfterLoss.day - losses.at(-1).day).toFixed(2) : null,
+    tuning: CL.tuning.summary(),
   };
 }
 

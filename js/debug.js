@@ -479,9 +479,62 @@
     document.querySelector('#cheatGod').textContent = `God mode: ${CL.game.godMode ? 'on' : 'off'}`;
     document.querySelector('#cheatTree').textContent = `Reveal troop tree: ${CL.game.revealTree ? 'on' : 'off'}`;
     document.querySelector('#cheatCap').value = String(CL.combat.BATTLE.activeCap);
+    renderTuning();
   }
 
   let wipeArmed = false;
+  let tuningGroup = null;
+
+  const tuningText = (x) => `${x.label}: ${x.value}${x.unit ? ` ${x.unit}` : ''}`;
+
+  function renderTuning() {
+    const groups = [...new Set(CL.tuning.entries().map((x) => x.group))];
+    tuningGroup = groups.includes(tuningGroup) ? tuningGroup : groups[0] || null;
+    const groupBox = document.querySelector('#tuningGroups');
+    const valuesBox = document.querySelector('#tuningValues');
+    if (!groupBox || !valuesBox) return;
+    groupBox.replaceChildren(
+      ...groups.map((group) => {
+        const button = document.createElement('button');
+        button.textContent = group;
+        button.classList.toggle('selected', group === tuningGroup);
+        button.onclick = () => {
+          tuningGroup = group;
+          renderTuning();
+        };
+        return button;
+      }),
+    );
+    valuesBox.replaceChildren(
+      ...CL.tuning.entries().filter((x) => x.group === tuningGroup).map((spec) => {
+        const row = document.createElement('label');
+        row.className = 'tuningRow';
+        const name = document.createElement('strong');
+        name.textContent = spec.label;
+        const input = document.createElement('input');
+        if (spec.kind === 'switch') {
+          input.type = 'checkbox';
+          input.checked = CL.tuning.get(spec.id);
+        } else {
+          input.type = 'number';
+          input.value = String(CL.tuning.get(spec.id));
+          input.min = String(spec.min);
+          input.max = String(spec.max);
+          input.step = String(spec.step);
+        }
+        input.onchange = () => {
+          const value = spec.kind === 'switch' ? input.checked : input.value === '' ? null : Number(input.value);
+          if (!CL.tuning.set(spec.id, value)) CL.ui.message(`${spec.label}: enter ${spec.min}–${spec.max}${spec.unit ? ` ${spec.unit}` : ''}`);
+          else CL.ui.message(`Debug tuning: ${tuningText({ ...spec, value: CL.tuning.get(spec.id) })}`);
+          renderTuning();
+        };
+        const detail = document.createElement('small');
+        detail.textContent = `${spec.help} Default: ${CL.tuning.default(spec.id)}${spec.unit ? ` ${spec.unit}` : ''}${spec.kind === 'number' ? ` · ${spec.min}–${spec.max}` : ''}${spec.legacy ? ' · Legacy experiment, kept for comparison; not supported play.' : ''}`;
+        row.append(name, input, detail);
+        return row;
+      }),
+    );
+  }
 
   function run(btn) {
     const $ = CL.ui.$;
@@ -1108,6 +1161,14 @@
     document.querySelector('#cheatBtn').onclick = () => toggle();
     document.querySelector('#closeCheats').onclick = () => toggle(false);
     for (const b of document.querySelectorAll('[data-cheat]')) b.onclick = () => run(b);
+    document.querySelector('#tuningResetGroup').onclick = () => {
+      CL.tuning.reset(tuningGroup);
+      renderTuning();
+    };
+    document.querySelector('#tuningResetAll').onclick = () => {
+      CL.tuning.reset('all');
+      renderTuning();
+    };
   }
 
   CL.debugTools = {
