@@ -5946,7 +5946,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Explain:** none (Debug only).
 - **Not here:** any value's registration beyond the test value.
 
-**Done (2026-12-02).** Added the session-only registry, its Debug Tuning section, reset controls, diagnostic/report notices and test value. Overrides are neither written to a campaign nor included in exports. Automated Node and lint/type checks passed; the requested browser layout check could not start because this worktree has no `@playwright/test` installation. Owner play remains required at 812 × 375.
+**Done (2026-12-02).** Added the session-only registry, its Debug Tuning section, reset controls, diagnostic/report notices and test value. Overrides are neither written to a campaign nor included in exports. Node tests, lint/type checks and the desktop and phone layout spec passed. Owner play remains required at 812 × 375.
 
 ---
 
