@@ -20,7 +20,7 @@ function sample({ night = false, from = GRASS, to = GRASS, pathfinding = 0, mara
   const party = CL.parties.spawn(c, 'bandits');
   Object.assign(party, { x: to[0], y: to[1] });
   const day = night ? 1 : 1.5;
-  return { night, ground: `${CL.world.terrainAt(from[0], from[1])}→${CL.world.terrainAt(to[0], to[1])}`, pathfinding, mara, scout, horse, radius: +CL.sight.playerRange(c, party, day).toFixed(3) };
+  return { night, ground: `${CL.world.terrainAt(from[0], from[1])}→${CL.world.terrainAt(to[0], to[1])}`, pathfinding, mara, scout, horse, radius: +CL.sight.playerRange(c, party, day).toFixed(3), tuning: CL.tuning.summary() };
 }
 
 function run() {
@@ -49,7 +49,7 @@ function traffic({ seeds = 3, days = 30 } = {}) {
       }
     };
     makeBot(CL).play(days);
-    rows.push({ seed, firstSeen: distances.length, averageDistance: +(distances.reduce((a, b) => a + b, 0) / (distances.length || 1)).toFixed(3) });
+    rows.push({ seed, firstSeen: distances.length, averageDistance: +(distances.reduce((a, b) => a + b, 0) / (distances.length || 1)).toFixed(3), tuning: CL.tuning.summary() });
   }
   return rows;
 }

@@ -526,3 +526,4 @@ input[type="checkbox"]{accent-color:var(--gold)}
 #rightControls #attackBtn{width:clamp(70px,10vw,116px);height:clamp(70px,10vw,116px);background:linear-gradient(#9b4535d9,#7a3328d9);border-color:var(--gold-hi)}
 .modal,.panel{border-color:var(--gold)}
 #stage[data-mode="talk"] #debugBtn,#stage[data-mode="talk"] #cheatBtn{display:none} /* the dev drawer stays off a conversation (F3 still opens the logs) */
+.tuningRow{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin:8px 0}.tuningRow small{grid-column:1/-1;color:#d9c99e}.tuningRow input[type="number"]{width:72px}.selected{filter:brightness(1.35)}

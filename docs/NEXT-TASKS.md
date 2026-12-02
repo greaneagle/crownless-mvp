@@ -5946,6 +5946,8 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Explain:** none (Debug only).
 - **Not here:** any value's registration beyond the test value.
 
+**Done (2026-12-02).** Added the session-only registry, its Debug Tuning section, reset controls, diagnostic/report notices and test value. Overrides are neither written to a campaign nor included in exports. Node tests, lint/type checks and the desktop and phone layout spec passed. Owner play remains required at 812 × 375.
+
 ---
 
 ### P12-02 · Battle deployment and the global cap (M) — 6.2.0, Specified

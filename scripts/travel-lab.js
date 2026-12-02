@@ -24,6 +24,7 @@ function journey(from, to, mapSpeed = 'normal') {
     from, to, speed: mapSpeed, gameHours: +((c.day - before.day) * 24).toFixed(2),
     realSeconds: +seconds.toFixed(2), foodSpent: +(before.food - c.food).toFixed(2),
     wagesSpent: +(before.gold - c.gold).toFixed(2), contacts, arrived: !CL.game.travel && c.world.location === to,
+    tuning: CL.tuning.summary(),
   };
 }
 
@@ -35,6 +36,7 @@ function partySpeeds() {
     grass: +(t.speed * terrain.grass).toFixed(3),
     forest: +(t.speed * terrain.forest).toFixed(3),
     hills: +(t.speed * terrain.hills).toFixed(3),
+    tuning: CL.tuning.summary(),
   }));
 }
 

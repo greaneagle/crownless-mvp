@@ -298,10 +298,12 @@ if (require.main === module && process.argv.includes('--compare')) {
   const ids = pick && COMPARISONS[pick.split(',')[0]] ? pick.split(',') : Object.keys(COMPARISONS);
   const t0 = Date.now();
   const out = compare({ seeds, ids });
-  if (args.includes('--json')) console.log(JSON.stringify({ seeds, out }, null, 2));
+  const tuning = loadGame({ party: false }).CL.tuning.summary();
+  if (args.includes('--json')) console.log(JSON.stringify({ seeds, tuning, out }, null, 2));
   else {
     const f = (n) => n.toFixed(0).padStart(6);
     console.log(`The comparisons, ${seeds} seeds each (win %, your losses %, theirs %, seconds)`);
+    console.log(`Debug tuning: ${tuning}`);
     for (const id of ids) {
       console.log(`${id}: ${COMPARISONS[id].what}`);
       for (const [k, r] of Object.entries(out[id])) console.log(`  ${(COMPARISONS[id][k]?.label || k).padEnd(12)}${f(r.win)}${f(r.allyLost)}${f(r.enemyLost)}${f(r.seconds)}${r.unfinished ? `  (${r.unfinished} never ended)` : ''}`);
@@ -321,11 +323,13 @@ if (require.main === module && process.argv.includes('--compare')) {
   const size = Number(opt('--size')) || 60;
   const t0 = Date.now();
   const out = run({ seeds, plans: list('--plans', DEFAULT_PLANS), heroes: list('--hero', HEROES), maps: list('--maps', MAPS), army, size, enemy });
-  if (args.includes('--json')) console.log(JSON.stringify({ seeds, army, size, rows: out }, null, 2));
+  const tuning = loadGame({ party: false }).CL.tuning.summary();
+  if (args.includes('--json')) console.log(JSON.stringify({ seeds, army, size, tuning, rows: out }, null, 2));
   else {
     const f = (n, d = 0) => n.toFixed(d).padStart(6);
     const list2 = (a) => Object.entries(a).map(([t, n]) => `${n} ${t}`).join(', ');
     console.log(enemy === army ? `Equal armies (${list2(army)} a side), battle size ${size}, ${seeds} seeds each` : `The company (${list2(army)}) against ${list2(enemy)}, battle size ${size}, ${seeds} seeds each`);
+    console.log(`Debug tuning: ${tuning}`);
     console.log(`${'map'.padEnd(14)}${'hero'.padEnd(9)}${'plan'.padEnd(15)}  win%  lost%  killed%  secs  held%  their-held%`);
     for (const r of out) console.log(`${r.map.padEnd(14)}${r.hero.padEnd(9)}${r.plan.padEnd(15)}${f(r.win)}${f(r.allyLost).padStart(7)}${f(r.enemyLost).padStart(9)}${f(r.seconds)}${f(r.heldAlly).padStart(7)}${f(r.heldEnemy).padStart(13)}${r.unfinished ? `  (${r.unfinished} never ended)` : ''}`);
     console.log('lost%: your side cut down (of everyone who fought); killed%: theirs. held%: the share of each side still fighting inside the middle third of the field at the end.');
