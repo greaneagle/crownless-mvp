@@ -451,8 +451,9 @@
       if (at.live) drawParty(p, army);
       else drawLastSeen(p, at);
     }
-    if (CL.sight.isNight(CL.campaign.day)) {
-      // Night: the map darkens (sight is shorter, P7-04).
+    if (CL.gfx.lightOf(CL.campaign.day) >= 1) {
+      // Night (20:00 to 05:00, as CL.sight.isNight): the map darkens, only with the legacy Day-and-night
+      // picture switch on (P12-03, D-P12d). Night sight is shorter either way (P7-04).
       ctx.fillStyle = '#0b1530';
       ctx.globalAlpha = 0.28;
       ctx.fillRect(0, 0, W, H);

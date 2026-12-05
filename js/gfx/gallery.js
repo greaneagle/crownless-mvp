@@ -18,7 +18,7 @@
     const troops = Object.values(CL.content.table('troops')).filter((t) => t.role !== 'hero');
     const realms = [...new Set(troops.map((t) => t.faction))];
     const regional = Object.values(CL.content.table('items')).filter((it) => it.region && !it.forgedFrom);
-    return [{ kind: 'storybook' }, { kind: 'mounted' }, ...realms.map((f) => ({ kind: 'troops', realm: f, troops: troops.filter((t) => t.faction === f) })), { kind: 'people' }, { kind: 'arms' }, ...(regional.length ? [{ kind: 'regional', items: regional }] : []), { kind: 'buildings' }, { kind: 'props' }];
+    return [{ kind: 'storybook' }, { kind: 'mounted' }, ...realms.map((f) => ({ kind: 'troops', realm: f, troops: troops.filter((t) => t.faction === f) })), { kind: 'people' }, { kind: 'arms' }, ...(regional.length ? [{ kind: 'regional', items: regional }] : []), { kind: 'buildings' }, { kind: 'night' }, { kind: 'props' }];
   }
 
   const scene = {
@@ -69,6 +69,7 @@
       else if (pg.kind === 'arms') armsPage(ctx, q, face, pose, api);
       else if (pg.kind === 'regional') regionalPage(ctx, q, pg.items, face, pose, api);
       else if (pg.kind === 'buildings') buildingsPage(ctx, q, api);
+      else if (pg.kind === 'night') nightPage(ctx, q, api);
       else propsPage(ctx, q, api);
       label(ctx, `Page ${q.page + 1} of ${all.length}: ${title(pg)} · pose ${pose}, facing ${face}`, 480, 506, api);
       label(ctx, 'Tap here or Tab: next page (Shift+Tab back) · tap above or ← →: turn · Space: next pose', 480, 524, api);
@@ -78,7 +79,7 @@
 
   function title(pg) {
     if (pg.kind === 'troops') return `${CL.content.table('factions')[pg.realm]?.name || pg.realm}'s troops`;
-    return { storybook: 'the Stonebridge slice (P11-12b): its people, faces and parts', mounted: 'riders and horses, every weapon', people: 'the hero, companions and townsfolk', arms: 'arms and armour', regional: 'regional arms', buildings: 'buildings by culture', props: 'nature and props' }[pg.kind];
+    return { storybook: 'the Stonebridge slice (P11-12b): its people, faces and parts', mounted: 'riders and horses, every weapon', people: 'the hero, companions and townsfolk', arms: 'arms and armour', regional: 'regional arms', buildings: 'buildings by culture', night: 'the town by day and at night (legacy)', props: 'nature and props' }[pg.kind];
   }
 
   /** A pose for the gallery: the same parts a battle drives from its state, cycled by time. */
@@ -365,6 +366,37 @@
       small(ctx, c, cx, 470, api);
       G.banner(ctx, cx - 30, 500, 0.8, CL.content.table('factions')[c]?.id || Object.values(CL.content.table('factions')).find((f) => f.culture === c)?.id, t + i, 30);
     });
+  }
+
+  /**
+   * P12-03: the town by day, as the game draws it at every hour, and at night, the legacy picture kept for
+   * comparison (Debug → Tuning → Day-and-night picture). The gallery passes `night` itself.
+   */
+  function nightPage(ctx, q, api) {
+    const S = G.story;
+    if (!S) return;
+    const row = (y, night) => {
+      S.building(ctx, { x: 150, y, s: 0.5, w: 220, h: 55, d: 60, wall: 'plaster', base: true, beams: true, roof: 'terracotta', form: 'gable', sign: { kind: 'tavern', at: 'right' }, seed: 2 }, q.t, night);
+      S.building(ctx, { x: 360, y, s: 0.5, w: 200, h: 55, d: 60, wall: 'stone', roof: 'slate', form: 'long', door: 'center', windows: 4, realm: 'valedorn', seed: 4 }, q.t, night);
+      S.building(ctx, { x: 540, y, s: 0.5, w: 150, h: 44, d: 48, wall: 'plaster', base: true, roof: 'thatch', form: 'gable', door: 'center', windows: 2, chimney: -0.4, seed: 6 }, q.t, night);
+      S.well(ctx, 680, y, 1);
+      S.tree(ctx, 780, y, 1, 3, 'broad', Math.sin(q.t) * 0.03);
+    };
+    label(ctx, 'By day: how the towns and the map look at every hour (P12-03)', 480, 70, api);
+    row(250, 0);
+    label(ctx, 'At night: the legacy picture, kept for comparison', 480, 290, api);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 300, 960, 170);
+    ctx.clip();
+    row(450, 1);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = '#5a6890';
+    ctx.fillRect(0, 300, 960, 170);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const x of [150, 360, 540]) G.glow(ctx, x, 440, 36, 0.28);
+    G.glow(ctx, 680, 450, 30, 0.12);
+    ctx.restore();
   }
 
   function propsPage(ctx, q, api) {

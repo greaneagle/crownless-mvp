@@ -109,3 +109,36 @@ for (const id of ['hrothgard', 'gullhaven']) {
     expect(await game(page, (CL) => CL.campaign.world.location)).toBeNull();
   });
 }
+
+test('P12-03: the streets look like day at night; the legacy switch shades them', async ({ page }) => {
+  await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
+  await waitMode(page, 'town');
+  const fills = (hour, on) =>
+    page.evaluate(
+      async ([h, legacy]) => {
+        const CL = window.Crownless;
+        const p = CanvasRenderingContext2D.prototype;
+        if (!p.__fillRect) {
+          p.__fillRect = p.fillRect;
+          p.fillRect = function (...a) {
+            window.__fills?.add(String(this.fillStyle).toLowerCase());
+            return p.__fillRect.apply(this, a);
+          };
+        }
+        CL.tuning.set('map.dayNightPicture', legacy);
+        CL.campaign.day = Math.floor(CL.campaign.day) + h / 24;
+        window.__fills = new Set();
+        for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+        CL.tuning.reset('all');
+        return [...window.__fills];
+      },
+      [hour, on],
+    );
+  for (const hour of [23, 6]) {
+    const f = await fills(hour, false);
+    expect(f, `${hour}:00`).not.toContain('#5a6890');
+    expect(f, `${hour}:00`).not.toContain('#c9a98e');
+  }
+  expect(await fills(23, true), 'night, legacy').toContain('#5a6890');
+  expect(await fills(6, true), 'dawn, legacy').toContain('#c9a98e');
+});

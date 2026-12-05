@@ -342,6 +342,19 @@
     return 0;
   }
 
+  // P12-03 (D-P12d): the world looks like day at every hour. The old day-and-night picture is a legacy
+  // debug switch; the clock, night sight and every time rule are unchanged (they never read this).
+  CL.tuning?.register('map.dayNightPicture', {
+    group: 'Map',
+    label: 'Day-and-night picture',
+    help: 'The map and the towns darken at dusk and at night (as before 6.3.0). Only the picture: the clock and night sight are the same either way.',
+    default: false,
+    kind: 'switch',
+    legacy: true,
+  });
+  /** P12-03: how dark the picture is at this campaign day: 0 unless the legacy switch is on, then `nightOf`. The one reader of the clock for a picture. */
+  const lightOf = (day) => (CL.tuning?.get('map.dayNightPicture') === true ? nightOf(day) : 0);
+
   // ---- The whole street, from js/render.js ----
 
   /**
@@ -356,7 +369,7 @@
     const last = draw.last || time;
     const dt = Math.min(0.1, Math.max(0, time - last));
     draw.last = time;
-    const night = opts.night ?? nightOf(CL.campaign?.day);
+    const night = opts.night ?? lightOf(CL.campaign?.day); // P12-03: 0 by default; the gallery passes its own
     // The ground never changes: drawn once per town and scale, then stamped (P10-G3's budget).
     if (opts.k && root.document) ctx.drawImage(G.cached(`town-ground:${hub.id}${story(hub) ? ':sb' : ''}`, opts.k, 960, 540, 0, 0, (c) => ground(c, hub)), 0, 0, 960, 540);
     else ground(ctx, hub);
@@ -501,4 +514,5 @@
   }
 
   G.town = { TALK_VERB, ROLE_LOOK, draw, specOf, personLook, nightOf, culture };
+  G.lightOf = lightOf;
 })(typeof window !== 'undefined' ? window : globalThis);

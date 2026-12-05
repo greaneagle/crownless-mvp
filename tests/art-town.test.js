@@ -119,3 +119,39 @@ test('the story’s cast in the streets: a role or a companion’s look, a woman
   const mara = CL.content.table('dialogue').mara;
   assert.deepEqual({ ...CL.story.lookOf(mara) }, { tag: 'Scout', role: 'townsman', companion: 'mara', gender: null });
 });
+
+/** The colours a town fills whole-screen with (the night's shade is '#5a6890', dusk's '#c9a98e'). */
+function shadeOf(CL, t) {
+  const fills = [];
+  const ctx = fakeCtx();
+  ctx.fillRect = function () {
+    fills.push(String(this.fillStyle));
+  };
+  CL.gfx.town.draw(ctx, t, { font: (px) => `bold ${px}px Georgia` });
+  return fills.filter((f) => f === '#5a6890' || f === '#c9a98e');
+}
+
+test('P12-03: by default every town looks like day at 23:00 and at 06:00; the legacy switch shades it', () => {
+  const { CL } = loadGame();
+  const at = (h) => {
+    CL.campaign.day = Math.floor(CL.campaign.day) + h / 24;
+  };
+  for (const hub of hubs(CL)) {
+    CL.campaign.world.location = hub.settlement;
+    assert.equal(CL.town.enter(hub.settlement), true, hub.id);
+    for (const h of [23, 6, 13]) {
+      at(h);
+      assert.deepEqual(shadeOf(CL, CL.game.town), [], `${hub.id} at ${h}:00: daylight`);
+    }
+  }
+  assert.equal(CL.tuning.set('map.dayNightPicture', true), true);
+  at(23);
+  assert.deepEqual(shadeOf(CL, CL.game.town), ['#5a6890'], 'legacy: night');
+  at(6);
+  assert.deepEqual(shadeOf(CL, CL.game.town), ['#c9a98e'], 'legacy: dawn');
+  at(13);
+  assert.deepEqual(shadeOf(CL, CL.game.town), [], 'legacy: day');
+  CL.tuning.reset('all');
+  at(23);
+  assert.deepEqual(shadeOf(CL, CL.game.town), [], 'reset: daylight again');
+});
