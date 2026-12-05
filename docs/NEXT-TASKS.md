@@ -5952,7 +5952,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-02 · Battle deployment and the global cap (M) — 6.2.0, Specified
+### P12-02 · Battle deployment and the global cap (M) — ✅ Done in 6.2.0
 
 **Now** (plan §4.1). `DEPLOY_CAP { infantry 12, archer 8, cavalry 6 }` × `scaleOf()` limits **your side's** initial placement by role (`js/combat.js:265–293`); at 200 that is 60 / 40 / 30, at 150 45 / 30 / 23 (`tests/battle-size.test.js:29–31`). The excess waits in `allyReserve`, and `reinforce` sends it in at once because the side's cap has room. The enemy's first wave is limited only by `enemyCap`. When a party rides in to a shared battle, `arriveShared` (`js/reinforce.js:236–246`) re-shares both caps from the new totals; each side then fills against its own cap while the other side's living fighters stay, so the sum of active fighters (alive and not routing) can pass `BATTLE.activeCap`. The role caps also size the formation blocks (`startSpot`, `filesOf(deployCap(role))`).
 

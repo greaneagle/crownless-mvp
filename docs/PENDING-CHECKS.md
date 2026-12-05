@@ -22,6 +22,13 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.2.0 (deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12-02: `node scripts/parity.js --siege 30` (about 15 min; the next night run, owner 2026-12-05) | Siege win rates and losses against 6.1.0's; record them under P12-02 in `docs/PHASE-12-VALIDATION.md`. |
+| P12-02: owner play at 200 | A big battle with an infantry-heavy company and a party arriving. The whole company forms up; Logs → "Battle begun" shows the deployment and the reserve; the field never holds more than 200. |
+
 **For 6.1.0 (owner play, deferred):**
 
 | Run | What to look for |

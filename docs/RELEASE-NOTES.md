@@ -1,5 +1,15 @@
 # Crownless — Release Notes
 
+## v6.2.0 — Battle deployment and the global cap (P12-02) · 2026-12-05
+
+### Changed
+- Your whole company deploys when there is room, whatever its make-up: no more men waiting in reserve on an empty field.
+- The battle size now counts both sides together, always: a party riding in waits until there is room.
+- Messages tell your reserves stepping in ("Your reserves: 8 step in") from a party riding in ("The Grey Company: 4 ride in").
+
+### Under the hood
+- The old limits by role (12 foot, 8 archers, 6 horse for each 40) are a legacy switch in Debug → Tuning, off.
+
 ## v6.1.0 — Debug tuning (P12-01) · 2026-12-02
 
 ### New

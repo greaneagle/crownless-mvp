@@ -94,3 +94,24 @@ The owner must explicitly approve these long checks: the full slow suite, three-
 P12-01 through P12-23 were read against the 6.0.0 baseline on 2026-12-01. Their stated
 starting behavior remains the reference for their future work; no task Brief was changed during
 this tools-only task.
+
+## P12-02 (6.2.0): battle deployment and the global cap
+
+Deployment at the start, shared battles, 6.1.0 against this branch (soldiers deployed / in reserve / active):
+
+| Cap | Company | 6.1.0 | P12-02 |
+|---|---|---|---|
+| 40 | 18 foot v 19 (all fit) | 12 / 6 / 32 | 18 / 0 / 38 |
+| 100 | 48 archers v 49 (all fit) | 20 / 28 / 70 | 48 / 0 / 98 |
+| 200 | 98 horse v 99 (all fit) | 30 / 68 / 130 | 98 / 0 / 198 |
+| 200 | 400 foot v 200 | 60 / 340 / 128 | 132 / 268 / 200 |
+| 200 | 400 mixed v 200 | 130 / 270 / 198 | 132 / 268 / 200 |
+| 100 | 149 mixed v 30 | 65 / 84 / 83 | 82 / 67 / 100 |
+
+The rest are the same pattern at 40, 100, 150, 200 for each one-role company. Peak active after a party rides in on each side: 6.1.0 43 at 40, 109 at 100, 219 at 200; P12-02 40, 100, 200.
+
+`parity.js 40 --big` (masher, balanced): fought win % and odds the same as 6.1.0 (close 100 against odds 78, veterans 100 against 90, at 40 and 100); fought losses at close@40 1.98 → 0.30; durations within a second. `npm run bench` at 200: 4.07 → 4.00 ms a frame (noise).
+
+Golden battles: only `assault:attack` changed (its 13 footmen all deploy now) and is re-recorded. With the legacy switch on, all nine equal the old record frame for frame.
+
+The siege measurement (`parity.js --siege 30`) is deferred to the next night run (`docs/PENDING-CHECKS.md`).
