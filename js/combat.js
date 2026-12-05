@@ -47,7 +47,17 @@
   const GUARD_DELAY = { T1: 0.2, T2: 0.13, T3: 0.1 }; // an AI shield's reaction (by tier; by style from P11-10)
   const FEEDBACK = { every: 1.5 }; // the hero's own whiff and out-of-reach words, at most this often (s)
   const INPUT_BUFFER = 0.1; // GDD §6: a press up to 100 ms before recovery ends still swings
+  // P12-02 (D-P12c): the old limits by role on your side's starting deployment, now only a legacy debug switch.
   const DEPLOY_CAP = { infantry: 12, archer: 8, cavalry: 6 };
+  CL.tuning?.register('battle.roleDeployLimits', {
+    group: 'Battle',
+    label: 'Role deployment limits',
+    help: 'Your side starts with at most 12 foot, 8 archers and 6 horse for each 40 of battle size; the rest wait in reserve (as before 6.2.0).',
+    default: false,
+    kind: 'switch',
+    legacy: true,
+  });
+  const roleLimits = () => CL.tuning?.get('battle.roleDeployLimits') === true;
   // GDD §7: cavalry accelerate toward a target, pass through, and turn for another run.
   // P11-08 (docs/PHASE-11-PLAN.md §10.7): the hero in the saddle. A horse's pace, gallop and turning are
   // its own (data/items.js `mount`); Riding turns and gathers it faster and eases a weapon's or a bow's
@@ -105,7 +115,7 @@
   /** How much bigger than the tuned size this battle is: 1 up to 40, 5 at 200. */
   const scaleOf = () => Math.max(1, BATTLE.activeCap / BATTLE.base);
   const ARMY = { from: 20 }; // P9-B4: an enemy of more than this plans as an army (enemyPlan)
-  /** How many of a role may stand on the field at the start (the rest wait in reserve). @param {string} role */
+  /** The legacy limit (P12-02: only with Role deployment limits on): how many of a role may stand on the field at the start. @param {string} role */
   const deployCap = (role) => Math.round(DEPLOY_CAP[role] * scaleOf());
   const DEFAULT_ENCOUNTER = 'captains_trial';
   const GUARD_SPEED = 0.65;
@@ -262,25 +272,32 @@
       g.allyCap = Math.max(1 + withMara, Math.min(1 + withMara + soldiers.length, BATTLE.activeCap - enemyShare));
       g.enemyCap = BATTLE.activeCap - g.allyCap;
     }
-    const placed = { infantry: 0, archer: 0, cavalry: 0 };
-    // How many of each role will form up at the start: a block no bigger than before 3.1.0 forms up as it always did.
-    const forming = { infantry: 0, archer: 0, cavalry: 0 };
-    for (const s of soldiers) {
-      const role = CL.content.troop(s.troop).role;
-      if (role in forming) forming[role]++;
-    }
-    for (const role of Object.keys(forming)) forming[role] = Math.min(forming[role], deployCap(role));
     const divs = CL.divisions.plan(alone ? null : CL.campaign, soldiers); // P9-B4: each soldier's division
     const divOf = (s) => divs.get(s.id ?? `#${soldiers.indexOf(s)}`);
+    // P12-02 (D-P12c): your side's places are filled from every soldier, whatever the role; the rest wait in
+    // reserve. The old limits by role only with the legacy switch on.
+    const legacy = roleLimits();
+    const room = Math.max(0, g.allyCap - 1 - withMara);
+    const forming = { infantry: 0, archer: 0, cavalry: 0 }; // how many of each role form up at the start
+    const placing = [];
     for (const s of soldiers) {
       const role = CL.content.troop(s.troop).role;
-      if (!(role in placed)) continue;
-      if (placed[role] >= deployCap(role) || 1 + withMara + g.allies.length >= g.allyCap) {
+      if (!(role in forming)) continue;
+      if (placing.length >= room || (legacy && forming[role] >= deployCap(role))) {
         g.allyReserve.push({ troop: s.troop, soldierId: s.id, div: divOf(s) });
         continue;
       }
+      forming[role]++;
+      placing.push(s);
+    }
+    // The blocks are as big as those placed (legacy: as the role's limit). One no bigger than before 3.1.0 forms up as it always did.
+    if (legacy) for (const role of Object.keys(forming)) forming[role] = Math.min(soldiers.filter((s) => CL.content.troop(s.troop).role === role).length, deployCap(role));
+    const blocks = legacy ? { infantry: deployCap('infantry'), archer: deployCap('archer'), cavalry: deployCap('cavalry') } : forming;
+    const placed = { infantry: 0, archer: 0, cavalry: 0 };
+    for (const s of placing) {
+      const role = CL.content.troop(s.troop).role;
       const big = forming[role] > DEPLOY_CAP[role];
-      let [x, y] = startSpot(anchor, role, placed[role]++, big);
+      let [x, y] = startSpot(anchor, role, placed[role]++, big, blocks);
       if (big) {
         // A big company on a small field: kept inside it (separation spreads any crowd).
         const b = g.battleMap.bounds || CL.units.BOUNDS;
@@ -314,7 +331,7 @@
     if (opts.plan && !alone) CL.prep.place(g, opts.plan); // the chosen setup (V2-07)
     if (guard.length) {
       const w = g.battleMap.wall;
-      const room = Math.max(0, Math.min(g.allyCap ?? BATTLE.activeCap, BATTLE.activeCap) - g.allies.length - 1);
+      const room = Math.max(0, Math.min(Math.min(g.allyCap ?? BATTLE.activeCap, BATTLE.activeCap) - g.allies.length - 1, roomOf(g)));
       guard.slice(0, room).forEach((troopId, i) => {
         const u = CL.units.afoot(makeUnit(w.centre - w.outside * (50 + (i % 3) * 30), w.gaps[0].y + ((i * 47) % (g.battleMap.height - 200)), 'ally', troopId));
         u.outside = true;
@@ -352,10 +369,11 @@
    * Where the i-th soldier of a role forms up when the battle starts (before any setup moves them):
    * infantry ahead, archers behind and below, cavalry on the left wing. A block no bigger than before
    * 3.1.0 (DEPLOY_CAP) forms up as it always did; a bigger one (`big`, P9-B1) is wider, so a big
-   * company forms a line rather than a long column.
+   * company forms a line rather than a long column. P12-02: a block's files from the number in it (`blocks`).
    * @param {{ x: number, y: number }} anchor @param {string} role @param {number} i @param {boolean} big
+   * @param {Record<string, number>} blocks how many form up in each role's block
    */
-  function startSpot(anchor, role, i, big) {
+  function startSpot(anchor, role, i, big, blocks) {
     if (!big) {
       if (role === 'infantry') return [anchor.x - 95 + (i % 3) * 42, anchor.y - 85 + Math.floor(i / 3) * 47];
       if (role === 'archer') return [anchor.x - 166 + (i % 3) * 40, anchor.y + 58 + Math.floor(i / 3) * 44];
@@ -363,13 +381,13 @@
     }
     // Ranks run front to back (x), files across (y): the files grow with the block, so ranks stay few.
     const filesOf = (n) => Math.max(3, Math.ceil(Math.sqrt(n * 2)));
-    const files = filesOf(deployCap(role));
+    const files = filesOf(blocks[role]);
     const [rank, file] = [Math.floor(i / files), i % files];
     if (role === 'infantry') return [anchor.x - 10 - rank * 42, anchor.y + (file - (files - 1) / 2) * 40];
     if (role === 'archer') return [anchor.x - 230 - rank * 40, anchor.y + (file - (files - 1) / 2) * 38];
     // Cavalry wait on the left wing (up the field, -y), clear of the infantry's line.
-    const cols = Math.max(2, Math.ceil(Math.sqrt(deployCap(role))));
-    const top = ((filesOf(deployCap('infantry')) - 1) / 2) * 40;
+    const cols = Math.max(2, Math.ceil(Math.sqrt(blocks[role])));
+    const top = ((filesOf(blocks.infantry) - 1) / 2) * 40;
     return [anchor.x - 200 + (i % cols) * 52, anchor.y - top - 70 - Math.floor(i / cols) * 50];
   }
 
@@ -378,7 +396,8 @@
     g.wave++;
     const wave = g.encounterDef.waves[g.wave - 1];
     const troops = Object.entries(wave).flatMap(([id, n]) => Array(n).fill(id));
-    const room = enemyCapOf(g);
+    // P12-02: up to the enemy's share, and never past the battle size for both sides together.
+    const room = Math.max(0, Math.min(enemyCapOf(g) - aliveCount(g.enemies), roomOf(g)));
     for (const troopId of troops.slice(0, room)) addEnemy(g, troopId);
     g.enemyReserve = troops.slice(room);
     if (g.share) CL.ui.message(`${g.encounterDef.name}: ${troops.length} · ${g.enemies.length} on the field, the rest in reserve`);
@@ -389,6 +408,14 @@
   const enemyCapOf = (g) => g.enemyCap ?? Number.POSITIVE_INFINITY; // older battle states have no cap
   // Those running from the field (V2-08b) no longer hold a place in it: reserves can step in.
   const aliveCount = (list) => list.reduce((n, u) => n + (u.alive && !u.routing ? 1 : 0), 0);
+  /**
+   * P12-02: everyone active on the field, both sides together (the hero, companions, soldiers, the
+   * garrison, those who rode in, enemies): alive and not running. The battle size caps this.
+   * @param {any} g
+   */
+  const activeCount = (g) => (g.hero?.alive && !g.hero.routing ? 1 : 0) + aliveCount(g.allies || []) + aliveCount(g.enemies || []);
+  /** How many more the field takes before the battle size is reached. @param {any} g */
+  const roomOf = (g) => Math.max(0, BATTLE.activeCap - activeCount(g));
 
   /** Put an enemy on the field: a troop id (in its spawn area), or { troop, join } for one riding in with a party (V2-09). */
   function addEnemy(g, spec) {
@@ -428,7 +455,9 @@
 
   /**
    * Reserves step in as others fall: a stack at a time (or the last few), each side up to its
-   * share of the field. Called every frame; cheap when nothing waits.
+   * share of the field and never past the battle size for both together (P12-02): a side above its
+   * share after a party rode in keeps everyone and receives no one until it falls below.
+   * Called every frame; cheap when nothing waits.
    */
   function reinforce(g) {
     const sides = [
@@ -438,7 +467,7 @@
     const stack = stackOf(g);
     for (const s of sides) {
       if (!s.reserve?.length) continue;
-      const free = s.cap - s.alive;
+      const free = Math.min(s.cap - s.alive, roomOf(g));
       if (free < Math.min(stack, s.reserve.length)) continue;
       const n = Math.min(free, s.reserve.length);
       const entry = g.share ? reserveEntry(g, s.team) : null; // P9-B2: in a group, from behind their own line
@@ -453,10 +482,25 @@
       const quiet = g.share && g.t - (g.reserveNoteAt?.[s.team] ?? -99) < RESERVES.noteEvery;
       if (!quiet) {
         if (g.reserveNoteAt) g.reserveNoteAt[s.team] = g.t;
-        CL.ui.message(`${s.who}: ${n} join the fight${s.reserve.length ? ` (${s.reserve.length} still waiting)` : ''}`);
+        CL.ui.message(`${arrivalWords(g, s, stepping, own)}${s.reserve.length ? ` (${s.reserve.length} still waiting)` : ''}`);
       }
       CL.diag.log('info', 'Reinforcements', { side: s.who, joined: n, waiting: s.reserve.length });
     }
+  }
+
+  /**
+   * P12-02: who stepped in, your own reserve apart from a party that rode in ("Your reserves: 8 step in ·
+   * The Grey Company: 4 ride in"). @param {any} g @param {{ team: string, who: string }} s @param {any[]} stepping @param {number} own
+   */
+  function arrivalWords(g, s, stepping, own) {
+    const parts = own ? [`${s.who}: ${own} step in`] : [];
+    const byParty = new Map();
+    for (const r of stepping) if (r?.join != null) byParty.set(r.join, (byParty.get(r.join) || 0) + 1);
+    for (const [id, k] of byParty) {
+      const name = g.joining?.find((j) => j.id === id)?.name || 'Their allies';
+      parts.push(`${s.team === 'ally' ? 'The' : 'More'} ${name}: ${k} ride in`);
+    }
+    return parts.join(' · ');
   }
 
   /**
@@ -1641,6 +1685,9 @@
     RESERVES,
     shareOf,
     fieldShare,
+    activeCount,
+    roomOf,
+    roleLimits,
     stackOf,
     scaleOf,
     deployCap,

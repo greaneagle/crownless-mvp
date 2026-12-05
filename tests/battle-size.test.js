@@ -26,9 +26,8 @@ test('the battle size: 20 to 200 in steps of 10, nothing else', () => {
   assert.equal(CL.combat.BATTLE.activeCap, 150);
   CL.combat.setActiveCap(40);
   assert.equal(CL.combat.scaleOf(), 1);
-  same([CL.combat.deployCap('infantry'), CL.combat.deployCap('archer'), CL.combat.deployCap('cavalry')], [12, 8, 6], 'at 40 as before');
   CL.combat.setActiveCap(150);
-  same([CL.combat.deployCap('infantry'), CL.combat.deployCap('archer'), CL.combat.deployCap('cavalry')], [45, 30, 23]);
+  assert.equal(CL.combat.scaleOf(), 3.75);
 });
 
 test('the default: a device that never chose follows the default; one that chose keeps its size', () => {
@@ -105,6 +104,7 @@ test('a big company forms a wide line inside the field, and fills its share of a
   assert.equal(g.battleMap.width, Math.round(CL.W * Math.round(3 * CL.arena.growth(150) * 100) / 100), 'the field grown for 150');
   assert.ok(g.battleMap.width > 2880);
   assert.equal(1 + g.allies.length, 75, 'the hero and 74 on the field');
+  assert.equal(g.allies.filter((a) => a.role === 'infantry').length, 50, 'P12-02: more foot than the old limit of 45, because the field has room');
   assert.equal(g.allyReserve.length, 120 - 74);
   assert.equal(g.enemies.length, 75);
   assert.ok(g.allies.every((a) => a.x >= b.minX && a.x <= b.maxX && a.y >= b.minY && a.y <= b.maxY), 'inside the field');

@@ -15,10 +15,10 @@ function cavalryBattle(riders, waves, opts) {
   return env;
 }
 
-test('cavalry deploy on the left wing, up to 6, clear of obstacles', () => {
+test('cavalry deploy on the left wing, all of them when there is room (P12-02), clear of obstacles', () => {
   const { CL } = cavalryBattle(8, [{ looter: 1 }], { map: 'forest_clearing' });
   const cav = CL.game.allies.filter((a) => a.role === 'cavalry');
-  assert.equal(cav.length, 6);
+  assert.equal(cav.length, 8);
   for (const u of cav) {
     assert.ok(u.x < CL.game.hero.x, 'behind the hero, on the left');
     assert.equal(CL.units.blocked(u.x, u.y) && CL.game.battleMap.obstacles.some((o) => CL.units.inside(o, u.x, u.y, CL.units.UNIT_RADIUS - 0.5)), false);
