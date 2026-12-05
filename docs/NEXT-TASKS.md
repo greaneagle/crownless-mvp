@@ -5846,7 +5846,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-00 · The 6.0.0 baseline and the owner's observations (M) — 6.0.1, Specified
+### P12-00 · The 6.0.0 baseline and the owner's observations (M) — ✅ Done in 6.0.1
 
 **Now.** At 5.19.0 the tools exist (`scripts/duel-lab.js`, `tactics-lab.js`, `progression.js`, `parity.js`, `bench-battle.js`, `economy-report.js`, `landed.js`, `long-run.js`, `prototype-g.js`, `tests/helpers/pilots.js`, the campaign bot), but none reports a battle's **duration from first contact**, time to first casualty, attacks attempted against landed, or an early-defeat rate for new characters. P11-T's numbers are the last word on 6.0.0 combat. The historical durations quoted in the assignment do not match the record (plan §4.8) and are not used.
 
@@ -5896,9 +5896,11 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Explain:** none.
 - **Not here:** any change to rules.
 
+**Done (6.0.1, 2026-12-02).** Battle timing, `scripts/early-game.js`, `scripts/travel-lab.js` and `scripts/sight-lab.js` added with their tests; the short baseline matrix is in `docs/PHASE-12-VALIDATION.md`. No rule changed. The owner's M0 play and the night run are deferred (`docs/PENDING-CHECKS.md`).
+
 ---
 
-### P12-01 · Debug tuning: one store over the defaults (S–M) — 6.1.0, Specified
+### P12-01 · Debug tuning: one store over the defaults (S–M) — ✅ Done in 6.1.0
 
 **Now.** Balancing constants live in each module (`MELEE`, `DEPLOY_CAP`, `RATE` and `TERMS` in `js/morale.js`, `sight` in `data/world_map.js`, `MAP_SPEEDS` in `js/settings.js`, `baseSpeed` and templates' `speed`, the XP curve in `js/character.js`). The Debug panel (`js/debug.js`, `js/ui.js` `renderDebug`) has action buttons and a few toggles; there is no store of tunable values and no reset.
 

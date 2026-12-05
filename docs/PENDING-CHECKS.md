@@ -22,6 +22,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.1.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12-01: Debug Tuning at 812 × 375 | Open Debug → Tuning. Change Test value, confirm its default, range and help are readable, reset it with Reset all, then reload to confirm it is gone. |
+
 **Earlier milestone play still useful at 6.0.0:**
 
 | Run | What to look for |

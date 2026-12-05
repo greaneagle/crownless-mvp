@@ -1,5 +1,18 @@
 # Crownless — Release Notes
 
+## v6.1.0 — Debug tuning (P12-01) · 2026-12-02
+
+### New
+- Debug tuning is available in development builds. Values are session-only, resettable and shown in diagnostics and battle reports.
+
+### Under the hood
+- Tuning experiments are never saved or exported.
+
+## v6.0.1 — The Phase 12 baseline (P12-00) · 2026-12-02
+
+### Under the hood
+- Battle timing and new early-game, travel and sight labs measure 6.0.0 for Phase 12 (`docs/PHASE-12-VALIDATION.md`). No rule changed. Merged without a build of its own; the tools first ship in 6.1.0.
+
 ## v6.0.0 — The Art of War (P11-T) · 2026-12-01
 
 ### New
