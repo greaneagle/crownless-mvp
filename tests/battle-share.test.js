@@ -114,10 +114,19 @@ test('a party that rides in joins its side’s reserve, first in line, and the s
   // You 60, them 60: 20 each on a field of 40 (nobody already fighting leaves it).
   assert.deepEqual([g.allyCap, g.enemyCap], [20, 20]);
   assert.equal(1 + standing(g.allies), 24, 'your 24 stay on');
-  assert.equal(standing(g.enemies), 20, 'four of the newcomers ride straight in');
+  // P12-02: the field is full (24 and 16), so none of the newcomers ride in yet: the battle size holds.
+  assert.equal(standing(g.enemies), 16, 'the field stays at 40');
+  assert.equal(g.enemies.filter((e) => e.join === j.id).length, 0);
+  assert.equal(CL.combat.activeCount(g), 40);
+  assert.equal(g.enemyReserve[0].join, j.id, 'the newcomers first in line');
+  assert.equal(g.enemyReserve.length, 20 + 24);
+  // Four of yours fall: your side, above its new share, receives no one; theirs fills the room.
+  for (const a of g.allies.filter((x) => x.soldierId != null && x.alive).slice(0, 4)) a.alive = false;
+  CL.combat.reinforce(g);
+  assert.equal(1 + standing(g.allies), 20, 'yours down to the new share; nobody of yours steps in');
+  assert.equal(standing(g.enemies), 20, 'four of the newcomers ride in');
   assert.equal(g.enemies.filter((e) => e.join === j.id).length, 4);
-  assert.equal(g.enemyReserve[0].join, j.id, 'the rest first in line');
-  assert.equal(g.enemyReserve.length, 24 + 16);
+  assert.equal(CL.combat.activeCount(g), 40);
 });
 
 test('fixed encounters keep their waves: a lair, a story band, the tournament, the walls', () => {

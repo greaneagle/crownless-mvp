@@ -50,19 +50,23 @@ test('a smaller battle size keeps the field to the cap; the rest wait and step i
   fell(CL, g.allies, 1);
   assert.equal(g.allyReserve.length, waiting - 3);
   assert.equal(onField(), 20);
-  assert.ok(uiCalls.some((x) => x[0] === 'message' && /Your reserves: 3 join the fight/.test(x[1])));
+  assert.ok(uiCalls.some((x) => x[0] === 'message' && /Your reserves: 3 step in/.test(x[1])));
   // Reinforcements are real soldiers from the roster: they count for XP and casualties.
   assert.ok(g.allies.slice(-3).every((a) => a.soldierId != null && a.team === 'ally'));
   assert.ok(onField() <= 20, 'never over the cap');
 });
 
-test('soldiers beyond their formation slots fight as reserves instead of sitting out', () => {
-  const { CL, g } = battle({ soldiers: Array(15).fill('footman') });
-  assert.equal(g.allies.length, 12, 'twelve infantry in formation');
-  assert.equal(g.allyReserve.length, 3);
+test('P12-02: a company of one role deploys whole when the field has room; beyond its share it waits in reserve', () => {
+  const whole = battle({ soldiers: Array(15).fill('footman') });
+  assert.equal(whole.g.allies.length, 15, 'all fifteen foot on the field (the old limit was twelve)');
+  assert.equal(whole.g.allyReserve.length, 0, 'no reserve at the start');
+  const { CL, g } = battle({ soldiers: Array(40).fill('footman') });
+  assert.equal(1 + g.allies.length, g.allyCap, 'the company fills its share');
+  assert.equal(g.allyReserve.length, 40 - (g.allyCap - 1));
+  const waiting = g.allyReserve.length;
   fell(CL, g.allies, 3);
-  assert.equal(g.allyReserve.length, 0);
-  assert.equal(live(g.allies), 12);
+  assert.equal(g.allyReserve.length, waiting - 3);
+  assert.equal(1 + live(g.allies), g.allyCap);
 });
 
 test('a big enemy wave holds some back; the battle only ends once the reserves are spent', () => {

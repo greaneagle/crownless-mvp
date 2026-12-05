@@ -1,5 +1,5 @@
 {
-  "recordedOn": "5.14.0",
+  "recordedOn": "6.1.0",
   "scenarios": {
     "bench@40": {
       "frames": 1800,
@@ -82,14 +82,14 @@
       "t": 13.9
     },
     "assault:attack": {
-      "frames": 1496,
-      "digest": "b463adbf2dacedf3507c769af587532780727061566075f2c38f6cf52fa22998",
+      "frames": 1429,
+      "digest": "337db721f731a252c8eeb71a314c39ed34f85de9072efd0fbc1f9efe5e67fbb6",
       "mode": "result",
       "win": false,
       "heroHp": 0,
       "allies": 0,
-      "enemies": 17,
-      "t": 29.92
+      "enemies": 19,
+      "t": 28.58
     }
   }
 }

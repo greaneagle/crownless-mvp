@@ -6009,6 +6009,8 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Explain:** none.
 - **Not here:** pacing (P12-14).
 
+**Done (2026-12-05).** Built in the Brief's order. Your side places up to its share from every soldier, whatever the role, and the blocks are sized by those placed. `CL.combat.activeCount` / `roomOf` cap both sides together in the first placement, `spawnWave`, `reinforce`, `arrive`, `arriveShared` and the walls' garrison. The legacy switch `battle.roleDeployLimits` (off) restores the old limits: with it on, all nine golden battles equal their record. `assault:attack` is re-recorded (its 13 footmen all deploy now). Messages tell your reserves from a party riding in. Tests: `tests/battle-cap.test.js` (new) and updated battle-size, battle-share, scaling, combat and cavalry tests; `npm test`, lint, and the battle-share, battle-size, battle and layout browser specs (desktop and phone). Measured in the change note. Open: a Rally can briefly bring the active count above the size; the close parity scenario's gap was already outside B-01's band before this task; the siege measurement goes to the next night run (owner, 2026-12-05); the owner's play waits.
+
 ---
 
 ### P12-03 · Daylight by default (S) — 6.3.0, Specified

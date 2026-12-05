@@ -209,7 +209,7 @@
     const ally = j.side === 'ally';
     const alive = (arr) => arr.reduce((n, u) => n + (u.alive && !u.routing ? 1 : 0), 0);
     if (g.share) return arriveShared(g, j, list, ally, alive);
-    let room = CL.combat.BATTLE.activeCap - alive(g.allies) - (g.hero.alive ? 1 : 0) - alive(g.enemies);
+    let room = CL.combat.roomOf(g); // P12-02: the battle size counts both sides together
     let waiting = 0;
     for (const troop of list) {
       if (room > 0) {
@@ -232,7 +232,8 @@
   /**
    * P9-B2: in a shared battle a party that rides in joins its side's reserve, first in line, and the
    * field is shared again by the new numbers (nobody already fighting leaves it). Its men still ride
-   * in from their own side of the field. @param {any} g @param {any} j @param {string[]} list
+   * in from their own side of the field. P12-02: only into the room the battle size leaves; a side
+   * above its new share keeps everyone and receives no one until it falls below. @param {any} g @param {any} j @param {string[]} list
    */
   function arriveShared(g, j, list, ally, alive) {
     const reserve = ally ? g.allyReserve : g.enemyReserve;

@@ -257,7 +257,7 @@ test('archer accuracy: a hit roll aims true, a miss roll throws the shot off lin
   assert.ok(Math.abs(Math.atan2(miss.dy, miss.dx)) >= 0.12 - 1e-9, 'deflected at least 0.12 rad');
 });
 
-test('startBattle deploys only healthy soldiers, capped at 12 infantry and 8 archers', () => {
+test('startBattle deploys only healthy soldiers, every one when the field has room (P12-02)', () => {
   const { CL, uiCalls } = setup();
   const c = CL.campaign;
   c.roster = [];
@@ -266,8 +266,9 @@ test('startBattle deploys only healthy soldiers, capped at 12 infantry and 8 arc
   c.roster[0].woundedUntil = 5;
   CL.combat.startBattle();
   const roles = CL.game.allies.map((a) => a.role);
-  assert.equal(roles.filter((r) => r === 'infantry').length, 12);
-  assert.equal(roles.filter((r) => r === 'archer').length, 8);
+  assert.equal(roles.filter((r) => r === 'infantry').length, 13, 'the 13 healthy levies (the old limit was 12)');
+  assert.equal(roles.filter((r) => r === 'archer').length, 10, 'all 10 hunters (the old limit was 8)');
+  assert.equal(CL.game.allyReserve.length, 0);
   assert.ok(!CL.game.allies.some((a) => a.soldierId === c.roster[0].id), 'wounded soldier stays in camp');
   assert.ok(CL.game.allies.every((a) => c.roster.some((s) => s.id === a.soldierId)));
   assert.equal(CL.game.mode, 'battle');
