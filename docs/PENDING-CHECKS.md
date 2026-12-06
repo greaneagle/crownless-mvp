@@ -22,6 +22,13 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.8.0 (a night run and owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12-08: `node scripts/progression.js 360 3` (about 45 minutes; the owner's night run) | Days to levels 10, 25, 40 and 60 for each bot style over a year, against the targets proposed for Q-6. Does any style stall (no level for 60 days)? |
+| P12-08: owner M3 view of progression (with P12-09) | Create a character with five points placed and one kept; level a few times; spend on the sheet. Do the Q-6 targets feel right? Are the suggested placings (Q-7) sensible? |
+
 **For 6.7.0 (owner play, deferred):**
 
 | Run | What to look for |

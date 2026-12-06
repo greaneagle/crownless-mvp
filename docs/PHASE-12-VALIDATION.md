@@ -163,3 +163,18 @@ Play check in the browser at 13:00: the HUD reads "Day 1, Afternoon"; its title 
 ## P12-07 (6.7.0): your look
 
 The creator's editor: 24 changes (faces, colours, beard), each redrawing the editor, the face and the figure: 7.8 ms median, 22 ms at most (desktop Chromium; the phone profile emulates a phone's screen, not its processor). The bake cache: the hero's figure is keyed by its look's signature, so a change replaces its entry; the portrait images are cached by the whole look (the existing 400-entry cap).
+
+## P12-08 (6.8.0): progression to 99
+
+`node scripts/progression.js 180 3`, one style a process (8–15 minutes each). Day of each level, seeds 1/2/3:
+
+| Style | L5 | L10 | L15 | L20 | Level at 60 / 120 / 180 |
+|---|---|---|---|---|---|
+| hands-off | 17/13/36 | 67/54/81 | 127/123/145 | 178/–/– | 9,10,7 / 14,14,12 / 20,19,18 |
+| presets | 32/26/25 | 78/67/62 | 138/123/115 | –/171/171 | 8,9,9 / 13,14,15 / 18,20,20 |
+| expert | 27/27/32 | 66/78/71 | 124/131/125 | 174/–/176 | 9,8,8 / 14,13,14 / 20,19,20 |
+| ruler | the same numbers as hands-off on these seeds, to the day (not looked into here) | | | | |
+
+Level 10 comes on day 54–81, as at 6.0.0 (P11-00: day 49–55 for the quicker seeds); past 10 a level every 10–12 days (the provisional growth matches the curve's doubling), so level 20 by about day 175 (6.0.0's bots: level 15/16/14 at day 180). XP at day 180: 25,400–30,100 before Intelligence and the growth, all from battles and contracts. By the same pace (extrapolated, not measured): level 25 about day 230, 40 about day 400, 60 about day 620, 99 about day 1,050.
+
+**Q-6, proposed (provisional until the owner confirms):** level 10 in the first two months (day 50–80, unchanged); 25 within the first year's second season (about day 200–250); 40 about a year (day 360–420); 60 about two years (day 600–700); 99 after about three years of campaign (day 1,000–1,100): at Relaxed speed about 28 hours on the map alone, so perhaps 60–100 hours of play for a committed player. `S` 11 is kept for this; P12-23 replaces the provisional growth with XP from what you do and re-measures.

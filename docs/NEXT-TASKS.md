@@ -6286,7 +6286,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-08 · Progression to 99: caps, curve, the rank contract, points at creation (L) — 6.8.0, Specified
+### P12-08 · Progression to 99: caps, curve, the rank contract, points at creation (L) — ✅ Done in 6.8.0
 
 **Now** (plan §4.7). `MAX_LEVEL 20`, `MAX_SKILL 10`, `MAX_ATTRIBUTE 20`, attributes start at 5 and skills at 0, an origin +1 and +1, a skill point a level, an attribute point every even level; XP `round(100 × L^1.35)` below 10, then 2,239 + 550 a level (cumulative 8,428 to 10, 55,568 to 20); `ch.xp` is progress to the next level; `INT_XP` +2% a point above 5; `budget { cap 20, middle 10, late 15 }` and the requirement rule (`js/gear.js`, `tests/requirements.test.js`); retraining at masters (P11-17) returns `spent` points.
 

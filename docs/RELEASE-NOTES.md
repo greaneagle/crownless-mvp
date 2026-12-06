@@ -1,3 +1,12 @@
+## v6.8.0 — Progression to 99 (P12-08) · 2026-12-06
+
+### New
+- Levels now go to 99, and attributes and skills to 20. Levels come as quickly as before to 10, then each asks more than the last; level 99 is a long achievement, never needed.
+- Your strengths: when you make your hero you place five attribute points, each attribute's effect said in plain words. Keep any you like and spend them later from Party. Suggested places them for your origin.
+### Changed
+- Attributes and skills now start at 1 (a beginner), not 5 and 0. A new hero is as strong as before; the numbers on the sheet and on gear requirements moved to the new scale (a piece that needed Strength 7 now needs Strength 3, and One-Handed 3 is now One-Handed 4: the same points either way).
+- Until later updates give experience for more of what you do, battles, contracts and quests give more of it as you rise past level 10.
+
 # Crownless — Release Notes
 
 ## v6.7.0 — Your look (P12-07) · 2026-12-06
