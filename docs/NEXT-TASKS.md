@@ -6346,7 +6346,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-09 · Attributes and skills across their new ranges (L) — 6.9.0, Specified
+### P12-09 · Attributes and skills across their new ranges (L) — ✅ Done in 6.9.0
 
 **Now** (plan §4.7). Effects assume attributes around 5 and skills to 10: HP `60 + 5 × Str`; capacity `12 + 1.2 × (base Str − 5)`; Agility +2% pace above 5 and 6% less load penalty; Intelligence +2% XP above 5; Charisma story requests only; weapon skills +3% damage and −0.02 s recovery a point; Shield +10% capacity and recovery and +2° a side a point; Leadership +5 places a point (ceiling 200); Tactics +3% simulated power; Trade ±1% a point; Riding's turn, gather and saddle penalty per point; Archery's draw `max(0.6, 1 − 0.03 × rank)`; crossbow draw by `Str − 6`. Item requirements (`data/items.js`, `data/weapons.js` `req`) are set against P11-03's budget.
 

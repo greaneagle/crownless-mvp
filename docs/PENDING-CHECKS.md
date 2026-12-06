@@ -22,6 +22,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.9.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12-09: owner M3 view of the new ranges (with P12-08) | Two new characters of different origins: the opening fight, the sheet's words (Party: What each attribute and skill does), the first upgrades. Is any rank-1 character weak, any rank-20 effect too strong? Do the armoury's requirements feel like goals (a Greatsword at Strength 6 and Two-Handed 6, a Knight's Sword at One-Handed 12)? Q-8: do Charisma's bargains feel worth a point? Q-9: is 63 places at Leadership 20 right? |
+
 **For 6.8.0 (a night run and owner play, deferred):**
 
 | Run | What to look for |

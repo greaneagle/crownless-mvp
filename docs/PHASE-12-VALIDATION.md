@@ -178,3 +178,47 @@ The creator's editor: 24 changes (faces, colours, beard), each redrawing the edi
 Level 10 comes on day 54–81, as at 6.0.0 (P11-00: day 49–55 for the quicker seeds); past 10 a level every 10–12 days (the provisional growth matches the curve's doubling), so level 20 by about day 175 (6.0.0's bots: level 15/16/14 at day 180). XP at day 180: 25,400–30,100 before Intelligence and the growth, all from battles and contracts. By the same pace (extrapolated, not measured): level 25 about day 230, 40 about day 400, 60 about day 620, 99 about day 1,050.
 
 **Q-6, proposed (provisional until the owner confirms):** level 10 in the first two months (day 50–80, unchanged); 25 within the first year's second season (about day 200–250); 40 about a year (day 360–420); 60 about two years (day 600–700); 99 after about three years of campaign (day 1,000–1,100): at Relaxed speed about 28 hours on the map alone, so perhaps 60–100 hours of play for a committed player. `S` 11 is kept for this; P12-23 replaces the provisional growth with XP from what you do and re-measures.
+
+## P12-09 (6.9.0): attributes and skills across their new ranges
+
+The effects (`max` × curve; the curve's rank 1, 5, 10, 20, 25):
+
+| Effect | Reads | Curve | 1 | 5 | 10 | 20 | 25 (most) |
+|---|---|---|---|---|---|---|---|
+| Health | Strength | sturdy | 78 | 90 | 105 | 135 | 150 |
+| Carry | base Strength | build | 12.2 | 16.2 | 21.2 | 31.1 | 36 |
+| Walking pace | Agility | easing | +2% | +9% | +15% | +19% | +20% |
+| Load relief | Agility | easing | 6% | 28% | 44% | 57% | 60% |
+| Experience | Intelligence | easing | +2% | +9% | +15% | +19% | +20% |
+| Bargains | Charisma | easing | 2% | 9% | 15% | 19% | 20% |
+| Crossbow loading | base Strength | easing | 4% | 19% | 29% | 38% | 40% |
+| Weapon damage | its skill | easing | +3% | +15% | +23% | +31% | +32% |
+| Weapon recovery | its skill (× the family's share) | steady | 1% | 6% | 12% | 24% | 30% |
+| Shield hold and recovery | Shield | easing | +8% | +37% | +58% | +77% | +80% |
+| Shield arc | Shield | easing | 2° | 9° | 15° | 19° | 20° |
+| Bow draw | Archery | easing | 4% | 19% | 29% | 38% | 40% |
+| Horse turning | Riding | easing | +8% | +37% | +58% | +77% | +80% |
+| Horse gathering | Riding | easing | +5% | +23% | +36% | +48% | +50% |
+| Saddle penalty relief | Riding | easing | 8% | 37% | 58% | 77% | 80% |
+| Company places | Leadership | steady | 3 | 16 | 31 | 63 | 80 |
+| Simulated strength | Tactics | easing | +3% | +14% | +22% | +29% | +30% |
+| Prices | Trade | steady | 0.8% | 4% | 8% | 16% | 20% |
+
+Duels (`duel-lab`'s duels, 40 seeds, the Worn Sword and the light set, each hero as created: origin +1 and its suggested five; `main` 6.8.0's hero as 6.7.0's, which plays as 6.0.0's). Win rate, masher / timer:
+
+| Hero | Looter | Footman | Huscarl |
+|---|---|---|---|
+| 6.0.0 (6.7.0's Farmhand, 90 health) | 100 / 100 | 100 / 100 | 15 / 100 |
+| Farmhand (Strength 5, 90 health) | 100 / 100 | 100 / 100 | 38 / 100 |
+| Traveller, Noble, Scout, Peddler (84 health) | 100 / 100 | 100 / 100 | 0 / 100 |
+| Level-40 sword-and-shield specialist (Strength 16, One-Handed 20, Shield 16) | 100 / 100 | 100 / 100 | 100 / 100 (41% health left; 57% at 6.8.0's runaway numbers) |
+
+The opening fights are won as at 6.0.0; the huscarl is a veteran's opponent, beaten by a beginner only with timing, by a level-40 specialist every time.
+
+`parity.js 40` (masher, balanced): fought over the stated odds 9 / 10 / 21 / 17 / 11 points (lone hero, small, close, veterans, outnumbered), 6.8.0's 8 / 10 / 21 / 17 / 4: the same within the seeds' spread.
+
+The campaign bot (20 days, 20 seeds, the acceptance loop): 5.1 contracts, 15.1 wins, level 5.4 on average (6.8.0: 5.4, 16.6, 5.5); one seed with no contract either way (seed 3 here, so the acceptance test uses seed 5).
+
+The bots' company places from Leadership (the bot raises Leadership first, now to 20): level 10, 31 (6.8.0: 45); level 25 and 40, 63 (6.8.0: 50, the bot stopping at 11 then).
+
+`npm run economy` (`economy-report.js 60 12`, the campaign bot): income a campaign-day 91.7 crowns (6.8.0: 87.6), spending 88.6 (84.4: hiring 16.5 either way, food 10.4 against 8.7, wages 14.7 against 14.3); median money 244 at day 60 (185), level 10 either way, 19 soldiers (17); wins 53.6, losses 8.6 (52.5, 9.8). Trade's bound holds: no buy-and-sell round trip in one town gains, to Trade 20 (`tests/trade.test.js`). P12-18 re-measures Trade with the markets.

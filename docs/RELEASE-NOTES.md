@@ -1,3 +1,14 @@
+## v6.9.0 — Attributes and skills across their new ranges (P12-09) · 2026-12-06
+
+### New
+- Charisma strikes better bargains: soldiers you hire and tolls you pay cost less, and lords' kin pay more to ransom them.
+- Party: What each attribute and skill does now says what yours does at your rank and the next ("Strength 3: 84 health, carry 14.2; at 4: 87 health, carry 15.2").
+### Changed
+- Every attribute and skill now helps from rank 1 and keeps helping to 20, the first ranks most. Nothing runs away at 20: a weapon skill adds up to about 30% damage, Intelligence up to a fifth more experience, Tactics up to 30% in a simulated battle, Trade up to a fifth off prices, and a shield, a horse and a bow each have their limits.
+- Health comes from Strength: 78 at 1, 84 at 3, 90 at 5, 135 at 20.
+- Leadership: 3 more soldiers at rank 1, about 30 at 10, 63 at 20. Your company still reaches 200 at most, later in a career.
+- The better gear now asks more: the town armouries' pieces are a goal for a developing hero (a Greatsword needs Strength 6 and Two-Handed 6), the rarest for an experienced one (a Knight's Sword needs One-Handed 12, a Mail Hauberk Strength 8). Starting kit and village gear still need nothing.
+
 ## v6.8.0 — Progression to 99 (P12-08) · 2026-12-06
 
 ### New
