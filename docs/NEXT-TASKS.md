@@ -6228,7 +6228,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-07 · Your look: appearance in the creator and the sheet (M–L) — 6.7.0, Specified
+### P12-07 · Your look: appearance in the creator and the sheet (M–L) — ✅ Done in 6.7.0
 
 **Now** (plan §4.10). The character saves `gender` and `cloak` (four named colours). `heroLook` gives every hero skin `SKINS[1]`, hair `HAIRS[2]`, a braid for a woman or short hair otherwise, a face hashed from the **name** and **no beard** (`js/art/ui.js:112–115`). The kit has 5 skins, 7 hair colours, 5 eye colours, six hairstyles (`short`, `long`, `braid`, `bun`, `bald`, `tied`), four facial-hair kinds (none, stubble, short with a moustache, full) and 81 faces (`shape`, `brow`, `nose`, `mouth`, three each). The creator's preview is 72 × 92 (`#heroPreview`). Portraits, the sheet, the map's company, towns and battles each build the hero's look through `heroFrom`/`heroLook`.
 

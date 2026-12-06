@@ -1,5 +1,14 @@
 # Crownless — Release Notes
 
+## v6.7.0 — Your look (P12-07) · 2026-12-06
+
+### New
+- Choose your look when you create your character: a face, skin, hair and its style, a beard or none, eyes and your cloak. Each colour comes from a list or your own (Custom). The picture shows your face large; Show my gear puts on your kit. Randomise suggests a look; Reset goes back to the first one.
+- Change it any time, free, from Party: Appearance. You look the same in your portrait, on the map, in town and in battle, and your banner takes your cloak's colour.
+
+### Changed
+- Your face no longer changes with your name.
+
 ## v6.6.0 — Times of day on the HUD (P12-06) · 2026-12-06
 
 ### Changed

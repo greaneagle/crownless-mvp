@@ -159,3 +159,7 @@ Tedium check, real seconds at Relaxed: Stonebridge â†’ Oakford (village) 13 s, â
 ## P12-06 (6.6.0): times of day on the HUD
 
 Play check in the browser at 13:00: the HUD reads "Day 1, Afternoon"; its title "Day 1, 13:00 (tap for the exact time)"; a click on the panel says "It is Day 1, 13:00." on the message line and starts no journey. `text-size` passes at every size (its walk sees the label of its own hour, not "Late evening"; the longest label at Larger is for the owner's M2 view).
+
+## P12-07 (6.7.0): your look
+
+The creator's editor: 24 changes (faces, colours, beard), each redrawing the editor, the face and the figure: 7.8 ms median, 22 ms at most (desktop Chromium; the phone profile emulates a phone's screen, not its processor). The bake cache: the hero's figure is keyed by its look's signature, so a change replaces its entry; the portrait images are cached by the whole look (the existing 400-entry cap).
