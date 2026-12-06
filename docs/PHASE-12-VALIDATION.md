@@ -222,3 +222,21 @@ The campaign bot (20 days, 20 seeds, the acceptance loop): 5.1 contracts, 15.1 w
 The bots' company places from Leadership (the bot raises Leadership first, now to 20): level 10, 31 (6.8.0: 45); level 25 and 40, 63 (6.8.0: 50, the bot stopping at 11 then).
 
 `npm run economy` (`economy-report.js 60 12`, the campaign bot): income a campaign-day 91.7 crowns (6.8.0: 87.6), spending 88.6 (84.4: hiring 16.5 either way, food 10.4 against 8.7, wages 14.7 against 14.3); median money 244 at day 60 (185), level 10 either way, 19 soldiers (17); wins 53.6, losses 8.6 (52.5, 9.8). Trade's bound holds: no buy-and-sell round trip in one town gains, to Trade 20 (`tests/trade.test.js`). P12-18 re-measures Trade with the markets.
+
+## P12-10 (6.10.0): sight on the map, rebalanced
+
+`node scripts/sight-lab.js` (the company's radius toward a band, map units; Pathfinding by rank; 6.9.0 in brackets where it differs):
+
+| Condition | Radius |
+|---|---|
+| Day, grass, Pathfinding 1 | 17.0 (12) |
+| Night | 13.6 (7.2) |
+| Into a forest | 12.7 (7.2) |
+| From hills | 22.0 (15.6) |
+| Pathfinding 10 / 20 | 23.0 / 25.2 (16.3 / 21.1) |
+| Mara / a scout / a horse | 20.4 / 25.4 / 18.7 |
+| The floor case: night, into a forest, low ground, nothing helping | 10.2 (9.6 with Pathfinding's share off; 6.9.0: 4.3) |
+| A careful company at night into a forest (Pathfinding 10, a scout) | 20.7 |
+| The ceiling case: Pathfinding 20, Mara, a scout, a horse, noon, from a hill | 40 (2.5 × base; 66 uncapped) |
+
+`node scripts/sight-lab.js --traffic` (the campaign bot's travel, 30 days, seeds 1–3): parties first seen 70 / 69 / 65 times at 12.9 / 12.8 / 12.7 on average (6.9.0: 66 / 65 / 54 at 10.5 / 9.8 / 9.2); the company first seen by 26 / 29 / 21 parties from 6.3 / 7.7 / 6.2 (6.9.0: 23 / 24 / 8 from 7.0 / 7.6 / 3.5): NPC detection unchanged by design (their numbers move with the bot's different routes). A band's detection (7–9 × your visibility, 0.7–1.3) by day is about 5–12: the floor case's 9.6–10.2 sees it about as far. The early warning time (P12-12) is the real target.

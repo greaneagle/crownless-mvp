@@ -1,3 +1,10 @@
+## v6.10.0 — Sight on the map, rebalanced (P12-10) · 2026-12-06
+
+### Changed
+- You see further on the map: about 16 by day, still less at night and into a forest, but the night and the trees hide you from bands more than they hide bands from you. You usually see what is near in time to choose.
+- A scout, Pathfinding, Mara and a horse still let you see further, up to a limit; forts and towns you hold, and your patrols, watch wider circles.
+- Bands, patrols and lords see you as far as before.
+
 ## v6.9.0 — Attributes and skills across their new ranges (P12-09) · 2026-12-06
 
 ### New

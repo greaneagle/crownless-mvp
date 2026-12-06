@@ -6405,7 +6405,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-10 · Sight on the map, rebalanced (M) — 6.10.0, Specified
+### P12-10 · Sight on the map, rebalanced (M) — ✅ Done in 6.10.0
 
 **Now** (plan §4.4). Base 12; night ×0.6 (20:00–05:00); forest ×0.6 (the watched); high ground ×1.3; Pathfinding +4% a point; Mara +15%; the scout ×1.5; a horse +10%; forts 10, towns 8, your patrols 8; `factor()` scales every watcher, NPCs hunting you included; templates' `detection` 7–9; Hide ×0.4; quest parties always shown; last-seen marks for a day.
 
