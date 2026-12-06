@@ -62,7 +62,7 @@
         gull_shore: { name: 'the Gullhaven shore', x: 332, y: 80, w: 18, h: 120 }
       },
       view: { zoom: 1 }, // the map's opening zoom until the player picks their own: the March's scale
-      baseSpeed: 4,
+      baseSpeed: 3.2, // P12-11 (D-P12i, provisional): the player alone on open grass; js/world.js speedOf
       // Travel speed factor of each kind of ground (W-05a). Every kind is passable (decision D-W4):
       // routes differ by cost, never by walls. A river is slow to cross except at a ford or bridge;
       // a mountain pass is a road through the mountains.

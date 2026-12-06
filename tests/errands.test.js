@@ -109,7 +109,7 @@ test('Smoke on the Border (reinforcements): the Valedorn watch rides in to the r
   CL.parties.open(raiders.id);
   const plan = CL.reinforce.plan(c, CL.parties.current());
   assert.equal(JSON.stringify(plan.map((j) => [j.id, j.side])), JSON.stringify([[watch.id, 'ally']]), 'the watch comes, though Valedorn is only neutral');
-  assert.ok(plan[0].arriveAt <= 20, 'in time for an ordinary fight');
+  assert.ok(plan[0].arriveAt <= 25, 'in time for an ordinary fight'); // P12-11: about 21 s at the slower patrol pace (17 s before)
   CL.parties.attack();
   CL.reinforce.arrive(CL.game, CL.game.joining[0]);
   const rep = c.reputation.valedorn;

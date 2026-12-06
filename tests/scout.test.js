@@ -144,3 +144,19 @@ test('saves: the scout is kept; a v12 save migrates to v13', () => {
   assert.equal(r.campaign.version, CL.save.VERSION);
   assert.equal(r.campaign.followers.scout, null);
 });
+
+test('P12-11: the scout reckons with the one effective speed: a big company takes longer', () => {
+  const { CL, c, S } = camp();
+  const ew = CL.content.get('settlements', 'eastwatch');
+  CL.world.leaveSettlement();
+  CL.game.mode = 'map';
+  const target = { type: 'settlement', id: 'eastwatch', x: ew.mapX, y: ew.mapY };
+  const small = S.estimate(c, target).hours;
+  const n0 = CL.world.playerStrength(c);
+  for (let i = 0; i < 60; i++) CL.save.addSoldier(c, 'levy');
+  const big = S.estimate(c, target).hours;
+  const n1 = CL.world.playerStrength(c);
+  // The horse's fade (if any) aside, the ratio is the size factor's.
+  if (!c.equipment.horse) assert.ok(Math.abs(big / small - CL.world.sizeFactor(n0) / CL.world.sizeFactor(n1)) < 1e-6);
+  assert.ok(big > small * 1.1, `${small.toFixed(2)} h alone, ${big.toFixed(2)} h with 60 more`);
+});

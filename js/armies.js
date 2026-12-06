@@ -7,7 +7,8 @@
  * - **Raising** (`plan`, `raise`): a realm at war with no army and no siege calls up to 6 lords
  *   (`nobles.summon`: each answers by the model). The rally is the realm's holding nearest the target.
  *   The army marches when half have come, or after 7 days.
- * - **Moving:** the members follow the commander's party, which rides at the slowest one's pace.
+ * - **Moving:** the members follow the commander's party, which rides at the army's pace (P12-11: the
+ *   slowest member's base × the size of the whole, js/world.js armyPace).
  * - **Objectives** (`choose`): regroup (worn out, starving, or a month on campaign), pursue (an enemy
  *   army within 30 map units, not much stronger), relieve (a fort of ours besieged), defend (a holding
  *   an enemy army marches on), besiege (P8-06a's siege, gathered by the army: forts first, a capital
@@ -68,7 +69,6 @@
     return s ? { x: s.mapX, y: s.mapY } : null;
   };
   const troopCount = (t) => Object.values(t || {}).reduce((a, b) => a + b, 0);
-  const tpl = (id) => CL.content.table('party_templates')[id];
 
   const list = (c) => (c.armies ||= []);
   const byId = (c, id) => list(c).find((a) => a.id === id) || null;
@@ -197,7 +197,6 @@
     const a = { id: c.nextArmyId, realm: f, commander, members: [...answer.come], objective, target, rally, since: c.day, food: RULES.food.start, phase: 'rally', strength: 0, fedDay: Math.floor(c.day), log: [] };
     list(c).push(a);
     for (const q of parties(c, a)) Object.assign(q, { armyId: a.id, intent: 'army', tx: null, ty: null });
-    pace(c, a);
     log(a, c.day, `${R().titled(commander, c)} calls the ${factionName(f)}'s lords to ${placeName(rally)}.`);
     CL.news?.record(c, 'army_raised', { place: rally, faction: f, text: `The ${factionName(f)} raise an army at ${placeName(rally)} under ${R().titled(commander, c)}.` });
     summonPlayer(c, a);
@@ -205,14 +204,11 @@
     return a;
   }
 
-  /** The commander rides at the slowest member's pace. */
-  function pace(c, a) {
-    const qs = parties(c, a);
-    const slow = Math.min(...qs.map((q) => tpl(q.template)?.speed ?? Infinity));
-    for (const q of qs) delete q.pace;
-    const cq = a.commander === PLAYER ? null : lead(c, a);
-    if (cq && Number.isFinite(slow)) cq.pace = slow;
-  }
+  /**
+   * The army's pace on open ground (P12-11: CL.world.armyPace, live): the slowest member's base × the
+   * size of the whole, once. The commander rides at it (you too, when it is yours); the others keep up.
+   */
+  const pace = (c, a) => CL.world.armyPace(c, a);
 
   // ---- You, commanding ----
 
@@ -360,13 +356,11 @@
       const next = [...a.members].sort((x, y) => A().troopsPower(L().partyOf(c, y).troops) - A().troopsPower(L().partyOf(c, x).troops))[0];
       log(a, c.day, `${R().titled(next, c)} takes command.`);
       a.commander = next;
-      pace(c, a);
     }
     return true;
   }
   const release = (c, q) => {
     delete q.armyId;
-    delete q.pace;
     q.tx = q.ty = null;
     if (q.intent === 'army' && q.lordId) CL.lords.sendHome(c, q); // P10-02: home, or rest if already there
   };
@@ -838,7 +832,6 @@
         const a = { id: c.nextArmyId, realm: k.id, commander: qs[0].lordId, members: qs.map((q) => q.lordId), objective: 'defend', target: rally, rally, since: c.day, food: RULES.food.start, phase: 'march', strength: 0, fedDay: Math.floor(c.day), set: c.day, log: [] };
         list(c).push(a);
         for (const q of qs) Object.assign(q, { armyId: a.id, intent: 'army' });
-        pace(c, a);
         a.strength = powerOf(c, a);
         armies++;
         lords += qs.length;
@@ -905,7 +898,6 @@
     }
     for (const q of s.parties || []) {
       const a = q.lordId ? s.armies.find((y) => y.members.includes(q.lordId)) : null;
-      delete q.pace;
       if (a) {
         q.armyId = a.id;
         if (!q.siegeId) q.intent = 'army';
@@ -913,11 +905,6 @@
         delete q.armyId;
         if (q.intent === 'army') q.intent = 'home';
       }
-    }
-    for (const a of s.armies) {
-      const cq = s.parties.find((q) => q.lordId === a.commander);
-      const slow = Math.min(...a.members.map((pid) => tpl(s.parties.find((q) => q.lordId === pid)?.template)?.speed ?? Infinity));
-      if (cq && Number.isFinite(slow)) cq.pace = slow;
     }
     for (const sg of s.sieges || []) if (sg.army != null && !s.armies.some((a) => a.id === sg.army)) delete sg.army;
     s.armyRest = {};

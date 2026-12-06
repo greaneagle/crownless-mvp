@@ -274,7 +274,7 @@ test('SC-24: a noble refuses an unreasonable order: the reasons are his to know,
   const r = N.ask(c, hamon, 'siege');
   assert.equal(r.answer, 'refuse');
   assert.equal(r.words, 'Lord Hamon Greymantle refuses.');
-  assert.match(r.line, /Castra Nova is 2 days from his lands, and he guards his lands \(−\)\./);
+  assert.match(r.line, /Castra Nova is 3 days from his lands, and he guards his lands \(−\)\./);
   assert.match(r.line, /The walls of Castra Nova are strong against those besieging it \(−\)\./);
   for (const x of r.reasons) assert.ok(['+', '−', ''].includes(x.sign) && x.text.length > 0);
   // The consequence is visible: he holds to it for a week.

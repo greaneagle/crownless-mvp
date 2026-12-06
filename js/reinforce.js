@@ -107,7 +107,7 @@
       const t = tpl(p.template);
       const d = W.mapDist(p.x, p.y, at.x, at.y);
       if (d > t.detection * AWARE) continue; // they don't hear it
-      const speed = t.speed * W.map().terrain[W.terrainAt(p.x, p.y)];
+      const speed = W.speedOf(p, c); // P12-11: the one effective speed
       const hours = speed > 0 ? d / speed : Number.POSITIVE_INFINITY;
       if (hours > limit) continue; // can't get there in time
       const len = d || 1;

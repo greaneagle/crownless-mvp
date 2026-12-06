@@ -65,18 +65,25 @@ test('equip swaps through the pack atomically; unequip returns the item', () => 
   assert.equal(CL.character.heroCombat().damage, CL.character.UNARMED_DAMAGE, 'P11-05: fists are trained by no skill');
 });
 
-test('travel factor: +3% per Pathfinding point, a horse and the Ring of Roads stack', () => {
+test('travel factor: Pathfinding on the rank contract, a horse and the Ring of Roads stack (P12-11)', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
   c.character = CL.character.create({ name: 'S', origin: 'scout' });
-  assert.ok(Math.abs(CL.character.travelFactor() - 1.03) < 1e-9);
+  const path = (r) => 1 + CL.character.effect('travel', c, { rank: r });
+  assert.ok(Math.abs(CL.character.travelFactor() - path(2)) < 1e-9);
   c.inventory.nag = 1;
   c.inventory.ring_of_roads = 1;
   CL.character.equip('nag');
   CL.character.equip('ring_of_roads');
   assert.equal(CL.character.skill('pathfinding'), 3, 'P12-08: 1, the origin and the ring');
-  assert.ok(Math.abs(CL.character.travelFactor() - 1.06 * 1.1) < 1e-9);
-  assert.ok(Math.abs(CL.world.speedAt(75, 20) - 4 * 1.06 * 1.1) < 1e-9, 'world speed uses it');
+  const n = CL.world.playerStrength(c);
+  const horse = 1 + 0.1 * CL.world.horseFade(n);
+  assert.ok(Math.abs(CL.character.travelFactor() - path(3) * horse) < 1e-9);
+  assert.ok(Math.abs(CL.world.speedAt(125, 70) - 3.2 * path(3) * horse * CL.world.sizeFactor(n)) < 1e-9, 'world speed uses it (open grass)');
+  // The horse fades as the company grows: full alone, gone at 50 (Q-5, provisional).
+  assert.equal(CL.world.horseFade(1), 1);
+  assert.equal(CL.world.horseFade(50), 0);
+  assert.ok(Math.abs(CL.character.travelFactor(c, 50) - path(3)) < 1e-9, 'no horse bonus at 50');
 });
 
 test('a battle hero uses the character; without a shield block never engages', () => {

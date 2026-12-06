@@ -2405,7 +2405,7 @@
       stat('heart', 'Health', hero.hp),
       stat('sword', 'Damage', Math.round(hero.damage * 10) / 10),
       stat('shield', 'Armour', `${hero.armor}${hero.canBlock ? '' : ' · no block'}`),
-      stat('boot', 'Travel', `×${C.travelFactor().toFixed(2)}`),
+      stat('boot', 'Travel', `${CL.world.paceOf(null, c).toFixed(1)} an hour`), // P12-11: your speed on open grass, as you move
       loadStat(c),
       stat('people', 'Company', `${CL.party.headcount(c)} / ${cap}`),
       stat('star', 'Renown', c.renown),

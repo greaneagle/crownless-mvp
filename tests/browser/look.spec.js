@@ -80,6 +80,9 @@ test('the reworked screens: the dialogue box names the speaker and what they are
   await expect(page.locator('.heroCard .who b')).toHaveText('Tester');
   await expect(page.locator('.statGrid > div')).toHaveCount(8); // P11-06: the Load line joined them
   await expect(page.locator('.statGrid .ico')).toHaveCount(8);
+  // P12-11: Travel is the speed you move at on open ground, not a multiplier.
+  const pace = await game(page, (CL) => CL.world.paceOf(null, CL.campaign).toFixed(1));
+  await expect(page.locator('.statGrid > div', { hasText: 'Travel' })).toHaveText(`Travel${pace} an hour`);
   // The panels wear the new frame: a thin gold border on deep navy.
   const look = await page.locator('#overlay .modal').evaluate((m) => getComputedStyle(m).borderTopWidth);
   expect(look).toBe('1px');

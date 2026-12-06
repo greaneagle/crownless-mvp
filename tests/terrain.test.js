@@ -89,7 +89,7 @@ test('the Border March is unchanged inside the bigger world: only roads, forests
   assert.deepEqual([...kinds].sort(), ['forest', 'grass', 'road']);
   for (const [id, h] of Object.entries(MARCH_HOURS)) {
     const p = CL.content.table('settlements')[id] || CL.world.map().sites[id];
-    assert.ok(Math.abs(CL.world.estimateHours(p.mapX, p.mapY) - h) < 1e-9, id);
+    assert.ok(Math.abs(CL.world.estimateHours(p.mapX, p.mapY) - (h * 4) / CL.world.paceOf(null)) < 1e-9, id); // P12-11: scaled by the new base
   }
   assert.equal(CL.world.battleMapAt(70, 80), 'forest_wilds');
   assert.equal(CL.world.battleMapAt(92, 83), 'greywall_courtyard');
