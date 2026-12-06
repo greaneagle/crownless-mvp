@@ -1,5 +1,13 @@
 # Crownless — Release Notes
 
+## v6.3.0 — Daylight by default (P12-03) · 2026-12-06
+
+### Changed
+- The world always looks like day, on the map and in every town. The clock still runs, the HUD still tells the time, and you still see less far at night.
+
+### Under the hood
+- The old day-and-night picture is a legacy switch in Debug → Tuning, off. The Art gallery keeps a night page for comparison.
+
 ## v6.2.0 — Battle deployment and the global cap (P12-02) · 2026-12-05
 
 ### Changed

@@ -6013,7 +6013,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-03 · Daylight by default (S) — 6.3.0, Specified
+### P12-03 · Daylight by default (S) — ✅ Done in 6.3.0
 
 **Now** (plan §4.2). The map lays `#0b1530` at 0.28 over everything at night (`js/render.js:454–460`); towns shade by `G.town.nightOf` (1 from 20:00 to 05:00, 0.5 at dusk and dawn; lit windows, glows; `js/art/town.js:336–444`). Mechanical night (`CL.sight.isNight`) drives sight. The fog of sight is a separate pass.
 

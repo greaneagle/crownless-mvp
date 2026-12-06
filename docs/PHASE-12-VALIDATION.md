@@ -86,8 +86,7 @@ When the owner does the phone and desktop M0 session, record observations for:
 
 ### Deferred night run
 
-The owner must explicitly approve these long checks: the full slow suite, three-seed 30-year
-`long-run`, and 80-seed `tactics-lab`. They have not been started.
+Run on 6.2.0 on the night of 2026-12-05 (the owner's yes with P12-03). The 80-seed `tactics-lab`: every battle ends. The three 30-year `long-run`s: only the half-the-land invariant (Aurelian 64%, Valedorn 71%, Hrothmark 74%; P12-16). The slow suite: 18 of 24; `phase8-exit` is new with P12-02, the rest also fail on 6.1.0. Details in `docs/PENDING-CHECKS.md` (Done and Still open).
 
 ### P12 task baseline review
 
@@ -114,4 +113,18 @@ The rest are the same pattern at 40, 100, 150, 200 for each one-role company. Pe
 
 Golden battles: only `assault:attack` changed (its 13 footmen all deploy now) and is re-recorded. With the legacy switch on, all nine equal the old record frame for frame.
 
-The siege measurement (`parity.js --siege 30`) is deferred to the next night run (`docs/PENDING-CHECKS.md`).
+Sieges (`parity.js --siege 30`, size 150, the night run of 2026-12-05): storming 40% against odds 37% (+3), defending 87% against 62% (+25: over the 5–15 aim, as before P12-02).
+
+## P12-03 (6.3.0): daylight by default
+
+Play check by screenshots (960 × 540, Stonebridge's streets and the map around it, mean brightness of the middle band):
+
+| Hour | Town | Map |
+|---|---|---|
+| 13:00 | 147 | 107 |
+| 19:00 | 147 | 107 |
+| 23:00 | 147 | 105 (the fog of sight is wider at night: night sight unchanged) |
+| 06:00 | 147 | 107 |
+| 23:00, legacy switch on | 66 | 84 |
+
+The HUD shows each hour. `tests/clock.test.js` and `tests/sight.test.js` pass unchanged.
