@@ -52,21 +52,22 @@ test('the hero’s body: reach and timing from the weapon in hand, speed from a 
   c.character.attributes.agi = 1;
   const sword = resolve({ weapon: 'arming_sword', body: 'clothing' });
   assert.equal(sword.reach, CL.content.table('weapon_families').sword.reach, 'not the hero troop’s 67');
-  assert.equal(sword.speed, B.speed, 'not the hero troop’s 142');
+  assert.ok(Math.abs(sword.speed - B.speed * (1 + CL.character.effect('pace', c))) < 1e-9, 'not the hero troop’s 142 (P12-09: Agility 1’s 2%)');
   assert.ok(resolve({ weapon: 'ash_spear' }).reach > sword.reach);
   assert.ok(resolve({ body: 'mail_hauberk' }).speed < sword.speed, 'mail slows you (a placeholder until P11-06)');
   c.character.attributes.agi = 4;
-  assert.ok(Math.abs(resolve({ body: 'clothing' }).speed - B.speed * (1 + 3 * B.agility)) < 1e-9, 'Agility: a share a point above 5');
+  assert.ok(Math.abs(resolve({ body: 'clothing' }).speed - B.speed * (1 + CL.character.effect('pace', c))) < 1e-9, 'Agility: its curve (P12-09)');
   // Its skill trains it: One-Handed for a sword, Two-Handed for a greatsword, Polearm for a spear.
-  c.character.skills = { ...c.character.skills, one_handed: 0, two_handed: 0, polearm: 0 };
+  c.character.skills = { ...c.character.skills, one_handed: 1, two_handed: 1, polearm: 1 };
   const plainSword = resolve({ weapon: 'arming_sword' });
   c.character.skills.one_handed = 6;
   const trained = resolve({ weapon: 'arming_sword' });
-  assert.ok(Math.abs(trained.damage - plainSword.damage * 1.15) < 1e-9, '+3% a point');
+  const dmg = (r) => 1 + CL.character.effect('weaponDamage', c, { rank: r });
+  assert.ok(Math.abs(trained.damage / plainSword.damage - dmg(6) / dmg(1)) < 1e-9, 'its curve (P12-09)');
   assert.ok(trained.timing.recovery < plainSword.timing.recovery && trained.cooldown.hero < plainSword.cooldown.hero, 'a little quicker');
-  assert.equal(resolve({ weapon: 'ash_spear' }).damage, CL.content.item('ash_spear').stats.damage, 'One-Handed doesn’t train a spear');
+  assert.equal(resolve({ weapon: 'ash_spear' }).damage, CL.content.item('ash_spear').stats.damage * dmg(1), 'One-Handed doesn’t train a spear');
   c.character.skills.polearm = 3;
-  assert.ok(Math.abs(resolve({ weapon: 'ash_spear' }).damage - CL.content.item('ash_spear').stats.damage * 1.06) < 1e-9);
+  assert.ok(Math.abs(resolve({ weapon: 'ash_spear' }).damage - CL.content.item('ash_spear').stats.damage * dmg(3)) < 1e-9);
   // In battle: a greatsword has a weapon guard, a sword and shield the shield, fists nothing.
   CL.combat.startBattle();
   assert.equal(CL.game.hero.guardKind, 'shield');

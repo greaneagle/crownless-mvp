@@ -22,11 +22,11 @@ async function bigCompany(page) {
 
 test('the Party screen with 150 soldiers: grouped by troop with counts, a group opened by a tap', async ({ page }) => {
   const at = await bigCompany(page);
-  expect(at).toEqual({ cap: 178, head: 150 });
+  expect(at).toEqual({ cap: 163, head: 150 }); // P12-09: Leadership 11 brings 35 places
   await toMap(page);
   await press(page, '#partyBtn');
   await waitMode(page, 'character');
-  await expect(page.locator('#sheetStats')).toContainText('Party size 150/178 (8 + Leadership 11 (10 ×5) + renown 120 (1 per 20))');
+  await expect(page.locator('#sheetStats')).toContainText('Party size 150/163 (8 + Leadership 11 (35) + renown 120 (1 per 20))');
   const groups = page.locator('#sheetTroops details.soldierGroup');
   await expect(groups).toHaveCount(5);
   const foot = groups.filter({ hasText: 'Footman ×50' });

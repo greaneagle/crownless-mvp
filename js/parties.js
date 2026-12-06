@@ -740,7 +740,8 @@
   function negotiation(c, e) {
     if (e.kind !== 'party' || !e.hostile || !e.t.toll) return null; // only Reavers take tolls
     if (A().playerPower(c) >= INTIMIDATE_RATIO * A().troopsPower(e.troops)) return { kind: 'intimidate' };
-    return { kind: 'toll', cost: e.t.toll.base + e.t.toll.perTroop * troopCount(e.party) };
+    // P12-09 (Q-8, provisional): Charisma bargains the toll down.
+    return { kind: 'toll', cost: Math.max(1, Math.round((e.t.toll.base + e.t.toll.perTroop * troopCount(e.party)) * (1 - CL.character.effect('bargaining', c)))) };
   }
 
   /** GDD §8: clamp(0.5 + 0.1 × (SpeedPlayer − SpeedEnemy), 0.15, 0.85). */

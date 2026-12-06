@@ -133,7 +133,7 @@ test('SC-07: a reload during preparation loses nothing: the encounter is still o
 test('Simulate explains the odds: each side part by part, from before the fight', () => {
   const { CL, c, p } = band();
   const lines = CL.autoresolve.explain(c, p.troops);
-  assert.match(lines[0], /^Your side [\d.]+: your hero [\d.]+, 4 Footmans [\d.]+, 3 Hunters [\d.]+, 2 Riders [\d.]+\. Soldiers count half as much again for fighting in ranks\.$/);
+  assert.match(lines[0], /^Your side [\d.]+: your hero [\d.]+, 4 Footmans [\d.]+, 3 Hunters [\d.]+, 2 Riders [\d.]+, then \+3% for Tactics\. Soldiers count half as much again for fighting in ranks\.$/);
   assert.match(lines.join(' '), /Their side [\d.]+: 4 Looters, 2 Reavers\./);
   assert.match(lines.at(-1), /^Odds \d+%/);
   const r = CL.parties.autoResolve();

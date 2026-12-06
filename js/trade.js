@@ -26,7 +26,7 @@
   const round2 = (n) => Math.round(n * 1000) / 1000;
   const goods = () => Object.values(CL.content.table('markets')).filter((g) => g.tradeGood);
   const settlement = (id) => CL.content.get('settlements', id);
-  const tradeSkill = (c) => CL.character.skillAbove('trade', c); // P12-08: the ranks above a beginner's
+  const tradeShare = (c) => CL.character.effect('trade', c); // P12-09: Trade's share off a price (at most 20%, at the ceiling)
 
   /** Settlements with a market, and their baseline scarcity table. */
   const baseline = (id) => settlement(id).market || null;
@@ -42,12 +42,12 @@
 
   function unitBuyPrice(c, sid, good, s = scarcity(c, sid, good)) {
     const base = CL.content.get('markets', good).basePrice;
-    return Math.max(1, Math.round(base * s * (1 - 0.01 * tradeSkill(c))));
+    return Math.max(1, Math.round(base * s * (1 - tradeShare(c))));
   }
 
   function unitSellPrice(c, sid, good, s = scarcity(c, sid, good)) {
     const base = CL.content.get('markets', good).basePrice;
-    const raw = Math.round(base * s * SELL_FACTOR * (1 + 0.01 * tradeSkill(c)));
+    const raw = Math.round(base * s * SELL_FACTOR * (1 + tradeShare(c)));
     // Rounding guard: selling a unit never returns what buying it one step earlier cost, so
     // every buy-then-sell round trip in one town loses at least a crown per unit.
     const boughtFor = unitBuyPrice(c, sid, good, s - UNIT_IMPACT);
@@ -129,7 +129,7 @@
   function gearPrice(c, itemId) {
     const it = CL.content.item(itemId);
     if (it.questItem || !it.value) return 0;
-    return Math.max(1, Math.round(it.value * GEAR_SELL_FACTOR * (1 + 0.01 * tradeSkill(c))));
+    return Math.max(1, Math.round(it.value * GEAR_SELL_FACTOR * (1 + tradeShare(c))));
   }
 
   /** Local stock comes from the town's gear list, independent of who holds its gates. */
@@ -140,7 +140,7 @@
 
   function gearBuyPrice(c, itemId) {
     const it = CL.content.item(itemId);
-    return Math.max(1, Math.round(it.value * GEAR_BUY_FACTOR * (1 - 0.01 * tradeSkill(c))));
+    return Math.max(1, Math.round(it.value * GEAR_BUY_FACTOR * (1 - tradeShare(c))));
   }
 
   /** Buy one item from the local armoury into the pack (food goes to the ration stock). */

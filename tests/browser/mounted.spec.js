@@ -9,7 +9,7 @@ async function withHorse(page) {
     const c = CL.campaign;
     c.inventory.rouncey = 1;
     CL.character.equip('rouncey', c);
-    c.character.skills.riding = 2;
+    c.character.skills.riding = 4; // the Rouncey's (P12-09)
   });
 }
 

@@ -7,8 +7,8 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
   await game(page, (CL) => {
     const c = CL.campaign;
     c.gold = 300;
-    c.character.attributes.str = 4;
-    c.character.skills.two_handed = 3;
+    c.character.attributes.str = 10; // P12-09: what the Hrothmark Longaxe asks (Hrolf asks 6 and 6)
+    c.character.skills.two_handed = 12;
     c.world.location = 'hrothgard';
     CL.town.enterPlace();
   });

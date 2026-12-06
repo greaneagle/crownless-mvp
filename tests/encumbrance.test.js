@@ -28,11 +28,12 @@ test('capacity from base Strength; four bands by load against it; a speed floor'
   const E = CL.content.table('encumbrance');
   const c = CL.campaign;
   c.character.attributes.str = 1;
-  assert.equal(P.capacityOf(c), E.capacity.base);
+  assert.ok(Math.abs(P.capacityOf(c) - 12.24) < 1e-9, 'P12-09: a beginner carries about what 6.7.0’s Strength 5 did');
+  assert.equal(P.capacityOf(null), E.capacity.base, 'no character: the base');
   c.character.attributes.str = 4;
-  assert.equal(P.capacityOf(c), E.capacity.base + 3 * E.capacity.perStr);
+  assert.ok(Math.abs(P.capacityOf(c) - 15.21) < 1e-9, 'its curve');
   c.equipment.ring = 'ring_of_roads';
-  assert.equal(P.capacityOf(c), E.capacity.base + 3 * E.capacity.perStr, 'base Strength only');
+  assert.ok(Math.abs(P.capacityOf(c) - 15.21) < 1e-9, 'base Strength only');
   c.character.attributes.str = 1;
   c.character.attributes.agi = 1;
   const band = (kit) => P.encumbrance(c, kit).band.id;
@@ -134,7 +135,8 @@ test('the gear check says when your gear is heavy, and when a piece would make i
   const c = CL.campaign;
   const G = CL.gear;
   c.character.attributes.str = 3;
-  c.character.skills.shield = 3; // what the heater needs (P11-03), so only the load speaks
+  c.character.skills.shield = 10; // what the heater needs (P12-09), so only the load speaks
+  CL.content.table('items').mail_hauberk.req = {}; // and the hauberk's Strength 8 (P12-09) says nothing here
   assert.equal(G.check(c, { ...c.equipment, weapon: 'arming_sword', body: 'clothing' }).some((f) => f.code.startsWith('load_')), false);
   const heavy = G.check(c, { ...c.equipment, ...HEAVY });
   const f = heavy.find((x) => x.code === 'load_heavy');
@@ -142,7 +144,7 @@ test('the gear check says when your gear is heavy, and when a piece would make i
   assert.match(f.text, /^Your gear is heavy \(\d+ of \d+\): you move and recover slower\.$/);
   assert.equal(G.stops(heavy), false, 'a penalty never stops you');
   // Buying the hauberk on top of a medium kit: the armoury says the load turns heavy.
-  Object.assign(c.equipment, { offhand: 'heater_shield', head: 'leather_cap', body: 'leather_chest', hands: 'mail_mittens', feet: 'boots' }); // medium (12 of 14.4)
+  Object.assign(c.equipment, { offhand: 'heater_shield', head: 'leather_cap', body: 'leather_chest', hands: 'mail_mittens', feet: 'boots' }); // medium (12 of 14.2)
   assert.ok(G.checkItem(c, 'mail_hauberk').some((x) => x.code === 'load_heavy' || x.code === 'load_over'));
   assert.equal(G.checkItem(c, 'boots').some((x) => x.code.startsWith('load_')), false, 'boots don’t change the band here');
 });

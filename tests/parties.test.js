@@ -58,14 +58,18 @@ test('GDD §7 power: profile powers, the hero (from real stats), and Tactics', (
   const k = A.COMPANY_FACTOR; // the company's soldiers fight in ranks (V2-T2)
   assert.equal(k, 1.5);
   const soldiers = 3 * A.troopPower('levy') + 2 * A.troopPower('hunter');
-  assert.ok(Math.abs(A.playerPower() - (hero + soldiers * k)) < 1e-9);
+  const tactics = 1 + CL.character.effect('tactics'); // P12-09: Tactics 1, a beginner's 3%
+  assert.ok(Math.abs(A.playerPower() - (hero + soldiers * k) * tactics) < 1e-9);
   CL.campaign.roster[0].woundedUntil = 5;
-  assert.ok(Math.abs(A.playerPower() - (hero + (soldiers - A.troopPower('levy')) * k)) < 1e-9, 'wounded do not fight');
+  assert.ok(Math.abs(A.playerPower() - (hero + (soldiers - A.troopPower('levy')) * k) * tactics) < 1e-9, 'wounded do not fight');
   CL.character.unequip('offhand');
   assert.ok(Math.abs(A.heroPower() - hero / 1.5) < 1e-9, 'no shield, less power');
   CL.character.equip('oak_shield');
-  CL.campaign.character.skills.tactics = 11;
-  assert.ok(Math.abs(A.playerPower() - (hero + (soldiers - A.troopPower('levy')) * k) * 1.3) < 1e-9);
+  CL.campaign.character.skills.tactics = 20;
+  const at20 = 1 + CL.character.effect('tactics', null, { rank: 20 });
+  assert.ok(Math.abs(A.playerPower() - (hero + (soldiers - A.troopPower('levy')) * k) * at20) < 1e-9);
+  assert.ok(at20 > 1.28 && at20 < 1.3, 'P12-09: about +29% at 20');
+  assert.ok(Math.abs(CL.character.effect('tactics', null, { rank: 25 }) - 0.3) < 1e-12, 'at most +30%, at the ceiling');
   assert.equal(A.winChance(1, 100), 0.1);
   assert.equal(A.winChance(100, 1), 0.9);
   assert.equal(A.winChance(5, 5), 0.5);
@@ -161,10 +165,11 @@ test('negotiate: pay the toll, or intimidate a much weaker band', () => {
   const e = CL.parties.current();
   const n = CL.parties.negotiation(c, e);
   assert.equal(n.kind, 'toll');
-  assert.equal(n.cost, 20 + 4 * 7);
+  assert.equal(n.cost, Math.round((20 + 4 * 7) * (1 - CL.character.effect('bargaining', c))), 'P12-09: Charisma bargains it down');
+  assert.equal(n.cost, 47);
   const gold = c.gold;
   assert.equal(CL.parties.negotiate(), true);
-  assert.equal(c.gold, gold - 48);
+  assert.equal(c.gold, gold - 47);
   assert.ok(p.ignoreUntil > c.day);
   assert.equal(CL.game.mode, 'map');
 

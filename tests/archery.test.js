@@ -237,8 +237,8 @@ test('Archery draws a bow faster and aims truer; Strength loads a crossbow; heav
   assert.ok(strong.draw < weak.draw, 'Strength loads it faster');
   c.character.skills.archery = 1;
   assert.equal(shot('light_crossbow').draw, strong.draw, 'Archery doesn’t load it');
-  c.character.attributes.str = 3;
-  c.character.skills.archery = 2;
+  c.character.attributes.str = 8; // P12-09: what the longbow (4, Archery 6) and the hauberk (8) need
+  c.character.skills.archery = 6;
   const light = shot('hunting_longbow', { body: 'leather_chest' });
   const mail = shot('hunting_longbow', { body: 'mail_hauberk' });
   assert.ok(mail.draw > light.draw, 'mail is heavier than a longbow allows');

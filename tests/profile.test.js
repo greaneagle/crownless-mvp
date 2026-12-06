@@ -25,7 +25,8 @@ test('every weapon resolves its family’s rhythm and item overrides, with the s
   }
   const weapons = Object.values(CL.content.table('items')).filter((it) => it.slot === 'weapon');
   assert.ok(weapons.length >= 5);
-  CL.campaign.character.skills = Object.fromEntries(Object.keys(CL.campaign.character.skills).map((k) => [k, 0]));
+  CL.campaign.character.skills = Object.fromEntries(Object.keys(CL.campaign.character.skills).map((k) => [k, 1]));
+  CL.tuning.set('ranks.weaponRecovery', 0); // the family's rhythm itself (P12-09: a beginner's 1 is a little quicker)
   for (const it of weapons) {
     const p = P.resolve({ hero: CL.campaign, equipment: { weapon: it.id } });
     const f = F[it.family];
@@ -156,7 +157,8 @@ test('forged pieces keep their family and their own copy of the combat block', (
   const t = L2.content.table('items');
   assert.deepEqual(plain(t['war_mace+1'].combat), { recovery: 0.3 });
   assert.notEqual(t['war_mace+1'].combat, t.war_mace.combat);
-  L2.campaign.character.skills.one_handed = 1; // untrained: the override as it is
+  L2.campaign.character.skills.one_handed = 1;
+  L2.tuning.set('ranks.weaponRecovery', 0); // untrained: the override as it is
   const q = L2.profile.resolve({ hero: L2.campaign, equipment: { ...L2.campaign.equipment, weapon: 'war_mace+1' } });
   assert.deepEqual([q.timing.recovery, q.timing.total], [0.3, 0.2 + 0.12 + 0.3]);
 });

@@ -110,7 +110,6 @@
   const CREATION_POINTS = 5;
   const MAX_NAME = 20;
   const UNARMED_DAMAGE = 6;
-  const SKILL_DAMAGE = 0.03; // GDD §6: × (1 + 0.03 × WeaponSkill)
   const PATHFINDING_SPEED = 0.03; // per point; GDD names the skill, the rate is our starting value
   // P12-08 (D-P12k, D-P12l): the cap 99 (data/character.js `budget.cap`, checked equal by
   // tests/requirements.test.js). Levels 1–10 cost what they did; from 10 the curve is RuneScape's shape
@@ -118,7 +117,6 @@
   const MAX_LEVEL = 99;
   const CURVE_FROM = 10;
   const CURVE_S = 11; // the cost of 10 → 11 about today's (2,248 against 2,239); docs/changes/p12-08.md
-  const INT_XP = 0.02; // GDD: INT modestly influences XP — +2% per point above a beginner's (P12-09 bounds it)
   /**
    * Until P12-23 builds XP that grows with what you do (D-P12t), the existing sources' awards grow with
    * the level instead, as the curve does past 10 (provisional, so levelling stays testable).
@@ -172,6 +170,65 @@
     const def = rankCurves().curves?.[id];
     if (!def) throw new Error(`No rank curve ${id}`);
     return max * curveValue(def, rank);
+  }
+
+  // ---- P12-09: every effect on the contract (data/character.js `rankEffects`) ----
+  /** The effects a rank drives, each with a Debug scale (P12-01); content.js checks the table names exactly these. */
+  const EFFECT_IDS = ['health', 'capacity', 'pace', 'loadRelief', 'learning', 'bargaining', 'crossbowDraw', 'weaponDamage', 'weaponRecovery', 'shieldHold', 'shieldArc', 'archeryDraw', 'ridingTurn', 'ridingGather', 'saddle', 'leadership', 'tactics', 'trade'];
+  const EFFECT_LABELS = { health: 'Health (Strength)', capacity: 'Carrying (Strength)', pace: 'Walking pace (Agility)', loadRelief: 'Load relief (Agility)', learning: 'Experience (Intelligence)', bargaining: 'Bargains (Charisma)', crossbowDraw: 'Crossbow loading (Strength)', weaponDamage: 'Weapon damage (weapon skills)', weaponRecovery: 'Weapon recovery (weapon skills)', shieldHold: 'Shield hold (Shield)', shieldArc: 'Shield arc (Shield)', archeryDraw: 'Bow draw (Archery)', ridingTurn: 'Horse turning (Riding)', ridingGather: 'Horse gathering speed (Riding)', saddle: 'Saddle penalty relief (Riding)', leadership: 'Company places (Leadership)', tactics: 'Simulated strength (Tactics)', trade: 'Prices (Trade)' };
+  for (const id of EFFECT_IDS) CL.tuning?.register(`ranks.${id}`, { group: 'Ranks', label: `${EFFECT_LABELS[id]} ×`, help: `P12-09: multiplies this effect's maximum (data/character.js rankEffects.${id}); 1 is the game's.`, default: 1, min: 0, max: 5, step: 0.05, kind: 'number' });
+  const rankEffects = () => CL.content.table('rankEffects') || {};
+  const ofList = (def) => (Array.isArray(def.of) ? def.of : [def.of]);
+  const isAttribute = (id) => ATTRIBUTES.includes(id);
+  /**
+   * The rank an effect reads: its attribute's (base or effective) or its skill's effective rank; an effect
+   * of several skills (a weapon's) names which. @param {any} def @param {any} c @param {string} [which]
+   */
+  function rankFor(def, c, which) {
+    const id = which || ofList(def)[0];
+    if (isAttribute(id)) return def.base ? baseAttribute(id, c) : attribute(id, c);
+    return def.base ? baseSkill(id, c) : skill(id, c);
+  }
+  /**
+   * An effect's value: `max` × its curve at the rank (`rank` given, or the hero's), × its Debug scale.
+   * @param {string} id @param {any} [c] @param {{rank?: number, skill?: string}} [opt]
+   */
+  function effect(id, c = camp(), { rank, skill: which } = {}) {
+    const def = rankEffects()[id];
+    if (!def) throw new Error(`No rank effect ${id}`);
+    const r = rank ?? rankFor(def, c, which);
+    const v = rankEffect(def.curve, r, def.max) * (CL.tuning?.get(`ranks.${id}`) ?? 1);
+    return def.floor ? Math.floor(v) : v;
+  }
+  /**
+   * An effect in the sheet's words at a rank: "84 health", "+9% walking pace"; `fine`: a decimal more (so
+   * a small gain still shows). @param {string} id @param {number} rank @param {boolean} [fine]
+   */
+  function effectSaid(id, rank, fine = false) {
+    const def = rankEffects()[id];
+    const v = effect(id, null, { rank });
+    const n = Number(v.toFixed((def.digits ?? 0) + (fine ? 1 : 0)));
+    return def.say.replace('{n}', String(n)).replace('{p}', String(Number((v * 100).toFixed(fine ? 1 : 0))));
+  }
+  /**
+   * P12-09: what an attribute or skill does now and at the next rank, for the sheet: "Strength 3: 84
+   * health, carry 14.2; at 4: 87 health, carry 15.2". '' for one no effect reads yet (Pathfinding).
+   * @param {string} id @param {any} [c]
+   */
+  function rankWords(id, c = camp()) {
+    const ids = Object.entries(rankEffects())
+      .filter(([, d]) => ofList(d).includes(id))
+      .map(([k]) => k);
+    if (!ids.length) return '';
+    const attr = isAttribute(id);
+    const name = attr ? ATTRIBUTE_NAMES[id] : CL.content.get('skills', id)?.name || id;
+    const now = attr ? attribute(id, c) : skill(id, c);
+    const max = attr ? MAX_ATTRIBUTE : MAX_SKILL;
+    const base = attr ? baseAttribute(id, c) : baseSkill(id, c);
+    // A gain the rounding would hide is said a decimal finer, at both ranks.
+    const fine = new Set(ids.filter((k) => base < max && effectSaid(k, now) === effectSaid(k, now + 1)));
+    const words = (r) => ids.map((k) => effectSaid(k, r, fine.has(k))).join(', ');
+    return `${name} ${now}: ${words(now)}${base < max ? `; at ${now + 1}: ${words(now + 1)}` : ''}`;
   }
 
   const camp = () => CL.campaign;
@@ -268,7 +325,7 @@
   function gainXp(amount, c = camp(), { raw = false } = {}) {
     const ch = c.character;
     if (!ch || amount <= 0 || ch.level >= MAX_LEVEL) return 0;
-    const scale = raw ? 1 : (1 + INT_XP * (attribute('int', c) - BASE_ATTRIBUTE)) * xpGrowth(ch.level) * (CL.tuning?.get('progression.xpReward') ?? 1);
+    const scale = raw ? 1 : (1 + effect('learning', c)) * xpGrowth(ch.level) * (CL.tuning?.get('progression.xpReward') ?? 1);
     ch.xp += Math.round(amount * scale);
     let gained = 0;
     while (ch.level < MAX_LEVEL && ch.xp >= xpToNext(ch.level)) {
@@ -533,7 +590,6 @@
     BASE_SKILL,
     CREATION_POINTS,
     UNARMED_DAMAGE,
-    SKILL_DAMAGE,
     CURVE_FROM,
     CURVE_S,
     xpToNext,
@@ -546,7 +602,10 @@
     suggestedStrengths,
     attributeAbove,
     skillAbove,
-    rank: { value: curveValue, effect: rankEffect, problems: curveProblems, ceiling: rankCeiling, curves: () => ({ ...(rankCurves().curves || {}) }) },
+    rank: { value: curveValue, effect: rankEffect, problems: curveProblems, ceiling: rankCeiling, curves: () => ({ ...(rankCurves().curves || {}) }), effects: () => ({ ...rankEffects() }), EFFECT_IDS },
+    effect,
+    effectSaid,
+    rankWords,
     retrain,
     baseSkill,
     baseAttribute,

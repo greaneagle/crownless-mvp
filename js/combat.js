@@ -35,8 +35,8 @@
     capacity: 4, // the pressure a raised shield takes before the guard breaks (a sword's blow is 1)
     recover: 1.5, // pressure shed a second while the shield is down
     broken: 1.0, // seconds the shield stays down once the guard breaks
-    skill: 0.1, // the Shield skill: +10% capacity and recovery a point
-    arcPerPoint: 2, // and a degree either side wider a point (from the 120° cover)
+    // P12-09: the Shield skill's share of capacity and recovery and its degrees either side wider (from the
+    // 120° cover) are the profile's `shieldHold` and `shieldArc` (data/character.js rankEffects).
     shot: 0.25, // an arrow or bolt stopped presses a shield a quarter as hard as a sword's blow (measured: the night run of 5.7.0, the walls' defenders' shields broken by volleys)
   };
   const WEAPON_GUARD = { arc: Math.cos(Math.PI / 4), take: 0.45 }; // a 90° guard that lets 45% through
@@ -62,7 +62,7 @@
   // P11-08 (docs/PHASE-11-PLAN.md §10.7): the hero in the saddle. A horse's pace, gallop and turning are
   // its own (data/items.js `mount`); Riding turns and gathers it faster and eases a weapon's or a bow's
   // penalty from the saddle; half of each blow that lands on a mounted hero falls on the horse.
-  const SADDLE = { turnPerRiding: 0.08, accelPerRiding: 0.05, penaltyPerRiding: 0.04, penalty: 0.2, bowDraw: 1.2, gallopSpread: 0.25, horseShare: 0.5, slowest: 0.25, unhorsed: 0.6, lanceStill: 0.15, reared: 0.5, braceWound: 2 };
+  const SADDLE = { penalty: 0.2, bowDraw: 1.2, gallopSpread: 0.25, horseShare: 0.5, slowest: 0.25, unhorsed: 0.6, lanceStill: 0.15, reared: 0.5, braceWound: 2 };
   const CAVALRY = {
     rampSeconds: 0.8, // from half to full speed while charging straight
     chargeBonus: 1.2, // GDD §6 AttackModifier for a simple cavalry charge (AI only)
@@ -599,8 +599,8 @@
    */
   /** P11-05: a fighter's guard: 'shield', 'weapon' (two-handed and spears with no shield) or 'none'. */
   const guardOf = (u) => u.guardKind || P.of(u)?.guardKind || (u.canBlock ? 'shield' : 'none');
-  /** A raised shield's cover: 120°, a degree wider either side a point of the Shield skill. */
-  const blockArc = (u) => (P.of(u)?.shieldSkill ? Math.cos(Math.PI / 3 + (P.of(u).shieldSkill * SHIELD.arcPerPoint * Math.PI) / 180) : ARC.block);
+  /** A raised shield's cover: 120°, wider either side by the Shield skill's degrees (P12-09). */
+  const blockArc = (u) => (P.of(u)?.shieldArc ? Math.cos(Math.PI / 3 + (P.of(u).shieldArc * Math.PI) / 180) : ARC.block);
   /** Is a fighter's guard broken (the shield down for a moment)? */
   const broken = (u) => (u.guardBrokenUntil ?? -1) > game().t;
   /** The hero's own words in a fight (whiff, out of reach, blocked …), at most once in a while each. */
@@ -619,7 +619,7 @@
    */
   function press(u, source, shot = false) {
     const g = game();
-    const skill = 1 + SHIELD.skill * (P.of(u)?.shieldSkill || 0);
+    const skill = 1 + (P.of(u)?.shieldHold || 0);
     const amount = shot ? SHIELD.shot : (P.of(source)?.shieldPressure ?? 1);
     // P11-13: in a shield wall the shields beside take part of it (a wall holds longer than one shield).
     u.press = (u.press || 0) + amount * CL.formations.sharePressure(g, u, amount, SHIELD.capacity * skill);
@@ -878,7 +878,7 @@
 
   function tickTimers(u, dt) {
     u.attackCooldown = Math.max(0, u.attackCooldown - dt);
-    if (u.press && !u.guard) u.press = Math.max(0, u.press - SHIELD.recover * (1 + SHIELD.skill * (P.of(u)?.shieldSkill || 0)) * dt); // P11-05
+    if (u.press && !u.guard) u.press = Math.max(0, u.press - SHIELD.recover * (1 + (P.of(u)?.shieldHold || 0)) * dt); // P11-05
     u.shot = Math.max(0, u.shot - dt);
     u.flash = Math.max(0, u.flash - dt);
     if (u.alive) advanceSwing(u, dt);
@@ -1168,9 +1168,8 @@
   function rideHero(h, x, y, dt) {
     const g = game();
     const S = h.steed;
-    const riding = CL.character.skillAbove('riding', CL.campaign);
-    const turn = S.turn * (1 + SADDLE.turnPerRiding * riding);
-    const accel = S.accel / (1 + SADDLE.accelPerRiding * riding);
+    const turn = S.turn * (1 + CL.character.effect('ridingTurn', CL.campaign)); // P12-09: Riding's curves
+    const accel = S.accel / (1 + CL.character.effect('ridingGather', CL.campaign));
     if (x || y) {
       const want = Math.atan2(y, x);
       let d = want - h.heading;
@@ -1210,8 +1209,7 @@
     const S = h.steed;
     const fam = P.of(h)?.family;
     const use = CL.content.table('weapon_families')[fam]?.mounted || 'yes';
-    const riding = CL.character.skillAbove('riding', CL.campaign);
-    const pen = use === 'penalty' ? 1 - SADDLE.penalty * Math.max(0, 1 - SADDLE.penaltyPerRiding * riding) : 1;
+    const pen = use === 'penalty' ? 1 - SADDLE.penalty * (1 - CL.character.effect('saddle', CL.campaign)) : 1;
     const charge = fam === 'lance' ? (SADDLE.lanceStill + (1 - SADDLE.lanceStill) * h.momentum) * S.charge * 1.5 : h.momentum >= CAVALRY.chargeMomentum ? CAVALRY.chargeBonus * S.charge : 1;
     return pen * charge;
   }
@@ -1515,7 +1513,7 @@
     }
     let [dx, dy] = normalize(to.x - h.x, to.y - h.y);
     // P11-08: from the saddle a gallop throws the aim (Riding steadies it).
-    const gallop = h.mounted ? SADDLE.gallopSpread * h.momentum * Math.max(0, 1 - SADDLE.penaltyPerRiding * CL.character.skillAbove('riding', CL.campaign)) : 0;
+    const gallop = h.mounted ? SADDLE.gallopSpread * h.momentum * (1 - CL.character.effect('saddle', CL.campaign)) : 0;
     if (Math.random() > r.accuracy - gallop) {
       const off = rand(MISS_ANGLE[0], MISS_ANGLE[1]) * (Math.random() < 0.5 ? -1 : 1);
       [dx, dy] = [dx * Math.cos(off) - dy * Math.sin(off), dx * Math.sin(off) + dy * Math.cos(off)];

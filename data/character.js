@@ -10,22 +10,22 @@
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
   var C = root.CROWNLESS_CONTENT;
   C.skills = {
-    one_handed: { id: 'one_handed', name: 'One-Handed', effect: '+3% damage and a little quicker recovery a point with a sword, axe or mace' },
-    two_handed: { id: 'two_handed', name: 'Two-Handed', effect: '+3% damage and a little quicker recovery a point with a greatsword or greataxe' },
-    polearm: { id: 'polearm', name: 'Polearm', effect: '+3% damage and a little quicker recovery a point with a spear or pike' },
-    shield: { id: 'shield', name: 'Shield', effect: 'A shield takes 10% more before its guard breaks, recovers 10% sooner and covers a degree wider each side, a point' },
-    archery: { id: 'archery', name: 'Archery', effect: 'From 5.7.0: a steadier aim and a quicker draw with a bow; a crossbow’s aim' },
-    riding: { id: 'riding', name: 'Riding', effect: 'A horse turns 8% and gathers speed 5% faster a point; less lost to a weapon or bow from the saddle; the better horses need it' },
-    leadership: { id: 'leadership', name: 'Leadership', effect: 'Five more soldiers in your company a point' },
+    one_handed: { id: 'one_handed', name: 'One-Handed', effect: 'More damage and a quicker recovery with a sword, axe or mace' },
+    two_handed: { id: 'two_handed', name: 'Two-Handed', effect: 'More damage and a quicker recovery with a greatsword or greataxe' },
+    polearm: { id: 'polearm', name: 'Polearm', effect: 'More damage and a quicker recovery with a spear or pike' },
+    shield: { id: 'shield', name: 'Shield', effect: 'A shield takes more before its guard breaks, recovers sooner and covers a little wider' },
+    archery: { id: 'archery', name: 'Archery', effect: 'A quicker draw and a steadier aim with a bow; a crossbow’s aim' },
+    riding: { id: 'riding', name: 'Riding', effect: 'A horse turns and gathers speed faster; less lost to a weapon or bow from the saddle; the better horses need it' },
+    leadership: { id: 'leadership', name: 'Leadership', effect: 'More soldiers in your company' },
     tactics: { id: 'tactics', name: 'Tactics', effect: 'Better odds when you simulate a battle' },
     pathfinding: { id: 'pathfinding', name: 'Pathfinding', effect: '+3% map travel speed a point' },
-    trade: { id: 'trade', name: 'Trade', effect: '-1% prices a point' }
+    trade: { id: 'trade', name: 'Trade', effect: 'Better prices when you buy and sell' }
   };
   C.attributes = {
-    str: { id: 'str', name: 'Strength', effect: '+5 health and more you carry easily a point; what heavy weapons, armour and crossbows need' },
-    agi: { id: 'agi', name: 'Agility', effect: '+2% walking pace a point above 1, and 6% less slowed by a heavy load' },
-    int: { id: 'int', name: 'Intelligence', effect: '+2% experience a point above 1' },
-    cha: { id: 'cha', name: 'Charisma', effect: 'Opens what some people in the story ask of you' }
+    str: { id: 'str', name: 'Strength', effect: 'Health and what you carry easily; what heavy weapons, armour and crossbows need, and a crossbow’s loading' },
+    agi: { id: 'agi', name: 'Agility', effect: 'A quicker walk, and less slowed by a heavy load' },
+    int: { id: 'int', name: 'Intelligence', effect: 'More experience from all you do' },
+    cha: { id: 'cha', name: 'Charisma', effect: 'Better bargains: cheaper soldiers and tolls, better ransoms; opens what some people in the story ask of you' }
   };
   // P12-08: the cap 99; an advanced piece is measured against level 25 (the end of "developing") and an
   // elite one against 50 (within "experienced"): provisional (docs/PHASE-12-ROADMAP.md, the pacing bands).
@@ -34,14 +34,41 @@
   // of these: `from` is rank 1's share (a functional beginner); `linear` grows evenly, `concave` (`k`)
   // faster early, easing off. Effective rank (base plus companions, retinue, gear, training) may pass 20
   // to `ceiling` (provisional) and gains a little there; nothing past it. No curve reaches 90% before 15
-  // (tests/rank-contract.test.js). P12-09 puts each effect on one.
+  // (tests/rank-contract.test.js). P12-09: `sturdy` and `build` carry a quantity a beginner already has
+  // most of (health, what you carry); the bonuses grow from a little.
   C.rankCurves = {
     ceiling: 25,
     curves: {
       steady: { shape: 'linear', from: 0.04 },
       easing: { shape: 'concave', from: 0.1, k: 0.12 },
-      beginner: { shape: 'concave', from: 0.5, k: 0.08 }
+      beginner: { shape: 'concave', from: 0.5, k: 0.08 },
+      sturdy: { shape: 'linear', from: 0.52 },
+      build: { shape: 'linear', from: 0.34 }
     }
+  };
+  // P12-09 (D-P12m): every rank-dependent effect, `max` × its curve at the rank (`of`: the attribute or
+  // skills it reads; `base`: the base rank, else the effective one). `say` is the sheet's words: {n} the
+  // value, {p} it as a percentage. All maxima provisional (docs/NEXT-TASKS.md P12-09); Debug scales each.
+  // Pathfinding (P12-10, P12-11) and Archery's aim (P12-15) are not here yet.
+  C.rankEffects = {
+    health: { of: 'str', curve: 'sturdy', max: 150, say: '{n} health' },
+    capacity: { of: 'str', base: true, curve: 'build', max: 36, digits: 1, say: 'carry {n}' },
+    pace: { of: 'agi', curve: 'easing', max: 0.2, say: '+{p}% walking pace' },
+    loadRelief: { of: 'agi', curve: 'easing', max: 0.6, say: '{p}% less slowed by a load' },
+    learning: { of: 'int', curve: 'easing', max: 0.2, say: '+{p}% experience' },
+    bargaining: { of: 'cha', curve: 'easing', max: 0.2, say: '{p}% better bargains' },
+    crossbowDraw: { of: 'str', base: true, curve: 'easing', max: 0.4, say: 'a crossbow loads {p}% quicker' },
+    weaponDamage: { of: ['one_handed', 'two_handed', 'polearm'], curve: 'easing', max: 0.32, say: '+{p}% damage' },
+    weaponRecovery: { of: ['one_handed', 'two_handed', 'polearm'], curve: 'steady', max: 0.3, say: 'recovery {p}% quicker' },
+    shieldHold: { of: 'shield', curve: 'easing', max: 0.8, say: '+{p}% before the guard breaks, and its recovery' },
+    shieldArc: { of: 'shield', curve: 'easing', max: 20, say: '{n}° wider each side' },
+    archeryDraw: { of: 'archery', curve: 'easing', max: 0.4, say: 'a bow draws {p}% quicker' },
+    ridingTurn: { of: 'riding', curve: 'easing', max: 0.8, say: 'a horse turns {p}% faster' },
+    ridingGather: { of: 'riding', curve: 'easing', max: 0.5, say: 'gathers speed {p}% faster' },
+    saddle: { of: 'riding', curve: 'easing', max: 0.8, say: '{p}% less lost in the saddle' },
+    leadership: { of: 'leadership', curve: 'steady', max: 80, digits: 0, floor: true, say: '+{n} places in your company' },
+    tactics: { of: 'tactics', curve: 'easing', max: 0.3, say: '+{p}% strength when you simulate' },
+    trade: { of: 'trade', curve: 'steady', max: 0.2, say: '{p}% better prices' }
   };
   // P12-07 (D-P12n): what the player chooses their look from. Colours from the art kit's own (SKINS, HAIRS,
   // EYES, the four cloaks) and a few storybook ones; each list ends in Custom in the editor (any #rrggbb).
@@ -111,24 +138,24 @@
       { name: 'Quiet', face: { shape: 1, brow: 0, nose: 0, mouth: 2 } }
     ]
   };
-  // P11-05 (D-P11d): the hero's body: a walking pace (px a second; soldiers walk 82–94) and Agility's
-  // share a point above 5.
-  C.body = { speed: 100, agility: 0.02 };
+  // P11-05 (D-P11d): the hero's body: a walking pace (px a second; soldiers walk 82–94). P12-09: Agility's
+  // share is `rankEffects.pace`.
+  C.body = { speed: 100 };
   // P11-06 (docs/PHASE-11-PLAN.md §10.3): the load. Worn and wielded gear's `weight` (a carried second
   // weapon and a slung shield too; the pack, the cargo and the horse never) against a capacity from base
   // Strength. Each band (by load / capacity, up to `upTo`) changes walking speed, the start of a walk
-  // (`ramp`: seconds to full pace), a swing's recovery and (P11-07) a bow's draw. Agility lessens those
-  // penalties by `agility` a point above 5; speed never falls below `floor` of the pace. Armour's class
-  // adds poise (resistance to stagger).
+  // (`ramp`: seconds to full pace), a swing's recovery and (P11-07) a bow's draw. P12-09: the capacity is
+  // `rankEffects.capacity`, and Agility lessens those penalties by `rankEffects.loadRelief`; speed never
+  // falls below `floor` of the pace. Armour's class adds poise (resistance to stagger). `capacity` is what
+  // a company's companion (no attributes) carries.
   C.encumbrance = {
-    capacity: { base: 12, perStr: 1.2 },
+    capacity: { base: 12 },
     bands: [
       { id: 'light', upTo: 0.6, speed: 1, ramp: 0, recovery: 1, draw: 1 },
       { id: 'medium', upTo: 1, speed: 0.95, ramp: 0.1, recovery: 1, draw: 1 },
       { id: 'heavy', upTo: 1.4, speed: 0.85, ramp: 0.25, recovery: 1.08, draw: 1.1 },
       { id: 'overloaded', upTo: null, speed: 0.7, ramp: 0.4, recovery: 1.18, draw: 1.2 }
     ],
-    agility: 0.06,
     floor: 0.6,
     // Measured (the night run of 5.7.0): mail at +1 made armoured troops nearly unstaggerable by a sword while
     // they still staggered the hero, and the Phase 7 exit's company was beaten 38 times in 100 days.

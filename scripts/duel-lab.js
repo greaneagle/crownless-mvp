@@ -69,9 +69,9 @@ const TOURNEY_TOWN = 'stonebridge';
 const FORMAT_LAB = {
   lists: { town: 'stonebridge' },
   own_arms: { town: 'eastwatch' },
-  heavy: { town: 'hrothgard', give: { str: 3, skills: { two_handed: 2 } } }, // P12-08's scale (6.7.0's 7 and 1)
+  heavy: { town: 'hrothgard', give: { str: 6, skills: { two_handed: 6 } } }, // P12-09's catalogue
   archery: { town: 'harrowgate', kit: { weapon: 'short_bow' }, pilot: 'archer' },
-  mounted: { town: 'stonebridge', give: { skills: { riding: 3 } }, pilot: 'rider' },
+  mounted: { town: 'stonebridge', give: { skills: { riding: 7 } }, pilot: 'rider' }, // P12-09: the War Lance's
 };
 
 /** A seeded game with the hero in a kit. */
@@ -87,7 +87,7 @@ function game(seed, weapon, armour, regional) {
     const pike = CL.content.item('flats_pike');
     delete pike.combat;
   }
-  if (c.equipment.horse) c.character.skills.riding = Math.max(c.character.skills.riding || 0, 2); // P11-08 (P12-08: one rank above a beginner's)
+  if (c.equipment.horse) c.character.skills.riding = Math.max(c.character.skills.riding || 0, 4); // P11-08 (P12-09: the Rouncey's)
   // P11-05: what the kit needs (P11-03), given, so each piece is measured as worn (a lab).
   for (const id of [...Object.values(c.equipment), ...(regional?.requirements || [])]) {
     const r = id ? CL.gear.reqOf(id) || {} : {};

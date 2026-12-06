@@ -503,6 +503,20 @@
         if (v.some(([k, n]) => !['str', 'agi', 'int', 'cha'].includes(k) || !Number.isInteger(n) || n < 1) || v.reduce((a, [, n]) => a + n, 0) !== 5) err(`origin ${b.id}: strengths place the five creation points on attributes`);
       }
     }
+    // P12-09 (D-P12m): every rank-dependent effect on a registered curve, reading attributes or skills.
+    if (C.rankEffects) {
+      const want = CL.character?.rank?.EFFECT_IDS || [];
+      const have = Object.keys(C.rankEffects);
+      for (const id of want) if (!have.includes(id)) err(`rankEffects: ${id} is missing`);
+      for (const [id, d] of Object.entries(C.rankEffects)) {
+        if (want.length && !want.includes(id)) err(`rankEffects: no effect reads ${id}`);
+        if (!C.rankCurves?.curves?.[d.curve]) err(`rankEffects ${id}: unknown curve ${d.curve}`);
+        if (!(Number.isFinite(d.max) && d.max > 0)) err(`rankEffects ${id}: max must be above 0`);
+        const of = Array.isArray(d.of) ? d.of : [d.of];
+        if (!of.length || of.some((k) => !['str', 'agi', 'int', 'cha'].includes(k) && !C.skills?.[k])) err(`rankEffects ${id}: of must name attributes or skills`);
+        if (typeof d.say !== 'string' || !/\{[np]\}/.test(d.say)) err(`rankEffects ${id}: say needs {n} or {p}`);
+      }
+    }
     const band = C.origin_rules?.band;
     if (band) for (const k of ['gold', 'soldiers', 'gear', 'level', 'renown']) if (!(Array.isArray(band[k]) && band[k][0] <= band[k][1])) err(`origin_rules band: ${k} needs [low, high]`);
     for (const t of Object.values(C.party_templates || {})) {

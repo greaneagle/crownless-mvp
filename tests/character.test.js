@@ -34,11 +34,11 @@ test('names are cleaned: control characters and angle brackets dropped, 20 chars
   assert.equal(ch.look.cloak, '#a8423a', 'an unknown cloak: crimson'); // P12-07: the cloak is the look's colour
 });
 
-test('hero combat stats: HP = 60 + 5×STR, sword × One-Handed, armor from gear, shield allows block', () => {
-  const { CL } = loadGame(); // fixture: Farmhand with the starting kit
+test('hero combat stats: HP from Strength’s curve, sword × One-Handed’s, armor from gear, shield allows block', () => {
+  const { CL } = loadGame(); // fixture: Farmhand with the starting kit, Strength 2, One-Handed 2 (P12-09)
   const h = CL.character.heroCombat();
-  assert.equal(h.hp, 90);
-  assert.ok(Math.abs(h.damage - 17 * 1.03) < 1e-9);
+  assert.equal(h.hp, 81, 'Strength 2 on the curve (78 at 1)');
+  assert.ok(Math.abs(h.damage - 17 * (1 + CL.character.effect('weaponDamage', CL.campaign, { rank: 2 }))) < 1e-9);
   assert.equal(h.armor, 1, 'clothing');
   assert.equal(h.canBlock, true);
 });
@@ -84,7 +84,7 @@ test('a battle hero uses the character; without a shield block never engages', (
   CL.character.unequip('offhand');
   CL.combat.startBattle();
   const h = CL.game.hero;
-  assert.equal(h.maxhp, 90);
+  assert.equal(h.maxhp, 81);
   assert.equal(h.canBlock, false);
   CL.game.blockHeld = true;
   CL.combat.update(0.02);
