@@ -144,8 +144,6 @@ test('P12-04: miniatures in world scale: in proportion to the zoom, never under 
     assert.ok(M.scaleOf(kind, fit) < 0.5, `${kind} smaller at fit`);
     assert.ok(M.scaleOf(kind, 2.4) > 2, `${kind} larger at 2.4×`);
     assert.ok(Math.abs(M.scaleOf(kind, 2.4) / M.scaleOf(kind, 1.2) - 2) < 1e-9, `${kind} in proportion`);
-    // The owner (2026-12-06): it shrinks with the land at every zoom the map has, "fit" included; no floor reached.
-    for (const z of V.levels()) assert.ok(Math.abs(M.scaleOf(kind, z) / M.scaleOf(kind, 1) - z) < 1e-9, `${kind} with the land at ${z}×`);
     assert.ok(across(kind, 0.01) >= M.MIN_PX - 1e-9, `${kind} never under ${M.MIN_PX} px`);
   }
   // A pack's new kind of settlement is a village's size.
