@@ -51,12 +51,13 @@ test('the company sees half as far again with a scout', () => {
   for (const { CL, c } of [without, withS]) {
     outside(CL, c);
     const band = CL.parties.spawn(c, 'bandits');
-    Object.assign(band, { x: GRASS[0] + 15, y: GRASS[1] });
+    Object.assign(band, { x: GRASS[0] + 20, y: GRASS[1] });
   }
   const seen = (e) => e.CL.sight.playerSees(e.c, e.c.parties[0]);
-  assert.equal(seen(without), false, '15 units: beyond the company’s 12');
-  assert.equal(seen(withS), true, 'within a scout’s 18');
-  assert.equal(withS.CL.sight.playerRange(withS.c, withS.c.parties[0]), withS.CL.sight.PLAYER_SIGHT * withS.S.SIGHT);
+  assert.equal(seen(without), false, '20 units: beyond the company’s 17 (P12-10: 16, Pathfinding 1’s 6%)');
+  assert.equal(seen(withS), true, 'within a scout’s 25');
+  assert.equal(withS.CL.sight.playerRange(withS.c, withS.c.parties[0]), withS.CL.sight.companyRange(withS.c));
+  assert.ok(Math.abs(withS.CL.sight.companyRange(withS.c) / without.CL.sight.companyRange(without.c) - withS.S.SIGHT) < 1e-9);
 });
 
 test('warnings follow the sight rules, with a scout’s numbers and a heading; once per party per half day', () => {
@@ -69,8 +70,11 @@ test('warnings follow the sight rules, with a scout’s numbers and a heading; o
   assert.match(messages().at(-1), /^Scout .+: about 8 Reavers to the north-east, riding this way\.$/);
   assert.deepEqual(plain(S.warn(c)), [], 'not again so soon');
   assert.deepEqual(plain(S.warn(c, c.day + S.WARN_EVERY)), ['about 8 Reavers to the north-east, riding this way'], 'again after half a day');
-  // What the company can't see, the scout can't report: at night it is too far off.
+  // What the company can't see, the scout can't report: at night it is too far off (P12-10: 22 units,
+  // inside a scout's 25 by day, past its 20 at night).
   band.warnedAt = undefined;
+  Object.assign(band, { x: GRASS[0] + 22, y: GRASS[1] });
+  assert.equal(CL.sight.playerSees(c, band, Math.floor(c.day) + 1 + 12 / 24), true, 'seen at noon');
   assert.deepEqual(plain(S.warn(c, Math.floor(c.day) + 1 + 23 / 24)), [], 'out of sight at night');
   // Friendly traffic is no threat.
   const caravan = CL.parties.spawn(c, 'aurelian_caravan');

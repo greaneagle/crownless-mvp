@@ -109,7 +109,11 @@
     if (m.sight != null) {
       const s = m.sight;
       const num = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
-      if (!num(s.base, 1, 60) || !num(s.pathfinding, 0, 1) || !num(s.companion, 0, 2) || !num(s.horse, 0, 2) || !num(s.detachment, 0, 60) || Object.values(s.holdings || {}).some((r) => !num(r, 0, 60))) err(`${w}: sight needs base 1–60, fractions 0–2 and circles 0–60`);
+      if (!num(s.base, 1, 60) || !num(s.companion, 0, 2) || !num(s.horse, 0, 2) || !num(s.detachment, 0, 60) || Object.values(s.holdings || {}).some((r) => !num(r, 0, 60))) err(`${w}: sight needs base 1–60, fractions 0–2 and circles 0–60`);
+      // P12-10: the company's night and forest, the parties' own (npc), high ground and the ceiling, each optional.
+      const opt = (v, lo, hi) => v == null || num(v, lo, hi);
+      if (!opt(s.night, 0.1, 1) || !opt(s.forest, 0.1, 1) || !opt(s.npc?.night, 0.1, 1) || !opt(s.npc?.forest, 0.1, 1) || !opt(s.highGround, 1, 3) || !opt(s.ceiling, 1, 5)) err(`${w}: sight's night and forest must be 0.1–1, high ground 1–3, the ceiling 1–5 × base`);
+      if (s.pathfinding != null) err(`${w}: sight.pathfinding is gone (P12-10: Pathfinding's share is data/character.js rankEffects.sightRange)`);
     }
     for (const [k, v] of Object.entries(m.armies || {})) if (!['households', 'garrisons', 'beyondHome'].includes(k) || !(Number.isFinite(v) && v >= 1 && v <= 10)) err(`${w}: armies.${k} must be households, garrisons or beyondHome, a number from 1 to 10`);
     const points = [...(m.river || []), ...(m.forests || []).flat(), ...(m.hills || [])];

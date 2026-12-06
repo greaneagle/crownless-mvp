@@ -18,15 +18,23 @@
  * Pathfinding, with Mara riding along (a scout) and on a horse. Its other eyes: each fort or town
  * you hold watches its own circle, and each of your patrols out on the map (js/detachments.js) its
  * own. Night, high ground and forest scale every one of them as above. The map draws what none of
- * them reaches a little darker (js/render.js, unless reduced effects). */
+ * them reaches a little darker (js/render.js, unless reduced effects).
+ *
+ * P12-10 (D-P12f): sight rebalanced so you usually see what is near in time to choose. The world's
+ * `sight` row holds every number (base 16; your night 0.8 and forest 0.75; Mara 20%; forts 15, towns
+ * 12, patrols 12), each a Debug value (Tuning: Sight). Pathfinding's share is on the rank contract
+ * (data/character.js rankEffects.sightRange). Parties looking for you keep their own night and forest
+ * (`npc`: 6.9.0's 0.6), so they do not see further because you do; and the company's radius, all its
+ * multipliers together, never passes `ceiling` × base. The scout's warnings and route estimates, the
+ * map's parties and its fog all read these same radii. */
 (function (root) {
   'use strict';
   const CL = root.Crownless;
 
-  const PLAYER_SIGHT = 12; // map units
-  const NIGHT = { from: 20, to: 5, factor: 0.6 };
+  const PLAYER_SIGHT = 16; // map units (P12-10; the world's `sight.base` over it)
+  const NIGHT = { from: 20, to: 5, factor: 0.6 }; // the hours; `factor` is the parties' (P12-10: `npc.night`)
   const HIGH_GROUND = 1.3;
-  const FOREST = 0.6;
+  const FOREST = 0.6; // the parties' (P12-10: `npc.forest`); the company's is the world's `sight.forest`
   const HIDDEN = 0.4;
   const SIZE = { alone: 0.7, perSoldier: 0.03, max: 1.3 };
   const MEMORY_DAYS = 1; // how long the map keeps a faded mark where a party was last seen
@@ -46,14 +54,21 @@
   const high = (x, y) => ['hills', 'mountain'].includes(terrain(x, y));
   const inForest = (x, y) => terrain(x, y) === 'forest';
 
-  /** The scale on a watcher's sight from the moment and the ground. */
-  function factor(day, from, to) {
+  /**
+   * The scale on a watcher's sight from the moment and the ground: the company's eyes (P12-10: its own
+   * night and forest), or with `npc` a party looking for the company (6.9.0's).
+   */
+  function factor(day, from, to, npc = false) {
+    const R = rules();
+    const N = npc ? R.npc || {} : R;
     let f = 1;
-    if (isNight(day)) f *= NIGHT.factor;
-    if (high(from.x, from.y)) f *= HIGH_GROUND;
-    if (inForest(to.x, to.y)) f *= FOREST;
+    if (isNight(day)) f *= N.night ?? NIGHT.factor;
+    if (high(from.x, from.y)) f *= R.highGround ?? HIGH_GROUND;
+    if (inForest(to.x, to.y)) f *= N.forest ?? FOREST;
     return f;
   }
+  /** P12-10: a party's scale looking for the company. */
+  const npcFactor = (day, from, to) => factor(day, from, to, true);
 
   /** Can the company hide here (a forest, not travelling)? @param {Campaign} c */
   const canHide = (c) => !c.world.location && inForest(c.world.x, c.world.y) && !CL.game?.travel;
@@ -78,15 +93,44 @@
   /** How far a party can see the company from where it is now. @param {Campaign} c */
   function partyRange(c, p, day = c.day) {
     const t = CL.content.get('party_templates', p.template);
-    return options.rules ? t.detection * factor(day, p, c.world) * visibility(c) : t.detection;
+    return options.rules ? t.detection * npcFactor(day, p, c.world) * visibility(c) : t.detection;
   }
 
   /** Does a party see the company? @param {Campaign} c */
   const partySees = (c, p, day = c.day) => CL.world.mapDist(p.x, p.y, c.world.x, c.world.y) <= partyRange(c, p, day);
 
-  /** P10-08: the world's sight numbers, over the defaults. */
-  const DEFAULTS = { base: PLAYER_SIGHT, pathfinding: 0.04, companion: 0.15, horse: 0.1, holdings: { fort: 10, town: 8 }, detachment: 8 };
-  const rules = () => ({ ...DEFAULTS, ...(CL.world.map().sight || {}) });
+  /** P10-08: the world's sight numbers, over the defaults; P12-10: each a Debug value over those. */
+  const DEFAULTS = { base: PLAYER_SIGHT, night: 0.8, forest: 0.75, highGround: HIGH_GROUND, companion: 0.2, horse: 0.1, holdings: { fort: 15, town: 12 }, detachment: 12, ceiling: 2.5, npc: { night: NIGHT.factor, forest: FOREST } };
+  const world = () => ({ ...DEFAULTS, ...(CL.world?.map?.().sight || {}) });
+  // P12-10 (P12-01): every value in Debug's Tuning, its default the world's.
+  const TUNED = [
+    ['base', 'Company sight (map units)', 4, 40, 0.5],
+    ['night', 'Your sight at night ×', 0.2, 1, 0.05],
+    ['forest', 'Your sight into a forest ×', 0.2, 1, 0.05],
+    ['highGround', 'Sight from high ground ×', 1, 2, 0.05],
+    ['companion', 'Mara’s share', 0, 1, 0.05],
+    ['horse', 'A horse’s share', 0, 1, 0.05],
+    ['fort', 'A fort you hold watches (map units)', 0, 40, 0.5],
+    ['town', 'A town you hold watches (map units)', 0, 40, 0.5],
+    ['detachment', 'Your patrols watch (map units)', 0, 40, 0.5],
+    ['ceiling', 'The company’s most, × base', 1, 5, 0.1],
+    ['npcNight', 'Parties’ sight at night ×', 0.2, 1, 0.05],
+    ['npcForest', 'Parties’ sight into a forest ×', 0.2, 1, 0.05],
+  ];
+  const worldValue = (k) => {
+    const w = world();
+    if (k === 'fort' || k === 'town') return w.holdings?.[k] ?? DEFAULTS.holdings[k];
+    if (k === 'npcNight') return w.npc?.night ?? DEFAULTS.npc.night;
+    if (k === 'npcForest') return w.npc?.forest ?? DEFAULTS.npc.forest;
+    return w[k];
+  };
+  for (const [k, label, min, max, step] of TUNED) CL.tuning?.register(`sight.${k}`, { group: 'Sight', label, help: `P12-10: the world's sight.${k} (data/world_map.js) until changed here.`, default: () => worldValue(k), min, max, step, kind: 'number' });
+  const tuned = (k) => CL.tuning?.get(`sight.${k}`) ?? worldValue(k);
+  /** The sight numbers in force: the world's, under any Debug value. */
+  function rules() {
+    const w = world();
+    return { ...w, base: tuned('base'), night: tuned('night'), forest: tuned('forest'), highGround: tuned('highGround'), companion: tuned('companion'), horse: tuned('horse'), holdings: { ...w.holdings, fort: tuned('fort'), town: tuned('town') }, detachment: tuned('detachment'), ceiling: tuned('ceiling'), npc: { night: tuned('npcNight'), forest: tuned('npcForest') } };
+  }
 
   /**
    * How far the company sees in the open, by day, on flat ground: the base, the scout follower,
@@ -95,14 +139,26 @@
   function companyRange(c) {
     const R = rules();
     let r = R.base * (CL.scout?.sightFactor(c) ?? 1); // a scout sees further (P7-02)
-    r *= 1 + R.pathfinding * (CL.character?.skillAbove('pathfinding', c) || 0);
+    r *= 1 + (c.character ? CL.character.effect('sightRange', c) : 0); // P12-10: Pathfinding on the rank contract
     if (CL.companion?.has(c, 'mara')) r *= 1 + R.companion; // a scout of the old empire
     if (c.equipment?.horse) r *= 1 + R.horse; // a view from the saddle
     return r;
   }
 
+  /** P12-10: the company's radius, all its multipliers together, never past `ceiling` × base. */
+  const capped = (r) => Math.min(r, rules().ceiling * rules().base);
+
   /** How far the company sees a party from where it stands. @param {Campaign} c */
-  const playerRange = (c, p, day = c.day) => companyRange(c) * factor(day, c.world, p);
+  const playerRange = (c, p, day = c.day) => capped(companyRange(c) * factor(day, c.world, p));
+
+  /**
+   * P12-10: one source's radius toward a point (the company's capped), what every reader uses: the
+   * parties shown, the scout's warnings and estimates, the fog. @param {{ x: number, y: number, r: number, kind: string }} s
+   */
+  const reach = (s, day, to) => {
+    const r = s.r * factor(day, s, to);
+    return s.kind === 'company' ? capped(r) : r;
+  };
 
   /**
    * Everything that watches for you (P10-08), as circles { x, y, r, kind } before night and ground:
@@ -123,7 +179,7 @@
   /** Does the company see this party? Story bands and an escorted caravan always show. @param {Campaign} c */
   function playerSees(c, p, day = c.day) {
     if (p.questTag || p.escortTo || p.detachment != null || !options.rules) return true; // your own patrols always show (P7-05)
-    return sources(c).some((s) => CL.world.mapDist(s.x, s.y, p.x, p.y) <= s.r * factor(day, s, p));
+    return sources(c).some((s) => CL.world.mapDist(s.x, s.y, p.x, p.y) <= reach(s, day, p));
   }
 
   /** Note what the company sees now: each party's last-seen spot (saved with the party). @param {Campaign} c */
@@ -143,5 +199,5 @@
     return null;
   }
 
-  CL.sight = { options, PLAYER_SIGHT, rules, companyRange, sources, NIGHT, HIGH_GROUND, FOREST, HIDDEN, SIZE, MEMORY_DAYS, hourOf, isNight, factor, canHide, hidden, setHidden, visibility, partyRange, partySees, playerRange, playerSees, look, shown };
+  CL.sight = { options, PLAYER_SIGHT, DEFAULTS, rules, companyRange, sources, reach, capped, NIGHT, HIGH_GROUND, FOREST, HIDDEN, SIZE, MEMORY_DAYS, hourOf, isNight, factor, npcFactor, canHide, hidden, setHidden, visibility, partyRange, partySees, playerRange, playerSees, look, shown };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -98,7 +98,7 @@ test('the sheet says each effect at your rank and the next', () => {
   assert.equal(C.rankWords('str'), 'Strength 2: 81 health, carry 13.2, a crossbow loads 8% quicker; at 3: 84 health, carry 14.2, a crossbow loads 12% quicker');
   assert.equal(C.rankWords('leadership'), 'Leadership 1: +3 places in your company; at 2: +6 places in your company');
   assert.match(C.rankWords('one_handed'), /^One-Handed 2: \+7% damage, recovery 2% quicker; at 3: \+10% damage, recovery 4% quicker$/);
-  assert.equal(C.rankWords('pathfinding'), '', 'Pathfinding is P12-10’s');
+  assert.equal(C.rankWords('pathfinding'), 'Pathfinding 1: see 6% further on the map; at 2: see 12% further on the map', 'P12-10: its sight (its travel is P12-11’s)');
   CL.campaign.character.attributes.str = 20;
   assert.equal(C.rankWords('str'), 'Strength 20: 135 health, carry 31.1, a crossbow loads 38% quicker', 'no next rank at the cap');
 });
