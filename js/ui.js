@@ -2310,7 +2310,7 @@
   function statHelp() {
     const rows = [...Object.values(CL.content.table('attributes')), ...Object.values(CL.content.table('skills'))].map((s) => {
       const now = CL.character.rankWords(s.id);
-      return el('li', { id: `statHelp_${s.id}` }, el('b', { textContent: `${s.name}: ` }), s.effect, now ? el('span', { className: 'statNow', textContent: ` ${now}.` }) : '');
+      return el('li', { id: `statHelp_${s.id}` }, el('b', { textContent: `${s.name}: ` }), `${s.effect}.`, now ? el('span', { className: 'statNow', textContent: `${now}.` }) : '');
     });
     return el('details', { className: 'statHelp' }, el('summary', { textContent: 'What each attribute and skill does' }), el('ul', {}, ...rows));
   }
