@@ -6176,7 +6176,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-06 · Times of day on the HUD (S) — 6.6.0, Specified
+### P12-06 · Times of day on the HUD (S) — ✅ Done in 6.6.0
 
 **Now** (plan §4.5). `CL.world.clockLabel(day)` returns "Day 14, 13:00" (`js/world.js:592–595`) for the HUD; `js/clock.js` is the time authority. Deadlines, journey estimates (the scout's) and the Wait screen show hours.
 

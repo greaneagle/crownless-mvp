@@ -1,5 +1,11 @@
 # Crownless — Release Notes
 
+## v6.6.0 — Times of day on the HUD (P12-06) · 2026-12-06
+
+### Changed
+- The panel at the top left now shows the time of day: Night, Dawn, Morning, Afternoon, Evening or Late evening. Tap the panel (or hover over the time) for the exact hour.
+- The clock itself is unchanged: waits, deadlines and journeys take the same time, and the Wait screen still counts hours.
+
 ## v6.5.0 — The Relaxed map speed (P12-05) · 2026-12-06
 
 ### Changed

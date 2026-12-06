@@ -155,3 +155,7 @@ Drawn widths (the art's box) by kind, 1 map unit = 8.8 px across at 1×: town 29
 On seeds 1–3 the same, every journey arriving, no contact on these roads at any speed. Fast's small difference is its coarser step (a fifth of an hour a frame, the terrain read once a step); with the same game step a frame, the world is identical at every speed (`tests/world-sim.test.js`).
 
 Tedium check, real seconds at Relaxed: Stonebridge → Oakford (village) 13 s, → Brackenfield (village) 20 s, → Eastwatch 12 s, → Hrothgard 54 s, → Harrowgate 141 s. A town-to-village trip stays well under a minute; the long ride across the March to Harrowgate takes over two minutes (Q-1, for the owner: Normal or Fast for long journeys).
+
+## P12-06 (6.6.0): times of day on the HUD
+
+Play check in the browser at 13:00: the HUD reads "Day 1, Afternoon"; its title "Day 1, 13:00 (tap for the exact time)"; a click on the panel says "It is Day 1, 13:00." on the message line and starts no journey. `text-size` passes at every size (its walk sees the label of its own hour, not "Late evening"; the longest label at Larger is for the owner's M2 view).
