@@ -1944,9 +1944,8 @@
 
   // ---- Character creator ----
 
-  const CLOAK_LABELS = { crimson: 'Crimson', forest: 'Forest', violet: 'Violet', ash: 'Ash grey' };
-  const CLOAK_SWATCH = { crimson: '#9b2c2c', forest: '#2f6b35', violet: '#6b3a9b', ash: '#7c7c78' };
-  const draft = { cloak: 'crimson', origin: 'farmhand', realm: null };
+  // P12-07: the look being chosen (`touched` once the player changes it: a new presentation then keeps it).
+  const draft = { origin: 'farmhand', realm: null, look: null, touched: false, gear: false };
 
   function choiceButton(label, checked, onPick, html) {
     const b = document.createElement('button');
@@ -1979,14 +1978,27 @@
     );
     const chosen = CL.realm.faction(draft.realm);
     $('#realmNote').textContent = chosen ? `${chosen.name}: ${chosen.description}` : '';
-    $('#cloakChoices').replaceChildren(
-      ...CL.character.CLOAKS.map((id) => {
-        const sw = Object.assign(document.createElement('span'), { className: 'swatch' });
-        sw.style.background = CLOAK_SWATCH[id];
-        return choiceButton(CLOAK_LABELS[id], draft.cloak === id, () => {
-          draft.cloak = id;
+    // P12-07: Your look: the editor and its preview (in the origin's kit with "Show my gear").
+    const gender = $('#heroGender').value;
+    if (!draft.look || (!draft.touched && draft.lookFor !== gender)) {
+      draft.look = CL.character.defaultLook(gender);
+      draft.lookFor = gender;
+    }
+    $('#heroGender').onchange = () => renderCreator(); // a man or a woman shows at once (and a new default look, until you change it)
+    $('#lookEditor').replaceChildren(
+      lookEditor({
+        look: draft.look,
+        gender,
+        gear: draft.gear,
+        kit: CL.content.get('origins', draft.origin)?.kit?.equipment || {},
+        campaign: null,
+        name: () => $('#heroName').value,
+        onChange(look, { gear } = {}) {
+          draft.look = look;
+          if (gear === undefined) draft.touched = true;
+          else draft.gear = gear;
           renderCreator();
-        }, [sw, CLOAK_LABELS[id]]);
+        },
       }),
     );
     $('#bgChoices').replaceChildren(
@@ -2007,26 +2019,109 @@
     $('#createNote').textContent = CL.game.newGame
       ? `${o.description} ${plus} You start with ${kit.gold} crowns, ${gear.join(', ')} and ${CL.party.describeItems(kit.items)}.${o.quest ? ` Your first steps are your own story; then the common one. Its edge: ${o.edge}` : ' Your story begins with the common quest.'}`
       : 'Your gold, soldiers and gear are kept.';
-    drawPreview();
   }
 
-  /** P10-G5: the hero in the creator, drawn by the art kit: the cloak, presentation and a shield. */
-  function drawPreview() {
-    const cv = $('#heroPreview');
-    $('#heroGender').onchange = drawPreview; // a man or a woman shows at once
+  // ---- Your look (P12-07, D-P12n): one editor for the creator and the character sheet ----
+
+  /** Draw the look's preview: the face large (bare-headed unless "Show my gear") and the whole figure. */
+  function drawLook(face, body, L, gear) {
     const k = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
-    [cv.width, cv.height] = [72 * k, 92 * k];
-    const x = cv.getContext('2d');
-    x.setTransform(k, 0, 0, k, 0, 0);
-    x.clearRect(0, 0, 72, 92);
-    // P11-04: in the chosen origin's starting kit.
-    const L = CL.gfx.fig.heroFrom({ cloak: draft.cloak, gender: $('#heroGender')?.value }, CL.content.get('origins', draft.origin)?.kit?.equipment || {}, { campaign: null });
-    CL.gfx.ui.figure(x, 72, 92, L);
+    for (const [cv, w, h, paint] of [
+      [face, 120, 120, (x) => CL.gfx.ui.portrait(x, 0, 0, 120, L, { helm: gear })],
+      [body, 80, 120, (x) => CL.gfx.ui.figure(x, 80, 120, gear ? L : { ...L, helmet: null, hat: null })],
+    ]) {
+      [cv.width, cv.height] = [w * k, h * k];
+      const x = cv.getContext('2d');
+      x.setTransform(k, 0, 0, k, 0, 0);
+      x.clearRect(0, 0, w, h);
+      paint(x);
+    }
+  }
+
+  /**
+   * The look editor: the preview (Show my gear, Randomise, Reset) and a row for each field: the face's
+   * named picks and Other, skin, hair and its style, the beard and its colour, the eyes and the cloak;
+   * each colour row ends in Custom (any #rrggbb). Every change calls `onChange(look)`; the gear toggle
+   * `onChange(look, { gear })`. The cloak's row keeps the id #cloakChoices in the creator.
+   */
+  function lookEditor({ look, gender, gear, kit, campaign, name, onChange, idPrefix = '' }) {
+    const C = CL.character;
+    const A = CL.content.table('appearance');
+    const L0 = C.sanitizeLook(look, gender);
+    const set = (patch) => onChange(C.sanitizeLook({ ...L0, ...patch, face: { ...L0.face, ...(patch.face || {}) } }, gender));
+    const swatch = (color) => {
+      const s = el('span', { className: 'swatch' });
+      s.style.background = color;
+      return s;
+    };
+    const row = (label, id, children) => el('div', { className: 'lookRow' }, el('span', { className: 'lookLabel', textContent: label }), Object.assign(el('div', { className: 'choiceRow lookChoices', id: id || '' }, ...children), { role: 'radiogroup', ariaLabel: label }));
+    // A colour row: the palette's swatches, then Custom (the browser's colour input; a bad value keeps the old).
+    const colours = (label, field, list, id) => {
+      const known = list.some((p) => p.color === L0[field]);
+      const custom = el('input', { type: 'color', value: L0[field], className: 'lookCustom', title: `${label}: your own colour`, ariaLabel: `${label}: your own colour` });
+      custom.onchange = () => {
+        const v = String(custom.value).toLowerCase();
+        if (!/^#[0-9a-f]{6}$/.test(v)) {
+          message('That colour cannot be used.'); // the previous one is kept
+          return;
+        }
+        set({ [field]: v });
+      };
+      const customWrap = el('label', { className: `lookCustomWrap${known ? '' : ' chosen'}`, title: 'Custom' }, custom, el('span', { textContent: 'Custom' }));
+      return row(label, id, [
+        ...list.map((p) => {
+          const b = choiceButton(p.name, p.color === L0[field], () => set({ [field]: p.color }), [swatch(p.color)]);
+          b.classList.add('swatchBtn');
+          b.title = p.name;
+          b.setAttribute('aria-label', `${label}: ${p.name}`);
+          return b;
+        }),
+        customWrap,
+      ]);
+    };
+    const faceIndex = (f) => f.shape + 3 * f.brow + 9 * f.nose + 27 * f.mouth;
+    const faceAt = (n) => ({ shape: n % 3, brow: Math.floor(n / 3) % 3, nose: Math.floor(n / 9) % 3, mouth: Math.floor(n / 27) % 3 });
+    const named = A.faces.map((p) => faceIndex(p.face));
+    const others = [...Array(81).keys()].filter((n) => !named.includes(n));
+    const at = faceIndex(L0.face);
+    const other = others.indexOf(at);
+    const faces = row('Face', '', [
+      ...A.faces.map((p) => choiceButton(p.name, faceIndex(p.face) === at, () => set({ face: { ...p.face } }))),
+      Object.assign(choiceButton(other >= 0 ? `Other ${other + 1}/${others.length}` : 'Other', other >= 0, () => set({ face: faceAt(others[(other + 1) % others.length]) })), { title: 'Step through the other faces' }),
+    ]);
+    // The preview.
+    const face = el('canvas', { className: 'lookFace', id: `${idPrefix}lookFace` });
+    face.setAttribute('aria-hidden', 'true');
+    const body = el('canvas', { className: 'lookBody', id: `${idPrefix}heroPreview` });
+    body.setAttribute('aria-hidden', 'true');
+    const L = CL.gfx.fig.heroFrom({ name: name?.(), gender, look: L0 }, gear ? kit : {}, { campaign });
+    drawLook(face, body, L, gear);
+    const gearBox = el('input', { type: 'checkbox', checked: Boolean(gear), id: `${idPrefix}lookGear` });
+    gearBox.onchange = () => onChange(L0, { gear: gearBox.checked });
+    const preview = el('div', { className: 'lookPreview' },
+      el('div', { className: 'lookPics' }, face, body),
+      el('label', { className: 'lookGear' }, gearBox, ' Show my gear'),
+      el('div', { className: 'row lookButtons' },
+        Object.assign(el('button', { type: 'button', id: `${idPrefix}lookRandom`, textContent: 'Randomise', title: 'A look at random (only the look)' }), { onclick: () => onChange(C.randomLook(gender)) }),
+        Object.assign(el('button', { type: 'button', id: `${idPrefix}lookReset`, textContent: 'Reset', title: 'Back to the default look' }), { onclick: () => onChange(C.defaultLook(gender)) }),
+      ),
+    );
+    const fields = el('div', { className: 'lookFields' },
+      faces,
+      colours('Skin', 'skin', A.skin),
+      colours('Hair', 'hair', A.hair),
+      row('Hair style', '', A.hairStyles.map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
+      row('Beard', '', A.beards.map((s) => choiceButton(s.name, L0.beardKind === s.id, () => set({ beardKind: s.id })))),
+      L0.beardKind > 0 ? colours('Beard colour', 'beard', A.hair) : null,
+      colours('Eyes', 'eyes', A.eyes),
+      colours('Cloak', 'cloak', A.cloak, idPrefix ? '' : 'cloakChoices'),
+    );
+    return el('div', { className: 'lookArea' }, preview, fields);
   }
 
   function creatorChoices() {
     // CL.game.plainStart (debug, and the browser tests): the bare start, without the opening quest.
-    return { name: $('#heroName').value, gender: $('#heroGender').value, cloak: draft.cloak, origin: draft.origin, realm: draft.realm, plain: Boolean(CL.game.plainStart) };
+    return { name: $('#heroName').value, gender: $('#heroGender').value, look: draft.look, origin: draft.origin, realm: draft.realm, plain: Boolean(CL.game.plainStart) };
   }
 
   // ---- Character sheet ----
@@ -2160,9 +2255,37 @@
     return el('details', { className: 'statHelp' }, el('summary', { textContent: 'What each attribute and skill does' }), el('ul', {}, ...rows));
   }
 
+  let sheetGear = false; // P12-07: the Appearance preview in your gear or bare-headed
+  /** P12-07: the sheet's Appearance: the same editor as the creator; a change is free and shows at once. */
+  function renderSheetLook() {
+    const c = CL.campaign;
+    const ch = c.character;
+    $('#sheetLookEditor').replaceChildren(
+      lookEditor({
+        look: ch.look,
+        gender: ch.gender,
+        gear: sheetGear,
+        kit: c.equipment,
+        campaign: c,
+        name: () => ch.name,
+        idPrefix: 'sheet',
+        onChange(look, { gear } = {}) {
+          if (gear !== undefined) sheetGear = gear;
+          else {
+            CL.character.setLook(look, c);
+            CL.save.write();
+            CL.diag.log('info', 'Look changed', { sig: CL.character.lookSig(c.character.look) });
+          }
+          renderSheet();
+        },
+      }),
+    );
+  }
+
   function renderSheet() {
     const c = CL.campaign;
     const C = CL.character;
+    renderSheetLook();
     const hero = C.heroCombat();
     const stats = $('#sheetStats');
     const line = (parts) => {
@@ -2199,12 +2322,13 @@
     const cap = CL.party.partyCap(c);
     // P10-08 (reference 04): a framed portrait, the name, level and origin, the road to the next level.
     // P10-G5: the hero's portrait, drawn by the art kit from the creator's choices and what they carry.
-    const heroL = { ...CL.gfx.ui.heroLook(ch, c.equipment, { which: CL.gear.bestLoadout(c), campaign: c }), realm: { color: CL.gfx.fig.CLOAKS[ch.cloak] || CL.gfx.fig.CLOAKS.crimson, dark: '#3a2a22', trim: '#d8b25a', device: 'coin' } };
+    const heroL = { ...CL.gfx.ui.heroLook(ch, c.equipment, { which: CL.gear.bestLoadout(c), campaign: c }), realm: { color: CL.character.lookOf(ch).cloak, dark: '#3a2a22', trim: '#d8b25a', device: 'coin' } };
     const portrait = CL.gfx.ui.canvas(64, 80, (x) => {
       CL.gfx.ui.portrait(x, -8, 0, 80, heroL);
     });
     portrait.className = 'heroPortrait';
     portrait.dataset.sig = heroL.sig || ''; // P11-04: the kit it is drawn in (a test hook, and nothing else reads it)
+    portrait.dataset.look = heroL.lookSig || ''; // P12-07: and the look (a test hook too)
     const origin = CL.content.get('origins', ch.origin);
     const toNext = ch.level >= C.MAX_LEVEL ? 1 : ch.xp / next;
     const card = el('div', { className: 'heroCard' },

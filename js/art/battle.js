@@ -71,7 +71,7 @@
    * switch rebuilds the look the next frame). Everyone else's gear is fixed for the battle (a soldier's
    * look is their troop's), so theirs is ''.
    */
-  const sigOf = (B, u) => (u.role === 'hero' ? B.g.loadout?.which || 'primary' : '');
+  const sigOf = (B, u) => (u.role === 'hero' ? `${B.g.loadout?.which || 'primary'}|${CL.character?.lookSig?.(CL.campaign?.character?.look) ?? ''}` : ''); // P12-07: and the look
 
   /** A unit's look: the hero, a companion, a lord in person, a tournament fighter, or a soldier of a side. */
   function lookOf(B, u) {
@@ -81,7 +81,7 @@
     const side = u.team === 'ally' ? B.allySide : B.enemySide;
     const c = CL.campaign;
     // P11-04: the hero in the kit they fight in (a tournament's loaner kit in a bout), the weapon in hand.
-    if (u.role === 'hero') L = G.fig.heroFrom(c?.character, B.g.loadout?.kit || c?.equipment || {}, { which: sig, campaign: c || null });
+    if (u.role === 'hero') L = G.fig.heroFrom(c?.character, B.g.loadout?.kit || c?.equipment || {}, { which: B.g.loadout?.which || 'primary', campaign: c || null });
     else if (u.companion && CL.content.table('companions')[u.companion]) L = G.fig.companionLook(u.companion, side, companionGear(u));
     else {
       L = G.fig.troopLook(u.troop, side, ((u.soldierId ?? u.id) % 4) + 1);

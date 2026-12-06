@@ -426,7 +426,7 @@
       const c = CL.campaign;
       const which = c ? CL.gear.bestLoadout(c) : 'primary';
       const L = c ? G.fig.heroFrom(c.character, c.equipment, { which, campaign: c }) : G.fig.heroLook();
-      if (t.heroLook?.sig === L.sig && t.heroLook.cloak === L.cloak) return t.heroLook;
+      if (t.heroLook?.sig === L.sig && t.heroLook.lookSig === L.lookSig && t.heroLook.cloak === L.cloak) return t.heroLook; // P12-07: a new look redraws
       t.heroLook = L;
       return L;
     };

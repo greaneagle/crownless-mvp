@@ -29,7 +29,7 @@ test('names are cleaned: control characters and angle brackets dropped, 20 chars
   assert.equal(name('   '), 'Wanderer');
   const ch = CL.character.create({ name: 'Q', gender: 'dragon', cloak: 'neon', origin: 'scout' });
   assert.equal(ch.gender, 'unspecified');
-  assert.equal(ch.cloak, 'crimson');
+  assert.equal(ch.look.cloak, '#a8423a', 'an unknown cloak: crimson'); // P12-07: the cloak is the look's colour
 });
 
 test('hero combat stats: HP = 60 + 5×STR, sword × One-Handed, armor from gear, shield allows block', () => {
@@ -97,7 +97,7 @@ test('starting a new game builds a fresh campaign from the kit and enters Stoneb
   const c = CL.campaign;
   assert.equal(c.gold, 60);
   assert.equal(c.character.name, 'Edda');
-  assert.equal(c.character.cloak, 'forest');
+  assert.equal(c.character.look.cloak, '#4f7b4f', 'an old cloak name gives its colour (P12-07)');
   assert.equal(c.roster.length, 0);
   assert.equal(CL.save.existed, true);
   assert.equal(CL.game.newGame, false);
@@ -145,4 +145,58 @@ test('content validator checks origins and their kits', () => {
   const errors = Array.from(CL.content.validate()).join('\n');
   assert.match(errors, /kit item boots does not fit weapon/);
   assert.match(errors, /unknown kit item ghost/);
+});
+
+// ---- P12-07: your look (D-P12n) ----
+
+const LOOK = { skin: '#9c6a45', hair: '#2a2421', hairStyle: 'tied', beardKind: 3, beard: '#3b2a20', eyes: '#638399', cloak: '#355783', face: { shape: 2, brow: 0, nose: 2, mouth: 0 } };
+
+test('P12-07: the look: the default (the old look, one face), kept field by field, an old cloak name', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const d = C.defaultLook('man');
+  assert.deepEqual({ ...d, face: { ...d.face } }, { skin: '#e2b48c', hair: '#a8743e', hairStyle: 'short', beardKind: 0, beard: '#976838', eyes: '#5a6e48', cloak: '#a8423a', face: { shape: 0, brow: 1, nose: 0, mouth: 0 } });
+  assert.equal(C.defaultLook('woman').hairStyle, 'braid', 'a braid for a woman, as before');
+  assert.deepEqual(JSON.parse(JSON.stringify(C.sanitizeLook(LOOK, 'man'))), LOOK, 'a valid look is kept whole');
+  // Bad fields fall back one by one; the rest are kept.
+  const bad = C.sanitizeLook({ ...LOOK, skin: 'pink', hair: '#12345', hairStyle: 'mohawk', beardKind: 7, eyes: '#ABCDEF', face: { shape: 5, brow: 1, nose: -1, mouth: 'x' } }, 'man');
+  assert.deepEqual([bad.skin, bad.hair, bad.hairStyle, bad.beardKind, bad.eyes, bad.cloak], ['#e2b48c', '#a8743e', 'short', 0, '#abcdef', '#355783']);
+  assert.deepEqual({ ...bad.face }, { shape: 0, brow: 1, nose: 0, mouth: 0 });
+  assert.equal(C.sanitizeLook({ cloak: 'violet' }).cloak, '#6b4f8a', 'an old cloak name gives its colour');
+  // The face no longer follows the name: two names, one default face.
+  const a = C.create({ name: 'Ada', origin: 'farmhand' });
+  const b = C.create({ name: 'Bram', origin: 'farmhand' });
+  assert.deepEqual({ ...a.look.face }, { ...b.look.face });
+  assert.deepEqual({ ...CL.gfx.fig.heroFrom(a, {}, { campaign: null }).face }, { ...CL.gfx.fig.heroFrom(b, {}, { campaign: null }).face });
+});
+
+test('P12-07: Randomise changes only the look; Reset gives the default; the sheet changes it free', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  CL.character.begin({ name: 'Edda', gender: 'woman', origin: 'peddler', look: LOOK });
+  const c = CL.campaign;
+  assert.deepEqual(JSON.parse(JSON.stringify(c.character.look)), LOOK, 'the creator\'s look is kept, a beard on a woman too');
+  const before = JSON.stringify({ ...c.character, look: null, equipment: c.equipment, gold: c.gold });
+  let r = 0.37;
+  const rnd = () => {
+    r = (r * 9301 + 0.49297) % 1;
+    return r;
+  };
+  const looks = new Set();
+  for (let i = 0; i < 12; i++) {
+    const L = C.randomLook('woman', rnd);
+    assert.deepEqual(JSON.parse(JSON.stringify(C.sanitizeLook(L, 'woman'))), JSON.parse(JSON.stringify(L)), 'a valid look');
+    assert.equal(L.beardKind, 0, 'no beard by chance for a woman');
+    assert.notEqual(L.hairStyle, 'bald');
+    looks.add(C.lookSig(L));
+    assert.equal(C.setLook(L, c), true);
+  }
+  assert.ok(looks.size > 6, 'Randomise varies');
+  assert.equal(JSON.stringify({ ...c.character, look: null, equipment: c.equipment, gold: c.gold }), before, 'name, origin, attributes, skills, gear and gold untouched');
+  C.setLook(C.defaultLook('woman'), c);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.character.look)), JSON.parse(JSON.stringify(C.defaultLook('woman'))), 'Reset');
+  // Renaming keeps the face.
+  const face = JSON.stringify(c.character.look.face);
+  c.character.name = 'Someone Else';
+  assert.equal(JSON.stringify(CL.gfx.fig.heroFrom(c.character, {}, { campaign: null }).face), face);
 });

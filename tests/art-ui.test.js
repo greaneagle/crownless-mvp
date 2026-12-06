@@ -177,3 +177,26 @@ test('the icons: the ten stats and every trade good as vectors in the kit’s st
   assert.doesNotMatch(style, /pixelated|crispEdges/, 'style.css has no pixel-art rules left');
   assert.doesNotMatch(fs.readFileSync(require('node:path').join(__dirname, '..', 'js', 'ui.js'), 'utf8'), /heroSprite|heroFrames|FACE\.faces/, 'no sprite or 16×16 face drawing in the screens');
 });
+
+test('P12-07: one look feeds the portrait and the figure; its signature changes with it, so no stale art', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  c.character = CL.character.create({ name: 'Ada', gender: 'woman', origin: 'farmhand', look: { hair: '#b25a32', hairStyle: 'bun', beardKind: 2, eyes: '#638399', skin: '#7a4e33', cloak: '#2e2a2a', face: { shape: 1, brow: 2, nose: 1, mouth: 2 } } });
+  const fig = CL.gfx.fig.heroFrom(c.character, c.equipment, { campaign: c });
+  const por = CL.gfx.ui.heroLook(c.character, c.equipment, { campaign: c });
+  for (const k of ['skin', 'hair', 'hairStyle', 'eyes', 'cloak', 'beardKind', 'beard', 'lookSig']) assert.equal(por[k], fig[k], k);
+  assert.deepEqual({ ...por.face }, { ...c.character.look.face });
+  // The beard the player chose shows on a woman (a choice, not a rule).
+  assert.equal(CL.gfx.fig.features(fig).beardKind, 2);
+  // Each field changes the signature (what the map, town, battle and portrait caches are keyed by).
+  const sig0 = fig.lookSig;
+  const key0 = JSON.stringify(por); // the portrait image is cached by the look as JSON
+  for (const patch of [{ skin: '#f1c9a5' }, { hair: '#2a2421' }, { hairStyle: 'long' }, { beardKind: 0 }, { beard: '#d8d4cc' }, { eyes: '#493427' }, { cloak: '#a8423a' }, { face: { shape: 0, brow: 2, nose: 1, mouth: 2 } }]) {
+    const ch = { ...c.character, look: { ...c.character.look, ...patch } };
+    const L = CL.gfx.fig.heroFrom(ch, c.equipment, { campaign: c });
+    assert.notEqual(L.lookSig, sig0, JSON.stringify(patch));
+    assert.notEqual(JSON.stringify(CL.gfx.ui.heroLook(ch, c.equipment, { campaign: c })), key0, `the portrait's key: ${JSON.stringify(patch)}`);
+  }
+  // The kit's signature is the kit's alone.
+  assert.equal(fig.sig.includes('#'), false);
+});

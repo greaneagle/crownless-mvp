@@ -79,7 +79,7 @@ test('each side in its colours; the hero, companions, lords and tournament fight
   const g = CL.game;
   const B = CL.gfx.battle;
   assert.equal(B.lookOf(g.hero).plume, CL.gfx.PAL.gold);
-  assert.equal(B.lookOf(g.hero).cloak, CL.gfx.fig.CLOAKS[CL.campaign.character.cloak]);
+  assert.equal(B.lookOf(g.hero).cloak, CL.campaign.character.look.cloak); // P12-07: the look's cloak
   const mara = g.allies.find((u) => u.companion === 'mara');
   assert.equal(B.lookOf(mara).helmet, 'hood');
   const lord = g.enemies.find((u) => u.named);
