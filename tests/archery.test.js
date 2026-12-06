@@ -224,20 +224,21 @@ test('Archery draws a bow faster and aims truer; Strength loads a crossbow; heav
     const eq = { ...c.equipment, offhand: null, weapon, ...extra };
     return P.resolve({ hero: c, equipment: CL.gear.kitFor(c, eq, 'primary'), carried: eq }).ranged;
   };
-  c.character.skills.archery = 0;
+  // P12-08: ranks from a beginner's 1 (6.7.0's 0 and 5 are 1 and 6; Strength 6 and 10 are 2 and 6).
+  c.character.skills.archery = 1;
   const plain = shot('short_bow');
-  c.character.skills.archery = 5;
+  c.character.skills.archery = 6;
   const skilled = shot('short_bow');
   assert.ok(skilled.draw < plain.draw && skilled.accuracy > plain.accuracy);
-  c.character.attributes.str = 6;
+  c.character.attributes.str = 2;
   const weak = shot('light_crossbow');
-  c.character.attributes.str = 10;
+  c.character.attributes.str = 6;
   const strong = shot('light_crossbow');
   assert.ok(strong.draw < weak.draw, 'Strength loads it faster');
-  c.character.skills.archery = 0;
-  assert.equal(shot('light_crossbow').draw, strong.draw, 'Archery doesn’t load it');
-  c.character.attributes.str = 7;
   c.character.skills.archery = 1;
+  assert.equal(shot('light_crossbow').draw, strong.draw, 'Archery doesn’t load it');
+  c.character.attributes.str = 3;
+  c.character.skills.archery = 2;
   const light = shot('hunting_longbow', { body: 'leather_chest' });
   const mail = shot('hunting_longbow', { body: 'mail_hauberk' });
   assert.ok(mail.draw > light.draw, 'mail is heavier than a longbow allows');

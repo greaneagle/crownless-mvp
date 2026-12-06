@@ -3,18 +3,20 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers/load');
 
-test('origins add +1 attribute and +1 skill to the 5/5/5/5 base', () => {
+test('origins add +1 attribute and +1 skill to the 1/1/1/1 base (P12-08), and five points to place', () => {
   const { CL } = loadGame();
   const make = (origin) => CL.character.create({ name: 'A', origin });
   const f = make('farmhand');
-  assert.deepEqual({ ...f.attributes }, { str: 6, agi: 5, int: 5, cha: 5 });
-  assert.equal(f.skills.one_handed, 1);
+  assert.deepEqual({ ...f.attributes }, { str: 2, agi: 1, int: 1, cha: 1 });
+  assert.equal(f.skills.one_handed, 2);
+  assert.equal(f.skills.trade, 1, 'every skill starts at 1');
+  assert.equal(f.attributePoints, 5, 'the five, none placed');
   const s = make('scout');
-  assert.equal(s.attributes.agi, 6);
-  assert.equal(s.skills.pathfinding, 1);
+  assert.equal(s.attributes.agi, 2);
+  assert.equal(s.skills.pathfinding, 2);
   const p = make('peddler');
-  assert.equal(p.attributes.cha, 6);
-  assert.equal(p.skills.trade, 1);
+  assert.equal(p.attributes.cha, 2);
+  assert.equal(p.skills.trade, 2);
   assert.equal(Object.keys(f.skills).length, 10, 'the 8 MVP skills, and Two-Handed and Polearm (P11-03, D-P11c)');
   assert.equal(make('wizard').origin, 'farmhand', 'unknown origin falls back');
 });
@@ -72,7 +74,7 @@ test('travel factor: +3% per Pathfinding point, a horse and the Ring of Roads st
   c.inventory.ring_of_roads = 1;
   CL.character.equip('nag');
   CL.character.equip('ring_of_roads');
-  assert.equal(CL.character.skill('pathfinding'), 2);
+  assert.equal(CL.character.skill('pathfinding'), 3, 'P12-08: 1, the origin and the ring');
   assert.ok(Math.abs(CL.character.travelFactor() - 1.06 * 1.1) < 1e-9);
   assert.ok(Math.abs(CL.world.speedAt(75, 20) - 4 * 1.06 * 1.1) < 1e-9, 'world speed uses it');
 });
@@ -127,10 +129,10 @@ test('saved characters and equipment are validated', () => {
     skills: { trade: 3, one_handed: -1, juggling: 5 },
     level: 2,
   });
-  assert.equal(ch.attributes.str, 6, 'out of range → origin default');
+  assert.equal(ch.attributes.str, 2, 'out of range → origin default');
   assert.equal(ch.attributes.agi, 7);
   assert.equal(ch.skills.trade, 3);
-  assert.equal(ch.skills.one_handed, 1);
+  assert.equal(ch.skills.one_handed, 2, 'below a beginner’s 1 → the origin’s 2');
   assert.equal('juggling' in ch.skills, false);
   assert.equal(ch.level, 2);
   const eq = CL.character.sanitizeEquipment({ weapon: 'oak_shield', offhand: 'oak_shield', head: 'crown_of_x' });
@@ -199,4 +201,88 @@ test('P12-07: Randomise changes only the look; Reset gives the default; the shee
   const face = JSON.stringify(c.character.look.face);
   c.character.name = 'Someone Else';
   assert.equal(JSON.stringify(CL.gfx.fig.heroFrom(c.character, {}, { campaign: null }).face), face);
+});
+
+// ---- P12-08: points at creation and their accounting (D-P12k) ----
+
+test('P12-08: the five creation points: placed, kept, and checked', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const a = C.create({ name: 'A', origin: 'farmhand', strengths: { str: 2, int: 1 } });
+  assert.deepEqual({ ...a.attributes }, { str: 4, agi: 1, int: 2, cha: 1 }, 'the origin’s +1 once, and the points');
+  assert.equal(a.attributePoints, 2, 'two kept for the sheet');
+  assert.deepEqual({ ...a.spent.attributes }, { str: 2, int: 1 }, 'placed counts as spent: retraining gives them back');
+  assert.equal(C.create({ name: 'B', origin: 'farmhand', strengths: { str: 5 } }).attributes.str, 7, 'all five into one');
+  for (const bad of [{ str: 6 }, { str: -1, agi: 2 }, { str: 1.5 }, { str: 3, agi: 3 }, { luck: 1 }, 'str', null]) {
+    const ch = C.create({ name: 'C', origin: 'farmhand', strengths: bad });
+    assert.deepEqual([ch.attributes.str, ch.attributes.agi, ch.attributePoints], [2, 1, 5], `${JSON.stringify(bad)}: none placed`);
+  }
+  // An origin whose bonus attribute is already high: never past the cap.
+  assert.deepEqual({ ...C.cleanStrengths({ str: 3 }, { str: 18, agi: 1, int: 1, cha: 1 }) }, {});
+  assert.deepEqual({ ...C.cleanStrengths({ str: 2 }, { str: 18, agi: 1, int: 1, cha: 1 }) }, { str: 2 });
+  // The suggestions (Q-7): all five, a placing the creator accepts as it is.
+  for (const o of Object.keys(CL.content.table('origins'))) {
+    const s = C.suggestedStrengths(o);
+    assert.equal(Object.values(s).reduce((x, y) => x + y, 0), 5, o);
+    assert.equal(C.create({ name: 'D', origin: o, strengths: s }).attributePoints, 0, o);
+  }
+  // A new character is level 1 with no XP, whatever was placed.
+  assert.deepEqual([a.level, a.xp, a.skillPoints], [1, 0, 0]);
+});
+
+test('P12-08: kept points survive save and load; no second creation reward', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const ch = C.create({ name: 'K', origin: 'scout', strengths: { str: 1, agi: 1 } });
+  ch.attributePoints -= 1;
+  ch.attributes.cha += 1;
+  ch.spent.attributes.cha = 1;
+  const back = C.sanitize(JSON.parse(JSON.stringify(ch)));
+  assert.deepEqual([back.attributePoints, back.attributes.str, back.attributes.agi, back.attributes.cha], [2, 2, 3, 2]);
+  assert.deepEqual({ ...back.spent.attributes }, { str: 1, agi: 1, cha: 1 });
+  const again = C.sanitize(JSON.parse(JSON.stringify(back)));
+  assert.equal(again.attributePoints, 2, 'loading twice gives nothing more');
+});
+
+test('P12-08: point accounting holds over 2,000 random creations, level-ups, spending and retraining', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const c = CL.campaign;
+  let seed = 12345;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return seed / 2147483648;
+  };
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const origins = Object.values(CL.content.table('origins'));
+  const skills = Object.keys(CL.content.table('skills'));
+  const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  CL.game.mode = 'map';
+  for (let i = 0; i < 2000; i++) {
+    const o = pick(origins);
+    const raw = Object.fromEntries(C.ATTRIBUTES.map((a) => [a, Math.floor(rnd() * 4) - (rnd() < 0.05 ? 1 : 0)]));
+    c.character = C.create({ name: 'R', origin: o.id, strengths: raw });
+    const ch = c.character;
+    const placed = sum(ch.spent.attributes);
+    assert.ok(placed <= 5 && ch.attributePoints === 5 - placed, 'never overspent at creation');
+    for (const a of C.ATTRIBUTES) assert.equal(ch.attributes[a], 1 + (o.attribute === a ? 1 : 0) + (ch.spent.attributes[a] || 0), 'the origin once');
+    for (let k = 0; k < 8; k++) {
+      const r = rnd();
+      if (r < 0.3) C.gainXp(Math.floor(rnd() * 5000 * 2 ** (ch.level / 10)));
+      else if (r < 0.55) C.spendAttribute(pick(C.ATTRIBUTES));
+      else if (r < 0.85) C.spendSkill(pick(skills));
+      else if (r < 0.9) C.retrain(c);
+      else if (r < 0.95) C.gainXp(C.xpToNext(ch.level) - ch.xp, c, { raw: true }); // exactly one level
+      else C.gainXp(1e12);
+      const pts = C.pointsAt(ch.level);
+      assert.ok(ch.attributePoints >= 0 && ch.skillPoints >= 0, 'never negative');
+      assert.equal(ch.attributePoints + sum(ch.spent.attributes), pts.attributes, `attribute points at level ${ch.level}`);
+      assert.equal(ch.skillPoints + sum(ch.spent.skills), pts.skills, `skill points at level ${ch.level}`);
+      for (const a of C.ATTRIBUTES) assert.ok(ch.attributes[a] >= 1 && ch.attributes[a] <= C.MAX_ATTRIBUTE);
+      for (const s of skills) assert.ok(ch.skills[s] >= 1 && ch.skills[s] <= C.MAX_SKILL);
+      for (const a of C.ATTRIBUTES) assert.equal(ch.attributes[a], 1 + (o.attribute === a ? 1 : 0) + (ch.spent.attributes[a] || 0));
+      for (const s of skills) assert.equal(ch.skills[s], 1 + (o.skill === s ? 1 : 0) + (ch.spent.skills[s] || 0));
+      assert.ok(ch.level >= 1 && ch.level <= 99 && (ch.level < 99 || ch.xp === 0), 'level 99: XP stops cleanly');
+    }
+  }
 });

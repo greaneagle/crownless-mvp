@@ -339,16 +339,16 @@ test('P11-19: the announcement before the fee: rules, kit, who may enter, prizes
   assert.match(v.title, /^Heavy weapons at Hrothgard · entries close day \d+$/);
   assert.equal(v.lines[0], T.formats().heavy.words);
   assert.equal(v.lines[1], 'The loaner kit is provided (Greatsword); your own stays in your pack.');
-  assert.match(v.reason, /^Heavy weapons: The Greatsword needs Strength 7/, 'said by the board (and the gear check’s rows for the lent kit)');
+  assert.match(v.reason, /^Heavy weapons: The Greatsword needs Strength 3/, 'said by the board (and the gear check’s rows for the lent kit)');
   assert.ok(v.lines.some((l) => l.startsWith('Champion: 150 crowns')));
   const gold = c.gold;
   const r = T.enter(c, 'hrothgard');
   assert.equal(r.ok, false);
   assert.equal(c.gold, gold, 'no fee taken');
   assert.equal(T.state(c).bracket, null);
-  // Met (Strength 7, Two-Handed 1): in, and the bout is fought in the loaned greatsword.
-  Object.assign(c.character.attributes, { str: 7 });
-  c.character.skills.two_handed = 1;
+  // Met (Strength 3, Two-Handed 2; P12-08's scale): in, and the bout is fought in the loaned greatsword.
+  Object.assign(c.character.attributes, { str: 3 });
+  c.character.skills.two_handed = 2;
   assert.equal(T.view(c, 'hrothgard').reason, '');
   assert.equal(T.enter(c, 'hrothgard').ok, true);
   assert.equal(c.gold, gold - T.state(c).bracket.fee);
@@ -359,8 +359,8 @@ test('P11-19: the announcement before the fee: rules, kit, who may enter, prizes
   // The mounted lists: a loaned horse and lance, Riding 2 to enter; ridden on lists that take horses.
   const m = lists('stonebridge');
   m.T.openAt(m.c, 'stonebridge').format = 'mounted';
-  assert.match(m.T.blocked(m.c, 'stonebridge'), /^The mounted lists: The War Lance needs Riding 2/);
-  m.c.character.skills.riding = 2;
+  assert.match(m.T.blocked(m.c, 'stonebridge'), /^The mounted lists: The War Lance needs Riding 3/);
+  m.c.character.skills.riding = 3;
   assert.equal(m.T.enter(m.c, 'stonebridge').ok, true);
   m.T.fight(m.c);
   assert.deepEqual([m.CL.game.hero.mounted, m.CL.game.enemies[0].mounted, m.CL.game.battleMap.mounts], [true, true, true]);

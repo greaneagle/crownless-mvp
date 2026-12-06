@@ -1,5 +1,5 @@
 // Flows 1 and 2: the page starts cleanly, and a new character can be made (W-00).
-const { test, expect, open, waitMode, game, press, newGame, fixtureCampaign } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, fixtureCampaign, expectLayoutSound } = require('./helpers');
 
 test('the page loads without errors and the title screen shows the version', async ({ page }) => {
   await open(page);
@@ -79,6 +79,43 @@ test('P12-07: your look in the creator: a face, hair, beard, a custom skin; Rand
   expect(look).toMatchObject({ skin: '#4a2f22', beardKind: 3, face: { shape: 2, brow: 2, nose: 2, mouth: 2 } });
 });
 
+test('P12-08: your strengths in the creator: five points placed with + and −, Suggested and Clear, one kept for later', async ({ page }) => {
+  await open(page);
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'create');
+  const ed = page.locator('#strengthsEditor');
+  const row = (a) => ed.locator(`[data-strength="${a}"]`);
+  await expect(page.locator('#strengthsLeft')).toContainText('5 points to place');
+  await expect(row('str').locator('.strValue')).toHaveText('2'); // a Farmhand: 1 and the origin's 1
+  await expect(row('str')).toContainText('+1 from your origin');
+  await expect(row('int').locator('.strEffect')).toContainText('experience');
+  await press(page, ed.getByRole('button', { name: 'Suggested for the Farmhand' }));
+  await expect(page.locator('#strengthsLeft')).toHaveText('All five points placed.');
+  await expect(row('str').getByRole('button', { name: 'Put a point in Strength' })).toBeDisabled();
+  await press(page, ed.getByRole('button', { name: 'Take back every point placed' }));
+  await expect(page.locator('#strengthsLeft')).toContainText('5 points to place');
+  await expect(row('cha').getByRole('button', { name: 'Take a point from Charisma' })).toBeDisabled();
+  for (let i = 0; i < 3; i++) await press(page, row('str').getByRole('button', { name: 'Put a point in Strength' }));
+  await press(page, row('agi').getByRole('button', { name: 'Put a point in Agility' }));
+  await press(page, row('agi').getByRole('button', { name: 'Put a point in Agility' }));
+  await press(page, row('agi').getByRole('button', { name: 'Take a point from Agility' }));
+  await expect(row('str').locator('.strValue')).toHaveText('5');
+  await expect(page.locator('#strengthsLeft')).toContainText('1 point to place');
+  await row('str').scrollIntoViewIfNeeded();
+  await expectLayoutSound(page, ['[data-strength="str"] .strBtn >> nth=1', '[data-strength="cha"] .strBtn >> nth=0'], { info: ['[data-strength="str"] .strEffect'] });
+  // Another origin keeps what was placed (its own +1 elsewhere).
+  await press(page, page.locator('#bgChoices button', { hasText: 'Scout' }));
+  await expect(row('str').locator('.strValue')).toHaveText('4');
+  await expect(row('agi').locator('.strValue')).toHaveText('3');
+  await game(page, (CL) => {
+    CL.game.plainStart = true;
+  });
+  await press(page, '#primaryBtn'); // Begin
+  await waitMode(page, 'settlement');
+  const ch = await game(page, (CL) => JSON.parse(JSON.stringify(CL.campaign.character)));
+  expect([ch.attributes, ch.attributePoints, ch.level, ch.spent.attributes]).toEqual([{ str: 4, agi: 3, int: 1, cha: 1 }, 1, 1, { str: 3, agi: 1 }]);
+});
+
 test('Back from character creation returns to the title without starting a game', async ({ page }) => {
   await open(page);
   await press(page, '#primaryBtn');
@@ -132,7 +169,8 @@ test('P10-07: with the guide on, a new game opens on its first step; Skip the gu
   await expect(page.locator('#tipSkip')).toBeVisible();
   await press(page, '#tipSkip');
   await expect(page.locator('#tipCard')).toBeHidden();
-  expect(await game(page, (CL) => ['settlement', 'town', 'map', 'encounter'].map((m) => CL.tips.due(m)?.id || null))).toEqual([null, null, null, null]);
+  // P12-08: no guide step; on the map only the hint for the five creation points, kept.
+  expect(await game(page, (CL) => ['settlement', 'town', 'map', 'encounter'].map((m) => CL.tips.due(m)?.id || null))).toEqual([null, null, 'points', null]);
   // Off in Settings (the test default): a new game shows no card at all.
   await game(page, (CL) => {
     CL.settings.set('tips', false);

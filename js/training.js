@@ -276,9 +276,9 @@
       if (m.needs?.renown != null && (!Number.isInteger(m.needs.renown) || m.needs.renown < 0)) err(`${at}: invalid renown requirement`);
       for (const a of ['str', 'agi']) {
         const n = m.needs?.req?.[a];
-        if (n != null && (!Number.isInteger(n) || n < 5 || n > 16)) err(`${at}: invalid ${a} requirement`);
+        if (n != null && (!Number.isInteger(n) || n <= CL.character.BASE_ATTRIBUTE || n > CL.character.MAX_ATTRIBUTE)) err(`${at}: invalid ${a} requirement`); // P12-08: the new scale
       }
-      for (const [id, n] of Object.entries(m.needs?.req?.skills || {})) if (!C.skills?.[id] || !Number.isInteger(n) || n < 1 || n > CL.character.MAX_SKILL) err(`${at}: invalid skill requirement ${id}`);
+      for (const [id, n] of Object.entries(m.needs?.req?.skills || {})) if (!C.skills?.[id] || !Number.isInteger(n) || n <= CL.character.BASE_SKILL || n > CL.character.MAX_SKILL) err(`${at}: invalid skill requirement ${id}`);
       const steps = m.steps;
       if (!Array.isArray(steps) || steps.length < 3 || steps[0]?.kind !== 'talk' || steps[1]?.kind !== 'pay') {
         err(`${at}: needs talk, pay and a drill`);

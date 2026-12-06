@@ -58,10 +58,10 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     const ch = c().character;
     const order = ['leadership', 'tactics', 'one_handed', 'pathfinding', 'trade', 'shield'];
     while (ch.skillPoints > 0) {
-      const id = order.find((s) => ch.skills[s] < 10);
+      const id = order.find((s) => ch.skills[s] < 11); // P12-08: 6.7.0's ten ranks, from a beginner's 1
       if (!id || !CL.character.spendSkill(id)) break;
     }
-    while (ch.attributePoints > 0) if (!CL.character.spendAttribute(ch.attributes.str < 12 ? 'str' : 'int')) break;
+    while (ch.attributePoints > 0) if (!CL.character.spendAttribute(ch.attributes.str < 8 ? 'str' : 'int')) break; // P12-08's scale (12 before)
   }
 
   function settlementTurn() {

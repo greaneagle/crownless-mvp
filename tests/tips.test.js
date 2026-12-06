@@ -58,6 +58,7 @@ test('situation tips wait for their moment: low food, points to spend, wounded',
   const { CL } = setup();
   const c = CL.campaign;
   CL.game.mode = 'map';
+  c.character.attributePoints = 0; // P12-08: the five creation points placed (kept, they'd call for the points tip)
   CL.tips.check();
   CL.tips.dismiss(); // the map tip
   c.food = 100;
@@ -100,6 +101,7 @@ test('W-05c: leaving the March shows "Beyond the March" once, and How to Play de
   const { CL } = setup();
   const c = CL.campaign;
   CL.game.mode = 'map';
+  c.character.attributePoints = 0; // P12-08: the five creation points placed (kept, they'd call for the points tip)
   CL.tips.check();
   CL.tips.dismiss(); // the map tip
   c.food = 100;

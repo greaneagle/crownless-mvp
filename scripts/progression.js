@@ -69,8 +69,8 @@ if (require.main === module) {
   if (args.includes('--json')) console.log(JSON.stringify({ days, seeds, rows }, null, 2));
   else {
     console.log(`XP pace: the campaign bots, ${days} days, ${seeds} seeds a style. The day each level came (– never)`);
-    // P11-03: the levels to the cap of 20 (the curve flattens after 10).
-    const LEVELS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 18, 20];
+    // P12-08: the levels on the road to 99 (the pacing bands' edges: 10, 25, 40, 60).
+    const LEVELS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 35, 40, 50, 60];
     console.log(`${'style'.padEnd(10)}seed ${LEVELS.map((L) => `L${L}`.padStart(4)).join(' ')}  ${MARKS.filter((d) => d <= days).map((d) => `L/XP@${d}`.padStart(11)).join('')}   XP: battles contracts story other`);
     for (const r of rows) {
       const cells = LEVELS.map((L) => String(r.levelDay[L] != null ? Math.round(r.levelDay[L]) : '–').padStart(4)).join(' ');

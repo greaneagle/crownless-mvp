@@ -1168,7 +1168,7 @@
   function rideHero(h, x, y, dt) {
     const g = game();
     const S = h.steed;
-    const riding = CL.character.skill('riding', CL.campaign);
+    const riding = CL.character.skillAbove('riding', CL.campaign);
     const turn = S.turn * (1 + SADDLE.turnPerRiding * riding);
     const accel = S.accel / (1 + SADDLE.accelPerRiding * riding);
     if (x || y) {
@@ -1210,7 +1210,7 @@
     const S = h.steed;
     const fam = P.of(h)?.family;
     const use = CL.content.table('weapon_families')[fam]?.mounted || 'yes';
-    const riding = CL.character.skill('riding', CL.campaign);
+    const riding = CL.character.skillAbove('riding', CL.campaign);
     const pen = use === 'penalty' ? 1 - SADDLE.penalty * Math.max(0, 1 - SADDLE.penaltyPerRiding * riding) : 1;
     const charge = fam === 'lance' ? (SADDLE.lanceStill + (1 - SADDLE.lanceStill) * h.momentum) * S.charge * 1.5 : h.momentum >= CAVALRY.chargeMomentum ? CAVALRY.chargeBonus * S.charge : 1;
     return pen * charge;
@@ -1515,7 +1515,7 @@
     }
     let [dx, dy] = normalize(to.x - h.x, to.y - h.y);
     // P11-08: from the saddle a gallop throws the aim (Riding steadies it).
-    const gallop = h.mounted ? SADDLE.gallopSpread * h.momentum * Math.max(0, 1 - SADDLE.penaltyPerRiding * CL.character.skill('riding', CL.campaign)) : 0;
+    const gallop = h.mounted ? SADDLE.gallopSpread * h.momentum * Math.max(0, 1 - SADDLE.penaltyPerRiding * CL.character.skillAbove('riding', CL.campaign)) : 0;
     if (Math.random() > r.accuracy - gallop) {
       const off = rand(MISS_ANGLE[0], MISS_ANGLE[1]) * (Math.random() < 0.5 ? -1 : 1);
       [dx, dy] = [dx * Math.cos(off) - dy * Math.sin(off), dx * Math.sin(off) + dy * Math.cos(off)];

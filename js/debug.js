@@ -58,9 +58,9 @@
     const ch = c().character;
     if (!ch) return false;
     if (CL.character.ATTRIBUTES.includes(stat)) {
-      ch.attributes[stat] = Math.max(1, Math.min(20, ch.attributes[stat] + delta));
+      ch.attributes[stat] = Math.max(CL.character.BASE_ATTRIBUTE, Math.min(CL.character.MAX_ATTRIBUTE, ch.attributes[stat] + delta));
     } else if (stat in ch.skills) {
-      ch.skills[stat] = Math.max(0, Math.min(10, ch.skills[stat] + delta));
+      ch.skills[stat] = Math.max(CL.character.BASE_SKILL, Math.min(CL.character.MAX_SKILL, ch.skills[stat] + delta));
     } else return false;
     log('stat', { stat, delta });
     return true;
@@ -254,7 +254,7 @@
     c.character.skills.riding = bench.was.riding;
     if (scenario === 'mounted') {
       Object.assign(c.equipment, { horse: 'rouncey' });
-      c.character.skills.riding = Math.max(3, bench.was.riding || 0);
+      c.character.skills.riding = Math.max(4, bench.was.riding || 0); // P12-08's scale
     } else if (scenario === 'archer') Object.assign(c.equipment, { weapon: 'short_bow', offhand: null });
   }
 
@@ -582,9 +582,25 @@
         log('parties repopulated');
         break;
       case 'xp':
-        CL.character.gainXp(n);
+        CL.character.gainXp(n, c(), { raw: true }); // P12-08: exactly n (no Intelligence, growth or multiplier)
         log('hero xp', { added: n, level: c().character?.level });
         break;
+      case 'setLevel': // P12-08: the hero at a level, with that level's points (debug)
+        if (!CL.character.setLevel(n)) CL.ui.message('Create a character first');
+        log('hero level', { level: c().character?.level });
+        break;
+      case 'grantPoints': {
+        // P12-08: points to place (debug); the attribute ones also count against nothing.
+        const ch = c().character;
+        if (!ch) {
+          CL.ui.message('Create a character first');
+          break;
+        }
+        if (btn.dataset.kind === 'attribute') ch.attributePoints += n;
+        else ch.skillPoints += n;
+        log('hero points', { attributePoints: ch.attributePoints, skillPoints: ch.skillPoints });
+        break;
+      }
       case 'troopxp':
         for (const s of c().roster) s.xp += n;
         log('troop xp', { added: n });

@@ -26,7 +26,7 @@
   const round2 = (n) => Math.round(n * 1000) / 1000;
   const goods = () => Object.values(CL.content.table('markets')).filter((g) => g.tradeGood);
   const settlement = (id) => CL.content.get('settlements', id);
-  const tradeSkill = (c) => CL.character.skill('trade', c);
+  const tradeSkill = (c) => CL.character.skillAbove('trade', c); // P12-08: the ranks above a beginner's
 
   /** Settlements with a market, and their baseline scarcity table. */
   const baseline = (id) => settlement(id).market || null;

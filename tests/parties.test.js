@@ -64,7 +64,7 @@ test('GDD §7 power: profile powers, the hero (from real stats), and Tactics', (
   CL.character.unequip('offhand');
   assert.ok(Math.abs(A.heroPower() - hero / 1.5) < 1e-9, 'no shield, less power');
   CL.character.equip('oak_shield');
-  CL.campaign.character.skills.tactics = 10;
+  CL.campaign.character.skills.tactics = 11;
   assert.ok(Math.abs(A.playerPower() - (hero + (soldiers - A.troopPower('levy')) * k) * 1.3) < 1e-9);
   assert.equal(A.winChance(1, 100), 0.1);
   assert.equal(A.winChance(100, 1), 0.9);

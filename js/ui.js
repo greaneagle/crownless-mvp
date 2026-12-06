@@ -1729,7 +1729,7 @@
     const officers = p.officers / L.officer;
     const words = [
       `${p.base}`,
-      `Leadership ${CL.character.skill('leadership', c)} ×${L.leadership}`,
+      `Leadership ${CL.character.skill('leadership', c)} (${CL.character.skillAbove('leadership', c)} ×${L.leadership})`,
       `renown ${p.renown} (1 per ${L.renownPer})`,
       officers ? `${officers} officer${officers === 1 ? '' : 's'} ${p.officers}` : '',
       p.land ? `land ${p.land}` : '',
@@ -1945,7 +1945,8 @@
   // ---- Character creator ----
 
   // P12-07: the look being chosen (`touched` once the player changes it: a new presentation then keeps it).
-  const draft = { origin: 'farmhand', realm: null, look: null, touched: false, gear: false };
+  // P12-08: `strengths`, the creation points placed (the rest are kept for the sheet).
+  const draft = { origin: 'farmhand', realm: null, look: null, touched: false, gear: false, strengths: {} };
 
   function choiceButton(label, checked, onPick, html) {
     const b = document.createElement('button');
@@ -2019,6 +2020,59 @@
     $('#createNote').textContent = CL.game.newGame
       ? `${o.description} ${plus} You start with ${kit.gold} crowns, ${gear.join(', ')} and ${CL.party.describeItems(kit.items)}.${o.quest ? ` Your first steps are your own story; then the common one. Its edge: ${o.edge}` : ' Your story begins with the common quest.'}`
       : 'Your gold, soldiers and gear are kept.';
+    $('#strengthsEditor').replaceChildren(strengthsEditor(o));
+  }
+
+  /**
+   * P12-08 (D-P12k): Your strengths: five attribute points to place, each attribute's effect in plain
+   * words, − and + a row; any left are kept to spend on the sheet. "Suggested" places the origin's (Q-7).
+   * @param {any} o the origin chosen
+   */
+  function strengthsEditor(o) {
+    const C = CL.character;
+    const start = (a) => C.BASE_ATTRIBUTE + (o.attribute === a ? 1 : 0);
+    draft.strengths = C.cleanStrengths(draft.strengths, Object.fromEntries(C.ATTRIBUTES.map((a) => [a, start(a)])));
+    const used = Object.values(draft.strengths).reduce((x, y) => x + y, 0);
+    const left = C.CREATION_POINTS - used;
+    const set = (a, v) => {
+      draft.strengths = { ...draft.strengths, [a]: v };
+      if (!v) delete draft.strengths[a];
+      renderCreator();
+    };
+    const btn = (text, label, disabled, onclick) => {
+      const b = el('button', { type: 'button', className: 'strBtn', textContent: text, disabled, onclick });
+      b.setAttribute('aria-label', label);
+      return b;
+    };
+    const rows = C.ATTRIBUTES.map((a) => {
+      const placed = draft.strengths[a] || 0;
+      const value = start(a) + placed;
+      const name = C.ATTRIBUTE_NAMES[a];
+      const row = el('div', { className: 'strRow' },
+        el('b', { className: 'strName', textContent: name }),
+        btn('−', `Take a point from ${name}`, !placed, () => set(a, placed - 1)),
+        el('span', { className: 'strValue', textContent: String(value) }),
+        btn('+', `Put a point in ${name}`, !left || value >= C.MAX_ATTRIBUTE, () => set(a, placed + 1)),
+        el('span', { className: 'strEffect', textContent: `${CL.content.get('attributes', a).effect}.${o.attribute === a ? ' (+1 from your origin)' : ''}` }),
+      );
+      row.dataset.strength = a;
+      return row;
+    });
+    const suggested = C.suggestedStrengths(o.id);
+    return el('div', { className: 'strengths' },
+      el('p', { id: 'strengthsLeft', className: 'strLeft', textContent: left ? `${left} point${left === 1 ? '' : 's'} to place. Keep any you like: spend them later on your sheet (Party).` : 'All five points placed.' }),
+      ...rows,
+      el('div', { className: 'row' },
+        btn('Suggested', `Suggested for the ${o.name}`, !Object.keys(suggested).length, () => {
+          draft.strengths = suggested;
+          renderCreator();
+        }),
+        btn('Clear', 'Take back every point placed', !used, () => {
+          draft.strengths = {};
+          renderCreator();
+        }),
+      ),
+    );
   }
 
   // ---- Your look (P12-07, D-P12n): one editor for the creator and the character sheet ----
@@ -2121,7 +2175,7 @@
 
   function creatorChoices() {
     // CL.game.plainStart (debug, and the browser tests): the bare start, without the opening quest.
-    return { name: $('#heroName').value, gender: $('#heroGender').value, look: draft.look, origin: draft.origin, realm: draft.realm, plain: Boolean(CL.game.plainStart) };
+    return { name: $('#heroName').value, gender: $('#heroGender').value, look: draft.look, origin: draft.origin, realm: draft.realm, strengths: { ...draft.strengths }, plain: Boolean(CL.game.plainStart) };
   }
 
   // ---- Character sheet ----

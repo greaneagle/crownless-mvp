@@ -15,7 +15,7 @@ test('every content module loads and every table is non-empty', () => {
 
 test('record keys match their id fields', () => {
   for (const m of Object.keys(C)) {
-    if (['forge', 'gear_text', 'budget', 'body', 'encumbrance', 'practice', 'appearance'].includes(m)) continue; // global rules and copy, without record ids
+    if (['forge', 'gear_text', 'budget', 'body', 'encumbrance', 'practice', 'appearance', 'rankCurves'].includes(m)) continue; // global rules and copy, without record ids
     for (const [key, rec] of Object.entries(C[m])) {
       assert.equal(rec.id, key, `${m}.${key} has id '${rec.id}'`);
     }

@@ -11,7 +11,7 @@ async function bigCompany(page) {
     c.roster = [];
     const mix = ['footman', 'footman', 'hunter', 'levy', 'rider', 'guard'];
     for (let i = 0; i < 150; i++) CL.save.addSoldier(c, mix[i % mix.length]);
-    c.character.skills.leadership = 10;
+    c.character.skills.leadership = 11;
     c.renown = 2400;
     Object.assign(c, { gold: 5000, food: 600 });
     c.roster.find((s) => s.troop === 'guard').record.battles = 12;
@@ -26,7 +26,7 @@ test('the Party screen with 150 soldiers: grouped by troop with counts, a group 
   await toMap(page);
   await press(page, '#partyBtn');
   await waitMode(page, 'character');
-  await expect(page.locator('#sheetStats')).toContainText('Party size 150/178 (8 + Leadership 10 ×5 + renown 120 (1 per 20))');
+  await expect(page.locator('#sheetStats')).toContainText('Party size 150/178 (8 + Leadership 11 (10 ×5) + renown 120 (1 per 20))');
   const groups = page.locator('#sheetTroops details.soldierGroup');
   await expect(groups).toHaveCount(5);
   const foot = groups.filter({ hasText: 'Footman ×50' });

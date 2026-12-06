@@ -95,7 +95,7 @@
   function companyRange(c) {
     const R = rules();
     let r = R.base * (CL.scout?.sightFactor(c) ?? 1); // a scout sees further (P7-02)
-    r *= 1 + R.pathfinding * (CL.character?.skill('pathfinding', c) || 0);
+    r *= 1 + R.pathfinding * (CL.character?.skillAbove('pathfinding', c) || 0);
     if (CL.companion?.has(c, 'mara')) r *= 1 + R.companion; // a scout of the old empire
     if (c.equipment?.horse) r *= 1 + R.horse; // a view from the saddle
     return r;

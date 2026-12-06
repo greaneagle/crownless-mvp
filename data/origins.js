@@ -4,6 +4,7 @@
  * quest in data/quests.js, its people in data/dialogue.js), and a hand-off into the common quest
  * (Q1, `common` in data/quests.js), and from it into the open world.
  *   attribute, skill  +1 to each, as the old backgrounds gave
+ *   strengths         P12-08: the creator's "Suggested" placing of the five free attribute points (Q-7, provisional)
  *   kit               the start: { gold, equipment, items }; everyone begins poor (GDD §5: 60 crowns)
  *   start             where you stand when the game begins: a story role ('@home', '@village'; js/story.js)
  *   begin             story effects at the start (js/story.js), e.g. the village's willing men
@@ -29,6 +30,7 @@
       description: 'You rode a long road alone, until bandits threw you from your horse and rode off with it.',
       attribute: 'agi',
       skill: 'tactics',
+      strengths: { str: 2, agi: 2, int: 1 },
       kit: kit(60),
       start: '@home',
       quest: 'o_traveller',
@@ -41,6 +43,7 @@
       description: 'An old name and an empty purse. Your late father’s debts have come due, and your brother is paying for them.',
       attribute: 'cha',
       skill: 'leadership',
+      strengths: { str: 2, agi: 1, cha: 2 },
       kit: kit(60),
       start: '@home',
       quest: 'o_noble',
@@ -53,6 +56,7 @@
       description: 'Years behind a plough left you strong and handy with a blade. Then raiders came to your village.',
       attribute: 'str',
       skill: 'one_handed',
+      strengths: { str: 3, agi: 2 },
       kit: kit(60),
       start: '@village',
       begin: [{ recruit: '@crown', n: 3 }],
@@ -67,6 +71,7 @@
       description: 'You ran messages along the borders and know every shortcut. A scout is always wanted somewhere.',
       attribute: 'agi',
       skill: 'pathfinding',
+      strengths: { str: 2, agi: 2, int: 1 },
       kit: kit(60),
       start: '@home',
       quest: 'o_scout',
@@ -79,6 +84,7 @@
       description: 'You hawked wares town to town and can talk a price down. Your pack is nearly empty.',
       attribute: 'cha',
       skill: 'trade',
+      strengths: { str: 2, int: 2, cha: 1 },
       kit: kit(60),
       start: '@home',
       quest: 'o_peddler',

@@ -68,7 +68,7 @@ test('forging the hero’s weapon: crowns and iron, twice at most, and it hits h
 test('no money loop: forged gear always sells for less than the plain piece costs, let alone the forging', () => {
   const { CL, c, B } = smithy();
   const T = CL.trade;
-  c.character.skills.trade = 10; // the best prices a player gets both ways
+  c.character.skills.trade = 11; // the best prices a player gets both ways
   for (const it of Object.values(CL.content.table('items')).filter((x) => x.forgedFrom)) {
     const base = CL.content.item(it.forgedFrom);
     const buy = T.gearBuyPrice(c, base.id);

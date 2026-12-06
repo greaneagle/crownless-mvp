@@ -313,7 +313,7 @@ test('P11-18: no horses on the walls: riders fight on foot at a foot pace, the h
   // The hero's horse stays below, said at Prepare (the gear line, P11-08's rule) and in the field's notes.
   const c = CL.campaign;
   Object.assign(c.equipment, { horse: 'rouncey' });
-  c.character.skills.riding = 3;
+  c.character.skills.riding = 4;
   for (const defend of [false, true]) {
     const map = CL.arena.assault({ ladders: 2, defend });
     const st = CL.gear.rideState(c, c.equipment, 'primary', map);
@@ -374,7 +374,7 @@ test('P11-18: long weapons reach climbers from the wall head; two-handers on the
   assert.ok(reach('sword') < far, 'a sword waits for them to come up');
   // Two-handers are allowed on the walkway: the gear check finds nothing on the walls for a greatsword.
   const c = CL.campaign;
-  c.character.attributes.str = 8;
+  c.character.attributes.str = 4;
   assert.equal(CL.gear.check(c, { ...c.equipment, weapon: 'great_sword', offhand: null }, { which: 'primary' }).filter((f) => f.kind === 'incompatible').length, 0);
   // Formations: the company's infantry in a shield wall on Hold.
   g.formations.infantry = 'wall';

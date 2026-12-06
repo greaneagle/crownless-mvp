@@ -95,7 +95,7 @@
   /** A unit of medicine here (base price, less 1% per Trade point, like rations). @param {Campaign} c */
   function medicinePrice(c) {
     const base = CL.content.get('markets', MEDICINE).basePrice;
-    return Math.max(1, Math.round(base * (1 - 0.01 * CL.character.skill('trade', c))));
+    return Math.max(1, Math.round(base * (1 - 0.01 * CL.character.skillAbove('trade', c))));
   }
 
   /** Can medicine be bought where the company stands? @param {Campaign} c */

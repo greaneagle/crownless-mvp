@@ -7,8 +7,8 @@ const { fly } = require('./helpers/pilots');
 function setup(content) {
   const { CL } = loadGame({ content });
   const c = CL.campaign;
-  Object.assign(c.character.attributes, { str: 8, agi: 6 });
-  Object.assign(c.character.skills, { riding: 3, archery: 3, two_handed: 3, polearm: 3 });
+  Object.assign(c.character.attributes, { str: 4, agi: 2 });
+  Object.assign(c.character.skills, { riding: 4, archery: 4, two_handed: 4, polearm: 4 });
   c.gold = 300;
   return { CL, c, T: CL.training };
 }
@@ -99,8 +99,8 @@ test('a master refunds spent points for crowns, preserves unlocks, and caps the 
   c.character.training.longaxe = true;
   c.character.skills.two_handed = CL.character.MAX_SKILL;
   assert.equal(CL.character.baseSkill('two_handed', c), CL.character.MAX_SKILL);
-  c.character.skills.two_handed = 3;
-  assert.equal(CL.character.skill('two_handed', c), 4);
+  c.character.skills.two_handed = 4;
+  assert.equal(CL.character.skill('two_handed', c), 5); // P12-08: 4 and the longaxe's +1
   c.character.skillPoints = 1;
   c.character.attributePoints = 1;
   CL.character.spendSkill('two_handed', c);
@@ -108,7 +108,7 @@ test('a master refunds spent points for crowns, preserves unlocks, and caps the 
   assert.deepEqual(plain(T.retrain(c, m)), { attributes: 1, skills: 1 });
   assert.equal(c.gold, 200);
   assert.equal(c.character.training.longaxe, true);
-  assert.equal(CL.character.skill('two_handed', c), 4);
+  assert.equal(CL.character.skill('two_handed', c), 5); // P12-08: 4 and the longaxe's +1
   assert.equal(T.retrain(c, m), false);
 });
 

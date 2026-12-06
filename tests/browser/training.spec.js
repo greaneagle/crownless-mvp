@@ -7,8 +7,8 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
   await game(page, (CL) => {
     const c = CL.campaign;
     c.gold = 300;
-    c.character.attributes.str = 8;
-    c.character.skills.two_handed = 2;
+    c.character.attributes.str = 4;
+    c.character.skills.two_handed = 3;
     c.world.location = 'hrothgard';
     CL.town.enterPlace();
   });

@@ -69,17 +69,17 @@
     sword: family('sword', 'Sword', 1, 52, 'sword', R.sword),
     axe: family('axe', 'Axe', 1, 46, 'axe', R.axe),
     mace: family('mace', 'Mace', 1, 46, 'mace', R.mace),
-    greatsword: family('greatsword', 'Greatsword', 2, 64, 'greatsword', R.greatsword, { req: { str: 7, skills: { two_handed: 1 } } }),
-    greataxe: family('greataxe', 'Greataxe', 2, 60, 'greataxe', R.greataxe, { req: { str: 7, skills: { two_handed: 1 } } }),
+    greatsword: family('greatsword', 'Greatsword', 2, 64, 'greatsword', R.greatsword, { req: { str: 3, skills: { two_handed: 2 } } }),
+    greataxe: family('greataxe', 'Greataxe', 2, 60, 'greataxe', R.greataxe, { req: { str: 3, skills: { two_handed: 2 } } }),
     spear: family('spear', 'Spear', 1, 70, 'spear', R.spear),
-    pike: family('pike', 'Pike', 2, 72, 'pike', R.pike, { req: { str: 6, skills: { polearm: 1 } } }),
-    lance: family('lance', 'Lance', 1, 70, 'lance', null, { req: { skills: { riding: 2 } } }),
+    pike: family('pike', 'Pike', 2, 72, 'pike', R.pike, { req: { str: 2, skills: { polearm: 2 } } }),
+    lance: family('lance', 'Lance', 1, 70, 'lance', null, { req: { skills: { riding: 3 } } }),
     // P11-07: the shortbow quick and light, the longbow far and slow to draw (and poor in heavy armour),
     // the crossbow slow to load (on the spot), flat and fast, piercing, aimed by anyone (Strength loads it).
     shortbow: family('shortbow', 'Shortbow', 2, 48, 'bow', null, { skill: 'archery', armourLimit: 5, shield: false, ranged: { range: 225, maxRange: 330, projectileSpeed: 260, cooldown: 1.6, accuracy: 0.6, draw: 0.55, ammo: 24 } }),
-    longbow: family('longbow', 'Longbow', 2, 48, 'bow', null, { skill: 'archery', armourLimit: 3, req: { str: 6, skills: { archery: 1 } }, shield: false, ranged: { range: 270, maxRange: 420, projectileSpeed: 300, cooldown: 1.6, accuracy: 0.6, draw: 0.9, ammo: 20 } }),
-    composite: family('composite', 'Composite bow', 2, 48, 'recurve', null, { skill: 'archery', armourLimit: 5, req: { skills: { archery: 2 } }, shield: false, ranged: { range: 215, maxRange: 310, projectileSpeed: 270, cooldown: 1.6, accuracy: 0.6, draw: 0.5, ammo: 24 } }),
-    crossbow: family('crossbow', 'Crossbow', 2, 48, 'crossbow', null, { pierce: 0.3, req: { str: 6 }, shield: false, ranged: { range: 260, maxRange: 440, projectileSpeed: 420, cooldown: 2.2, accuracy: 0.7, draw: 2.0, ammo: 16 } }),
+    longbow: family('longbow', 'Longbow', 2, 48, 'bow', null, { skill: 'archery', armourLimit: 3, req: { str: 2, skills: { archery: 2 } }, shield: false, ranged: { range: 270, maxRange: 420, projectileSpeed: 300, cooldown: 1.6, accuracy: 0.6, draw: 0.9, ammo: 20 } }),
+    composite: family('composite', 'Composite bow', 2, 48, 'recurve', null, { skill: 'archery', armourLimit: 5, req: { skills: { archery: 3 } }, shield: false, ranged: { range: 215, maxRange: 310, projectileSpeed: 270, cooldown: 1.6, accuracy: 0.6, draw: 0.5, ammo: 24 } }),
+    crossbow: family('crossbow', 'Crossbow', 2, 48, 'crossbow', null, { pierce: 0.3, req: { str: 2 }, shield: false, ranged: { range: 260, maxRange: 440, projectileSpeed: 420, cooldown: 2.2, accuracy: 0.7, draw: 2.0, ammo: 16 } }),
     unarmed: family('unarmed', 'Unarmed', 1, 40, null, R.unarmed)
   };
   // P11-08: each family's use from the saddle ('yes', 'penalty': less damage and slower, Riding eases it; 'no').

@@ -12,40 +12,40 @@ test('XP to the next level is round(100 × L^1.35)', () => {
 });
 
 test('levelling: +1 skill point per level, +1 attribute point every 2nd level', () => {
-  const { CL } = loadGame(); // Farmhand, INT 5
+  const { CL } = loadGame(); // Farmhand, INT 1 (P12-08: a beginner's), the five creation points kept
   const ch = CL.campaign.character;
   assert.equal(CL.character.gainXp(100), 1);
-  assert.deepEqual([ch.level, ch.xp, ch.skillPoints, ch.attributePoints], [2, 0, 1, 1]);
+  assert.deepEqual([ch.level, ch.xp, ch.skillPoints, ch.attributePoints], [2, 0, 1, 6]);
   assert.equal(CL.character.gainXp(254), 0);
   assert.equal(CL.character.gainXp(1), 1);
-  assert.deepEqual([ch.level, ch.skillPoints, ch.attributePoints], [3, 2, 1]);
+  assert.deepEqual([ch.level, ch.skillPoints, ch.attributePoints], [3, 2, 6]);
   // From level 3: 441 + 650 + 879 + 1124 + 1383 = 4477 ≤ 5000 < 4477 + 1659
   assert.equal(CL.character.gainXp(5000), 5, 'several levels at once');
   assert.equal(ch.level, 8);
 });
 
-test('Intelligence adds 2% XP per point above 5; level 20 is the cap (P11-03)', () => {
+test('Intelligence adds 2% XP per point above a beginner’s 1; level 99 is the cap (P12-08)', () => {
   const { CL } = loadGame();
   const ch = CL.campaign.character;
-  ch.attributes.int = 10;
+  ch.attributes.int = 6;
   CL.character.gainXp(50);
   assert.equal(ch.xp, 55);
-  CL.character.gainXp(1e7);
-  assert.equal(ch.level, 20);
+  CL.character.gainXp(1e9);
+  assert.equal(ch.level, 99);
   assert.equal(ch.xp, 0);
   assert.equal(CL.character.gainXp(500), 0);
 });
 
-test('spending points: skills cap at 10, attributes at 20, and STR raises HP', () => {
+test('spending points: skills and attributes cap at 20 (P12-08), and STR raises HP', () => {
   const { CL } = loadGame();
   const ch = CL.campaign.character;
   assert.equal(CL.character.spendSkill('leadership'), false, 'no points');
   ch.skillPoints = 2;
   ch.attributePoints = 1;
   assert.equal(CL.character.spendSkill('leadership'), true);
-  assert.equal(ch.skills.leadership, 1);
+  assert.equal(ch.skills.leadership, 2, 'from a beginner’s 1');
   assert.equal(CL.character.spendSkill('juggling'), false);
-  ch.skills.tactics = 10;
+  ch.skills.tactics = CL.character.MAX_SKILL;
   assert.equal(CL.character.spendSkill('tactics'), false, 'capped');
   const hp = CL.character.heroCombat().hp;
   assert.equal(CL.character.spendAttribute('str'), true);
@@ -57,7 +57,7 @@ test('the company limit (P9-B3): 8 + 5×Leadership + Renown/20 + 10 an officer +
   const { CL } = loadGame();
   const c = CL.campaign;
   assert.equal(CL.party.partyCap(), 8);
-  c.character.skills.leadership = 3;
+  c.character.skills.leadership = 4;
   assert.equal(CL.party.partyCap(), 23);
   c.renown = 85;
   assert.equal(CL.party.partyCap(), 27, 'renown 85: +4');
@@ -70,12 +70,12 @@ test('the company limit (P9-B3): 8 + 5×Leadership + Renown/20 + 10 an officer +
   const parts = CL.party.limitParts(c).parts;
   assert.equal(JSON.stringify(parts), JSON.stringify({ base: 8, leadership: 15, renown: 4, officers: 10, land: 20, friendly: 0 }));
   c.renown = 4000;
-  c.character.skills.leadership = 10;
+  c.character.skills.leadership = 11;
   assert.equal(CL.party.partyCap(), 200, 'the ceiling');
   CL.companion.part?.(c);
   c.companion = null;
   for (const sid of ['oakford', 'westholt_castle']) CL.realm.transfer(c, sid, { holder: CL.realm.rulerOf(CL.realm.owner(sid, c), c), reason: 'test' });
-  c.character.skills.leadership = 0;
+  c.character.skills.leadership = 1;
   c.renown = 0;
   c.gold = 999;
   while (c.roster.length < 8) CL.save.addSoldier(c, 'levy');
@@ -169,28 +169,69 @@ test('auto-resolve gives XP to the soldiers who took part', () => {
 
 test('saved level and points are validated', () => {
   const { CL } = loadGame();
-  const ch = CL.character.sanitize({ origin: 'scout', level: 50, xp: 30, skillPoints: 3, attributePoints: -1 });
+  const ch = CL.character.sanitize({ origin: 'scout', level: 120, xp: 30, skillPoints: 3, attributePoints: -1 });
   assert.equal(ch.level, 1, 'out of range → 1');
   assert.equal(ch.xp, 30);
   assert.equal(ch.skillPoints, 3);
-  assert.equal(ch.attributePoints, 0);
+  assert.equal(ch.attributePoints, 5, 'a bad number: the creation five (the default)');
+  assert.equal(CL.character.sanitize({ origin: 'scout', level: 50 }).level, 50, 'P12-08: 50 is a level now');
+  // P12-08: never more points than level 99 brings: 98 skill points; 49 attribute points and the five.
+  const many = CL.character.sanitize({ origin: 'scout', skillPoints: 500, attributePoints: 500 });
+  assert.deepEqual([many.skillPoints, many.attributePoints], [98, 54]);
 });
 
 // ---- P11-03: the budget (D-P11b) ----
 
-test('P11-03: the curve is unchanged to level 10, then a flatter line; the grants to the cap', () => {
+test('P12-08: the curve is unchanged to level 10, then RuneScape’s shape scaled by S; the grants to 99', () => {
   const { CL } = loadGame();
   const C = CL.character;
   for (let L = 1; L < 10; L++) assert.equal(C.xpToNext(L), Math.round(100 * L ** 1.35));
-  assert.equal(C.xpToNext(10), Math.round(100 * 10 ** 1.35), "10 to 11 costs what the old formula's 10 did");
-  for (let L = 11; L < C.MAX_LEVEL; L++) assert.equal(C.xpToNext(L) - C.xpToNext(L - 1), C.CURVE_STEP, `level ${L}: ${C.CURVE_STEP} more than the one before`);
-  assert.deepEqual([C.xpTotal(10), C.xpTotal(15), C.xpTotal(20)], [8428, 25123, 55568]);
+  for (let L = 10; L < C.MAX_LEVEL; L++) assert.equal(C.xpToNext(L), Math.round((C.CURVE_S * (L + 300 * 2 ** (L / 7))) / 4), `level ${L}`);
+  // Each level costs more than the one before (no dip at 10), and the total doubles about every 7 levels.
+  for (let L = 2; L < C.MAX_LEVEL; L++) assert.ok(C.xpToNext(L) > C.xpToNext(L - 1), `level ${L} costs more`);
+  assert.ok(Math.abs(C.xpToNext(10) - 2239) < 20, '10 → 11 about what 6.7.0 asked');
+  assert.equal(C.xpTotal(10), 8428, 'level 10 as before');
+  for (const L of [40, 60, 80]) assert.ok(Math.abs(C.xpTotal(L + 7) / C.xpTotal(L) - 2) < 0.15, `doubles from ${L} to ${L + 7}`);
+  assert.deepEqual([C.xpTotal(25), C.xpTotal(40), C.xpTotal(60), C.xpTotal(99)], [82017, 405234, 3006952, 143374569]);
   const ch = CL.campaign.character;
   const pts = [ch.skillPoints, ch.attributePoints];
-  CL.character.gainXp(C.xpTotal(20));
-  assert.equal(ch.level, 20);
-  assert.deepEqual([ch.skillPoints - pts[0], ch.attributePoints - pts[1]], [19, 10], 'a skill point a level, an attribute point each even one');
+  CL.character.gainXp(C.xpTotal(99), CL.campaign, { raw: true });
+  assert.equal(ch.level, 99);
+  assert.deepEqual([ch.skillPoints - pts[0], ch.attributePoints - pts[1]], [98, 49], 'a skill point a level, an attribute point each even one');
   assert.deepEqual([ch.xp, CL.character.gainXp(1e6)], [0, 0], 'nothing past the cap');
+});
+
+test('P12-08: the provisional growth: awards past 10 grow as the curve does; the debug multiplier and scale', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const ch = CL.campaign.character;
+  assert.deepEqual([C.xpGrowth(1), C.xpGrowth(10), C.xpGrowth(17)], [1, 1, 2]);
+  C.setLevel(17);
+  C.gainXp(100);
+  assert.equal(ch.xp, 200, 'level 17: twice');
+  C.gainXp(100, CL.campaign, { raw: true });
+  assert.equal(ch.xp, 300, 'the debug grant: exactly');
+  CL.tuning.set('progression.xpReward', 3);
+  C.gainXp(100);
+  assert.equal(ch.xp, 900, 'the debug multiplier');
+  CL.tuning.set('progression.curveScale', 22);
+  assert.equal(C.xpToNext(20), Math.round((22 * (20 + 300 * 2 ** (20 / 7))) / 4), 'the debug scale');
+  assert.equal(C.xpToNext(5), Math.round(100 * 5 ** 1.35), 'levels to 10 unchanged by it');
+  CL.tuning.reset();
+});
+
+test('P12-08: set level (debug) gives that level’s points, less those spent', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const ch = CL.campaign.character;
+  ch.skillPoints = 1;
+  C.spendSkill('trade');
+  C.spendAttribute('str');
+  assert.equal(C.setLevel(25), true);
+  assert.deepEqual([ch.level, ch.xp, ch.skillPoints, ch.attributePoints], [25, 0, 24 - 1, 5 + 12 - 1]);
+  assert.equal(C.setLevel(100), false);
+  assert.equal(C.setLevel(1), true);
+  assert.deepEqual([ch.skillPoints, ch.attributePoints], [0, 4], 'down again: only the unspent go');
 });
 
 test('P11-03: a character at the old cap starts gaining again', () => {
@@ -230,7 +271,7 @@ test('P11-03: the save: the two new skills at 0, spent and training repaired, no
   C.spendSkill('two_handed');
   ch.training.sword_school = true;
   const back = C.sanitize(JSON.parse(JSON.stringify(ch)));
-  assert.equal(back.skills.two_handed, 1);
+  assert.equal(back.skills.two_handed, 2);
   assert.deepEqual(JSON.parse(JSON.stringify([back.spent, back.training])), [{ attributes: {}, skills: { two_handed: 1 } }, { sword_school: true }]);
   // An older character: no new skills, no spent, no training; and junk.
   const old = JSON.parse(JSON.stringify(ch));
@@ -239,7 +280,7 @@ test('P11-03: the save: the two new skills at 0, spent and training repaired, no
   delete old.spent;
   delete old.training;
   const o = C.sanitize(old);
-  assert.deepEqual([o.skills.two_handed, o.skills.polearm], [0, 0]);
+  assert.deepEqual([o.skills.two_handed, o.skills.polearm], [1, 1], 'P12-08: a beginner’s 1');
   assert.deepEqual(JSON.parse(JSON.stringify([o.spent, o.training])), [{ attributes: {}, skills: {} }, {}]);
   const junk = C.sanitize({ ...old, level: 20, spent: { attributes: { str: 99 }, skills: { trade: -1, polearm: 'x' } }, training: { '<b>': true, ok_one: 'yes', fine: true } });
   assert.equal(junk.level, 20);

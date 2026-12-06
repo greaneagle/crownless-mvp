@@ -75,7 +75,7 @@ test('buying gear: priced above its resale value, atomic, Trade discount applies
       assert.ok(T.gearBuyPrice(c, id) > T.gearPrice(c, id), `${id} at Trade ${trade}: buy ${T.gearBuyPrice(c, id)} vs sell ${T.gearPrice(c, id)}`);
     }
   }
-  c.character.skills.trade = 0;
+  c.character.skills.trade = 1;
   c.gold = 1000;
   assert.equal(T.buyGear(c, 'stonebridge', 'mail_hauberk').ok, true);
   assert.equal(c.gold, 1000 - Math.round(220 * 1.3));
@@ -95,8 +95,8 @@ test('heavy gear makes the hero much harder to hurt (GDD armor formula)', () => 
   const { CL } = loadGame();
   const c = CL.campaign;
   // P11-03: what the rare pieces need (the Farmhand starts with Strength 6).
-  Object.assign(c.character.attributes, { str: 7 });
-  c.character.skills.shield = 2;
+  Object.assign(c.character.attributes, { str: 3 });
+  c.character.skills.shield = 3;
   for (const id of ['bascinet', 'mail_hauberk', 'mail_mittens', 'greaves', 'heater_shield']) {
     c.inventory[id] = 1;
     CL.character.equip(id);

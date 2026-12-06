@@ -186,7 +186,7 @@ test('P10-08: the company sees further with Pathfinding, Mara, a horse and a sco
   assert.deepEqual(plain(R), plain({ base: 12, pathfinding: 0.04, companion: 0.15, horse: 0.1, holdings: { fort: 10, town: 8 }, detachment: 8 }));
   const base = S.companyRange(c);
   assert.equal(base, 12);
-  c.character.skills.pathfinding = 5;
+  c.character.skills.pathfinding = 6;
   assert.ok(Math.abs(S.companyRange(c) - 12 * 1.2) < 1e-9, 'each point of Pathfinding');
   c.equipment.horse = 'nag';
   assert.ok(Math.abs(S.companyRange(c) - 12 * 1.2 * 1.1) < 1e-9, 'a view from the saddle');

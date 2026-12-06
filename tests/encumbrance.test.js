@@ -27,14 +27,14 @@ test('capacity from base Strength; four bands by load against it; a speed floor'
   const P = CL.profile;
   const E = CL.content.table('encumbrance');
   const c = CL.campaign;
-  c.character.attributes.str = 5;
+  c.character.attributes.str = 1;
   assert.equal(P.capacityOf(c), E.capacity.base);
-  c.character.attributes.str = 8;
+  c.character.attributes.str = 4;
   assert.equal(P.capacityOf(c), E.capacity.base + 3 * E.capacity.perStr);
   c.equipment.ring = 'ring_of_roads';
   assert.equal(P.capacityOf(c), E.capacity.base + 3 * E.capacity.perStr, 'base Strength only');
-  c.character.attributes.str = 5;
-  c.character.attributes.agi = 5;
+  c.character.attributes.str = 1;
+  c.character.attributes.agi = 1;
   const band = (kit) => P.encumbrance(c, kit).band.id;
   assert.equal(band({ weapon: 'arming_sword', body: 'clothing' }), 'light');
   assert.equal(band({ weapon: 'arming_sword', offhand: 'kite_shield', head: 'leather_cap', body: 'gambeson', hands: 'gloves', feet: 'boots' }), 'medium');
@@ -52,15 +52,15 @@ test('Agility lessens what the load costs; the hero walks, starts and recovers b
   const { CL } = loadGame();
   const P = CL.profile;
   const c = CL.campaign;
-  Object.assign(c.character.attributes, { str: 7, agi: 5 });
+  Object.assign(c.character.attributes, { str: 3, agi: 1 });
   const kit = { ...c.equipment, ...HEAVY };
   const stiff = P.encumbrance(c, kit);
-  c.character.attributes.agi = 9;
+  c.character.attributes.agi = 5;
   const nimble = P.encumbrance(c, kit);
   assert.equal(stiff.band.id, nimble.band.id, 'the same band');
   assert.ok(nimble.speed > stiff.speed && nimble.ramp < stiff.ramp && nimble.recovery < stiff.recovery);
   // In the profile: a heavy kit walks slower and recovers slower than a light one.
-  c.character.attributes.agi = 5;
+  c.character.attributes.agi = 1;
   const resolve = (eq) => P.resolve({ hero: c, equipment: CL.gear.kitFor(c, eq, 'primary'), carried: eq });
   const heavy = resolve(kit);
   const light = resolve({ ...c.equipment, weapon: 'arming_sword', offhand: null, body: 'clothing' });
@@ -76,7 +76,7 @@ test('in battle: a loaded hero takes a moment to reach full pace; a light one do
   const walked = (kit) => {
     const { CL } = loadGame();
     const c = CL.campaign;
-    c.character.attributes.str = 7;
+    c.character.attributes.str = 3;
     Object.assign(c.equipment, kit);
     CL.combat.startBattle();
     const h = CL.game.hero;
@@ -97,7 +97,7 @@ test('armour steadies: its class adds poise, for the hero and for troops', () =>
   const { CL } = loadGame();
   const P = CL.profile;
   const c = CL.campaign;
-  c.character.attributes.str = 7;
+  c.character.attributes.str = 3;
   const poise = (body) => P.resolve({ hero: c, equipment: { ...c.equipment, body } }).poise;
   assert.ok(poise('mail_hauberk') > poise('leather_chest') && poise('leather_chest') > poise('gambeson') && poise('gambeson') > poise('clothing'));
   const mail = Object.values(CL.content.table('troops')).find((t) => t.look?.armour === 'mail');
@@ -133,8 +133,8 @@ test('the gear check says when your gear is heavy, and when a piece would make i
   const { CL } = loadGame();
   const c = CL.campaign;
   const G = CL.gear;
-  c.character.attributes.str = 7;
-  c.character.skills.shield = 2; // what the heater needs (P11-03), so only the load speaks
+  c.character.attributes.str = 3;
+  c.character.skills.shield = 3; // what the heater needs (P11-03), so only the load speaks
   assert.equal(G.check(c, { ...c.equipment, weapon: 'arming_sword', body: 'clothing' }).some((f) => f.code.startsWith('load_')), false);
   const heavy = G.check(c, { ...c.equipment, ...HEAVY });
   const f = heavy.find((x) => x.code === 'load_heavy');

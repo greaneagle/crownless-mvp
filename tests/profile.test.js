@@ -156,7 +156,7 @@ test('forged pieces keep their family and their own copy of the combat block', (
   const t = L2.content.table('items');
   assert.deepEqual(plain(t['war_mace+1'].combat), { recovery: 0.3 });
   assert.notEqual(t['war_mace+1'].combat, t.war_mace.combat);
-  L2.campaign.character.skills.one_handed = 0; // untrained: the override as it is
+  L2.campaign.character.skills.one_handed = 1; // untrained: the override as it is
   const q = L2.profile.resolve({ hero: L2.campaign, equipment: { ...L2.campaign.equipment, weapon: 'war_mace+1' } });
   assert.deepEqual([q.timing.recovery, q.timing.total], [0.3, 0.2 + 0.12 + 0.3]);
 });
