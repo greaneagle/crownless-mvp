@@ -25,7 +25,7 @@
   const SIZE = { town: 11, fort: 10.2, village: 8.7, site: 4.6, party: 7.4, company: 8.4 };
   /** The art's box width in px at scale 1 (what each miniature was drawn at before P12-04). */
   const BOX = { town: 90, fort: 90, village: 90, site: 40, party: 70, company: 74 };
-  const MIN_PX = 14; // nothing is drawn narrower than this, at "fit" on the largest map
+  const MIN_PX = 2; // only so nothing vanishes: at every zoom the map has, each kind shrinks with the land (owner, 2026-12-06)
   const BAKE = [0.5, 1, 1.6, 2.6]; // the bake scales: a miniature is baked at the smallest at or above its scale
   CL.tuning?.register('map.constantMiniatures', { group: 'Map', label: 'Constant-size miniatures', help: 'Towns, sites and parties keep the same size on screen at every zoom (as before 6.4.0). Only the picture: taps, travel and distances are the same either way.', default: false, kind: 'switch', legacy: true });
   /** A kind's size: its own, or (a pack's new settlement type) a village's. */

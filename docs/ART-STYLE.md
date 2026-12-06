@@ -167,9 +167,9 @@ A new obstacle look is a branch in `obstacle()` and a name in the maps' comment 
 | Village (and a pack's new kind) | 8.7 | 23 px | 77 px | 184 px |
 | Party | 7.4 | 20 px | 65 px | 156 px |
 | Your company | 8.4 | 22 px | 74 px | 177 px |
-| Lair or camp | 4.6 | 14 px (the minimum) | 40 px | 97 px |
+| Lair or camp | 4.6 | 12 px | 40 px | 97 px |
 
-Nothing is drawn narrower than `MIN_PX` (14 px). Labels, count badges, contract and quest rings, the selection ring, edge markers and tap areas stay screen-sized; a label sits below its miniature as it scales, and a party beside a landmark (and your company beside a settlement) is placed by a world offset. A tap on your company beside a settlement is a tap on that settlement. The legacy switch `map.constantMiniatures` (Debug → Tuning → Map) keeps the old screen-sized icons.
+Every miniature shrinks and grows with the land around it, at every zoom (owner, 2026-12-06: a town must never look as if it grows when you zoom out). `MIN_PX` (2 px) only keeps something from vanishing; no zoom the map has reaches it. Labels, count badges, contract and quest rings, the selection ring, edge markers and tap areas stay screen-sized; a label sits below its miniature as it scales, and a party beside a landmark (and your company beside a settlement) is placed by a world offset. A tap on your company beside a settlement is a tap on that settlement. The legacy switch `map.constantMiniatures` (Debug → Tuning → Map) keeps the old screen-sized icons.
 
 Every miniature is baked once per kind, culture, side, facing, step and bake scale (`BAKE`: 0.5, 1, 1.6, 2.6, the smallest at or above its drawn scale), and stamped scaled: a pinch through every zoom bakes a party at most four times.
 
