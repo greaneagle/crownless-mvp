@@ -126,6 +126,10 @@
     drawLabel(text, x, y, color);
   }
 
+  /** P12-04: where a name sits under (and over) a miniature drawn at scale `m`: with it, but never on it. */
+  const below = (d, m) => Math.max(16, d * m);
+  const above = (m) => Math.max(0, 20 * (m - 1));
+
   function drawLabel(text, x, y, color) {
     ctx.font = font(14); // stays legible when the canvas is scaled down on phones
     ctx.textAlign = 'center';
@@ -137,9 +141,13 @@
     ctx.textAlign = 'left';
   }
 
+  /** P12-04: a kind's miniature scale at the camera's zoom (the art's world scale, js/art/worldmap.js). */
+  const mini = (kind) => CL.gfx.worldmap.scaleOf(kind, CL.mapView.state.zoom);
+
   /** Settlement icon: shape by type, faction colour plus a letter emblem (not colour alone). */
   function drawSettlement(s, here) {
-    if (!CL.mapView.inView(s.mapX, s.mapY, 60)) return; // culled: off the screen (W-02)
+    const m = mini(s.type);
+    if (!CL.mapView.inView(s.mapX, s.mapY, 60 * Math.max(1, m))) return; // culled: off the screen (W-02)
     const [x, y] = CL.mapView.toScreen(s.mapX, s.mapY);
     const holder = CL.realm.owner(s.id);
     ctx.save();
@@ -149,13 +157,13 @@
       ctx.font = font(10);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffb3a1';
-      ctx.fillText('under siege', x, y + 34); // below the fort: its name is above it
+      ctx.fillText('under siege', x, y + Math.max(20, 34 * m)); // below the fort: its name is above it
       ctx.textAlign = 'left';
     }
     // P10-G4: the settlement's miniature (by type and culture), its holder's banner, an occupier's pennant.
     // The banner is the realm it belongs to; a pennant beside it shows who holds the gates, when another does.
     const sovereign = CL.realm.sovereignOf?.(s.id, CL.campaign) || holder;
-    CL.gfx.worldmap.settlement(ctx, x, y, s, backing, { holder: sovereign, controller: holder, t: performance.now() / 1000, siege: siege?.phase === 'encircled' ? siege.realm || true : null });
+    CL.gfx.worldmap.settlement(ctx, x, y, s, backing, { holder: sovereign, controller: holder, t: performance.now() / 1000, siege: siege?.phase === 'encircled' ? siege.realm || true : null, scale: m });
     if (here) {
       ctx.strokeStyle = '#ffe7a8';
       ctx.lineWidth = 2;
@@ -165,22 +173,25 @@
     }
     ctx.restore();
     // Far out, only towns and capitals keep their names (W-02; from "fit" on today's map, all do).
-    if (s.type === 'town' || s.capital || CL.mapView.showMinorLabels()) label(s.name, x, y + 24, undefined, { prio: LABEL_PRIORITY.settlement, iy: y });
+    if (s.type === 'town' || s.capital || CL.mapView.showMinorLabels()) label(s.name, x, y + below(24, m), undefined, { prio: LABEL_PRIORITY.settlement, iy: y - above(m) });
   }
 
   function drawSite(st) {
-    if (!CL.mapView.inView(st.mapX, st.mapY, 60)) return;
+    const m = mini('site');
+    if (!CL.mapView.inView(st.mapX, st.mapY, 60 * Math.max(1, m))) return;
     const [x, y] = CL.mapView.toScreen(st.mapX, st.mapY);
     const active = CL.world.siteActive(st.id);
-    CL.gfx.worldmap.site(ctx, x, y, active, backing, performance.now() / 1000); // P10-G4: a camp, a fire while it is active
-    if (CL.mapView.showMinorLabels()) label(active ? st.name : `${st.name} (cleared)`, x, y + 22, active ? '#ffb3a1' : '#c9bda8', { prio: LABEL_PRIORITY.site, iy: y });
+    CL.gfx.worldmap.site(ctx, x, y, active, backing, performance.now() / 1000, m); // P10-G4: a camp, a fire while it is active
+    if (CL.mapView.showMinorLabels()) label(active ? st.name : `${st.name} (cleared)`, x, y + below(22, m), active ? '#ffb3a1' : '#c9bda8', { prio: LABEL_PRIORITY.site, iy: y - above(m) });
   }
 
   /** A world party: banner in its faction colour, a shape by kind, and its size (P9-05: an army's, on its commander's banner). */
   function drawParty(p, army = null) {
     const t = CL.content.get('party_templates', p.template);
     const { x, y, crowded } = CL.world.partyDrawPos(p); // beside a landmark, not on its name
-    if (x < -60 || x > W + 60 || y < -60 || y > H + 60) return; // culled: off the screen (W-02)
+    const m = mini('party');
+    const edge = 60 * Math.max(1, m);
+    if (x < -edge || x > W + edge || y < -edge || y > H + edge) return; // culled: off the screen (W-02)
     if ((p.contractId && !p.ambush) || p.questTag) {
       // Contract or quest target (or the caravan you escort): pulsing gold ring.
       const pulse = 17 + Math.sin(performance.now() / 250) * 2;
@@ -198,38 +209,40 @@
     // P10-G4: the party as a miniature: its figures and banner by kind, a ring by stance.
     const friendly = !hostile && (t.kind === 'detachment' || CL.realm.faction(t.faction)?.id === (CL.allegiance?.sworn?.(CL.campaign) || CL.allegiance?.serves?.(CL.campaign)));
     const arms = p.lordId ? CL.gfx.ui.houseArms(CL.campaign, CL.houses?.houseOf(CL.campaign, p.lordId)) : null; // P10-G5: a lord's house
-    CL.gfx.worldmap.party(ctx, x, y, p, { kind: t.kind, realm: t.kind === 'bandit' ? 'reavers' : t.faction, template: t, hostile, friendly, army: Boolean(army), arms }, backing, performance.now() / 1000);
+    CL.gfx.worldmap.party(ctx, x, y, p, { kind: t.kind, realm: t.kind === 'bandit' ? 'reavers' : t.faction, template: t, hostile, friendly, army: Boolean(army), arms, scale: m }, backing, performance.now() / 1000);
     if (p.chasing === 'player') {
       ctx.fillStyle = '#ffd34d';
       ctx.font = font(16);
       ctx.textAlign = 'center';
-      ctx.fillText('!', x, y - 16);
+      ctx.fillText('!', x, y - Math.max(12, 16 * m));
       ctx.textAlign = 'left';
     }
-    if (crowded) countBadge(x, y, n, hostile);
+    if (crowded) countBadge(x, y, n, hostile, m);
     ctx.restore();
-    if (!crowded && !CL.mapView.showMinorLabels()) countBadge(x, y, n, hostile);
+    if (!crowded && !CL.mapView.showMinorLabels()) countBadge(x, y, n, hostile, m);
     else if (!crowded) {
       const marked = (p.contractId && !p.ambush) || p.questTag || p.escortTo;
       const own = t.kind === 'detachment' ? CL.detachments.find(CL.campaign, p.detachment) : null;
       const name = army ? `${CL.realm.faction(army.realm)?.short || 'An'} army` : own ? `${own.captainName}${own.status === 'returning' ? ' (coming back)' : ''}` : p.lordId ? CL.realm.titled(p.lordId, CL.campaign) : p.escortTo ? 'Escort' : p.contractId && !p.ambush ? 'Contract target' : p.questTag ? questName(p, t) : t.kind === 'bandit' ? 'Reavers' : t.kind === 'patrol' ? 'Patrol' : 'Caravan';
       const prio = marked ? LABEL_PRIORITY.quest : hostile ? LABEL_PRIORITY.hostile : LABEL_PRIORITY.party;
       // If there is no room for its name, the party keeps its size as a badge on the icon.
-      label(`${name} ${n}`, x, y + 20, marked ? '#ffd34d' : hostile ? '#ffb3a1' : '#e8f0ff', { prio, iy: y, fallback: () => countBadge(x, y, n, hostile) });
+      label(`${name} ${n}`, x, y + below(20, m), marked ? '#ffd34d' : hostile ? '#ffb3a1' : '#e8f0ff', { prio, iy: y - above(m), fallback: () => countBadge(x, y, n, hostile, m) });
     }
   }
 
-  /** A party's troop count on its icon (when it is crowded or its name has no room). */
-  function countBadge(x, y, n, hostile) {
+  /** A party's troop count on its icon (when it is crowded or its name has no room): screen-sized, on the miniature. */
+  function countBadge(x, y, n, hostile, m = 1) {
+    const bx = x + Math.max(7, 11 * m);
+    const by = y + 4 * m;
     ctx.save();
     ctx.fillStyle = hostile ? '#7a1e16' : '#1b2a3a';
     ctx.beginPath();
-    ctx.arc(x + 11, y + 4, 7 * ts(), 0, Math.PI * 2);
+    ctx.arc(bx, by, 7 * ts(), 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.font = font(9, { family: 'system-ui' }); // a count is information: it grows with the text
     ctx.textAlign = 'center';
-    ctx.fillText(String(n), x + 11, y + 4 + 3 * ts());
+    ctx.fillText(String(n), bx, by + 3 * ts());
     ctx.restore();
   }
 
@@ -324,7 +337,7 @@
     const [x, y] = CL.world.toScreen(at.x, at.y);
     const t = CL.content.get('party_templates', p.template);
     ctx.save();
-    CL.gfx.worldmap.ghost(ctx, x, y, { kind: t.kind, realm: t.faction }); // P10-G4: its banner, faded
+    CL.gfx.worldmap.ghost(ctx, x, y, { kind: t.kind, realm: t.faction, scale: mini('party') }); // P10-G4: its banner, faded
     ctx.globalAlpha = 0.9;
     ctx.fillStyle = '#fff3cf';
     ctx.font = font(13);
@@ -480,8 +493,9 @@
     }
     // Your company (P10-G4): you, two of your soldiers, your banner; walking while travelling; beside a
     // settlement's icon when you are at one.
-    const [mx, my] = w.location ? [px - 26, py + 6] : [px, py];
-    const box = CL.gfx.worldmap.company(ctx, mx, my, Boolean(g.travel), g.travel ? g.travelFace : 'down', backing, performance.now() / 1000);
+    const cm = mini('company');
+    const { x: mx, y: my } = CL.world.companyDrawPos(); // beside the settlement's miniature, as it scales (P12-04)
+    const box = CL.gfx.worldmap.company(ctx, mx, my, Boolean(g.travel), g.travel ? g.travelFace : 'down', backing, performance.now() / 1000, cm);
     placeLabels([box]);
     drawEdgeMarkers(w);
 

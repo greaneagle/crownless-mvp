@@ -200,7 +200,25 @@
   /** Where a party is drawn on the canvas: beside a landmark it stands on, otherwise at its position. */
   function partyDrawPos(p) {
     const [x, y] = toScreen(p.x, p.y);
-    return onLandmark(p.x, p.y) ? { x: x + 20, y: y - 14, crowded: true } : { x, y, crowded: false };
+    if (!onLandmark(p.x, p.y)) return { x, y, crowded: false };
+    // P12-04: the offset is in world scale, beside the landmark's miniature as it grows and shrinks.
+    const m = CL.gfx?.worldmap && CL.mapView ? CL.gfx.worldmap.scaleOf('party', CL.mapView.state.zoom) : 1;
+    return { x: x + 20 * m, y: y - 14 * m, crowded: true };
+  }
+
+  /**
+   * P12-04: where your company is drawn: on its spot, or beside the settlement it is at (a world offset
+   * that scales with the settlement's miniature). A tap there is a tap on that settlement, at any zoom.
+   */
+  function companyDrawPos() {
+    const w = world();
+    const [x, y] = toScreen(w.x, w.y);
+    const s = w.location ? CL.content.get('settlements', w.location) : null;
+    const scale = (kind) => (CL.gfx?.worldmap && CL.mapView ? CL.gfx.worldmap.scaleOf(kind, CL.mapView.state.zoom) : 1);
+    const body = 16 * scale('company'); // the figures' middle, above their feet
+    if (!s) return { x, y, at: null, body };
+    const m = scale(s.type);
+    return { x: x - 26 * m, y: y + 6 * m, at: s, body };
   }
 
   /**
@@ -222,6 +240,9 @@
       const [sx, sy] = toScreen(st.mapX, st.mapY);
       if (Math.hypot(px - sx, py - sy) <= HIT_RADIUS_PX) return { type: 'site', id: st.id, x: st.mapX, y: st.mapY };
     }
+    // P12-04: your company beside a settlement stands for it (it drew within reach of the settlement before).
+    const me = companyDrawPos();
+    if (me.at && Math.hypot(px - me.x, py - (me.y - me.body)) <= HIT_RADIUS_PX) return { type: 'settlement', id: me.at.id, x: me.at.mapX, y: me.at.mapY };
     const [x, y] = fromScreen(px, py);
     const [cx, cy] = clampToMap(x, y);
     return { type: 'point', id: null, x: cx, y: cy };
@@ -615,6 +636,7 @@
     fromScreen,
     aspect,
     partyDrawPos,
+    companyDrawPos,
     mapDist,
     defaultState,
     sanitize,

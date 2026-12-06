@@ -108,3 +108,114 @@ test('P12-03: the picture reads the clock through one switch; the clock and nigh
   for (let h = 0; h < 24; h++) assert.equal(CL.gfx.lightOf(at(h)) >= 1, CL.sight.isNight(at(h)), `${h}:00`);
   CL.tuning.reset('all');
 });
+
+/** A context that records the scale it was drawn at and the images stamped (their drawn width). */
+function scaleCtx() {
+  const ctx = fakeCtx();
+  let m = 1;
+  const stack = [];
+  const stamps = [];
+  Object.assign(ctx, {
+    save: () => stack.push(m),
+    restore: () => {
+      m = stack.pop() ?? 1;
+    },
+    scale: (a) => {
+      m *= a;
+    },
+    drawImage: (...a) => stamps.push(a[3] * m), // (image, x, y, width, height)
+  });
+  return { ctx, stamps };
+}
+
+test('P12-04: miniatures in world scale: in proportion to the zoom, never under the minimum', () => {
+  const { CL } = game();
+  const M = CL.gfx.worldmap;
+  const V = CL.mapView;
+  const fit = V.fitZoom();
+  const across = (kind, z) => M.scaleOf(kind, z) * M.BOX[kind];
+  // Coherent sizes at every zoom: a town over a fort over a village over a party; a site the smallest.
+  for (const z of [1, 1.6, 2.4]) {
+    assert.ok(across('town', z) > across('fort', z) && across('fort', z) > across('village', z) && across('village', z) > across('party', z), `order at ${z}×`);
+  }
+  // Close to the old sizes at the opening zoom (1×), smaller at "fit", larger at 2.4×, in proportion.
+  for (const kind of Object.keys(M.SIZE)) {
+    assert.ok(Math.abs(M.scaleOf(kind, 1) - 1) <= 0.16, `${kind} at 1×: ${M.scaleOf(kind, 1)}`);
+    assert.ok(M.scaleOf(kind, fit) < 0.5, `${kind} smaller at fit`);
+    assert.ok(M.scaleOf(kind, 2.4) > 2, `${kind} larger at 2.4×`);
+    assert.ok(Math.abs(M.scaleOf(kind, 2.4) / M.scaleOf(kind, 1.2) - 2) < 1e-9, `${kind} in proportion`);
+    assert.ok(across(kind, 0.01) >= M.MIN_PX - 1e-9, `${kind} never under ${M.MIN_PX} px`);
+  }
+  // A pack's new kind of settlement is a village's size.
+  assert.equal(M.scaleOf('hamlet', 1.6), M.scaleOf('village', 1.6));
+  // The legacy switch: the old screen size at every zoom.
+  CL.tuning.set('map.constantMiniatures', true);
+  for (const z of [fit, 1, 2.4]) for (const kind of Object.keys(M.SIZE)) assert.equal(M.scaleOf(kind, z), 1);
+  CL.tuning.reset('all');
+  assert.equal(CL.tuning.default('map.constantMiniatures'), false);
+});
+
+test('P12-04: each miniature is stamped at its scale, the company box scales with it, and the bakes stay few', () => {
+  const { CL } = game();
+  const M = CL.gfx.worldmap;
+  const s = Object.values(CL.content.table('settlements')).find((x) => x.type === 'town');
+  const p = CL.campaign.parties[0];
+  const t = CL.content.get('party_templates', p.template);
+  const info = { kind: t.kind, realm: t.faction, template: t };
+  for (const m of [0.3, 1, 2.4]) {
+    const a = scaleCtx();
+    M.settlement(a.ctx, 100, 100, s, 1, { holder: s.ownerFaction, controller: s.ownerFaction, t: 0, scale: m });
+    assert.ok(Math.abs(a.stamps[0] - 90 * m) < 1e-9, `the town at ${m}: ${a.stamps[0]}`);
+    const b = scaleCtx();
+    M.party(b.ctx, 100, 100, p, { ...info, scale: m }, 1, 0);
+    assert.ok(Math.abs(b.stamps[0] - 70 * m) < 1e-9, `the party at ${m}`);
+    const c = scaleCtx();
+    M.site(c.ctx, 100, 100, true, 1, 0, m);
+    assert.ok(Math.abs(c.stamps[0] - 40 * m) < 1e-9, `the site at ${m}`);
+    const box = M.company(fakeCtx(), 300, 200, false, 'down', 1, 0, m);
+    const one = M.company(fakeCtx(), 300, 200, false, 'down', 1, 0, 1);
+    assert.ok(Math.abs(box.w - one.w * m) < 1e-9 && Math.abs(300 - box.x - (300 - one.x) * m) < 1e-9, `the company's box at ${m}`);
+  }
+  // A pinch through every zoom bakes a party at only the few bake scales, not one per zoom.
+  const before = CL.gfx.cacheStats().entries;
+  for (let z = CL.mapView.fitZoom(); z <= 2.4; z += 0.01) M.party(fakeCtx(), 100, 100, p, { ...info, scale: M.scaleOf('party', z) }, 1, 0);
+  assert.ok(CL.gfx.cacheStats().entries - before <= M.BAKE.length + 1, `bakes: ${CL.gfx.cacheStats().entries - before}`);
+});
+
+test('P12-04: taps keep their screen size at every zoom, on a town and on a party beside it', () => {
+  const { CL } = game();
+  const V = CL.mapView;
+  const W = CL.world;
+  const s = Object.values(CL.content.table('settlements')).find((x) => x.type === 'town');
+  const p = CL.campaign.parties[0];
+  for (const z of [V.fitZoom(), 1, 2.4]) {
+    CL.campaign.parties = []; // (the town alone first: a party is picked before a place)
+    Object.assign(V.state, { zoom: z, cx: s.mapX, cy: s.mapY, following: false });
+    const [x, y] = V.toScreen(s.mapX, s.mapY);
+    assert.equal(W.targetAt(x + 20, y).id, s.id, `20 px off the town at ${z}×`);
+    assert.notEqual(W.targetAt(x + 40, y).id, s.id, `40 px off is not the town at ${z}×`);
+    // A party standing on the town is drawn beside its miniature, by a world offset, and tapped there.
+    CL.campaign.parties = [p];
+    Object.assign(p, { x: s.mapX + 0.5, y: s.mapY });
+    const at = W.partyDrawPos(p);
+    const m = CL.gfx.worldmap.scaleOf('party', z);
+    assert.ok(at.crowded && Math.abs(at.x - V.toScreen(p.x, p.y)[0] - 20 * m) < 1e-9, `offset at ${z}×`);
+    assert.equal(W.targetAt(at.x, at.y).id, p.id, `the party at ${z}×`);
+  }
+});
+
+test('P12-04: a tap on your company beside a settlement is a tap on that settlement, at every zoom', () => {
+  const { CL } = game();
+  const V = CL.mapView;
+  const w = CL.campaign.world;
+  const s = CL.content.get('settlements', w.location || 'stonebridge');
+  Object.assign(w, { x: s.mapX, y: s.mapY, location: s.id });
+  CL.campaign.parties = [];
+  for (const z of [V.fitZoom(), 1, 2.4]) {
+    Object.assign(V.state, { zoom: z, cx: s.mapX, cy: s.mapY, following: false });
+    const me = CL.world.companyDrawPos();
+    const m = CL.gfx.worldmap.scaleOf(s.type, z);
+    assert.ok(Math.abs(V.toScreen(s.mapX, s.mapY)[0] - me.x - 26 * m) < 1e-9, `beside it at ${z}×`);
+    assert.equal(CL.world.targetAt(me.x, me.y - me.body).id, s.id, `the company at ${z}×`);
+  }
+});

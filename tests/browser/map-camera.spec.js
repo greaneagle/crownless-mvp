@@ -148,3 +148,66 @@ test('the zoom is kept on the device: the map opens at it after a reload', async
   if ((await game(page, (CL) => CL.game.mode)) === 'settlement') await toMap(page);
   expect((await view(page)).zoom).toBe(2.4);
 });
+
+test('P12-04: at "fit", 1× and 2.4× the miniatures scale, and a tap lands on a village, a band and your company', async ({ page }) => {
+  await debug(page, '[data-cheat="bandits"]');
+  const box = await page.locator('#game').boundingBox();
+  const tap = (x, y) => pressAt(page, box.x + (x * box.width) / 960, box.y + (y * box.height) / 540);
+  /** The view between Stonebridge and Oakford at a zoom, a frame drawn, and where things are on the canvas now. */
+  const look = async (z) => {
+    await game(page, (CL, z) => {
+      const V = CL.mapView;
+      const sb = CL.content.get('settlements', 'stonebridge');
+      Object.assign(V.state, { zoom: z === 'fit' ? V.fitZoom() : z, cx: sb.mapX - 7.5, cy: sb.mapY + 3.5, following: false });
+    }, z);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return game(page, (CL) => {
+      const V = CL.mapView;
+      const o = CL.content.get('settlements', 'oakford');
+      const band = CL.campaign.parties[0];
+      const d = CL.world.partyDrawPos(band);
+      const me = CL.world.companyDrawPos();
+      return { oakford: V.toScreen(o.mapX, o.mapY), band: [d.x, d.y], seen: CL.sight.playerSees(CL.campaign, band), aimed: CL.world.targetAt(d.x, d.y).type, me: [me.x, me.y - me.body], town: CL.gfx.worldmap.scaleOf('town', V.state.zoom) };
+    });
+  };
+  const sizes = [];
+  for (const z of ['fit', 1, 2.4]) {
+    // At Stonebridge at noon; the band far off for now.
+    await game(page, (CL) => {
+      const sb = CL.content.get('settlements', 'stonebridge');
+      Object.assign(CL.campaign.world, { x: sb.mapX, y: sb.mapY, location: 'stonebridge' });
+      CL.campaign.day = Math.floor(CL.campaign.day) + 0.5;
+      CL.game.travel = null;
+      const band = CL.campaign.parties.find((q) => CL.content.get('party_templates', q.template)?.kind === 'bandit');
+      Object.assign(band, { x: sb.mapX + 80, y: sb.mapY, tx: null, ty: null, chasing: null });
+      CL.campaign.parties = [band];
+    });
+    let at = await look(z);
+    sizes.push(at.town);
+    // Your company, beside Stonebridge: the town's menu.
+    await tap(...at.me);
+    await waitMode(page, 'settlement');
+    await expect(page.locator('#overlayTitle')).toHaveText('STONEBRIDGE');
+    await toMap(page);
+    // The village: a journey to Oakford.
+    at = await look(z);
+    await tap(...at.oakford);
+    expect(await game(page, (CL) => CL.game.travel && { type: CL.game.travel.type, id: CL.game.travel.id })).toEqual({ type: 'settlement', id: 'oakford' });
+    // The band, halted on the road toward Oakford, in sight: a journey to it.
+    await game(page, (CL) => {
+      CL.game.travel = null;
+      const sb = CL.content.get('settlements', 'stonebridge');
+      Object.assign(CL.campaign.parties[0], { x: sb.mapX - 7.5, y: sb.mapY - 6, tx: null, ty: null });
+    });
+    at = await look(z);
+    expect({ z, seen: at.seen, aimed: at.aimed }).toEqual({ z, seen: true, aimed: 'party' });
+    await tap(...at.band);
+    expect(await game(page, (CL) => CL.game.travel?.type), `the band at ${z}`).toBe('party');
+    await game(page, (CL) => {
+      CL.game.travel = null;
+    });
+  }
+  // Smaller at "fit" and larger at 2.4× than at 1×, in proportion to the zoom.
+  expect(sizes[0]).toBeLessThan(0.5);
+  expect(sizes[2] / sizes[1]).toBeCloseTo(2.4, 5);
+});
