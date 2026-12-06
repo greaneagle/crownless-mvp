@@ -167,3 +167,38 @@ test('P9-05: a marching army is one banner on the map, with its size', async ({ 
   const alone = await game(page, (_CL, w) => w.lords.filter((name) => window.__texts.some((t) => t.startsWith(name))).length, want);
   expect(alone).toBe(0);
 });
+
+/** P12-03: the colours drawn with fillRect over the next frames (the night shade is one). */
+async function fillsAt(page, hour, legacy) {
+  return page.evaluate(
+    async ([h, on]) => {
+      const CL = window.Crownless;
+      const p = CanvasRenderingContext2D.prototype;
+      if (!p.__fillRect) {
+        p.__fillRect = p.fillRect;
+        p.fillRect = function (...a) {
+          window.__fills?.add(String(this.fillStyle).toLowerCase());
+          return p.__fillRect.apply(this, a);
+        };
+      }
+      CL.tuning.set('map.dayNightPicture', on);
+      CL.campaign.day = Math.floor(CL.campaign.day) + h / 24;
+      window.__fills = new Set();
+      for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+      const out = [...window.__fills];
+      CL.tuning.reset('all');
+      return { fills: out, night: CL.sight.isNight(CL.campaign.day) };
+    },
+    [hour, legacy],
+  );
+}
+
+test('P12-03: the map looks like day at every hour; only the legacy switch darkens it, and night sight is unchanged', async ({ page }) => {
+  for (const hour of [13, 19, 22, 6]) {
+    const r = await fillsAt(page, hour, false);
+    expect(r.fills, `${hour}:00`).not.toContain('#0b1530');
+  }
+  expect((await fillsAt(page, 22, false)).night, 'still night for sight').toBe(true);
+  expect((await fillsAt(page, 22, true)).fills, 'the legacy picture').toContain('#0b1530');
+  expect((await fillsAt(page, 13, true)).fills, 'the legacy picture by day').not.toContain('#0b1530');
+});

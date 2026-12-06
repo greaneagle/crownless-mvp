@@ -6059,6 +6059,8 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Explain:** none.
 - **Not here:** sight's night factor (P12-10).
 
+**Done (2026-12-06).** Built in the Brief's order. `G.lightOf(day)` (`js/art/town.js`) is the one reader of the clock for a picture. It returns 0 unless the legacy switch `map.dayNightPicture` (off) is on, and then `nightOf` as before. The map's night pass and `G.town.draw` read it. The Art gallery has a new page (by day, and at night with the legacy shade), and `tests/browser/art.spec.js` lists it. No other picture reader was found. Tests: `tests/art-town.test.js` and `tests/art-map.test.js` (daylight at 13:00, 19:00, 23:00 and 06:00; the switch; the map's night pass exactly when sight's night is on), `world-map.spec.js` and `settlement.spec.js` (no night fill unless the switch is on); clock, sight and tuning tests unchanged and passing; `npm test`, lint, the full browser suite (352 passed; 6 unrelated tests timed out while the night run loaded the machine and all passed when run again alone). Play check by screenshots in the change note.
+
 ---
 
 ### P12-04 · World-map miniatures to scale (M) — 6.4.0, Specified

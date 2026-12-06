@@ -93,3 +93,18 @@ test('your company: you, up to two of your soldiers, your banner, a box to keep 
   assert.equal(ctx.calls.drawImage, 1);
   assert.ok(box.w > 20 && box.h > 30);
 });
+
+test('P12-03: the picture reads the clock through one switch; the clock and night sight do not', () => {
+  const { CL } = loadGame();
+  const spec = CL.tuning.entries().find((e) => e.id === 'map.dayNightPicture');
+  assert.deepEqual([spec.kind, spec.default, spec.legacy], ['switch', false, true]);
+  const at = (h) => Math.floor(CL.campaign.day) + h / 24;
+  for (const h of [13, 19, 23, 6]) assert.equal(CL.gfx.lightOf(at(h)), 0, `${h}:00: daylight by default`);
+  assert.equal(CL.sight.isNight(at(23)), true, 'still night for sight');
+  assert.equal(CL.sight.isNight(at(13)), false, 'day for sight at 13:00');
+  CL.tuning.set('map.dayNightPicture', true);
+  assert.deepEqual([13, 19, 23, 6].map((h) => CL.gfx.lightOf(at(h))), [0, 0.5, 1, 0.5], 'legacy: as before 6.3.0');
+  // The map's night pass darkens exactly when sight's night is on (lightOf is 1 from 20:00 to 05:00).
+  for (let h = 0; h < 24; h++) assert.equal(CL.gfx.lightOf(at(h)) >= 1, CL.sight.isNight(at(h)), `${h}:00`);
+  CL.tuning.reset('all');
+});
