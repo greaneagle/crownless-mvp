@@ -1,5 +1,5 @@
 {
-  "recordedOn": "5.14.0",
+  "recordedOn": "6.8.0",
   "troops": {
     "levy": {
       "role": "infantry",
@@ -382,6 +382,15 @@
       "speed": 92,
       "ranged": null
     },
+    "lists_champion": {
+      "role": "infantry",
+      "hp": 72,
+      "damage": 16,
+      "armor": 5,
+      "reach": 64,
+      "speed": 88,
+      "ranged": null
+    },
     "ostrand_levy": {
       "role": "infantry",
       "hp": 45,
@@ -460,56 +469,56 @@
   },
   "hero": {
     "unarmed": {
-      "hp": 90,
-      "maxhp": 90,
+      "hp": 81,
+      "maxhp": 81,
       "damage": 6,
       "armor": 1,
       "canBlock": true
     },
     "worn_sword": {
-      "hp": 90,
-      "maxhp": 90,
-      "damage": 17.51,
+      "hp": 81,
+      "maxhp": 81,
+      "damage": 18.13056418314038,
       "armor": 1,
       "canBlock": true
     },
     "hand_axe": {
-      "hp": 90,
-      "maxhp": 90,
-      "damage": 19.57,
+      "hp": 81,
+      "maxhp": 81,
+      "damage": 20.26357173409807,
       "armor": 1,
       "canBlock": true
     },
     "arming_sword": {
-      "hp": 90,
-      "maxhp": 90,
-      "damage": 21.63,
+      "hp": 81,
+      "maxhp": 81,
+      "damage": 22.39657928505576,
       "armor": 1,
       "canBlock": true
     },
     "war_mace": {
-      "hp": 90,
-      "maxhp": 90,
-      "damage": 22.66,
+      "hp": 81,
+      "maxhp": 81,
+      "damage": 23.463083060534608,
       "armor": 1,
       "canBlock": true
     },
     "knights_sword": {
-      "hp": 90,
-      "maxhp": 90,
-      "damage": 25.75,
+      "hp": 81,
+      "maxhp": 81,
+      "damage": 26.662594386971143,
       "armor": 1,
       "canBlock": true
     },
     "kit": {
-      "hp": 90,
-      "maxhp": 90,
-      "damage": 21.63,
+      "hp": 81,
+      "maxhp": 81,
+      "damage": 22.39657928505576,
       "armor": 6,
       "canBlock": true
     }
   },
-  "heroPower": 8.640826911677536,
+  "heroPower": 8.064785807538547,
   "mara": {
     "hp": 80,
     "maxhp": 80,
@@ -550,12 +559,12 @@
       "role": "hero",
       "companion": null,
       "named": null,
-      "hp": 90,
-      "maxhp": 90,
-      "damage": 17.51,
+      "hp": 81,
+      "maxhp": 81,
+      "damage": 18.13056418314038,
       "armor": 1,
       "reach": 52,
-      "speed": 100,
+      "speed": 102,
       "ranged": null,
       "canBlock": true
     },

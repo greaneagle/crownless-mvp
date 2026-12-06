@@ -37,7 +37,7 @@ const SCENES = {
   'battle-200': (CL) => battle(CL, 200),
   'battle-mounted': (CL) => {
     Object.assign(CL.campaign.equipment, { horse: 'rouncey' });
-    CL.campaign.character.skills.riding = 4; // P12-08's scale
+    CL.campaign.character.skills.riding = 4; // the Rouncey's (P12-09)
     battle(CL, 40);
   },
   'battle-archer': (CL) => {

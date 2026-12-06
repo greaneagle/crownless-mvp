@@ -274,8 +274,8 @@
     return x;
   }
 
-  /** What their ransom is: 100 crowns and 25 for each soldier they led. */
-  const ransomOf = (x) => RANSOM.base + RANSOM.perTroop * x.led;
+  /** What their ransom is: 100 crowns and 25 for each soldier they led; P12-09 (Q-8): more, by Charisma's bargain, when you hold them. */
+  const ransomOf = (x, c = CL.campaign) => Math.round((RANSOM.base + RANSOM.perTroop * x.led) * (x.by === 'player' && c?.character ? 1 + CL.character.effect('bargaining', c) : 1));
 
   /** Who pays for a lord: a kinsman with land, else their realm's ruler. */
   function payerOf(c, pid) {
@@ -296,7 +296,7 @@
     const tie = lord.kin.find((k) => k.person === payer)?.tie;
     const their = c.people[payer]?.gender === 'female' ? 'her' : 'his'; // the payer's: "for his wife"
     const whose = tie ? `${their} ${R().tieWord(tie === 'parent' ? 'child' : tie === 'child' ? 'parent' : tie, lord)}` : `${their} sworn ${lord.gender === 'female' ? 'lady' : 'lord'}`;
-    return `${R().titled(payer, c)} offers ${ransomOf(x)} crowns for ${whose}, ${R().titled(x.lord, c)}, your prisoner since day ${CL.party.dayNumber(x.since)}.`;
+    return `${R().titled(payer, c)} offers ${ransomOf(x, c)} crowns for ${whose}, ${R().titled(x.lord, c)}, your prisoner since day ${CL.party.dayNumber(x.since)}.`;
   }
 
   /** Free a captive: they go home and ride out again with a share of their ranks. */
@@ -322,7 +322,7 @@
     if (x?.by !== 'player' || x.offerDay == null || c.day < x.offerDay) return null;
     const name = R().titled(pid, c);
     if (choice === 'accept') {
-      const n = ransomOf(x);
+      const n = ransomOf(x, c);
       const payer = payerOf(c, pid);
       CL.accounts.earn(c, n, `ransom for ${name}`);
       deed(c, pid, 'ransomed');

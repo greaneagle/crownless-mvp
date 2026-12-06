@@ -571,9 +571,9 @@
     } else if (n.action === 'recruit') {
       for (const id of P.recruitsHere()) {
         const t = CL.content.troop(id);
-        opt(`Hire a ${t.name} · ${t.recruitCost} crowns`, () => P.recruit(id) && redo(), !P.canRecruit(c, id), `${t.tier} ${t.role} · wage ${t.wage}/week`, id);
+        opt(`Hire a ${t.name} · ${P.recruitPrice(id)} crowns`, () => P.recruit(id) && redo(), !P.canRecruit(c, id), `${t.tier} ${t.role} · wage ${t.wage}/week`, id);
         // P9-B3: five at once, for a company that has room for many.
-        if (P.partyCap(c) - P.headcount(c) >= HIRE_MANY) opt(`Hire ${HIRE_MANY} ${plural(t.name, HIRE_MANY)} · ${HIRE_MANY * t.recruitCost} crowns`, () => P.recruitMany(id, HIRE_MANY) && redo(), P.canHireMany(c, id, HIRE_MANY) < HIRE_MANY, `wages ${HIRE_MANY * t.wage}/week`);
+        if (P.partyCap(c) - P.headcount(c) >= HIRE_MANY) opt(`Hire ${HIRE_MANY} ${plural(t.name, HIRE_MANY)} · ${HIRE_MANY * P.recruitPrice(id)} crowns`, () => P.recruitMany(id, HIRE_MANY) && redo(), P.canHireMany(c, id, HIRE_MANY) < HIRE_MANY, `wages ${HIRE_MANY * t.wage}/week`);
       }
       opt('Review my troops', () => openSheet(), false, `${CL.party.headcount(c)}/${P.partyCap()} in the company${CL.detachments.away(c) ? ` (${CL.detachments.away(c)} away)` : ''}`);
     } else if (n.action === 'tavern') {
@@ -1729,7 +1729,7 @@
     const officers = p.officers / L.officer;
     const words = [
       `${p.base}`,
-      `Leadership ${CL.character.skill('leadership', c)} (${CL.character.skillAbove('leadership', c)} ×${L.leadership})`,
+      `Leadership ${CL.character.skill('leadership', c)} (${p.leadership})`,
       `renown ${p.renown} (1 per ${L.renownPer})`,
       officers ? `${officers} officer${officers === 1 ? '' : 's'} ${p.officers}` : '',
       p.land ? `land ${p.land}` : '',
@@ -2303,9 +2303,15 @@
     return u.length ? `Your points would unlock: ${u.map((x) => `${CL.content.item(x.item).name} (${x.needs})`).join(', ')}` : '';
   }
 
-  /** P11-03: what each attribute and skill does, folded away (data/character.js `effect`). */
+  /**
+   * P11-03: what each attribute and skill does, folded away (data/character.js `effect`); P12-09: with its
+   * real effect at your rank and the next ("Strength 3: 84 health, carry 14.2; at 4: …").
+   */
   function statHelp() {
-    const rows = [...Object.values(CL.content.table('attributes')), ...Object.values(CL.content.table('skills'))].map((s) => el('li', {}, el('b', { textContent: `${s.name}: ` }), s.effect));
+    const rows = [...Object.values(CL.content.table('attributes')), ...Object.values(CL.content.table('skills'))].map((s) => {
+      const now = CL.character.rankWords(s.id);
+      return el('li', { id: `statHelp_${s.id}` }, el('b', { textContent: `${s.name}: ` }), `${s.effect}.`, now ? el('span', { className: 'statNow', textContent: `${now}.` }) : '');
+    });
     return el('details', { className: 'statHelp' }, el('summary', { textContent: 'What each attribute and skill does' }), el('ul', {}, ...rows));
   }
 
@@ -3154,7 +3160,7 @@
       if (!id) return;
       const t = CL.content.troop(id);
       b.dataset.troop = id;
-      b.replaceChildren(troopImg(id, null, 'troopFig btn'), `Hire ${t.name} · ${t.recruitCost} crowns`); // P10-G5: the troop's figure
+      b.replaceChildren(troopImg(id, null, 'troopFig btn'), `Hire ${t.name} · ${p.recruitPrice(id)} crowns`); // P10-G5: the troop's figure
       b.disabled = !hire.ok || !p.canRecruit(c, id);
       b.title = hire.ok ? '' : hire.why;
     });

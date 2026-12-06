@@ -79,7 +79,7 @@ test('the armoury: the finding before you buy; a piece you could not use needs a
   expect(await game(page, (CL) => CL.campaign.inventory.test_greatsword)).toBe(n + 1);
 });
 
-/** Test setup: the Knight's Sword (One-Handed 4) in the pack and the armoury, One-Handed at a beginner's 1 (P12-08). */
+/** Test setup: the Knight's Sword (One-Handed 12, P12-09) in the pack and the armoury, One-Handed at a beginner's 1. */
 async function withKnightsSword(page) {
   await game(page, (CL) => {
     const c = CL.campaign;
@@ -99,7 +99,7 @@ test('a requirement in the armoury: what it needs, what you have, how to get the
   await press(page, '#tradeBtn');
   await waitMode(page, 'trade');
   const offer = page.locator('#tradeArmoury li', { hasText: "Knight's Sword" });
-  await expect(offer.locator('.finding')).toContainText("needs One-Handed 4; you have 1. More points come as you level.");
+  await expect(offer.locator('.finding')).toContainText("needs One-Handed 12; you have 1. More points come as you level.");
   await expect(offer.locator('.finding .findingMark')).toHaveText('🔒');
 });
 
@@ -113,25 +113,27 @@ test('a requirement on the sheet: kept though not met, what points would unlock,
   await press(page, row.locator('button', { hasText: 'Equip' }));
   const findings = page.locator('#sheetFindings');
   await expect(findings.locator('.finding')).toHaveCount(1);
-  await expect(findings.locator('.finding')).toContainText("The Knight's Sword needs One-Handed 4; you have 1.");
+  await expect(findings.locator('.finding')).toContainText("The Knight's Sword needs One-Handed 12; you have 1.");
   expect(await game(page, (CL) => CL.campaign.equipment.weapon)).toBe('knights_sword'); // kept, though not met
   // A finding fits its row (two lines at most) on the phone.
   const box = await findings.locator('.finding').boundingBox();
   const lh = await findings.locator('.finding').evaluate((e) => parseFloat(getComputedStyle(e).lineHeight));
   expect(box.height).toBeLessThanOrEqual(lh * 2 + 4);
-  // Three points to spend: the sheet names what they'd unlock; spending them meets it.
+  // Eleven points to spend: the sheet names what they'd unlock; spending them meets it.
   await game(page, (CL) => {
-    CL.campaign.character.skillPoints = 3;
+    CL.campaign.character.skillPoints = 11;
     CL.ui.refresh();
   });
-  await expect(page.locator('#sheetStats')).toContainText("Your points would unlock: Knight's Sword (One-Handed 4)");
-  await expect(findings.locator('.finding')).toContainText('Spend 3 skill points on it.');
-  for (let i = 0; i < 3; i++) await press(page, page.locator('#sheetStats button[aria-label^="Raise One-Handed"]'));
+  await expect(page.locator('#sheetStats')).toContainText("Your points would unlock: Knight's Sword (One-Handed 12)");
+  await expect(findings.locator('.finding')).toContainText('Spend 11 skill points on it.');
+  for (let i = 0; i < 11; i++) await press(page, page.locator('#sheetStats button[aria-label^="Raise One-Handed"]'));
   await expect(findings.locator('.finding')).toHaveCount(0);
   await expect(page.locator('#sheetStats')).not.toContainText('Your points would unlock');
-  // What each skill does, folded away.
+  // What each skill does, folded away; P12-09: with its real effect at your rank and the next.
   await press(page, page.locator('#sheetStats .statHelp summary'));
-  await expect(page.locator('#sheetStats .statHelp')).toContainText('Two-Handed: +3% damage and a little quicker recovery');
+  await expect(page.locator('#sheetStats .statHelp')).toContainText('Two-Handed: More damage and a quicker recovery');
+  await expect(page.locator('#statHelp_one_handed')).toContainText('One-Handed 12: +25.6% damage, recovery 14% quicker; at 13: +26.5% damage, recovery 16% quicker.');
+  await expect(page.locator('#statHelp_str')).toContainText(/Strength \d+: \d+ health, carry [\d.]+, a crossbow loads \d+% quicker; at \d+:/);
 });
 
 test('P11-06: the sheet shows the load in words and a bar; heavy gear says so', async ({ page }) => {
@@ -142,11 +144,12 @@ test('P11-06: the sheet shows the load in words and a bar; heavy gear says so', 
   const load = page.locator('#sheetStats .loadStat');
   await expect(load).toContainText(/Load\s*6 \/ 1\d · light/);
   await expect(load.locator('.loadBar')).toHaveAttribute('aria-label', /^Load 6 of 1\d, light$/);
-  // Test setup: a heavy kit (what it needs, met).
+  // Test setup: a heavy kit (what it needs, met; P12-09: the hauberk's Strength 8 waived, so Strength 3 carries 14).
   await game(page, (CL) => {
     const c = CL.campaign;
     c.character.attributes.str = 3;
-    c.character.skills.shield = 3;
+    c.character.skills.shield = 10;
+    CL.content.table('items').mail_hauberk.req = {};
     Object.assign(c.equipment, { weapon: 'arming_sword', offhand: 'heater_shield', head: 'iron_helm', body: 'mail_hauberk', hands: 'mail_mittens', feet: 'greaves' });
     CL.ui.refresh();
   });
@@ -182,8 +185,8 @@ test('regional arms in two town armouries and on the Arbalester’s card', async
   await open(page);
   await newGame(page);
   for (const { town, item, finding } of [
-    { town: 'hrothgard', item: 'Hrothmark Longaxe', finding: 'needs a master’s training' },
-    { town: 'vessara', item: 'League Arbalest', finding: 'needs Strength 4' },
+    { town: 'hrothgard', item: 'Hrothmark Longaxe', finding: 'needs Strength 10' },
+    { town: 'vessara', item: 'League Arbalest', finding: 'needs Strength 10' },
   ]) {
     await game(page, (CL, sid) => {
       CL.campaign.world.location = sid;

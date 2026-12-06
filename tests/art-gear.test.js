@@ -98,9 +98,9 @@ test('the hero is drawn from the kit: each weapon by its family, helmet or bare 
   assert.equal(full.sig, 'arming_sword|on|bascinet|mail_hauberk|courser');
   // A piece whose requirement isn't met isn't worn (it stays with the baggage).
   const c = CL.campaign;
-  c.character.attributes.str = 2; // P12-08: the mail needs Strength 3 on the new scale (7 before)
+  c.character.attributes.str = 7; // P12-09: the mail needs Strength 8
   assert.equal(F.heroFrom(c.character, { ...c.equipment, body: 'mail_hauberk' }, { campaign: c }).armour, null);
-  c.character.attributes.str = 3;
+  c.character.attributes.str = 8;
   assert.equal(F.heroFrom(c.character, { ...c.equipment, body: 'mail_hauberk' }, { campaign: c }).armour, 'mail');
 });
 

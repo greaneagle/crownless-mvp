@@ -53,13 +53,15 @@
    * min(20, 8 + 2×Leadership + Renown/40 + 2 Friendly) before 3.3.0). Wounded soldiers and those away
    * on detachments take slots too (GDD §7).
    *   base        8
-   *   leadership  5 a point of Leadership
+   *   leadership  Leadership's places (data/character.js rankEffects.leadership, P12-09)
    *   renown      1 for every 20
    *   officers    10 for each companion in the company who can lead: Mara and the retinue
    *   land        15 for each fort or town you hold, 5 for each village (its levy rides with you)
    *   friendly    2 while a kingdom counts you Friendly
    */
-  const LIMIT = { base: 8, leadership: 5, renownPer: 20, officer: 10, seat: 15, village: 5, ceiling: 200 };
+  // P12-09 (Q-9, provisional): Leadership's places are data/character.js rankEffects.leadership (3 at 1,
+  // 64 at 20, 80 at the ceiling): the same ceiling of 200, reached later in a career.
+  const LIMIT = { base: 8, renownPer: 20, officer: 10, seat: 15, village: 5, ceiling: 200 };
   /** Everyone who takes a slot: the company, the companion, and soldiers away on detachments (P7-05). */
   function headcount(camp = c()) {
     return camp.roster.length + CL.companion.slots(camp) + (CL.retinue?.slots(camp) || 0) + (CL.detachments?.away(camp) || 0);
@@ -70,7 +72,7 @@
     const fiefs = camp.holdings ? CL.realm.fiefsOf('player', camp).map((sid) => camp.holdings[sid]) : [];
     const parts = {
       base: LIMIT.base,
-      leadership: LIMIT.leadership * CL.character.skillAbove('leadership', camp), // P12-08: the ranks above a beginner's
+      leadership: CL.character.effect('leadership', camp),
       renown: Math.floor((camp.renown || 0) / LIMIT.renownPer),
       officers: LIMIT.officer * (CL.companion.slots(camp) + (CL.retinue?.slots(camp) || 0)),
       land: fiefs.reduce((n, h) => n + (h.kind === 'village' ? LIMIT.village : LIMIT.seat), 0),
@@ -84,13 +86,16 @@
     return limitParts(camp).total;
   }
 
+  /** P12-09 (Q-8, provisional): a soldier's price, less Charisma's bargain. @param {string} troopId @param {Campaign} [camp] */
+  const recruitPrice = (troopId, camp = c()) => Math.max(1, Math.round(CL.content.troop(troopId).recruitCost * (1 - CL.character.effect('bargaining', camp))));
+
   function canRecruit(camp, troopId) {
-    return camp.gold >= CL.content.troop(troopId).recruitCost && headcount(camp) < partyCap(camp);
+    return camp.gold >= recruitPrice(troopId, camp) && headcount(camp) < partyCap(camp);
   }
 
   /** How many of a troop can be hired here at once, up to `n`: by the money and the room left (P9-B3). */
   function canHireMany(camp, troopId, n) {
-    const price = CL.content.troop(troopId).recruitCost;
+    const price = recruitPrice(troopId, camp);
     return Math.max(0, Math.min(n, Math.floor(camp.gold / price), partyCap(camp) - headcount(camp)));
   }
 
@@ -251,7 +256,7 @@
 
   function recruit(troopId, { write = true } = {}) {
     if (!recruitsHere().includes(troopId) || !canRecruit(c(), troopId)) return false;
-    const price = CL.content.troop(troopId).recruitCost;
+    const price = recruitPrice(troopId);
     CL.accounts.spend(c(), price, `hiring a ${CL.content.troop(troopId).name}`);
     // P10-09: in some lines a woman answers the call, in the line's `women.share` of hires.
     const answered = CL.soldiers.answers(c(), troopId);
@@ -679,6 +684,7 @@
     troopsOffered,
     canRest,
     canRecruit,
+    recruitPrice,
     recruit,
     healthySoldiers,
     woundedSoldiers,

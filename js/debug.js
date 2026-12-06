@@ -254,7 +254,7 @@
     c.character.skills.riding = bench.was.riding;
     if (scenario === 'mounted') {
       Object.assign(c.equipment, { horse: 'rouncey' });
-      c.character.skills.riding = Math.max(4, bench.was.riding || 0); // P12-08's scale
+      c.character.skills.riding = Math.max(4, bench.was.riding || 0); // the Rouncey's (P12-09)
     } else if (scenario === 'archer') Object.assign(c.equipment, { weapon: 'short_bow', offhand: null });
   }
 

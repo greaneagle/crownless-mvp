@@ -14,6 +14,7 @@ test('XP to the next level is round(100 × L^1.35)', () => {
 test('levelling: +1 skill point per level, +1 attribute point every 2nd level', () => {
   const { CL } = loadGame(); // Farmhand, INT 1 (P12-08: a beginner's), the five creation points kept
   const ch = CL.campaign.character;
+  CL.tuning.set('ranks.learning', 0); // the curve alone: Intelligence's share has its own test
   assert.equal(CL.character.gainXp(100), 1);
   assert.deepEqual([ch.level, ch.xp, ch.skillPoints, ch.attributePoints], [2, 0, 1, 6]);
   assert.equal(CL.character.gainXp(254), 0);
@@ -24,12 +25,14 @@ test('levelling: +1 skill point per level, +1 attribute point every 2nd level', 
   assert.equal(ch.level, 8);
 });
 
-test('Intelligence adds 2% XP per point above a beginner’s 1; level 99 is the cap (P12-08)', () => {
+test('Intelligence adds XP by its curve, at most 20% (P12-09); level 99 is the cap (P12-08)', () => {
   const { CL } = loadGame();
   const ch = CL.campaign.character;
+  const C = CL.character;
+  assert.deepEqual([1, 6, 20, 25].map((r) => Math.round(C.effect('learning', null, { rank: r }) * 1000) / 1000), [0.02, 0.106, 0.191, 0.2]);
   ch.attributes.int = 6;
   CL.character.gainXp(50);
-  assert.equal(ch.xp, 55);
+  assert.equal(ch.xp, Math.round(50 * 1.106), '+10.6% at 6');
   CL.character.gainXp(1e9);
   assert.equal(ch.level, 99);
   assert.equal(ch.xp, 0);
@@ -49,26 +52,28 @@ test('spending points: skills and attributes cap at 20 (P12-08), and STR raises 
   assert.equal(CL.character.spendSkill('tactics'), false, 'capped');
   const hp = CL.character.heroCombat().hp;
   assert.equal(CL.character.spendAttribute('str'), true);
-  assert.equal(CL.character.heroCombat().hp, hp + 5);
+  assert.equal(CL.character.heroCombat().hp, hp + 3, 'Strength 2 → 3: 81 → 84 health (P12-09)');
   assert.equal(ch.attributePoints, 0);
 });
 
-test('the company limit (P9-B3): 8 + 5×Leadership + Renown/20 + 10 an officer + land, at most 200', () => {
+test('the company limit (P9-B3): 8 + Leadership’s places + Renown/20 + 10 an officer + land, at most 200', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
-  assert.equal(CL.party.partyCap(), 8);
+  assert.equal(CL.party.partyCap(), 11, 'P12-09: Leadership 1 brings 3 places');
+  // P12-09 (Q-9): the places by the steady curve, whole: 3 at 1, 12 at 4, 31 at 10, 63 at 20, 80 at the ceiling.
+  assert.deepEqual([1, 4, 10, 20, 25, 40].map((r) => CL.character.effect('leadership', c, { rank: r })), [3, 12, 31, 63, 80, 80]);
   c.character.skills.leadership = 4;
-  assert.equal(CL.party.partyCap(), 23);
+  assert.equal(CL.party.partyCap(), 20);
   c.renown = 85;
-  assert.equal(CL.party.partyCap(), 27, 'renown 85: +4');
+  assert.equal(CL.party.partyCap(), 24, 'renown 85: +4');
   CL.companion.join(c, 'mara');
-  assert.equal(CL.party.partyCap(), 37, 'an officer: +10');
+  assert.equal(CL.party.partyCap(), 34, 'an officer: +10');
   CL.realm.transfer(c, 'oakford', { holder: 'player', reason: 'test' });
-  assert.equal(CL.party.partyCap(), 42, 'a village: +5');
+  assert.equal(CL.party.partyCap(), 39, 'a village: +5');
   CL.realm.transfer(c, 'westholt_castle', { holder: 'player', reason: 'test' });
-  assert.equal(CL.party.partyCap(), 57, 'a fort: +15');
+  assert.equal(CL.party.partyCap(), 54, 'a fort: +15');
   const parts = CL.party.limitParts(c).parts;
-  assert.equal(JSON.stringify(parts), JSON.stringify({ base: 8, leadership: 15, renown: 4, officers: 10, land: 20, friendly: 0 }));
+  assert.equal(JSON.stringify(parts), JSON.stringify({ base: 8, leadership: 12, renown: 4, officers: 10, land: 20, friendly: 0 }));
   c.renown = 4000;
   c.character.skills.leadership = 11;
   assert.equal(CL.party.partyCap(), 200, 'the ceiling');
@@ -78,8 +83,8 @@ test('the company limit (P9-B3): 8 + 5×Leadership + Renown/20 + 10 an officer +
   c.character.skills.leadership = 1;
   c.renown = 0;
   c.gold = 999;
-  while (c.roster.length < 8) CL.save.addSoldier(c, 'levy');
-  assert.equal(CL.party.recruit('levy'), false, 'full at 8');
+  while (c.roster.length < 11) CL.save.addSoldier(c, 'levy');
+  assert.equal(CL.party.recruit('levy'), false, 'full at 11');
 });
 
 test('upgrade trees follow the GDD, including the cavalry branches', () => {
@@ -206,6 +211,7 @@ test('P12-08: the provisional growth: awards past 10 grow as the curve does; the
   const C = CL.character;
   const ch = CL.campaign.character;
   assert.deepEqual([C.xpGrowth(1), C.xpGrowth(10), C.xpGrowth(17)], [1, 1, 2]);
+  CL.tuning.set('ranks.learning', 0); // the growth alone
   C.setLevel(17);
   C.gainXp(100);
   assert.equal(ch.xp, 200, 'level 17: twice');

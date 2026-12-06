@@ -27,7 +27,6 @@
   // This keeps a new shielded Farmhand near the former reference while gear and skills still change
   // their profile-derived result. P11-20's final parity correction is deliberately modest.
   const HERO_FACTOR = 1.05;
-  const TACTICS = 0.03;
   const WIN_CLAMP = [0.1, 0.9];
   const ODDS_POWER = 2; // B-01: the square law
   // P9-T: in a big battle a steady edge tells more surely: the power grows with the weaker side's strength,
@@ -148,7 +147,7 @@
     for (const s of c.roster) if (s.woundedUntil === null) p += troopPower(s.troop) * COMPANY.factor * (CL.blacksmith?.powerFactor(s) ?? 1) * (CL.traits?.power(s) ?? 1); // fine kit (P7-03), trait (P7-07)
     p += CL.companion?.power(c) || 0; // Mara, if she is fit
     p += CL.retinue?.power(c) || 0; // the other companions with you (P7-06)
-    return p * (1 + TACTICS * CL.character.skillAbove('tactics', c));
+    return p * (1 + CL.character.effect('tactics', c)); // P12-09: at most +30%, at the ceiling
   }
 
   const roles = (troops) => {
@@ -213,12 +212,12 @@
     if (mara) own.push(`your companion ${mara.toFixed(1)}`);
     const others = CL.retinue?.power(c) || 0;
     if (others) own.push(`your other companions ${others.toFixed(1)}`);
-    const tactics = CL.character.skillAbove('tactics', c);
+    const tactics = CL.character.effect('tactics', c);
     const assessed = estimateForBattle || estimate(playerTroops(c), enemyTroops, playerPower(c), troopsPower(enemyTroops));
     const pp = assessed.ownPower;
     const pe = assessed.otherPower;
     const foes = Object.entries(enemyTroops).map(([id, n]) => `${n} ${CL.content.troop(id).name}${n === 1 ? '' : 's'}`);
-    const lines = [`Your side ${pp.toFixed(1)}: ${own.join(', ')}${tactics ? `, then +${Math.round(TACTICS * tactics * 100)}% for Tactics` : ''}. Soldiers count half as much again for fighting in ranks.`];
+    const lines = [`Your side ${pp.toFixed(1)}: ${own.join(', ')}${tactics ? `, then +${Math.round(tactics * 100)}% for Tactics` : ''}. Soldiers count half as much again for fighting in ranks.`];
     if (wounded) lines.push(`${wounded} wounded soldier${wounded === 1 ? '' : 's'} sat it out.`);
     lines.push(`Their side ${pe.toFixed(1)}: ${foes.join(', ')}.`);
     for (const e of assessed.ownEffects) lines.push(`Your ${e.text}.`);

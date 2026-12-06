@@ -7,8 +7,8 @@ const { fly } = require('./helpers/pilots');
 function setup(content) {
   const { CL } = loadGame({ content });
   const c = CL.campaign;
-  Object.assign(c.character.attributes, { str: 4, agi: 2 });
-  Object.assign(c.character.skills, { riding: 4, archery: 4, two_handed: 4, polearm: 4 });
+  Object.assign(c.character.attributes, { str: 6, agi: 2 }); // P12-09: what the four masters need
+  Object.assign(c.character.skills, { riding: 7, archery: 6, two_handed: 6, polearm: 7 });
   c.gold = 300;
   return { CL, c, T: CL.training };
 }

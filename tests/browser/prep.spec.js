@@ -19,7 +19,7 @@ async function toBand(page, { scout = false, horse = false } = {}) {
       c.equipment.weapon2 = 'short_bow';
       if (o.horse) {
         c.equipment.horse = 'rouncey';
-        c.character.skills.riding = 2;
+        c.character.skills.riding = 4; // the Rouncey's (P12-09)
       }
       if (o.scout) c.followers.scout = { name: 'Odo', culture: 'valedorn', origin: null, hired: c.day, unpaid: 0, log: [] };
       const p = CL.parties.spawn(c, 'bandits');
@@ -61,7 +61,7 @@ test('Prepare: a scout names their weapons; a finding for this field; a lair is 
   await press(page, page.locator('#encounterOptions button', { hasText: 'Attack' }).first());
   await waitMode(page, 'prepare');
   await expect(page.locator('#prepFoe')).toHaveText('Road Reavers: about 20, mostly axes, some maces and some bows (your scout’s estimate).');
-  await expect(page.locator('#prepGear .finding', { hasText: 'Rouncey needs Riding 2' })).toHaveCount(1); // said once, not twice
+  await expect(page.locator('#prepGear .finding', { hasText: 'Rouncey needs Riding 4' })).toHaveCount(1); // said once, not twice
   await expect(page.locator('#prepAbout')).toContainText('Infantry in front');
   // Defensive against this enemy: their shots are known (a scout), so the wall says so.
   await press(page, page.locator('#prepPanel .prepPresets button', { hasText: 'Defensive' }));

@@ -7,12 +7,12 @@ const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers/load');
 
 /** A battle with the hero on a horse (Riding to meet it), at (300, 300) facing right, foes placed relative. */
-function ride({ horse = 'rouncey', weapon = 'arming_sword', map = 'grass_field', foes = [['looter', 1500, 0]], riding = 4, setup } = {}) { // P12-08: ranks from a beginner's 1
+function ride({ horse = 'rouncey', weapon = 'arming_sword', map = 'grass_field', foes = [['looter', 1500, 0]], riding = 13, setup } = {}) { // P12-09: enough for every horse and the lances
   const env = loadGame();
   const { CL } = env;
   const c = CL.campaign;
   Object.assign(c.equipment, { weapon, horse });
-  Object.assign(c.character.attributes, { str: 3 });
+  Object.assign(c.character.attributes, { str: 8 });
   c.character.skills.riding = riding;
   setup?.(CL, c);
   const said = [];
@@ -39,8 +39,8 @@ test('who rides: a battle horse, met, on a field that allows it, a weapon for th
   assert.equal(lists.h.mounted, false);
   assert.ok(lists.said.includes('Horses can’t go onto the lists: you fight on foot.'));
   const green = ride({ riding: 1 });
-  assert.equal(green.h.mounted, false, 'Riding 1 needed');
-  assert.ok(green.said.some((t) => /needs Riding 2; you have 1/.test(t)));
+  assert.equal(green.h.mounted, false, 'Riding 4 needed');
+  assert.ok(green.said.some((t) => /needs Riding 4; you have 1/.test(t)));
   const axe = ride({ weapon: 'great_axe', setup: (CL) => (CL.content.table('items').great_axe.req = {}) });
   assert.equal(axe.h.mounted, false);
   assert.ok(axe.said.includes('Your Greataxe can’t be used from horseback: you fight on foot.'));
@@ -63,7 +63,7 @@ test('the horse keeps momentum: speed builds while you hold a direction, it turn
   // A half turn takes time.
   g.hold.KeyD = false;
   g.hold.KeyA = true;
-  const turn = S.turn * (1 + CL.combat.SADDLE.turnPerRiding * 3);
+  const turn = S.turn * (1 + CL.character.effect('ridingTurn', CL.campaign)); // P12-09: Riding's curve
   CL.combat.update(0.02);
   assert.ok(Math.abs(Math.cos(h.heading) - 1) < 0.5, 'not about at once');
   step(CL, Math.PI / turn + 0.1);
@@ -81,11 +81,11 @@ test('Riding turns and gathers the horse faster', () => {
     step(CL, 0.3);
     return h.heading;
   };
-  assert.ok(turned(7) > turned(2), 'more of a quarter turn in the same time');
+  assert.ok(turned(13) > turned(4), 'more of a quarter turn in the same time');
 });
 
 test('a charge lands harder; a lance only from a moving horse', () => {
-  const { CL, h } = ride({ weapon: 'war_lance', horse: 'destrier', setup: (_L, c) => (c.character.skills.riding = 4) });
+  const { CL, h } = ride({ weapon: 'war_lance', horse: 'destrier', setup: (_L, c) => (c.character.skills.riding = 11) });
   h.momentum = 0;
   const still = CL.combat.saddleBlow(h);
   h.momentum = 1;
@@ -99,7 +99,7 @@ test('a charge lands harder; a lance only from a moving horse', () => {
   // On foot a lance says so.
   const { CL: L3 } = loadGame();
   const c = L3.campaign;
-  c.character.skills.riding = 3;
+  c.character.skills.riding = 7;
   assert.ok(L3.gear.check(c, { ...c.equipment, weapon: 'war_lance' }).some((f) => f.code === 'lance'));
 });
 

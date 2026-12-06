@@ -763,7 +763,7 @@ declare global {
     /** P9-B3: hire several of a troop at once; how many were hired. */
     recruitMany(troopId: ContentId, n: number): number;
     /** P9-B3: the company limit's rules. */
-    LIMIT: { base: number; leadership: number; renownPer: number; officer: number; seat: number; village: number; ceiling: number };
+    LIMIT: { base: number; renownPer: number; officer: number; seat: number; village: number; ceiling: number };
     /** P9-B3: the limit's parts, their sum and the total (at most the ceiling). */
     limitParts(camp?: Campaign): { parts: Record<string, number>; sum: number; total: number };
     upgradeOptions(troopId: ContentId): UpgradeOption[];
@@ -784,6 +784,7 @@ declare global {
     troopsOffered(camp?: Campaign): ContentId[];
     canRest(camp?: Campaign): boolean;
     canRecruit(camp: Campaign, troopId: ContentId): boolean;
+    recruitPrice(troopId: ContentId, camp?: Campaign): number;
     recruit(troopId: ContentId): boolean;
     healthySoldiers(): Soldier[];
     woundedSoldiers(): Soldier[];

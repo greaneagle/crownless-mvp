@@ -19,23 +19,25 @@ test('eight trade goods; every trading settlement has a market, forts do not', (
 });
 
 test('GDD price formula with Trade helping both buying and selling', () => {
-  const { CL } = loadGame(); // Farmhand: Trade 0
+  const { CL } = loadGame(); // Farmhand: Trade 1 (P12-09: a beginner's 0.8%)
   const c = CL.campaign;
   const T = CL.trade;
   // Stonebridge grain: base 10 × scarcity 0.95
-  assert.equal(T.unitBuyPrice(c, 'stonebridge', 'grain'), 10); // round(9.5)
-  assert.equal(T.unitSellPrice(c, 'stonebridge', 'grain'), 7); // round(7.125)
-  c.character.skills.trade = 11;
-  assert.equal(T.unitBuyPrice(c, 'stonebridge', 'grain'), 9); // round(8.55)
-  // round(7.84) = 8; the rounding guard (sell < buy one step earlier = 9) allows it
+  assert.equal(T.unitBuyPrice(c, 'stonebridge', 'grain'), 9); // round(9.5 × 0.992 = 9.42)
+  assert.equal(T.unitSellPrice(c, 'stonebridge', 'grain'), 7); // round(7.125 × 1.008)
+  c.character.skills.trade = 11; // P12-09: 8.8% by the steady curve
+  assert.equal(T.unitBuyPrice(c, 'stonebridge', 'grain'), 9); // round(8.66)
+  // round(7.75) = 8; the rounding guard (sell < buy one step earlier = 9) allows it
   assert.equal(T.unitSellPrice(c, 'stonebridge', 'grain'), 8);
+  c.character.skills.trade = 20; // 16%: at most 20%, at the ceiling
+  assert.deepEqual([T.unitBuyPrice(c, 'stonebridge', 'grain'), T.unitSellPrice(c, 'stonebridge', 'grain')], [8, 7], 'the guard holds the sale below the purchase');
 });
 
 test('no buy/sell exploit in the same town — any good, any town, any Trade level', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
   const T = CL.trade;
-  for (const trade of [0, 5, 10]) {
+  for (const trade of [1, 5, 10, 20]) {
     c.character.skills.trade = trade;
     for (const sid of Object.keys(c.markets)) {
       for (const g of GOODS) {

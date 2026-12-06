@@ -1,95 +1,95 @@
 {
-  "recordedOn": "6.1.0",
+  "recordedOn": "6.8.0",
   "scenarios": {
     "bench@40": {
       "frames": 1800,
-      "digest": "d604ed6af6a0343f06d1ed637e91426e14eebeaf3159228545e6b633c8aa76d3",
+      "digest": "04cc09267e1d7f61d2ec1e3f65d727925b12760b45c53553895034d4479630dc",
       "mode": "battle",
       "win": null,
-      "heroHp": 90,
+      "heroHp": 81,
       "allies": 19,
       "enemies": 19,
       "t": 30
     },
     "parity:lone-hero": {
-      "frames": 750,
-      "digest": "07b57ee75142fe91e736ce451b033ea920b481ca3c5bd3b125c9840dba40eec8",
+      "frames": 712,
+      "digest": "a7f9356d0eea267bb93f93f09415869177c36ced48c14aef91ce5755a95b748f",
       "mode": "result",
       "win": true,
-      "heroHp": 43,
+      "heroHp": 34,
       "allies": 0,
       "enemies": 0,
-      "t": 15
+      "t": 14.24
     },
     "parity:small": {
-      "frames": 731,
-      "digest": "9c2145fba36b602abd5381833564b358346a7cda3e84464b73129cc4ec7d600e",
+      "frames": 833,
+      "digest": "e79ab32c3d9e1ac8f41c994a0a80913bc52b6f29d111909ddc4617c7fad97e50",
       "mode": "result",
       "win": true,
-      "heroHp": 83,
+      "heroHp": 74,
       "allies": 5,
       "enemies": 0,
-      "t": 14.62
+      "t": 16.66
     },
     "parity:close": {
-      "frames": 807,
-      "digest": "0bb2f20c86ff9b906a5b4bb0ae8fec94ff1b236270cacb122161e556905181f3",
+      "frames": 833,
+      "digest": "9b51ccd03d18eefbbe8ee8da326a405758a87b392cf617267aa57accf0d74615",
       "mode": "result",
       "win": true,
-      "heroHp": 71,
-      "allies": 6,
+      "heroHp": 74,
+      "allies": 5,
       "enemies": 0,
-      "t": 16.14
+      "t": 16.66
     },
     "parity:veterans": {
-      "frames": 766,
-      "digest": "781e6845da5baa90ec19c456c19d16c6c9e107c6279a8ba5df202eedd6bfb718",
+      "frames": 885,
+      "digest": "967ee9c6d2992bdb28321faa1028b9ab1a8a664b92b5c59a153007d6cb4ebf9d",
       "mode": "result",
       "win": true,
       "heroHp": 0,
-      "allies": 8,
+      "allies": 7,
       "enemies": 0,
-      "t": 15.32
+      "t": 17.7
     },
     "parity:outnumbered": {
-      "frames": 1015,
-      "digest": "d7e106bf1d0f2bd3890ebf1f8866900d92ca04dc65ad9ae087e7301b5f1a9c57",
+      "frames": 924,
+      "digest": "ddcd499169c0cf0b0a15327ccd7b77430fbd7b74eeaa851038d13d6bf80fc726",
       "mode": "result",
       "win": true,
-      "heroHp": 12,
+      "heroHp": 13,
       "allies": 3,
       "enemies": 0,
-      "t": 20.3
+      "t": 18.48
     },
     "tourney:bout": {
       "frames": 147,
-      "digest": "45cc67eaa07ecfc2e76dd14b6344060de063c5b716b58986a51a57460c576b30",
+      "digest": "7c8d3528b04eb89c1b1a19f1de03e584e18e2b28775297e209b09663ac2f9699",
       "mode": "result",
       "win": true,
-      "heroHp": 83,
+      "heroHp": 74,
       "allies": 0,
       "enemies": 0,
       "t": 2.94
     },
     "company:lord": {
-      "frames": 695,
-      "digest": "c2d19e86f0789505b048558a6b0696330af64f089dbd55f0c537412ae575dea1",
+      "frames": 681,
+      "digest": "67440419206b0a7fd7526329a74705a47e70fca392c02cb6ee1579288f9ceea8",
       "mode": "result",
       "win": false,
       "heroHp": 0,
       "allies": 0,
       "enemies": 6,
-      "t": 13.9
+      "t": 13.62
     },
     "assault:attack": {
-      "frames": 1429,
-      "digest": "337db721f731a252c8eeb71a314c39ed34f85de9072efd0fbc1f9efe5e67fbb6",
+      "frames": 1518,
+      "digest": "65a1314f08f612e1bdf1c84d0861d01cd160240d5bdf59b380523b4fe6b51033",
       "mode": "result",
       "win": false,
       "heroHp": 0,
       "allies": 0,
-      "enemies": 19,
-      "t": 28.58
+      "enemies": 18,
+      "t": 30.36
     }
   }
 }

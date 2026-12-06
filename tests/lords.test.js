@@ -162,7 +162,7 @@ test('capture once, ransom once: kin with land pay 100 and 25 a soldier; Hold wa
   assert.equal(L.answer(c, hamon, 'accept'), null, 'no offer yet');
   c.day = x.offerDay;
   assert.equal(L.offerDue(c), x);
-  assert.equal(L.ransomOf(x), 100 + 25 * x.led);
+  assert.equal(L.ransomOf(x), Math.round((100 + 25 * x.led) * (1 + CL.character.effect('bargaining', c))), 'P12-09: Charisma bargains it up');
   assert.ok(x.led >= led, 'the soldiers they led');
   assert.match(L.offerText(c, x), /^Lady Hawise Greymantle offers \d+ crowns for her brother, Lord Hamon Greymantle, your prisoner since day \d+\.$/, 'kin with land pay');
   // Hold: another offer in 2–4 days.
