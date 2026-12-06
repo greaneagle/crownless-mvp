@@ -51,19 +51,30 @@ test('a tap on a band opens the encounter with its choices', async ({ page }) =>
   await expect(page.locator('#encounterOptions button', { hasText: 'Auto-resolve' })).toBeVisible();
 });
 
-test('the speed button switches the map between Normal and Fast, and Settings shows it', async ({ page }) => {
-  // The test settings run the map Fast (as before 4.1.0); a new device starts at Normal.
-  await expect(page.locator('#speedBtn')).toHaveText('▶▶');
+test('the speed button cycles the map through Relaxed, Normal and Fast, in words, and Settings shows it', async ({ page }) => {
+  // The test settings run the map Fast (as before 4.1.0); a new device starts at Relaxed (P12-05).
+  const btn = page.locator('#speedBtn');
+  await expect(btn).toHaveText('▶▶▶');
+  await expect(btn).toHaveAttribute('aria-label', 'Map speed: Fast');
+  await press(page, '#speedBtn');
+  expect(await game(page, (CL) => [CL.settings.get('mapSpeed'), CL.world.rate()])).toEqual(['relaxed', 0.25]);
+  await expect(btn).toHaveText('▶');
+  await expect(btn).toHaveAttribute('aria-label', 'Map speed: Relaxed');
+  await expect(btn).toHaveAttribute('title', 'Map speed: Relaxed, an hour in four seconds (tap for Normal)');
+  await expect(page.locator('#message')).toHaveText('Map speed: Relaxed, an hour in four seconds.');
   await press(page, '#speedBtn');
   expect(await game(page, (CL) => [CL.settings.get('mapSpeed'), CL.world.rate()])).toEqual(['normal', 1]);
-  await expect(page.locator('#speedBtn')).toHaveText('▶');
+  await expect(btn).toHaveText('▶▶');
   await expect(page.locator('#message')).toHaveText('Map speed: Normal, an hour a second.');
   await press(page, '#settingsBtn');
   await expect(page.locator('#setMapSpeed')).toHaveValue('normal');
+  await expect(page.locator('#setMapSpeed option')).toHaveText(['Relaxed', 'Normal', 'Fast']);
   await page.locator('#setMapSpeed').selectOption('fast');
   await press(page, '#doneSettings');
-  await expect(page.locator('#speedBtn')).toHaveText('▶▶');
+  await expect(btn).toHaveText('▶▶▶');
   expect(await game(page, (CL) => CL.world.rate())).toBe(4);
+  await press(page, '#speedBtn');
+  await expect(btn).toHaveText('▶', { message: 'Fast steps back to Relaxed' });
 });
 
 test('the Wait screen: choose a day, the screen darkens, the day passes, it says so', async ({ page }) => {

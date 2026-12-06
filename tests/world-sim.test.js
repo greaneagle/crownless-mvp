@@ -253,3 +253,40 @@ test('the Debug map stress test: 80 parties and fast time, reported apart, then 
   assert.equal(JSON.stringify(c), before, 'the campaign exactly as it was');
   assert.equal(storage.data.crownless_stress_probe, undefined, 'the scratch save is gone');
 });
+
+/**
+ * P12-05: a journey through the moving world (its parties on a seed), at one map speed. `step` is the
+ * game hours a frame: the real frame is step / rate, so every speed plays the same campaign steps.
+ */
+function rideAt(mapSpeed, { seed = 99, step = null, dt = 0.05 } = {}) {
+  const { CL } = loadGame({ mapSpeed, seed, worldParties: true });
+  const c = CL.campaign;
+  Object.assign(c, { food: 200, gold: 500 });
+  CL.world.leaveSettlement();
+  const to = CL.content.get('settlements', 'hrothgard');
+  CL.world.travelTo({ type: 'settlement', id: 'hrothgard', x: to.mapX, y: to.mapY });
+  const frame = step ? step / CL.world.rate() : dt;
+  let seconds = 0;
+  while (CL.game.travel && CL.game.mode === 'map' && seconds < 3600) {
+    CL.world.update(frame);
+    seconds += frame;
+  }
+  return { CL, c, seconds, hours: (c.day - 1) * 24 };
+}
+
+test('P12-05: the same journey plays out the same at Relaxed, Normal and Fast (only the real seconds differ)', () => {
+  // The same campaign steps (a game minute a frame or so): exactly the same world, food, wages and arrival, whatever the speed.
+  const runs = ['relaxed', 'normal', 'fast'].map((s) => rideAt(s, { step: 1 / 64 })); // frames of 1/16, 1/64 and 1/256 s: exact in binary, under the 0.1 s frame cap
+  const fingerprint = (r) => JSON.stringify({ day: r.c.day, food: r.c.food, gold: r.c.gold, world: r.c.world, parties: r.c.parties, news: r.c.news, mode: r.CL.game.mode });
+  assert.equal(fingerprint(runs[0]), fingerprint(runs[1]), 'Relaxed as Normal');
+  assert.equal(fingerprint(runs[2]), fingerprint(runs[1]), 'Fast as Normal');
+  assert.equal(runs[0].c.world.location, 'hrothgard');
+  assert.ok(Math.abs(runs[0].seconds / runs[1].seconds - 4) < 0.01 && Math.abs(runs[1].seconds / runs[2].seconds - 4) < 0.01, 'four times the real seconds a step down');
+  // As the game runs it (one real frame, whatever its game hours): the same journey within a step.
+  const live = ['relaxed', 'normal', 'fast'].map((s) => rideAt(s));
+  for (const r of live) {
+    assert.equal(r.c.world.location, 'hrothgard', 'arrived');
+    assert.ok(Math.abs(r.hours / live[1].hours - 1) < 0.02, `${r.hours.toFixed(2)} game hours against ${live[1].hours.toFixed(2)}`);
+    assert.ok(Math.abs(r.c.food - live[1].c.food) < 0.05, 'the same food eaten');
+  }
+});

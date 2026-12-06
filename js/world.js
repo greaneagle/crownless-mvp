@@ -27,10 +27,14 @@
     return w && CL.content.table('world_map')[w] ? w : defaultId();
   }
   const map = () => CL.content.get('world_map', id());
-  /** P10-01: game hours a real second on the map: the device's map speed (Normal 1, Fast 4). */
+  // P12-05: Relaxed's rate, provisional (D-P12g, Q-1): Debug → Tuning to try 0.33 or 0.5.
+  CL.tuning?.register('map.relaxedRate', { group: 'Map', label: 'Relaxed map speed', unit: 'hours a second', help: 'Game hours a real second at the Relaxed map speed. Only how fast the world plays out: every journey, meal and meeting takes the same game time.', default: 0.25, min: 0.1, max: 1, step: 0.01, kind: 'number' });
+  /** P10-01: game hours a real second on the map: the device's map speed (P12-05: Relaxed 0.25, Normal 1, Fast 4). */
   function rate() {
     const S = CL.settings;
-    return S?.MAP_SPEEDS[S.get('mapSpeed')] || 1;
+    const speed = S?.get('mapSpeed');
+    if (speed === 'relaxed') return CL.tuning?.get('map.relaxedRate') ?? S.MAP_SPEEDS.relaxed;
+    return S?.MAP_SPEEDS[speed] || 1;
   }
   /** P9-B3: the world's army sizes (data/world_map.js `armies`), each 1 where the world doesn't say. */
   const armies = () => ({ households: 1, garrisons: 1, beyondHome: 1, ...(map().armies || {}) });
