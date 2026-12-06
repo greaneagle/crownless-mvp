@@ -113,3 +113,19 @@ test('storage failures are logged, not thrown', () => {
   assert.doesNotThrow(() => CL.save.write());
   assert.ok(CL.diag.events.some((e) => e.level === 'error' && e.msg === 'Save failed'));
 });
+
+test('P12-07: the look round-trips through a save and an export, and a bad one is mended field by field', () => {
+  const { CL, storage } = loadGame();
+  const look = { skin: '#5e3a26', hair: '#d8d4cc', hairStyle: 'bald', beardKind: 1, beard: '#8a8a86', eyes: '#7a8590', cloak: '#123456', face: { shape: 2, brow: 2, nose: 0, mouth: 1 } };
+  CL.campaign.character = CL.character.create({ name: 'Old Tom', gender: 'man', origin: 'farmhand', look });
+  CL.save.write();
+  const back = loadGame({ storage }).CL.campaign.character.look;
+  assert.deepEqual(JSON.parse(JSON.stringify(back)), look);
+  const other = loadGame({ storage: memoryStorage() });
+  assert.equal(other.CL.portable.importText(CL.portable.serialize(CL.campaign)).ok, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(other.CL.campaign.character.look)), look, 'export and import');
+  const mended = CL.save.sanitize(JSON.parse(JSON.stringify({ ...CL.campaign, character: { ...CL.campaign.character, look: { ...look, skin: 'blue', face: null } } })));
+  assert.equal(mended.character.look.skin, '#e2b48c');
+  assert.equal(mended.character.look.hair, '#d8d4cc');
+  assert.deepEqual({ ...mended.character.look.face }, { shape: 0, brow: 1, nose: 0, mouth: 0 });
+});

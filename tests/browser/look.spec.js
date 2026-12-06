@@ -84,3 +84,40 @@ test('the reworked screens: the dialogue box names the speaker and what they are
   const look = await page.locator('#overlay .modal').evaluate((m) => getComputedStyle(m).borderTopWidth);
   expect(look).toBe('1px');
 });
+
+test('P12-07: the sheet changes your look at once, free; the map, a town and a battle draw the new one', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  const gold = await game(page, (CL) => CL.campaign.gold);
+  await press(page, '#gearBtn');
+  await waitMode(page, 'character');
+  const portrait = page.locator('#sheetStats .heroPortrait');
+  const before = await portrait.getAttribute('data-look');
+  await page.locator('#sheetLook > summary').click();
+  const ed = page.locator('#sheetLookEditor');
+  await press(page, ed.getByRole('radio', { name: 'Full beard', exact: true }));
+  await press(page, ed.getByRole('radio', { name: 'Hair: White', exact: true }));
+  await expect(ed.getByRole('radio', { name: 'Full beard', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#sheetLook')).toHaveAttribute('open', ''); // the panel stays open
+  const after = await portrait.getAttribute('data-look');
+  expect(after).not.toBe(before);
+  const state = await game(page, (CL) => ({ look: CL.campaign.character.look, gold: CL.campaign.gold, saved: JSON.parse(localStorage.getItem('crownless_save')).character.look }));
+  expect(state.look.beardKind).toBe(3);
+  expect(state.look.hair).toBe('#d8d4cc');
+  expect(state.gold).toBe(gold);
+  expect(state.saved.beardKind).toBe(3);
+  // The same look on the map's company, in a town's streets and in a battle.
+  await game(page, (CL) => CL.ui.changeMode('settlement'));
+  await toMap(page);
+  const looks = await game(page, async (CL) => {
+    const c = CL.campaign;
+    const sig = CL.character.lookSig(c.character.look);
+    const map = CL.gfx.fig.heroFrom(c.character, c.equipment, { which: CL.gear.bestLoadout(c), campaign: c }).lookSig;
+    CL.combat.startBattle('captains_trial');
+    const battle = CL.gfx.battle.lookOf(CL.game.hero);
+    return { sig, map, battle: battle.lookSig, beard: CL.gfx.fig.features(battle).beardKind, hair: battle.hair };
+  });
+  expect(looks.map).toBe(looks.sig);
+  expect(looks.battle).toBe(looks.sig);
+  expect([looks.beard, looks.hair]).toEqual([3, '#d8d4cc']);
+});

@@ -110,8 +110,7 @@
 
   /** The hero's portrait look: the creator's choices, in their gear (P11-04: `kit` and `ctx` as G.fig.heroFrom). */
   function heroLook(ch, kit = CL.campaign?.equipment || {}, ctx = {}) {
-    const L = G.fig.heroFrom(ch, kit, ctx);
-    return { ...L, face: faceOf(`hero|${ch?.name || ''}`, 0), beardKind: 0 };
+    return { ...G.fig.heroFrom(ch, kit, ctx) }; // P12-07: the same look as the figure, the face and beard the player chose
   }
 
   // ---- House arms ----

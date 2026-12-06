@@ -45,6 +45,40 @@ test('character creation: name, presentation, origin and cloak, then the first s
   await expect(page.locator('#overlayTitle')).toHaveText('STONEBRIDGE');
 });
 
+test('P12-07: your look in the creator: a face, hair, beard, a custom skin; Randomise and Reset; kept in the game', async ({ page }) => {
+  await open(page);
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'create');
+  await page.locator('#heroGender').selectOption('man');
+  const ed = page.locator('#lookEditor');
+  const choose = (name) => press(page, ed.getByRole('radio', { name, exact: true }));
+  await choose('Weathered');
+  await choose('Hair: Red');
+  await choose('Long');
+  await choose('Full beard');
+  await choose('Eyes: Blue');
+  await choose('Cloak: Black');
+  await ed.locator('.lookCustom').first().fill('#4a2f22'); // Custom skin
+  await expect(ed.getByRole('radio', { name: 'Full beard' })).toHaveAttribute('aria-checked', 'true');
+  // Randomise then Reset change only the look; then choose again and begin.
+  await page.locator('#heroName').fill('Bran Look');
+  await press(page, '#lookRandom');
+  await press(page, '#lookReset');
+  await expect(ed.getByRole('radio', { name: 'Steady' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#heroName')).toHaveValue('Bran Look');
+  await choose('Weathered');
+  await choose('Full beard');
+  await ed.locator('.lookCustom').first().fill('#4a2f22');
+  await press(page, '#lookGear'); // the preview in the origin's kit
+  await game(page, (CL) => {
+    CL.game.plainStart = true;
+  });
+  await press(page, '#primaryBtn'); // Begin
+  await waitMode(page, 'settlement');
+  const look = await game(page, (CL) => JSON.parse(JSON.stringify(CL.campaign.character.look)));
+  expect(look).toMatchObject({ skin: '#4a2f22', beardKind: 3, face: { shape: 2, brow: 2, nose: 2, mouth: 2 } });
+});
+
 test('Back from character creation returns to the title without starting a game', async ({ page }) => {
   await open(page);
   await press(page, '#primaryBtn');

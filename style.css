@@ -529,3 +529,25 @@ input[type="checkbox"]{accent-color:var(--gold)}
 .tuningRow{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;margin:8px 0}.tuningRow small{grid-column:1/-1;color:#d9c99e}.tuningRow input[type="number"]{width:72px}.selected{filter:brightness(1.35)}/* P12-06: the HUD's time of day; on the map and in towns the panel takes a tap for the exact time. */
 #stage[data-mode="map"] #topLeft,#stage[data-mode="town"] #topLeft{pointer-events:auto;cursor:pointer}
 #hudClock{text-decoration:underline dotted;text-underline-offset:.2em}
+/* P12-07: your look, in the creator and the character sheet */
+.lookArea{display:flex;gap:12px;align-items:flex-start;text-align:left}
+.lookPreview{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;position:sticky;top:0}
+.lookPics{display:flex;gap:6px;align-items:flex-end}
+.lookFace{width:120px;height:120px;border:1px solid #6d5a3a;background:#0b1620}
+.lookBody{width:80px;height:120px;border:1px solid #6d5a3a;background:#0b1620}
+.lookGear{display:flex;align-items:center;gap:6px;min-height:calc(44px * var(--ui-grow));font-size:calc(13px * var(--ui-scale))}
+.lookGear input{width:22px;height:22px}
+.lookButtons{margin-top:0}
+.lookFields{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lookRow{display:flex;flex-direction:column;gap:3px}
+.lookLabel{font-size:calc(12px * var(--ui-scale));color:#c9ae7a;font-variant:small-caps;letter-spacing:1px}
+.lookChoices button{flex:0 1 auto;padding:calc(5px * var(--ui-scale)) calc(9px * var(--ui-scale));font-size:calc(12px * var(--ui-scale))}
+.lookChoices .swatchBtn{flex:none;min-width:calc(44px * var(--ui-grow));padding:0}
+.lookChoices .swatchBtn .swatch{width:22px;height:22px;margin:0;border-radius:50%;vertical-align:middle}
+.lookCustomWrap{display:flex;align-items:center;gap:6px;font-size:calc(12px * var(--ui-scale));border:2px solid #c9a97755;border-radius:7px;padding:0 8px 0 0;min-height:calc(44px * var(--ui-grow))}
+.lookCustomWrap.chosen{border-color:var(--gold-hi,#ffe7a8)}
+.lookCustom{width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.sheetLook{margin:8px 0;text-align:left}
+.sheetLook>summary{cursor:pointer;font-weight:bold;min-height:calc(44px * var(--ui-grow));display:flex;align-items:center}
+@media(max-height:430px){.lookFace{width:96px;height:96px}.lookBody{width:64px;height:96px}}
+@media(max-width:620px){.lookArea{flex-direction:column;align-items:stretch}.lookPreview{position:static}}

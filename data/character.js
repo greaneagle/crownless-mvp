@@ -27,6 +27,74 @@
     cha: { id: 'cha', name: 'Charisma', effect: 'Opens what some people in the story ask of you' }
   };
   C.budget = { cap: 20, middle: 10, late: 15 };
+  // P12-07 (D-P12n): what the player chooses their look from. Colours from the art kit's own (SKINS, HAIRS,
+  // EYES, the four cloaks) and a few storybook ones; each list ends in Custom in the editor (any #rrggbb).
+  // Faces: named picks from the kit's 81 (shape, brow, nose, mouth, each 0–2); "Other" steps through
+  // the rest. docs/ART-STYLE.md "The hero's look".
+  C.appearance = {
+    skin: [
+      { name: 'Pale', color: '#f6dcc4' },
+      { name: 'Fair', color: '#f1c9a5' },
+      { name: 'Light', color: '#e2b48c' },
+      { name: 'Olive', color: '#c98f63' },
+      { name: 'Brown', color: '#9c6a45' },
+      { name: 'Dark', color: '#7a4e33' },
+      { name: 'Deep', color: '#5e3a26' }
+    ],
+    hair: [
+      { name: 'Black', color: '#2a2421' },
+      { name: 'Dark brown', color: '#3b2a20' },
+      { name: 'Brown', color: '#6b4a2e' },
+      { name: 'Chestnut', color: '#a8743e' },
+      { name: 'Fair', color: '#d9b36a' },
+      { name: 'Red', color: '#b25a32' },
+      { name: 'Grey', color: '#8a8a86' },
+      { name: 'White', color: '#d8d4cc' }
+    ],
+    eyes: [
+      { name: 'Brown', color: '#493427' },
+      { name: 'Hazel', color: '#8d6b41' },
+      { name: 'Green', color: '#5a6e48' },
+      { name: 'Grey-green', color: '#59734e' },
+      { name: 'Blue', color: '#638399' },
+      { name: 'Grey', color: '#7a8590' }
+    ],
+    cloak: [
+      { name: 'Crimson', color: '#a8423a' },
+      { name: 'Forest', color: '#4f7b4f' },
+      { name: 'Violet', color: '#6b4f8a' },
+      { name: 'Ash grey', color: '#7f8387' },
+      { name: 'Blue', color: '#355783' },
+      { name: 'Ochre', color: '#a07a32' },
+      { name: 'Black', color: '#2e2a2a' }
+    ],
+    hairStyles: [
+      { id: 'short', name: 'Short' },
+      { id: 'long', name: 'Long' },
+      { id: 'braid', name: 'Braid' },
+      { id: 'bun', name: 'Bun' },
+      { id: 'tied', name: 'Tied' },
+      { id: 'bald', name: 'Bald' }
+    ],
+    beards: [
+      { id: 0, name: 'None' },
+      { id: 1, name: 'Stubble' },
+      { id: 2, name: 'Short beard' },
+      { id: 3, name: 'Full beard' }
+    ],
+    faces: [
+      { name: 'Steady', face: { shape: 0, brow: 1, nose: 0, mouth: 0 } },
+      { name: 'Stern', face: { shape: 1, brow: 0, nose: 2, mouth: 2 } },
+      { name: 'Broad', face: { shape: 2, brow: 2, nose: 1, mouth: 0 } },
+      { name: 'Keen', face: { shape: 1, brow: 1, nose: 2, mouth: 0 } },
+      { name: 'Round', face: { shape: 0, brow: 2, nose: 1, mouth: 2 } },
+      { name: 'Narrow', face: { shape: 1, brow: 2, nose: 0, mouth: 0 } },
+      { name: 'Bold', face: { shape: 2, brow: 0, nose: 2, mouth: 0 } },
+      { name: 'Gentle', face: { shape: 0, brow: 1, nose: 1, mouth: 0 } },
+      { name: 'Weathered', face: { shape: 2, brow: 2, nose: 2, mouth: 2 } },
+      { name: 'Quiet', face: { shape: 1, brow: 0, nose: 0, mouth: 2 } }
+    ]
+  };
   // P11-05 (D-P11d): the hero's body: a walking pace (px a second; soldiers walk 82–94) and Agility's
   // share a point above 5.
   C.body = { speed: 100, agility: 0.02 };

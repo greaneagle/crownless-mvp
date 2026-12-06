@@ -199,7 +199,10 @@
     const f = L.face && typeof L.face === 'object' ? L.face : faceOf(`p|${seed}`);
     const n = num(`f|${seed}`);
     const hair = L.hair || HAIRS[0];
-    const beardKind = L.female ? 0 : (L.beardKind ?? (L.beard ? 2 + (n % 2) : 0));
+    // P12-07: a look the player chose (`lookChosen`, the hero's) keeps its beard whoever wears it; for
+    // everyone else a woman's is none and a moustache may come by chance.
+    const chosen = Boolean(L.lookChosen);
+    const beardKind = chosen ? (L.beardKind ?? 0) : L.female ? 0 : (L.beardKind ?? (L.beard ? 2 + (n % 2) : 0));
     F = {
       shape: ['round', 'oval', 'broad'][f.shape % 3],
       brow: ['stern', 'soft', 'heavy'][f.brow % 3],
@@ -207,7 +210,7 @@
       mouth: ['smile', 'smile', 'neutral'][f.mouth % 3],
       eyes: L.eyes || EYES[n % EYES.length],
       beardKind,
-      moustache: beardKind >= 2 || (beardKind === 0 && !L.female && Boolean(L.beard) && n % 5 === 0),
+      moustache: beardKind >= 2 || (!chosen && beardKind === 0 && !L.female && Boolean(L.beard) && n % 5 === 0),
       beard: typeof L.beard === 'string' ? L.beard : tone(hair, -0.1),
       old: L.hair === '#d8d4cc' || L.hair === '#8a8a86' || L.old,
     };
@@ -1468,22 +1471,26 @@
   /** The hero's cloak colours (the creator's choice). */
   const CLOAKS = { crimson: '#a8423a', forest: '#4f7b4f', violet: '#6b4f8a', ash: '#7f8387' };
   /**
-   * P11-04: the hero as they are: who they are from the creator (presentation, skin, hair, cloak and its
-   * gold trim; P11-12b: their face, from their name, the portrait's), everything else from the kit (the
+   * P11-04: the hero as they are: who they are from the creator (presentation and, P12-07, the look they
+   * chose: skin, hair, its style, beard, eyes, face and the cloak with its gold trim), everything else from the kit (the
    * weapon in hand, the shield in hand or slung, the helmet or a bare head, the armour, gloves and boots,
    * the quiver and the horse). A piece whose requirement isn't met isn't worn (js/gear.js).
    * @param {any} character @param {any} [kit] @param {{ which?: string, campaign?: any }} [ctx]
    */
   function heroFrom(character, kit = {}, ctx = {}) {
     const L = heroLook(character?.cloak, character?.gender === 'woman');
-    L.face = faceOf(`hero|${character?.name || ''}`, 0);
-    L.beardKind = 0;
+    // P12-07 (D-P12n): the look the player chose (js/character.js `lookOf`: the default when none).
+    const look = CL.character?.lookOf ? CL.character.lookOf(character) : null;
+    if (look) Object.assign(L, { skin: look.skin, hair: look.hair, hairStyle: look.hairStyle, eyes: look.eyes, cloak: look.cloak, beardKind: look.beardKind, beard: look.beard, face: { ...look.face }, lookChosen: true });
+    else Object.assign(L, { face: faceOf(`hero|${character?.name || ''}`, 0), beardKind: 0 });
     const c = 'campaign' in ctx ? ctx.campaign : CL.campaign?.character && CL.campaign.character === character ? CL.campaign : null;
     const which = ctx.which || 'primary';
     const a = CL.gear.active(c, kit || {}, which);
     const used = CL.gear.kitFor(c, kit || {}, which);
     const back = a.stowed && CL.gear.meets(c, kit.offhand) ? kit.offhand : null;
-    return dress(L, used, back, { hero: true });
+    dress(L, used, back, { hero: true });
+    if (look) L.lookSig = CL.character.lookSig(look); // P12-07: what cached art of the hero is keyed by, with the kit's `sig`
+    return L;
   }
   function heroLook(cloak = 'crimson', female = false) {
     return {
@@ -1498,7 +1505,7 @@
       tabard: 'valedorn',
       helmet: 'plumed',
       plume: PAL.gold,
-      cloak: CLOAKS[cloak] || CLOAKS.crimson,
+      cloak: CLOAKS[cloak] || (/^#[0-9a-f]{6}$/i.test(cloak || '') ? cloak : CLOAKS.crimson),
       cloakTrim: PAL.gold,
       shield: 'kite',
       realm: 'valedorn',

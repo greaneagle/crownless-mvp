@@ -25,6 +25,82 @@
   const fits = (it, slot) => Boolean(it?.slot) && (it.slot === slot || (slot === 'weapon2' && it.slot === 'weapon'));
   const GENDERS = ['man', 'woman', 'unspecified'];
   const CLOAKS = ['crimson', 'forest', 'violet', 'ash'];
+  // P12-07 (D-P12n): the hero's look. Colours are #rrggbb; the four old cloak names still name theirs.
+  const CLOAK_COLOURS = { crimson: '#a8423a', forest: '#4f7b4f', violet: '#6b4f8a', ash: '#7f8387' };
+  const HAIR_STYLES = ['short', 'long', 'braid', 'bun', 'bald', 'tied'];
+  const BEARDS = [0, 1, 2, 3]; // none, stubble, short with a moustache, full
+  const COLOUR = /^#[0-9a-f]{6}$/;
+  /** A colour as the look keeps it (#rrggbb, lower case), or null. @param {any} v */
+  const colour = (v) => (typeof v === 'string' && COLOUR.test(v.toLowerCase()) ? v.toLowerCase() : null);
+  /**
+   * The default look: before 6.7.0's (light skin, chestnut hair, green eyes, a crimson cloak, a braid for a
+   * woman and short hair otherwise, no beard), with one steady face for everyone (it no longer follows
+   * the name). @param {string} [gender]
+   */
+  function defaultLook(gender = 'unspecified') {
+    return {
+      skin: '#e2b48c',
+      hair: '#a8743e',
+      hairStyle: gender === 'woman' ? 'braid' : 'short',
+      beardKind: 0,
+      beard: '#976838', // the hair a shade darker
+      eyes: '#5a6e48',
+      cloak: CLOAK_COLOURS.crimson,
+      face: { shape: 0, brow: 1, nose: 0, mouth: 0 },
+    };
+  }
+  const part = (v) => (Number.isInteger(v) && v >= 0 && v <= 2 ? v : null);
+  /**
+   * A look kept field by field: each valid field as given, each other from the default. `cloak` may be
+   * one of the old names (a save or a caller from before 6.7.0). @param {any} raw @param {string} [gender]
+   */
+  function sanitizeLook(raw, gender = 'unspecified') {
+    const d = defaultLook(gender);
+    const r = raw && typeof raw === 'object' ? raw : {};
+    const f = r.face && typeof r.face === 'object' ? r.face : {};
+    return {
+      skin: colour(r.skin) || d.skin,
+      hair: colour(r.hair) || d.hair,
+      hairStyle: HAIR_STYLES.includes(r.hairStyle) ? r.hairStyle : d.hairStyle,
+      beardKind: BEARDS.includes(r.beardKind) ? r.beardKind : d.beardKind,
+      beard: colour(r.beard) || d.beard,
+      eyes: colour(r.eyes) || d.eyes,
+      cloak: colour(r.cloak) || CLOAK_COLOURS[r.cloak] || d.cloak,
+      face: { shape: part(f.shape) ?? d.face.shape, brow: part(f.brow) ?? d.face.brow, nose: part(f.nose) ?? d.face.nose, mouth: part(f.mouth) ?? d.face.mouth },
+    };
+  }
+  /** A look's signature: what the hero's cached art is keyed by, so a change shows at once. @param {any} look */
+  const lookSig = (look) => {
+    const L = look || {};
+    const f = L.face || {};
+    return [L.skin, L.hair, L.hairStyle, L.beardKind, L.beard, L.eyes, L.cloak, f.shape, f.brow, f.nose, f.mouth].join(',');
+  };
+  /** A character's look, sanitized (a character from before 6.7.0, or a gallery's sketch, gets the default). */
+  const lookOf = (ch) => sanitizeLook(ch?.look ?? { cloak: ch?.cloak }, ch?.gender);
+  /**
+   * Randomise (P12-07): a look from the palettes' presets and the named faces. Only the look: never the
+   * name, origin, kingdom, attributes, skills or gear. A woman gets no beard (the default, not a rule).
+   * @param {string} [gender] @param {() => number} [rnd]
+   */
+  function randomLook(gender = 'unspecified', rnd = Math.random) {
+    const A = CL.content.table('appearance') || {};
+    const pick = (list) => list[Math.floor(rnd() * list.length) % list.length];
+    const hair = pick(A.hair || [{ color: '#a8743e' }]).color;
+    const styles = gender === 'woman' ? HAIR_STYLES.filter((s) => s !== 'bald') : HAIR_STYLES;
+    return sanitizeLook(
+      {
+        skin: pick(A.skin || [{ color: '#e2b48c' }]).color,
+        hair,
+        hairStyle: pick(styles),
+        beardKind: gender === 'woman' ? 0 : pick(BEARDS),
+        beard: hair,
+        eyes: pick(A.eyes || [{ color: '#5a6e48' }]).color,
+        cloak: pick(A.cloak || [{ color: CLOAK_COLOURS.crimson }]).color,
+        face: { ...pick(A.faces || [{ face: defaultLook().face }]).face },
+      },
+      gender,
+    );
+  }
   const BASE_ATTRIBUTE = 5;
   const MAX_ATTRIBUTE = 20;
   const MAX_SKILL = 10;
@@ -59,7 +135,7 @@
   const origins = () => CL.content.table('origins');
   const defaultOrigin = () => (origins().farmhand ? 'farmhand' : Object.keys(origins())[0]);
 
-  function create({ name, gender, cloak, origin }) {
+  function create({ name, gender, cloak, origin, look }) {
     const bg = origins()[origin] || origins()[defaultOrigin()];
     const attributes = Object.fromEntries(ATTRIBUTES.map((a) => [a, BASE_ATTRIBUTE]));
     const skills = Object.fromEntries(skillIds().map((s) => [s, 0]));
@@ -68,7 +144,8 @@
     return {
       name: cleanName(name),
       gender: GENDERS.includes(gender) ? gender : 'unspecified',
-      cloak: CLOAKS.includes(cloak) ? cloak : 'crimson',
+      // P12-07: the look (the cloak is one of its colours; an old cloak name still works).
+      look: sanitizeLook({ ...(look && typeof look === 'object' ? look : {}), ...(look?.cloak ? {} : { cloak }) }, GENDERS.includes(gender) ? gender : 'unspecified'),
       origin: bg.id,
       attributes,
       skills,
@@ -289,7 +366,7 @@
 
   function sanitize(d) {
     if (!d || typeof d !== 'object' || !origins()[d.origin]) return null;
-    const ch = create({ name: d.name, gender: d.gender, cloak: d.cloak, origin: d.origin });
+    const ch = create({ name: d.name, gender: d.gender, cloak: d.cloak, origin: d.origin, look: d.look });
     for (const a of ATTRIBUTES) if (isInt(d.attributes?.[a], 1, MAX_ATTRIBUTE)) ch.attributes[a] = d.attributes[a];
     for (const s of skillIds()) if (isInt(d.skills?.[s], 0, MAX_SKILL)) ch.skills[s] = d.skills[s];
     if (isInt(d.level, 1, MAX_LEVEL)) ch.level = d.level;
@@ -321,6 +398,20 @@
     SLOT_NAMES,
     GENDERS,
     CLOAKS,
+    CLOAK_COLOURS,
+    HAIR_STYLES,
+    BEARDS,
+    defaultLook,
+    sanitizeLook,
+    lookOf,
+    lookSig,
+    randomLook,
+    /** Change the hero's look (the sheet's editor: free, at once). @param {any} look */
+    setLook(look, c = camp()) {
+      if (!c?.character) return false;
+      c.character.look = sanitizeLook(look, c.character.gender);
+      return true;
+    },
     MAX_NAME,
     MAX_LEVEL,
     MAX_SKILL,
