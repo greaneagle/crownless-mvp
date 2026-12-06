@@ -409,7 +409,7 @@
     f.globalCompositeOperation = 'destination-out';
     const k = CL.world.aspect();
     for (const s of CL.sight.sources(c)) {
-      const r = s.r * CL.sight.factor(c.day, s, s);
+      const r = CL.sight.reach(s, c.day, s); // P12-10: the same radius the parties shown use
       const [sx, sy] = V.toScreen(s.x, s.y);
       const rx = Math.abs(V.toScreen(s.x + r, s.y)[0] - sx);
       const ry = Math.abs(V.toScreen(s.x, s.y + r / k)[1] - sy); // gameplay distance counts north–south by the aspect

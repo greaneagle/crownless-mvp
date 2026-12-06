@@ -45,11 +45,49 @@ test('sight: shorter at night, longer from high ground, short into a forest', ()
   assert.equal(S.isNight(10 + 21 / 24), true);
   assert.equal(S.isNight(10 + 4.9 / 24), true);
   assert.equal(S.isNight(10 + 5 / 24), false);
-  // The company's own sight works the same way.
+  // The company's own sight works the same way, by its own night and forest (P12-10).
   at(c.world, GRASS);
   at(band, [GRASS[0] + 3, GRASS[1]]);
-  assert.equal(S.playerRange(c, band, NOON), S.PLAYER_SIGHT);
-  assert.equal(S.playerRange(c, band, MIDNIGHT), S.PLAYER_SIGHT * S.NIGHT.factor);
+  const R = S.rules();
+  assert.equal(S.playerRange(c, band, NOON), S.companyRange(c));
+  assert.ok(Math.abs(S.playerRange(c, band, MIDNIGHT) - S.companyRange(c) * R.night) < 1e-9);
+  at(band, FOREST);
+  assert.ok(Math.abs(S.playerRange(c, band, MIDNIGHT) - S.companyRange(c) * R.night * R.forest) < 1e-9, 'into a forest at night');
+});
+
+test('P12-10: the floor case, the parties’ own night and forest, and the ceiling', () => {
+  const { CL, c, S } = onMap();
+  const R = S.rules();
+  assert.deepEqual([R.base, R.night, R.forest, R.npc.night, R.npc.forest, R.ceiling], [16, 0.8, 0.75, 0.6, 0.6, 2.5]);
+  // The floor: night, into a forest, on low ground, nothing helping: 16 × 0.8 × 0.75 = 9.6.
+  c.character.skills.pathfinding = 1;
+  CL.tuning.set('ranks.sightRange', 0);
+  const band = CL.parties.spawn(c, 'bandits');
+  Object.assign(c.world, { x: GRASS[0], y: GRASS[1] });
+  Object.assign(band, { x: FOREST[0], y: FOREST[1] });
+  assert.ok(Math.abs(S.playerRange(c, band, MIDNIGHT) - 9.6) < 1e-9, 'the floor case');
+  CL.tuning.reset();
+  // The parties keep 6.9.0's 0.6 at night and into a forest: they don't see further because you do.
+  Object.assign(c.world, { x: FOREST[0], y: FOREST[1] });
+  Object.assign(band, { x: GRASS[0], y: GRASS[1] });
+  const t = CL.content.get('party_templates', 'bandits');
+  assert.ok(Math.abs(S.partyRange(c, band, MIDNIGHT) - t.detection * 0.6 * 0.6 * S.visibility(c)) < 1e-9);
+  // The ceiling: Pathfinding 20, Mara, a scout's follower and a horse, at noon from a hill: 2.5 × base.
+  c.character.skills.pathfinding = 20;
+  c.equipment.horse = 'nag';
+  assert.ok(CL.companion.join(c, 'mara'));
+  c.followers.scout = { name: 'Odo', culture: null, origin: null, hired: 0, unpaid: 0, log: [] };
+  Object.assign(c.world, { x: HILLS[0], y: HILLS[1] });
+  Object.assign(band, { x: HILLS[0] + 1, y: HILLS[1] });
+  assert.ok(S.companyRange(c) * S.factor(NOON, c.world, band) > 40, 'all of it together would pass 40');
+  assert.equal(S.playerRange(c, band, NOON), 40, 'but never past 2.5 × 16');
+  const company = S.sources(c).find((s) => s.kind === 'company');
+  assert.equal(S.reach(company, NOON, c.world), 40, 'the fog reads the same radius');
+  // Debug values (Tuning: Sight) over the world's.
+  CL.tuning.set('sight.base', 20);
+  assert.equal(S.rules().base, 20);
+  CL.tuning.reset();
+  assert.equal(S.rules().base, 16);
 });
 
 test('a small company is harder to spot than a big one; hiding in a forest much harder still', () => {
@@ -183,23 +221,24 @@ test('saves: the Hide stance, where parties last saw you and where you last saw 
 test('P10-08: the company sees further with Pathfinding, Mara, a horse and a scout, by the world’s numbers', () => {
   const { CL, c, S } = onMap();
   const R = S.rules();
-  assert.deepEqual(plain(R), plain({ base: 12, pathfinding: 0.04, companion: 0.15, horse: 0.1, holdings: { fort: 10, town: 8 }, detachment: 8 }));
-  const base = S.companyRange(c);
-  assert.equal(base, 12);
+  assert.deepEqual(plain(R), plain({ base: 16, night: 0.8, forest: 0.75, highGround: 1.3, companion: 0.2, horse: 0.1, holdings: { fort: 15, town: 12 }, detachment: 12, ceiling: 2.5, npc: { night: 0.6, forest: 0.6 } }));
+  const path = (r) => 1 + CL.character.effect('sightRange', c, { rank: r }); // P12-10: Pathfinding on the rank contract
+  assert.ok(Math.abs(S.companyRange(c) - 16 * path(1)) < 1e-9, 'Pathfinding 1: a beginner’s 6%');
   c.character.skills.pathfinding = 6;
-  assert.ok(Math.abs(S.companyRange(c) - 12 * 1.2) < 1e-9, 'each point of Pathfinding');
+  assert.ok(Math.abs(S.companyRange(c) - 16 * path(6)) < 1e-9, 'Pathfinding 6');
+  assert.ok(path(20) < 1.6 && path(10) > 1.4, 'about 6% a rank early, bounded later');
   c.equipment.horse = 'nag';
-  assert.ok(Math.abs(S.companyRange(c) - 12 * 1.2 * 1.1) < 1e-9, 'a view from the saddle');
+  assert.ok(Math.abs(S.companyRange(c) - 16 * path(6) * 1.1) < 1e-9, 'a view from the saddle');
   assert.ok(CL.companion.join(c, 'mara'));
   const m = CL.world.map().sight;
   const withMara = S.companyRange(c);
   m.companion = 0;
-  assert.ok(Math.abs(withMara / S.companyRange(c) - 1.15) < 1e-9, 'Mara rides along (and lends her Pathfinding too)');
-  m.companion = 0.15;
+  assert.ok(Math.abs(withMara / S.companyRange(c) - 1.2) < 1e-9, 'Mara rides along (and lends her Pathfinding too)');
+  m.companion = 0.2;
   // The numbers are the world's: change them and sight follows.
-  m.base = 24;
+  m.base = 32;
   assert.ok(Math.abs(S.companyRange(c) / withMara - 2) < 1e-9);
-  m.base = 12;
+  m.base = 16;
 });
 
 test('P10-08: a fort you hold and your patrols watch their own circles; night shrinks them; a party nobody sees is hidden', () => {
@@ -211,12 +250,12 @@ test('P10-08: a fort you hold and your patrols watch their own circles; night sh
   c.day = 3 + NOON;
   assert.equal(S.playerSees(c, band), false, 'far from the company, nothing watches it');
   c.holdings[fort.id].holder = CL.realm.PLAYER;
-  assert.ok(S.sources(c).some((s) => s.kind === 'holding' && s.x === fort.mapX && s.r === 10));
+  assert.ok(S.sources(c).some((s) => s.kind === 'holding' && s.x === fort.mapX && s.r === 15));
   assert.equal(S.playerSees(c, band), true, 'your fort sees it');
   c.day = 3 + MIDNIGHT;
-  Object.assign(band, { x: fort.mapX + 8, y: fort.mapY });
-  assert.equal(S.playerSees(c, band), false, 'at night the fort sees only 6');
-  // A patrol of yours out on the map watches 8 around it.
+  Object.assign(band, { x: fort.mapX + 14, y: fort.mapY });
+  assert.equal(S.playerSees(c, band), false, 'at night the fort sees only 12');
+  // A patrol of yours out on the map watches 12 around it.
   c.day = 3 + NOON;
   c.holdings[fort.id].holder = c.holdings[fort.id].holder === CL.realm.PLAYER ? 'person:1' : c.holdings[fort.id].holder;
   const patrol = { ...CL.parties.spawn(c, 'bandits'), detachment: 1, x: band.x - 6, y: band.y };

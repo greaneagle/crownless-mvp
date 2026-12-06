@@ -68,7 +68,9 @@
     saddle: { of: 'riding', curve: 'easing', max: 0.8, say: '{p}% less lost in the saddle' },
     leadership: { of: 'leadership', curve: 'steady', max: 80, digits: 0, floor: true, say: '+{n} places in your company' },
     tactics: { of: 'tactics', curve: 'easing', max: 0.3, say: '+{p}% strength when you simulate' },
-    trade: { of: 'trade', curve: 'steady', max: 0.2, say: '{p}% better prices' }
+    trade: { of: 'trade', curve: 'steady', max: 0.2, say: '{p}% better prices' },
+    // P12-10: Pathfinding's sight on the map (about 6% a rank early, 57% at 20; the map's ceiling bounds the rest).
+    sightRange: { of: 'pathfinding', curve: 'easing', max: 0.6, say: 'see {p}% further on the map' }
   };
   // P12-07 (D-P12n): what the player chooses their look from. Colours from the art kit's own (SKINS, HAIRS,
   // EYES, the four cloaks) and a few storybook ones; each list ends in Custom in the editor (any #rrggbb).

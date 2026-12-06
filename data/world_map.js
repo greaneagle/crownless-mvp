@@ -30,7 +30,9 @@
       // P10-08: how far you see on the map (js/sight.js): the company's base reach in map units, and
       // what adds to it, as fractions (each point of Pathfinding, Mara riding along, a horse); the
       // circles your forts and towns and your patrols out on the map watch. Night and forest shrink them all.
-      sight: { base: 12, pathfinding: 0.04, companion: 0.15, horse: 0.1, holdings: { fort: 10, town: 8 }, detachment: 8 },
+      // P12-10 (D-P12f, provisional): base 16; your night and forest; parties' own (`npc`, as before);
+      // the company's most, `ceiling` × base. Pathfinding's share: data/character.js rankEffects.sightRange.
+      sight: { base: 16, night: 0.8, forest: 0.75, highGround: 1.3, companion: 0.2, horse: 0.1, holdings: { fort: 15, town: 12 }, detachment: 12, ceiling: 2.5, npc: { night: 0.6, forest: 0.6 } },
       // The world simulation's budget (W-07): no more than this many regular parties spawn in one region.
       simulation: { partiesPerRegion: 16 },
       // P9-B3 (D-P9b): the size of the world's armies, to match a company of up to 200. `households`:
