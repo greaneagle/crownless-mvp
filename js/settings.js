@@ -30,9 +30,12 @@
   // current map's own range ("fit" to 2.4×).
   const MAP_ZOOM = { min: 0.25, max: 2.4 };
   const BATTLE_ZOOM = { min: 0.75, max: 1.5 }; // W-03
-  // P10-01: the map's speed, in game hours a real second: Normal for a new device (gentle for a new
-  // player), Fast as before 4.1.0. Read by CL.world.rate().
-  const MAP_SPEEDS = { normal: 1, fast: 4 };
+  // P10-01: the map's speed, in game hours a real second. P12-05 (D-P12g): Relaxed, an hour in four
+  // seconds, for a device that never chose (a new player can follow the world); Normal; Fast. Read by
+  // CL.world.rate() (Relaxed's rate is the Debug tuning value `map.relaxedRate`, 0.25 by default).
+  const MAP_SPEEDS = { relaxed: 0.25, normal: 1, fast: 4 };
+  /** The ▶ button's cycle: Relaxed → Normal → Fast → Relaxed. */
+  const MAP_SPEED_ORDER = ['relaxed', 'normal', 'fast'];
   // P10-G1: the canvas's resolution. Sharp: the screen's own pixels (up to 3 a CSS pixel); Balanced: at
   // most 2 a CSS pixel (the default, the phones' sweet spot); Fast: the classic 960×540, scaled up.
   const SHARPNESS = { sharp: 3, balanced: 2, fast: 0 };
@@ -82,7 +85,7 @@
   function defaults() {
     const touch = isTouch();
     // Full screen is on by default on phones, where the address bar costs the most room.
-    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, parry: false, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'normal', sharpness: 'balanced' };
+    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, parry: false, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced' };
   }
 
   let current = defaults();
@@ -116,7 +119,7 @@
       textSize: Object.hasOwn(TEXT_SIZES, r.textSize) ? r.textSize : d.textSize,
       mapZoom: mapZoom(r.mapZoom, d.mapZoom), // null: the world's own opening zoom
       battleZoom: battleZoom(r.battleZoom, d.battleZoom),
-      mapSpeed: Object.hasOwn(MAP_SPEEDS, r.mapSpeed) ? r.mapSpeed : d.mapSpeed,
+      ...mapSpeed(r, d),
       sharpness: Object.hasOwn(SHARPNESS, r.sharpness) ? r.sharpness : d.sharpness,
     };
   }
@@ -131,6 +134,17 @@
     const old = isTouch() ? BATTLE_DEFAULT.old.touch : BATTLE_DEFAULT.old.desktop;
     const chosen = typeof r.battleSizeChosen === 'boolean' ? r.battleSizeChosen : r.battleSize !== old;
     return chosen ? { battleSize: r.battleSize, battleSizeChosen: true } : { battleSize: d.battleSize, battleSizeChosen: false };
+  }
+
+  /**
+   * P12-05: the map speed and whether the player chose it. Not chosen, it follows the default (so
+   * Relaxed reaches a device that never chose). Settings from before 6.5.0 have no flag: Fast was
+   * chosen; Normal, the old default, was not. @param {any} r @param {any} d
+   */
+  function mapSpeed(r, d) {
+    if (!Object.hasOwn(MAP_SPEEDS, r.mapSpeed)) return { mapSpeed: d.mapSpeed, mapSpeedChosen: false };
+    const chosen = typeof r.mapSpeedChosen === 'boolean' ? r.mapSpeedChosen : r.mapSpeed !== 'normal';
+    return chosen ? { mapSpeed: r.mapSpeed, mapSpeedChosen: true } : { mapSpeed: d.mapSpeed, mapSpeedChosen: false };
   }
 
   /**
@@ -192,8 +206,8 @@
   /** Change one setting (validated), save it and apply it. Returns false for an invalid value. */
   function set(key, value) {
     if (!(key in current)) return false;
-    // Choosing a battle size keeps it, whatever later builds' defaults are (P9-B1).
-    const next = sanitize({ ...current, [key]: value, ...(key === 'battleSize' ? { battleSizeChosen: true } : {}) });
+    // Choosing a battle size (P9-B1) or a map speed (P12-05) keeps it, whatever later builds' defaults are.
+    const next = sanitize({ ...current, [key]: value, ...(key === 'battleSize' ? { battleSizeChosen: true } : {}), ...(key === 'mapSpeed' ? { mapSpeedChosen: true } : {}) });
     if (JSON.stringify(next[key]) !== JSON.stringify(value)) return false; // objects compare by content
     current = next;
     persist();
@@ -202,5 +216,5 @@
     return true;
   }
 
-  CL.settings = { KEY, BATTLE_SIZES, BATTLE_DEFAULT, SLOW, slowerOffer, BATTLEFIELDS, PREP_PRESETS, TEXT_SIZES, MAP_ZOOM, BATTLE_ZOOM, MAP_SPEEDS, SHARPNESS, defaults, sanitize, load, get, all, set, apply, textScale, font };
+  CL.settings = { KEY, BATTLE_SIZES, BATTLE_DEFAULT, SLOW, slowerOffer, BATTLEFIELDS, PREP_PRESETS, TEXT_SIZES, MAP_ZOOM, BATTLE_ZOOM, MAP_SPEEDS, MAP_SPEED_ORDER, SHARPNESS, defaults, sanitize, load, get, all, set, apply, textScale, font };
 })(typeof window !== 'undefined' ? window : globalThis);

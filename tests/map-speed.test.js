@@ -1,4 +1,5 @@
-// P10-01: the map's speed (Normal 1 game hour a real second, Fast 4) and the Wait screen's wait.
+// P10-01: the map's speed (P12-05: Relaxed 0.25 game hours a real second, Normal 1, Fast 4) and the
+// Wait screen's wait.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers/load');
@@ -6,23 +7,63 @@ const { loadGame } = require('./helpers/load');
 const H = 1 / 24;
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
-test('a new device runs the map at Normal; unknown values fall back to it', () => {
+test('P12-05: a new device runs the map at Relaxed; unknown values fall back to it', () => {
   const { CL } = loadGame({ mapSpeed: null });
-  assert.equal(CL.world.rate(), 1);
-  assert.deepEqual({ ...CL.settings.MAP_SPEEDS }, { normal: 1, fast: 4 });
-  assert.equal(CL.settings.defaults().mapSpeed, 'normal');
-  assert.equal(CL.settings.sanitize({}).mapSpeed, 'normal', 'settings from before 4.1.0');
-  assert.equal(CL.settings.sanitize({ mapSpeed: 'warp' }).mapSpeed, 'normal');
-  assert.equal(CL.settings.set('mapSpeed', 'warp'), false);
+  const S = CL.settings;
+  assert.equal(CL.world.rate(), 0.25);
+  assert.deepEqual({ ...S.MAP_SPEEDS }, { relaxed: 0.25, normal: 1, fast: 4 });
+  assert.deepEqual([...S.MAP_SPEED_ORDER], ['relaxed', 'normal', 'fast']);
+  assert.equal(S.defaults().mapSpeed, 'relaxed');
+  assert.equal(S.sanitize({}).mapSpeed, 'relaxed', 'settings from before 4.1.0');
+  assert.equal(S.sanitize({ mapSpeed: 'warp' }).mapSpeed, 'relaxed');
+  assert.equal(S.set('mapSpeed', 'warp'), false);
 });
 
-test('the rate follows the setting: one real second is an hour at Normal, four at Fast', () => {
-  const { CL } = loadGame({ mapSpeed: 'normal' });
+test('P12-05: a device that chose a speed keeps it; one that never chose follows the new default', () => {
+  const { CL } = loadGame({ mapSpeed: null });
+  const S = CL.settings;
+  // Before 6.5.0 there was no flag: Normal was the default (never chosen), Fast was chosen.
+  assert.deepEqual([S.sanitize({ mapSpeed: 'normal' }).mapSpeed, S.sanitize({ mapSpeed: 'normal' }).mapSpeedChosen], ['relaxed', false]);
+  assert.deepEqual([S.sanitize({ mapSpeed: 'fast' }).mapSpeed, S.sanitize({ mapSpeed: 'fast' }).mapSpeedChosen], ['fast', true]);
+  assert.equal(S.sanitize({ mapSpeed: 'normal', mapSpeedChosen: true }).mapSpeed, 'normal', 'Normal, chosen');
+  assert.equal(S.sanitize({ mapSpeed: 'fast', mapSpeedChosen: false }).mapSpeed, 'relaxed', 'not chosen: the default');
+  // Choosing one, even the default, keeps it.
+  assert.equal(S.set('mapSpeed', 'normal'), true);
+  assert.deepEqual([S.get('mapSpeed'), S.get('mapSpeedChosen'), CL.world.rate()], ['normal', true, 1]);
+  assert.equal(S.set('mapSpeed', 'relaxed'), true);
+  assert.deepEqual([S.get('mapSpeed'), S.get('mapSpeedChosen')], ['relaxed', true]);
+  assert.equal(S.sanitize(S.all()).mapSpeed, 'relaxed');
+});
+
+test('P12-05: the Relaxed rate is a Debug tuning value (to try 0.33 or 0.5); the others are fixed', () => {
+  const { CL } = loadGame({ mapSpeed: null });
+  assert.equal(CL.tuning.default('map.relaxedRate'), 0.25);
+  assert.equal(CL.tuning.set('map.relaxedRate', 0.5), true);
+  assert.equal(CL.world.rate(), 0.5);
+  CL.settings.set('mapSpeed', 'fast');
+  assert.equal(CL.world.rate(), 4, 'Fast is not touched');
+  CL.tuning.reset('all');
+});
+
+test('P12-05: the ▶ button cycles Relaxed → Normal → Fast → Relaxed, with the speed in words', () => {
+  const { CL } = loadGame({ mapSpeed: null });
+  const S = CL.settings;
+  const next = (s) => S.MAP_SPEED_ORDER[(S.MAP_SPEED_ORDER.indexOf(s) + 1) % S.MAP_SPEED_ORDER.length];
+  assert.deepEqual(['relaxed', 'normal', 'fast'].map(next), ['normal', 'fast', 'relaxed']);
+});
+
+test('the rate follows the setting: one real second is a quarter hour at Relaxed, an hour at Normal, four at Fast', () => {
+  const { CL } = loadGame({ mapSpeed: 'relaxed' });
   const c = CL.campaign;
   CL.world.leaveSettlement();
   c.food = 100;
-  assert.equal(CL.world.rate(), 1);
+  assert.equal(CL.world.rate(), 0.25);
   CL.world.toggleWait(); // open-ended waiting, as the bots use it
+  const day0 = c.day;
+  for (let i = 0; i < 10; i++) CL.world.update(0.1);
+  assert.ok(near(c.day - day0, 0.25 * H), 'Relaxed');
+  CL.settings.set('mapSpeed', 'normal');
+  assert.equal(CL.world.rate(), 1);
   let day = c.day;
   for (let i = 0; i < 10; i++) CL.world.update(0.1);
   assert.ok(near(c.day - day, 1 * H), 'Normal');

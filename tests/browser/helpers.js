@@ -15,7 +15,7 @@ const FIXTURES = path.join(__dirname, '..', 'fixtures');
  * at the screen's real pixels, six workers at once, slowed frames enough to expire the map's 2.5 s
  * message before the layout checks reached it. `art.spec.js` tests Balanced and Sharp on purpose.
  */
-const TEST_SETTINGS = { music: 0, sfx: 0, battleSize: 30, battleSizeChosen: true, battlefield: 'large', prepPreset: 'balanced', prepSkip: false, prepCustom: null, reducedEffects: false, healthBars: true, tips: false, fullscreen: false, mapSpeed: 'fast', sharpness: 'fast' }; // P10-01: Fast, as before 4.1.0's Normal default
+const TEST_SETTINGS = { music: 0, sfx: 0, battleSize: 30, battleSizeChosen: true, battlefield: 'large', prepPreset: 'balanced', prepSkip: false, prepCustom: null, reducedEffects: false, healthBars: true, tips: false, fullscreen: false, mapSpeed: 'fast', mapSpeedChosen: true, sharpness: 'fast' }; // P10-01: Fast, as before 4.1.0's Normal default (P12-05: chosen, so Relaxed doesn't replace it)
 
 /** A fixed moment for Date.now and timers (Playwright's clock), so dates and animations repeat. */
 const START_TIME = new Date('2026-11-18T10:00:00Z');

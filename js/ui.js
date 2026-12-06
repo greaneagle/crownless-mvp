@@ -353,23 +353,42 @@
     $('#fadeText').textContent = opacity >= 1 ? text : '';
   }
 
-  /** The speed button shows the map's speed: ▶ Normal, ▶▶ Fast. */
+  // P12-05: the three map speeds in words and marks: one, two or three chevrons (not colour alone).
+  const SPEED_WORDS = {
+    relaxed: { name: 'Relaxed', mark: '▶', pace: 'an hour in four seconds' },
+    normal: { name: 'Normal', mark: '▶▶', pace: 'an hour a second' },
+    fast: { name: 'Fast', mark: '▶▶▶', pace: 'four hours a second' },
+  };
+  /** The speed after `speed` in the button's cycle (Relaxed → Normal → Fast → Relaxed). */
+  function nextSpeed(speed) {
+    const order = CL.settings.MAP_SPEED_ORDER;
+    return order[(order.indexOf(speed) + 1) % order.length];
+  }
+  /** Relaxed's pace in words: its own while the rate is the default, else in hours a second (Debug tuning). */
+  function speedPace(speed) {
+    if (speed !== 'relaxed' || CL.tuning?.isDefault('map.relaxedRate') !== false) return SPEED_WORDS[speed].pace;
+    return `${CL.world.rate()} hours a second`;
+  }
+
+  /** The speed button shows the map's speed: ▶ Relaxed, ▶▶ Normal, ▶▶▶ Fast (P12-05). */
   function refreshSpeed() {
-    const fast = CL.settings.get('mapSpeed') === 'fast';
+    const speed = CL.settings.get('mapSpeed');
+    const w = SPEED_WORDS[speed] || SPEED_WORDS.relaxed;
     const b = $('#speedBtn');
     if (!b) return;
-    b.textContent = fast ? '▶▶' : '▶';
-    b.classList.toggle('fast', fast);
-    b.setAttribute('aria-label', `Map speed: ${fast ? 'Fast' : 'Normal'}`);
-    b.title = fast ? 'Map speed: Fast, four hours a second (tap for Normal)' : 'Map speed: Normal, an hour a second (tap for Fast)';
-    if ($('#setMapSpeed')) $('#setMapSpeed').value = fast ? 'fast' : 'normal';
+    b.textContent = w.mark;
+    b.dataset.speed = speed;
+    b.classList.toggle('fast', speed === 'fast');
+    b.setAttribute('aria-label', `Map speed: ${w.name}`);
+    b.title = `Map speed: ${w.name}, ${speedPace(speed)} (tap for ${SPEED_WORDS[nextSpeed(speed)].name})`;
+    if ($('#setMapSpeed')) $('#setMapSpeed').value = speed;
   }
 
   function toggleSpeed() {
-    const fast = CL.settings.get('mapSpeed') !== 'fast';
-    CL.settings.set('mapSpeed', fast ? 'fast' : 'normal');
+    const speed = nextSpeed(CL.settings.get('mapSpeed'));
+    CL.settings.set('mapSpeed', speed);
     refreshSpeed();
-    message(fast ? 'Map speed: Fast, four hours a second.' : 'Map speed: Normal, an hour a second.');
+    message(`Map speed: ${SPEED_WORDS[speed].name}, ${speedPace(speed)}.`);
   }
 
   // ---- A grant of land (P8-05): Accept or Decline ----
