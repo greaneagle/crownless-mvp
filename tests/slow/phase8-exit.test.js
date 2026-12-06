@@ -147,9 +147,15 @@ test('the Phase 8 exit: acquire, lose, go landless, change allegiance, retake, i
   // 4. Lose it: Hrothmark's lords take Ulfstead back while the company is at Stonebridge.
   c.holdings[FORT].weakUntil = c.day; // (its month of weakness over)
   const fort = CL.content.get('settlements', FORT);
-  // A host strong enough to take it (half again their households): this step is the loss while away, not
-  // the odds of one storm (from 3.3.0 the campaign's dice fall differently, and a first storm at 1.3 : 1 failed).
-  for (const q of c.parties.filter((p) => p.lordId && c.people[p.lordId].realm === 'hrothmark')) Object.assign(q, { x: fort.mapX + 3, y: fort.mapY + 3, tx: null, ty: null, troops: CL.lords.troopsFor(c, q.lordId, 1.5) });
+  // The lords Valedorn took at Ulfstead are ransomed home first (test setup): from 6.2.0 (P12-02) the campaign's
+  // dice fall differently, the storm of step 2 runs eleven days longer, and three of Hrothmark's four lords were
+  // still held on day 60, too few for a siege. This step is the loss while away, not the ransom's timing.
+  for (const x of CL.lords.prisoners(c).filter((x) => x.by === 'valedorn' && c.people[x.lord]?.realm === 'hrothmark')) CL.lords.free(c, x);
+  CL.lords.ensure(c, c.day, true);
+  // A host strong enough to take it (twice their households): this step is the loss while away, not the odds
+  // of one storm (from 3.3.0 the campaign's dice fall differently, and a first storm at 1.3 : 1 failed; from
+  // 6.2.0 three Valedorn lords ride to relieve it, and half again was beaten off).
+  for (const q of c.parties.filter((p) => p.lordId && c.people[p.lordId].realm === 'hrothmark')) Object.assign(q, { x: fort.mapX + 3, y: fort.mapY + 3, tx: null, ty: null, troops: CL.lords.troopsFor(c, q.lordId, 2) });
   c.sieges = c.sieges.filter((x) => x.realm !== 'hrothmark');
   war('valedorn', 'hrothmark'); // the war comes again
   for (const h of Object.values(c.holdings)) if (h.controller === 'hrothmark') h.weakUntil = Math.min(h.weakUntil || 0, c.day); // nothing of theirs still settling
