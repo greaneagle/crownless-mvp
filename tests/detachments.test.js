@@ -153,8 +153,13 @@ test('it turns back: when its time is up, when your courier reaches it, out of f
   // A courier: it rides at its own speed.
   det.status = 'out';
   Object.assign(p, { x: c.world.x + 12, y: c.world.y });
+  const said = [];
+  const message = CL.ui.message;
+  CL.ui.message = (t) => said.push(t);
   const at = D.recall(c, det);
+  CL.ui.message = message;
   assert.ok(Math.abs(at - (c.day + 12 / D.COURIER_SPEED / 24)) < 1e-9);
+  assert.match(said.at(-1), /should turn back by Day \d+, \d\d:00\.$/, 'the courier keeps the hour (P12-06)');
   D.chooseTarget(c, p, at - 0.001);
   assert.equal(det.status, 'out');
   D.chooseTarget(c, p, at);

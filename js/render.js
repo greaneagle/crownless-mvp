@@ -82,11 +82,12 @@
     const [allies, enemies] = [g.allies.filter((x) => x.alive).length, g.enemies.filter((x) => x.alive).length];
     const reserves = g.allyReserve?.length || g.enemyReserve?.length ? [g.allyReserve?.length || 0, g.enemyReserve?.length || 0] : null;
     // At the largest text size the line is shortened rather than crowding the field (W-01); numbers stay whole.
-    $('#summary').textContent = compactHud()
+    $('#hudClock').classList.add('hidden'); // the map's clock (P12-06), not in battle
+    $('#summaryText').textContent = compactHud()
       ? `${allies} v ${enemies} · Wave ${g.wave}/${g.totalWaves}${reserves ? ` · Res ${reserves[0]}/${reserves[1]}` : ''}`
       : `Allies ${allies} · Enemies ${enemies} · Wave ${g.wave}/${g.totalWaves}${reserves ? ` · Reserves ${reserves[0]}/${reserves[1]}` : ''}`;
     // P7-11: the escort's wagon, while there is one.
-    if (g.wagon) $('#summary').textContent += g.wagon.alive ? ` · Wagon ${Math.round((100 * g.wagon.hp) / g.wagon.maxhp)}%` : ' · Wagon lost';
+    if (g.wagon) $('#summaryText').textContent += g.wagon.alive ? ` · Wagon ${Math.round((100 * g.wagon.hp) / g.wagon.maxhp)}%` : ' · Wagon lost';
     // W-03: the zoom button shows the current zoom.
     const z = `${Math.round(CL.camera.zoomOf(g) * 100) / 100}×`;
     if ($('#zoomBtn').textContent !== z) $('#zoomBtn').textContent = z;
@@ -518,15 +519,26 @@
     const wounded = CL.party.woundedSoldiers().length;
     const food = CL.upkeep.foodDays(c);
     const short = compactHud();
-    $('#summary').textContent =
+    // P12-06: the time of day; the exact time in its title and for screen readers, and on a tap.
+    const clock = $('#hudClock');
+    const when = CL.world.clockLabel();
+    const exact = CL.world.clockLabel(c.day, { exact: true });
+    if (clock.textContent !== when) clock.textContent = when;
+    if (clock.title !== exact) {
+      clock.title = `${exact} (tap for the exact time)`;
+      clock.setAttribute('aria-label', `Time: ${exact}`);
+    }
+    if (clock.classList.contains('hidden')) clock.classList.remove('hidden');
+    const rest =
       (short
-        ? `${CL.world.clockLabel()} · ${c.gold} cr · ${c.roster.length} men${wounded ? ` (${wounded} hurt)` : ''}`
-        : `${CL.world.clockLabel()} · ${c.gold} crowns · ${c.roster.length} soldiers${wounded ? ` (${wounded} wounded)` : ''}`) +
+        ? ` · ${c.gold} cr · ${c.roster.length} men${wounded ? ` (${wounded} hurt)` : ''}`
+        : ` · ${c.gold} crowns · ${c.roster.length} soldiers${wounded ? ` (${wounded} wounded)` : ''}`) +
       (c.companion ? ` + ${CL.companion.def(c.companion.id).name}${c.companion.away ? ' (scouting ahead)' : CL.companion.fit(c) ? '' : ' (wounded)'}` : '') +
       ` · food ${food >= 10 ? Math.floor(food) : food.toFixed(1)}d · ${short ? 'mor.' : 'morale'} ${Math.round(c.morale)}` +
       (Object.keys(c.cargo).length ? ` · cargo ${CL.trade.cargoWeight(c)}/${CL.trade.capacity(c)}` : '') +
       (c.contract ? ` · ${CL.contracts.summary(c)}` : '') +
       (CL.story.currentQuest(c) ? ` · ▸ ${CL.story.currentQuest(c).title}` : '');
+    if ($('#summaryText').textContent !== rest) $('#summaryText').textContent = rest;
     $('#topLeft').classList.toggle('warn', food < 1 || c.morale < CL.upkeep.MORALE.desertBelow);
     $('#waitBtn').textContent = CL.game.waiting ? 'Stop waiting' : 'Wait';
     // P7-04: Hide, only in a forest and standing still.

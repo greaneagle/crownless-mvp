@@ -107,7 +107,21 @@
       // Fixed campaign time, in game hours, for things that happen off the map clock (V2-04, owner
       // decision 2026-11-17: a battle takes a fixed amount of overworld time, however long it is
       // fought). js/clock.js applies them; nothing else charges time.
-      time: { battle: 4, capture: 12, rest: 24 },
+      time: {
+        battle: 4,
+        capture: 12,
+        rest: 24,
+        // P12-06 (D-P12h): the HUD's times of day, words only, each from its hour until the next
+        // (provisional, Q-2). Night for sight stays CL.sight.isNight (20:00–05:00).
+        periods: [
+          { from: 0, name: 'Night' },
+          { from: 4, name: 'Dawn' },
+          { from: 8, name: 'Morning' },
+          { from: 12, name: 'Afternoon' },
+          { from: 16, name: 'Evening' },
+          { from: 20, name: 'Late evening' },
+        ],
+      },
       // Roads, as chains of settlements. The March's two (GDD §3: the west–east trade road and the
       // north–south fort road) run on into the kingdoms beyond; the rest are new (W-05b).
       roads: [

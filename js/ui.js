@@ -330,6 +330,23 @@
     CL.world.beginWait(p.days * 24 + p.hours);
   }
 
+  /**
+   * P12-06: the exact time on request. On the map or in a town, a tap (or click) on the HUD panel,
+   * or Enter or Space on its clock, says "Day 14, 13:00" on the message line for a few seconds.
+   */
+  function bindClock() {
+    const tell = () => {
+      if (!CL.campaign || !['map', 'town'].includes(CL.game.mode)) return;
+      message(`It is ${CL.world.clockLabel(CL.campaign.day, { exact: true })}.`);
+    };
+    $('#topLeft').addEventListener('click', tell);
+    $('#hudClock').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      tell();
+    });
+  }
+
   function bindWait() {
     const pick = (dd, dh) => () => {
       const p = CL.game.waitPick;
@@ -4060,6 +4077,7 @@
       refreshSpeed();
     };
     bindWait();
+    bindClock();
     $('#resetTips').onclick = () => {
       CL.tips.reset();
       CL.settings.set('tips', true);

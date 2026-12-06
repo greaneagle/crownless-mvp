@@ -77,6 +77,28 @@ test('the speed button cycles the map through Relaxed, Normal and Fast, in words
   await expect(btn).toHaveText('▶', { message: 'Fast steps back to Relaxed' });
 });
 
+test('P12-06: the HUD shows the time of day; a tap on the panel gives the exact time, and its title and label have it', async ({ page }) => {
+  await game(page, (CL) => {
+    CL.campaign.day = Math.floor(CL.campaign.day) + 13 / 24; // 13:00
+  });
+  const clock = page.locator('#hudClock');
+  await expect(clock).toHaveText(/^Day \d+, Afternoon$/);
+  const exact = await game(page, (CL) => CL.world.clockLabel(CL.campaign.day, { exact: true }));
+  expect(exact).toMatch(/^Day \d+, 13:00$/);
+  await expect(clock).toHaveAttribute('aria-label', `Time: ${exact}`);
+  await expect(clock).toHaveAttribute('title', `${exact} (tap for the exact time)`);
+  await expect(page.locator('#summary')).toContainText(' · ');
+  // A real tap (or click) on the panel: the exact time on the message line, and no journey begins.
+  await press(page, '#topLeft');
+  await expect(page.locator('#message')).toHaveText(`It is ${exact}.`);
+  expect(await game(page, (CL) => [CL.game.mode, CL.game.travel])).toEqual(['map', null]);
+  // The keyboard: Enter on the clock.
+  await game(page, (CL) => CL.ui.message(''));
+  await clock.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#message')).toHaveText(`It is ${exact}.`);
+});
+
 test('the Wait screen: choose a day, the screen darkens, the day passes, it says so', async ({ page }) => {
   const day0 = await game(page, (CL) => CL.campaign.day);
   await press(page, '#waitBtn');

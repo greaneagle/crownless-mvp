@@ -385,6 +385,12 @@
     // Fixed campaign times (V2-04): hours, if given, between 0 and a week.
     for (const m of Object.values(C.world_map || {})) {
       for (const [k, h] of Object.entries(m.time || {})) {
+        if (k === 'periods') {
+          // P12-06: the times of day, from 0:00, in order, each with a name.
+          const ok = Array.isArray(h) && h.length > 0 && h[0]?.from === 0 && h.every((p, i) => p && typeof p.name === 'string' && p.name && Number.isFinite(p.from) && p.from >= 0 && p.from < 24 && (i === 0 || p.from > h[i - 1].from));
+          if (!ok) err(`world_map ${m.id}: time.periods must start at 0, rise below 24 and each have a name`);
+          continue;
+        }
         if (!['battle', 'capture', 'rest'].includes(k)) err(`world_map ${m.id}: unknown time ${k}`);
         else if (!(typeof h === 'number' && h >= 0 && h <= 168)) err(`world_map ${m.id}: time.${k} must be 0–168 hours`);
       }
