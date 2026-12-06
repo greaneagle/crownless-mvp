@@ -4,9 +4,13 @@
  *
  * Everything the map already did stays the renderer's: which places and parties show (sight and the
  * fog), where a party is drawn (beside a landmark), the labels and count badges, the rings for contract
- * and quest targets, the edge markers, night and every tap target. Icons keep about the size they had
- * on screen, so taps and labels land where they did. A miniature is drawn once per kind, culture, side,
- * facing, step and scale (`cached`) and stamped: 200 parties stay cheap. */
+ * and quest targets, the edge markers, night and every tap target.
+ *
+ * P12-04 (D-P12e): the miniatures are physical, in world scale. Each kind has a size in map units
+ * (`SIZE`), drawn at that size × the zoom (`scaleOf`), never under `MIN_PX` across (Debug switches: `map.miniatureMinimum`, `map.miniatureMinimumPx`); labels, badges,
+ * rings and tap areas stay screen-sized (the renderer's). The legacy switch `map.constantMiniatures`
+ * keeps the old screen-sized icons. A miniature is drawn once per kind, culture, side, facing, step
+ * and bake scale (`cached`, the bake scale one of `BAKE`) and stamped: 200 parties stay cheap. */
 (function (root) {
   'use strict';
   const CL = root.Crownless;
@@ -14,6 +18,41 @@
   const { PAL, STYLE, ellipse, fill, poly, rrect, fillLine, tone } = G;
 
   const FIGURE = 0.62; // a party's figures on the map (a battle's are 1.12)
+
+  // ---- World scale (P12-04) ----
+  /** Each miniature's width in map units (1 unit = 8.8 world px across): a town larger than a fort larger
+   * than a village, a party smaller than a village. At 1× (the opening zoom) close to the old sizes. */
+  const SIZE = { town: 11, fort: 10.2, village: 8.7, site: 4.6, party: 7.4, company: 8.4 };
+  /** The art's box width in px at scale 1 (what each miniature was drawn at before P12-04). */
+  const BOX = { town: 90, fort: 90, village: 90, site: 40, party: 70, company: 74 };
+  const MIN_PX = 14; // nothing is drawn narrower than this, at "fit" on the largest map
+  const BAKE = [0.5, 1, 1.6, 2.6]; // the bake scales: a miniature is baked at the smallest at or above its scale
+  CL.tuning?.register('map.constantMiniatures', { group: 'Map', label: 'Constant-size miniatures', help: 'Towns, sites and parties keep the same size on screen at every zoom (as before 6.4.0). Only the picture: taps, travel and distances are the same either way.', default: false, kind: 'switch', legacy: true });
+  // The owner (2026-12-06): the minimum can be turned off, or its size changed, to judge the map without it.
+  CL.tuning?.register('map.miniatureMinimum', { group: 'Map', label: 'Minimum miniature size', help: 'Nothing on the map is drawn narrower than the minimum size below. Off: everything shrinks with the land at every zoom, camps too. Only the picture.', default: true, kind: 'switch' });
+  CL.tuning?.register('map.miniatureMinimumPx', { group: 'Map', label: 'Minimum size', unit: 'px', help: 'The narrowest a town, camp or party is drawn when the minimum is on.', default: MIN_PX, min: 4, max: 40, step: 1, kind: 'number' });
+  /** A kind's size: its own, or (a pack's new settlement type) a village's. */
+  const kindOf = (kind) => (SIZE[kind] ? kind : 'village');
+  /** How much larger than its old screen size a kind is drawn at `zoom` (1 with the legacy switch on). */
+  function scaleOf(kind, zoom) {
+    if (CL.tuning?.get('map.constantMiniatures') === true) return 1;
+    const k = kindOf(kind);
+    const s = (SIZE[k] * CL.world.VIEW.sx * zoom) / BOX[k];
+    if (CL.tuning?.get('map.miniatureMinimum') === false) return s;
+    return Math.max((CL.tuning?.get('map.miniatureMinimumPx') ?? MIN_PX) / BOX[k], s);
+  }
+  /** The bake scale for a drawn scale: the smallest step at or above it (the largest beyond them). */
+  const bakeOf = (m) => BAKE.find((b) => b >= m - 1e-6) ?? m;
+  /** Draw at (x, y) scaled by `m`: `draw(x, y, k)` in the miniature's own units, baked sharp for `m`. */
+  function scaled(ctx, x, y, m, k, draw) {
+    if (m === 1) return draw(x, y, k);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(m, m);
+    const out = draw(0, 0, k * bakeOf(m));
+    ctx.restore();
+    return out;
+  }
 
   // ---- Terrain (map units through CL.world.toPx into the layer's world pixels) ----
 
@@ -404,7 +443,10 @@
    * A settlement at (x, y) on screen: its miniature, its holder's banner, an occupier's pennant when
    * another holds its gates, and a siege camp round it while it is besieged (P8-06a).
    */
-  function settlement(ctx, x, y, s, k, opts = {}) {
+  function settlement(ctx, x0, y0, s, k0, opts = {}) {
+    scaled(ctx, x0, y0, opts.scale ?? 1, k0, (x, y, k) => settlementAt(ctx, x, y, s, k, opts));
+  }
+  function settlementAt(ctx, x, y, s, k, opts) {
     const culture = CL.realm?.faction?.(s.ownerFaction)?.culture || CL.content.table('factions')[s.ownerFaction]?.culture || 'border';
     const sea = coastal(s);
     const img = G.cached(`mset:${s.id}:${culture}:${sea ? 1 : 0}`, k, 90, 60, 45, 40, (c) => body(c, s, culture, sea));
@@ -460,7 +502,10 @@
   }
 
   /** A lair or camp on the map: a tent and a fire while it is active, the cold ashes once cleared. */
-  function site(ctx, x, y, active, k, t) {
+  function site(ctx, x0, y0, active, k0, t, m = 1) {
+    scaled(ctx, x0, y0, m, k0, (x, y, k) => siteAt(ctx, x, y, active, k, t));
+  }
+  function siteAt(ctx, x, y, active, k, t) {
     const img = G.cached(`msite:${active ? 1 : 0}`, k, 40, 34, 20, 26, (c) => {
       G.shadow(c, 1, 2, 13, 3.5, 0);
       poly(c, [-12, 3, -3, -14, 6, 3]);
@@ -568,9 +613,12 @@
    * A party at (x, y) on screen: a ring by stance (blue friendly, cream neutral, red hostile), its
    * figures and banner, an army's bigger banner. `info`: { kind, realm, template, hostile, friendly, army }.
    */
-  function party(ctx, x, y, p, info, k, t) {
-    const f = facing(p, x, y);
+  function party(ctx, x0, y0, p, info, k0, t) {
+    const f = facing(p, x0, y0);
     const step = f.moving > 0.3 ? Math.floor(t * 6) % 4 : -1;
+    scaled(ctx, x0, y0, info.scale ?? 1, k0, (x, y, k) => partyAt(ctx, x, y, f, step, info, k));
+  }
+  function partyAt(ctx, x, y, f, step, info, k) {
     ctx.lineWidth = 1.8;
     ctx.strokeStyle = info.hostile ? 'rgba(186,72,58,0.9)' : info.friendly ? 'rgba(76,130,196,0.85)' : 'rgba(240,226,191,0.9)';
     ellipse(ctx, x, y + 4, 15, 5.5);
@@ -580,15 +628,21 @@
   }
 
   /** Where the company last saw a party: its banner faded, and a question mark. */
-  function ghost(ctx, x, y, info) {
-    ctx.save();
-    ctx.globalAlpha = 0.5;
-    G.banner(ctx, x - 4, y + 6, 0.62, info.kind === 'bandit' ? 'reavers' : info.realm, 0, 34);
-    ctx.restore();
+  function ghost(ctx, x0, y0, info) {
+    scaled(ctx, x0, y0, info.scale ?? 1, 1, (x, y) => {
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      G.banner(ctx, x - 4, y + 6, 0.62, info.kind === 'bandit' ? 'reavers' : info.realm, 0, 34);
+      ctx.restore();
+    });
   }
 
   /** Your company: you, two of your soldiers if you have them, your banner and a gold ring. */
-  function company(ctx, x, y, moving, face, k, t) {
+  function company(ctx, x0, y0, moving, face, k0, t, m = 1) {
+    const b = scaled(ctx, x0, y0, m, k0, (x, y, k) => companyAt(ctx, x, y, moving, face, k, t));
+    return m === 1 ? b : { x: x0 + b.x * m, y: y0 + b.y * m, w: b.w * m, h: b.h * m };
+  }
+  function companyAt(ctx, x, y, moving, face, k, t) {
     const c = CL.campaign;
     const realm = (c && (CL.allegiance?.sworn?.(c) || CL.allegiance?.serves?.(c))) || 'player';
     const roster = (c?.roster || []).filter((s) => !s.wounded).slice(0, 2).map((s) => s.troop);
@@ -610,5 +664,5 @@
     return { x: x - 16, y: y - 40, w: 32, h: 42 };
   }
 
-  G.worldmap = { FIGURE, PARTY, terrain, settlement, site, party, ghost, company, coastal, figuresOf };
+  G.worldmap = { FIGURE, PARTY, SIZE, BOX, MIN_PX, BAKE, scaleOf, bakeOf, terrain, settlement, site, party, ghost, company, coastal, figuresOf };
 })(typeof window !== 'undefined' ? window : globalThis);

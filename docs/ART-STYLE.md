@@ -158,7 +158,20 @@ A new obstacle look is a branch in `obstacle()` and a name in the maps' comment 
 - `party` (its template's own troops, its banner, a stance ring, its facing);
 - `ghost` and `company`.
 
-Icons keep about their old size on screen, so taps and labels stay put. Every miniature is baked once per kind, culture, side, facing, step and scale.
+**Sizes, in world scale (P12-04, D-P12e).** Every miniature is physical: it has a width in map units (`SIZE`) and is drawn at that width × the zoom, so it grows and shrinks with the land. At 1× (the opening zoom) the sizes are close to the old screen sizes.
+
+| Kind | Map units across | At "fit" (0.30×) | At 1× | At 2.4× |
+|---|---|---|---|---|
+| Town | 11 | 29 px | 97 px | 232 px |
+| Fort | 10.2 | 27 px | 90 px | 215 px |
+| Village (and a pack's new kind) | 8.7 | 23 px | 77 px | 184 px |
+| Party | 7.4 | 20 px | 65 px | 156 px |
+| Your company | 8.4 | 22 px | 74 px | 177 px |
+| Lair or camp | 4.6 | 14 px (the minimum) | 40 px | 97 px |
+
+Nothing is drawn narrower than `MIN_PX` (14 px). Debug → Tuning → Map → "Minimum miniature size" turns that off (everything then shrinks with the land, camps too), and "Minimum size" changes it (4–40 px). Labels, count badges, contract and quest rings, the selection ring, edge markers and tap areas stay screen-sized; a label sits below its miniature as it scales, and a party beside a landmark (and your company beside a settlement) is placed by a world offset. A tap on your company beside a settlement is a tap on that settlement. The legacy switch `map.constantMiniatures` (Debug → Tuning → Map) keeps the old screen-sized icons.
+
+Every miniature is baked once per kind, culture, side, facing, step and bake scale (`BAKE`: 0.5, 1, 1.6, 2.6, the smallest at or above its drawn scale), and stamped scaled: a pinch through every zoom bakes a party at most four times.
 
 ## Portraits, figures, arms and icons (`js/art/ui.js`)
 
