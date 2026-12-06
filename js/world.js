@@ -533,7 +533,7 @@
         return p.done - before;
       }
     }
-    CL.ui.setFade?.(fadeOf(p), clockLabel());
+    CL.ui.setFade?.(fadeOf(p), clockLabel(undefined, { exact: true })); // the Wait screen keeps hours
     return p.done - before;
   }
 
@@ -614,9 +614,39 @@
     return s;
   }
 
-  function clockLabel(day = CL.campaign.day) {
-    const hour = Math.floor((day % 1) * 24);
-    return `Day ${CL.party.dayNumber(day)}, ${String(hour).padStart(2, '0')}:00`;
+  /** P12-06: the times of day when a world gives none (data/world_map.js `time.periods`). */
+  const PERIODS = [
+    { from: 0, name: 'Night' },
+    { from: 4, name: 'Dawn' },
+    { from: 8, name: 'Morning' },
+    { from: 12, name: 'Afternoon' },
+    { from: 16, name: 'Evening' },
+    { from: 20, name: 'Late evening' },
+  ];
+  /** The world's times of day, or the defaults. */
+  const periods = () => {
+    const p = map().time?.periods;
+    return Array.isArray(p) && p.length ? p : PERIODS;
+  };
+  /** The whole hours since the start, rounded a hair up (so 12.9999999 hours, a float's 13:00, is 13). */
+  const hoursOf = (day) => Math.floor(day * 24 + 1e-7);
+  /** The whole hour of the day, 0–23, as the clock shows it. */
+  const hourOf = (day) => ((hoursOf(day) % 24) + 24) % 24;
+  /** P12-06 (D-P12h): the time of day's name at `day`: "Afternoon". Words only, no rule reads it. */
+  function periodOf(day = CL.campaign.day) {
+    const h = (((day * 24 + 1e-7) % 24) + 24) % 24; // the hour with its minutes: a period may start at 6.5
+    const list = periods();
+    let name = list[0].name;
+    for (const p of list) if (p.from <= h) name = p.name;
+    return name;
+  }
+  /**
+   * The clock in words: "Day 14, Afternoon" for the HUD; with `exact`, "Day 14, 13:00" (the time on
+   * request, a courier's hour, the Wait screen).
+   */
+  function clockLabel(day = CL.campaign.day, { exact = false } = {}) {
+    const when = exact ? `${String(hourOf(day)).padStart(2, '0')}:00` : periodOf(day);
+    return `Day ${CL.party.dayNumber(hoursOf(day) / 24)}, ${when}`; // the day of that same hour
   }
 
   CL.world = {
@@ -666,5 +696,7 @@
     onBattleResolved,
     returnToMap,
     clockLabel,
+    periodOf,
+    PERIODS,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

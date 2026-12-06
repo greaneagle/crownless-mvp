@@ -398,7 +398,7 @@
     const hours = W().mapDist(p.x, p.y, c.world.x, c.world.y) / COURIER_SPEED;
     d.recallAt = c.day + hours / 24;
     log(c, d, 'A courier is on the way with your order to come back.');
-    CL.ui.message(`A courier rides for ${captainName(c, d)}’s patrol; they should turn back by ${CL.world.clockLabel(d.recallAt)}.`);
+    CL.ui.message(`A courier rides for ${captainName(c, d)}’s patrol; they should turn back by ${CL.world.clockLabel(d.recallAt, { exact: true })}.`);
     return d.recallAt;
   }
 

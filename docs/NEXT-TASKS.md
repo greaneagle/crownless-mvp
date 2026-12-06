@@ -6224,6 +6224,8 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Explain:** `data/help.js` map.
 - **Not here:** night sight (P12-10).
 
+**Done (2026-12-06).** Built in the Brief's order. The six periods are world data (`data/world_map.js` `time.periods`: Night 00, Dawn 04, Morning 08, Afternoon 12, Evening 16, Late evening 20, each until the next; a period may start on a part hour), checked by `CL.content.validate`; a world without them has `CL.world.PERIODS`. `CL.world.periodOf(day)` names the time of day; `clockLabel(day)` gives "Day 14, Afternoon" and `clockLabel(day, { exact: true })` "Day 14, 13:00" (the whole hour rounded a hair up, so a float's 12.9999 is 13:00). The HUD's clock is its own element (`#hudClock`): the period, the exact time in its title and `aria-label`; on the map and in a town a tap or click on the top-left panel, or Enter or Space on the clock, says "It is Day 14, 13:00." on the message line. Precision kept: the Wait screen's fade and a detachment courier's "turn back by" use the exact hour; contract, quest and happening deadlines were already in days left and don't read the label. No rule reads a period; night sight stays `CL.sight.isNight`. Tests: `tests/world.test.js` (every boundary, 23:59 → Day 15 Night, a pack's periods and none, the data check, a wait across a boundary), the courier's hour in `tests/detachments.test.js`, `world-map.spec.js` (the period, the title and label, a real tap and Enter). Open: Q-2, whether "Dawn" (from 04:00, the last hour of sight's night) and "Late evening" (all of it sight's night) read clearly: the owner's M2 view.
+
 ---
 
 ### P12-07 · Your look: appearance in the creator and the sheet (M–L) — 6.7.0, Specified

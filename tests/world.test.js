@@ -148,8 +148,68 @@ test('saved world state is sanitized', () => {
   assert.equal(d.location, 'stonebridge', 'old saves without a world start at Stonebridge');
 });
 
-test('clock label shows day and hour', () => {
+test('clock label shows the day and the time of day; exact, the hour', () => {
   const { CL } = loadGame();
   CL.campaign.day = 2.5;
-  assert.equal(CL.world.clockLabel(), 'Day 3, 12:00');
+  assert.equal(CL.world.clockLabel(), 'Day 3, Afternoon');
+  assert.equal(CL.world.clockLabel(undefined, { exact: true }), 'Day 3, 12:00');
+  assert.equal(CL.world.clockLabel(2.5 + 1 / 24, { exact: true }), 'Day 3, 13:00');
+});
+
+test('P12-06: the times of day at every boundary, through midnight, and as world data', () => {
+  const { CL } = loadGame();
+  const at = (day, h) => day + h / 24;
+  const want = [[0, 'Night'], [3, 'Night'], [4, 'Dawn'], [7, 'Dawn'], [8, 'Morning'], [11, 'Morning'], [12, 'Afternoon'], [15, 'Afternoon'], [16, 'Evening'], [19, 'Evening'], [20, 'Late evening'], [23, 'Late evening']];
+  for (const [h, name] of want) assert.equal(CL.world.periodOf(at(13, h)), name, `${h}:00`);
+  // Just before and after a boundary, and the midnight rollover.
+  assert.equal(CL.world.periodOf(at(13, 3.99)), 'Night');
+  assert.equal(CL.world.periodOf(at(13, 23 + 59 / 60)), 'Late evening');
+  assert.equal(CL.world.clockLabel(at(13, 23 + 59 / 60)), 'Day 14, Late evening');
+  assert.equal(CL.world.clockLabel(at(14, 0)), 'Day 15, Night');
+  assert.equal(CL.world.clockLabel(at(14, 0), { exact: true }), 'Day 15, 00:00');
+  // The names and bounds are the world's data; a world without them has the defaults.
+  const m = CL.world.map();
+  assert.deepEqual(m.time.periods.map((p) => p.name), CL.world.PERIODS.map((p) => p.name));
+  m.time.periods = [{ from: 0, name: 'Dark' }, { from: 6, name: 'Day' }, { from: 18, name: 'Dusk' }];
+  assert.equal(CL.world.periodOf(at(2, 10)), 'Day');
+  assert.equal(CL.world.periodOf(at(2, 19)), 'Dusk');
+  m.time.periods = [{ from: 0, name: 'Dark' }, { from: 6.5, name: 'Day' }];
+  assert.deepEqual([CL.world.periodOf(at(2, 6.4)), CL.world.periodOf(at(2, 6.5))], ['Dark', 'Day'], 'a period from half past');
+  delete m.time.periods;
+  assert.equal(CL.world.periodOf(at(2, 10)), 'Morning', 'no periods: the defaults');
+  // Words only: sight's night is its own (20:00 to 05:00), whatever the period is called.
+  assert.equal(CL.sight.isNight(at(2, 4.5)), true);
+  assert.equal(CL.sight.isNight(at(2, 19.5)), false);
+});
+
+test('P12-06: the world data check accepts the periods and refuses malformed ones', () => {
+  const { CL, sandbox } = loadGame();
+  assert.deepEqual([...CL.content.validate().filter((e) => /periods/.test(e))], []);
+  const base = sandbox.CROWNLESS_CONTENT;
+  const id = CL.world.id();
+  const withPeriods = (periods) => ({ ...base, world_map: { ...base.world_map, [id]: { ...base.world_map[id], time: { ...base.world_map[id].time, periods } } } });
+  for (const bad of [[], [{ from: 2, name: 'Late' }], [{ from: 0, name: 'A' }, { from: 0, name: 'B' }], [{ from: 0, name: '' }], [{ from: 0, name: 'A' }, { from: 30, name: 'B' }]]) {
+    assert.ok(CL.content.validate(withPeriods(bad)).some((e) => /time\.periods/.test(e)), JSON.stringify(bad));
+  }
+  assert.deepEqual([...CL.content.validate(withPeriods([{ from: 0, name: 'Dark' }, { from: 6.5, name: 'Day' }])).filter((e) => /periods/.test(e))], [], 'half hours are fine');
+});
+
+test('P12-06: a wait across a boundary moves the time of day; the Wait screen keeps the hour', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  CL.world.leaveSettlement();
+  c.food = 100;
+  c.day = 4 + 10 / 24; // Day 5, 10:00
+  assert.equal(CL.world.clockLabel(), 'Day 5, Morning');
+  CL.world.waitNow(6);
+  assert.equal(CL.world.clockLabel(), 'Day 5, Evening', '16:00 begins the evening');
+  assert.equal(CL.world.clockLabel(undefined, { exact: true }), 'Day 5, 16:00');
+  CL.world.waitNow(8); // through midnight
+  assert.equal(CL.world.clockLabel(), 'Day 6, Night');
+  // The fade during a wait shows the exact time.
+  const fades = [];
+  CL.ui.setFade = (_o, text) => fades.push(text);
+  CL.world.beginWait(2);
+  for (let i = 0; i < 200 && CL.game.waitPlan; i++) CL.world.update(0.1);
+  assert.ok(fades.some((t) => /^Day \d+, \d\d:00$/.test(t || '')), 'the Wait screen keeps hours');
 });
