@@ -1,5 +1,10 @@
 # Crownless — Release Notes
 
+## v6.3.1 — The Phase 8 exit test after the global cap (P12-02b) · 2026-12-06
+
+### Under the hood
+- A slow campaign test (the Phase 8 exit) is set up again for the battles of 6.2.0. No change to play.
+
 ## v6.3.0 — Daylight by default (P12-03) · 2026-12-06
 
 ### Changed

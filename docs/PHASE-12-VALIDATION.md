@@ -86,7 +86,7 @@ When the owner does the phone and desktop M0 session, record observations for:
 
 ### Deferred night run
 
-Run on 6.2.0 on the night of 2026-12-05 (the owner's yes with P12-03). The 80-seed `tactics-lab`: every battle ends. The three 30-year `long-run`s: only the half-the-land invariant (Aurelian 64%, Valedorn 71%, Hrothmark 74%; P12-16). The slow suite: 18 of 24; `phase8-exit` is new with P12-02, the rest also fail on 6.1.0. Details in `docs/PENDING-CHECKS.md` (Done and Still open).
+Run on 6.2.0 on the night of 2026-12-05 (the owner's yes with P12-03). The 80-seed `tactics-lab`: every battle ends. The three 30-year `long-run`s: only the half-the-land invariant (Aurelian 64%, Valedorn 71%, Hrothmark 74%; P12-16). The slow suite: 18 of 24; `phase8-exit` is new with P12-02 (the test's setup, not the game: redone in 6.3.1, P12-02b, and passing on 6.3.0 and 6.1.0), the rest also fail on 6.1.0. Details in `docs/PENDING-CHECKS.md` (Done and Still open).
 
 ### P12 task baseline review
 
