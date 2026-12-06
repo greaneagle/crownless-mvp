@@ -497,6 +497,11 @@
       if (b.start != null && !['@home', '@village'].includes(b.start)) err(`origin ${b.id}: start is '@home' or '@village'`);
       if (!b.name || !b.description) err(`origin ${b.id}: needs a name and a description`);
       if (b.quest && (!b.situation || !b.edge)) err(`origin ${b.id}: an opening quest needs a situation and an edge`);
+      // P12-08: the suggested placing of the five creation points: all five, on attributes, whole numbers.
+      if (b.strengths != null) {
+        const v = b.strengths && typeof b.strengths === 'object' ? Object.entries(b.strengths) : [['?', -1]];
+        if (v.some(([k, n]) => !['str', 'agi', 'int', 'cha'].includes(k) || !Number.isInteger(n) || n < 1) || v.reduce((a, [, n]) => a + n, 0) !== 5) err(`origin ${b.id}: strengths place the five creation points on attributes`);
+      }
     }
     const band = C.origin_rules?.band;
     if (band) for (const k of ['gold', 'soldiers', 'gear', 'level', 'renown']) if (!(Array.isArray(band[k]) && band[k][0] <= band[k][1])) err(`origin_rules band: ${k} needs [low, high]`);

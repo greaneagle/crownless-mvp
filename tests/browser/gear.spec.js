@@ -79,11 +79,11 @@ test('the armoury: the finding before you buy; a piece you could not use needs a
   expect(await game(page, (CL) => CL.campaign.inventory.test_greatsword)).toBe(n + 1);
 });
 
-/** Test setup: the Knight's Sword (One-Handed 3) in the pack and the armoury, One-Handed at 0. */
+/** Test setup: the Knight's Sword (One-Handed 4) in the pack and the armoury, One-Handed at a beginner's 1 (P12-08). */
 async function withKnightsSword(page) {
   await game(page, (CL) => {
     const c = CL.campaign;
-    c.character.skills.one_handed = 0;
+    c.character.skills.one_handed = 1;
     c.character.skillPoints = 0;
     c.inventory.knights_sword = 1;
     c.gold = 2000;
@@ -99,7 +99,7 @@ test('a requirement in the armoury: what it needs, what you have, how to get the
   await press(page, '#tradeBtn');
   await waitMode(page, 'trade');
   const offer = page.locator('#tradeArmoury li', { hasText: "Knight's Sword" });
-  await expect(offer.locator('.finding')).toContainText("needs One-Handed 3; you have 0. More points come as you level.");
+  await expect(offer.locator('.finding')).toContainText("needs One-Handed 4; you have 1. More points come as you level.");
   await expect(offer.locator('.finding .findingMark')).toHaveText('🔒');
 });
 
@@ -113,7 +113,7 @@ test('a requirement on the sheet: kept though not met, what points would unlock,
   await press(page, row.locator('button', { hasText: 'Equip' }));
   const findings = page.locator('#sheetFindings');
   await expect(findings.locator('.finding')).toHaveCount(1);
-  await expect(findings.locator('.finding')).toContainText("The Knight's Sword needs One-Handed 3; you have 0.");
+  await expect(findings.locator('.finding')).toContainText("The Knight's Sword needs One-Handed 4; you have 1.");
   expect(await game(page, (CL) => CL.campaign.equipment.weapon)).toBe('knights_sword'); // kept, though not met
   // A finding fits its row (two lines at most) on the phone.
   const box = await findings.locator('.finding').boundingBox();
@@ -124,7 +124,7 @@ test('a requirement on the sheet: kept though not met, what points would unlock,
     CL.campaign.character.skillPoints = 3;
     CL.ui.refresh();
   });
-  await expect(page.locator('#sheetStats')).toContainText("Your points would unlock: Knight's Sword (One-Handed 3)");
+  await expect(page.locator('#sheetStats')).toContainText("Your points would unlock: Knight's Sword (One-Handed 4)");
   await expect(findings.locator('.finding')).toContainText('Spend 3 skill points on it.');
   for (let i = 0; i < 3; i++) await press(page, page.locator('#sheetStats button[aria-label^="Raise One-Handed"]'));
   await expect(findings.locator('.finding')).toHaveCount(0);
@@ -145,8 +145,8 @@ test('P11-06: the sheet shows the load in words and a bar; heavy gear says so', 
   // Test setup: a heavy kit (what it needs, met).
   await game(page, (CL) => {
     const c = CL.campaign;
-    c.character.attributes.str = 7;
-    c.character.skills.shield = 2;
+    c.character.attributes.str = 3;
+    c.character.skills.shield = 3;
     Object.assign(c.equipment, { weapon: 'arming_sword', offhand: 'heater_shield', head: 'iron_helm', body: 'mail_hauberk', hands: 'mail_mittens', feet: 'greaves' });
     CL.ui.refresh();
   });
@@ -183,7 +183,7 @@ test('regional arms in two town armouries and on the Arbalester’s card', async
   await newGame(page);
   for (const { town, item, finding } of [
     { town: 'hrothgard', item: 'Hrothmark Longaxe', finding: 'needs a master’s training' },
-    { town: 'vessara', item: 'League Arbalest', finding: 'needs Strength 8' },
+    { town: 'vessara', item: 'League Arbalest', finding: 'needs Strength 4' },
   ]) {
     await game(page, (CL, sid) => {
       CL.campaign.world.location = sid;

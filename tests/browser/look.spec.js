@@ -121,3 +121,21 @@ test('P12-07: the sheet changes your look at once, free; the map, a town and a b
   expect(looks.battle).toBe(looks.sig);
   expect([looks.beard, looks.hair]).toEqual([3, '#d8d4cc']);
 });
+
+test('P12-08: the sheet: a level’s points and the creation points kept, spent with +; saved', async ({ page }) => {
+  await open(page);
+  await newGame(page); // the five creation points kept (none placed)
+  await game(page, (CL) => CL.character.gainXp(100)); // level 2: a skill point and an attribute point
+  await press(page, '#gearBtn');
+  await waitMode(page, 'character');
+  const stats = page.locator('#sheetStats');
+  await expect(stats).toContainText('Level 2');
+  await expect(stats).toContainText('6 attribute points to spend');
+  await expect(stats).toContainText('1 skill point to spend');
+  await press(page, stats.getByRole('button', { name: 'Raise Strength 2' }));
+  await press(page, stats.getByRole('button', { name: 'Raise Leadership 1' }));
+  await expect(stats).toContainText('5 attribute points to spend');
+  const ch = await game(page, (CL) => ({ now: CL.campaign.character, saved: JSON.parse(localStorage.getItem('crownless_save')).character }));
+  expect([ch.now.attributes.str, ch.now.skills.leadership, ch.now.attributePoints, ch.now.skillPoints]).toEqual([3, 2, 5, 0]);
+  expect([ch.saved.attributes.str, ch.saved.attributePoints]).toEqual([3, 5]);
+});

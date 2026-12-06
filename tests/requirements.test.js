@@ -2,6 +2,8 @@
 // every item, family and pack item; requirements read base values only (never an item's, a companion's
 // or the retinue's bonus); a piece you don't meet is kept, and stays with the baggage in battle; the
 // gear check says what it needs, what you have and how to get there; the budget fits ten skills.
+// P12-08: ranks from a beginner's 1 (6.7.0's Strength 7 is 3 here, One-Handed 3 is 4); the cap 99, the
+// budget's levels 25 and 50.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,7 +20,7 @@ function content(CL) {
   return JSON.parse(JSON.stringify(out));
 }
 
-test('the budget: the cap is data/character.js’s, levels 1–10 are 5.0.0’s, and it fits ten skills', () => {
+test('the budget: the cap is data/character.js’s (99), levels 1–10 are 5.0.0’s, and it fits ten skills', () => {
   const { CL } = loadGame();
   const C = CL.character;
   const B = CL.content.table('budget');
@@ -30,14 +32,14 @@ test('the budget: the cap is data/character.js’s, levels 1–10 are 5.0.0’s,
   // The points at the cap: enough for the dearest piece in each of the combat skills' lines at once
   // (P11-08's horses ask Riding 3: half the cap's points no longer hold them all, the cap's do).
   const pts = C.pointsAt(B.cap);
-  assert.deepEqual(plain(pts), { skills: 19, attributes: 10 });
+  assert.deepEqual(plain(pts), { skills: 98, attributes: 54 }, 'P12-08: 98 skill points; 49 attribute points and the creation five');
   const items = Object.values(CL.content.table('items')).filter((it) => it.slot);
   const dearest = {};
   for (const it of items) for (const [k, n] of Object.entries(CL.gear.reqOf(it.id)?.skills || {})) dearest[k] = Math.max(dearest[k] || 0, n);
   const all = Object.values(dearest).reduce((a, b) => a + b, 0);
   assert.ok(all <= pts.skills, `every skill requirement at once (${all}) fits the cap's ${pts.skills} points`);
   // Nothing needs more than the cap can give.
-  const top = 5 + 1 + pts.attributes;
+  const top = Math.min(C.MAX_ATTRIBUTE, C.BASE_ATTRIBUTE + 1 + pts.attributes);
   for (const it of items) {
     const r = CL.gear.reqOf(it.id) || {};
     for (const a of ['str', 'agi']) assert.ok(!(r[a] > top), `${it.id}: ${a} ${r[a]} unreachable`);
@@ -54,7 +56,7 @@ test('the rule holds over every item and family: ordinary gear needs nothing, th
   const cls = (id) => G.classOf(C.items[id], C);
   assert.deepEqual(['hand_axe', 'arming_sword', 'kite_shield', 'war_mace', 'knights_sword', 'mail_hauberk'].map(cls), ['ordinary', 'ordinary', 'ordinary', 'advanced', 'elite', 'elite']);
   assert.equal(cls('knights_sword+2'), 'elite', 'a forged piece is its base’s');
-  assert.deepEqual(plain(G.reqOf('knights_sword+1')), { skills: { one_handed: 3 } }, 'forging keeps requirements');
+  assert.deepEqual(plain(G.reqOf('knights_sword+1')), { skills: { one_handed: 4 } }, 'forging keeps requirements');
   // A starting kit, the loaner kit and the village armouries need nothing.
   const start = CL.campaign;
   for (const id of [...Object.values(start.equipment).filter(Boolean), ...Object.values(C.tournaments.lists.kit)]) assert.ok(G.meets(start, id), `${id}: needs nothing of a new character`);
@@ -72,17 +74,20 @@ test('the rule fails what it should: too much, the wrong class, unreachable, unt
     C.items.hand_axe.req = { str: 6 };
   }), /item hand_axe: ordinary gear/);
   assert.match(errs((C) => {
-    C.items.war_mace.req = { str: 8 };
-  }), /item war_mace: an advanced piece may need 2 attribute points of level 10's 5, not 3/);
+    C.items.war_mace.req = { str: 10 };
+  }), /item war_mace: an advanced piece may need 8 attribute points of level 25's 17, not 9/);
   assert.match(errs((C) => {
-    C.items.war_mace.req = { skills: { one_handed: 5 } };
-  }), /item war_mace: an advanced piece may need 4 skill points of level 10's 9, not 5/);
+    C.items.war_mace.req = { skills: { one_handed: 14 } };
+  }), /item war_mace: an advanced piece may need 12 skill points of level 25's 24, not 13/);
   assert.match(errs((C) => {
-    C.items.knights_sword.req = { str: 9 };
-  }), /item knights_sword: an elite piece may need 3 attribute points of level 15's 7, not 4/);
+    C.items.knights_sword.req = { str: 18 };
+  }), /item knights_sword: an elite piece may need 15 attribute points of level 50's 30, not 17/);
   assert.match(errs((C) => {
-    C.items.knights_sword.req = { str: 17 };
-  }), /req.str must be a whole number from 6 to 16/);
+    C.items.knights_sword.req = { str: 21 };
+  }), /req.str must be a whole number from 2 to 20/);
+  assert.match(errs((C) => {
+    C.items.knights_sword.req = { skills: { one_handed: 1 } };
+  }), /req.skills.one_handed must be from 2 to 20/, 'a beginner’s 1 is no requirement');
   assert.match(errs((C) => {
     C.items.knights_sword.req = { skills: { juggling: 1 } };
   }), /unknown skill juggling/);
@@ -96,7 +101,7 @@ test('the rule fails what it should: too much, the wrong class, unreachable, unt
     C.items.war_mace.req = { training: 'longaxe' };
   }), /only an elite piece may need training/);
   assert.equal(errs((C) => {
-    C.items.knights_sword.req = { skills: { one_handed: 3 }, training: 'longaxe' };
+    C.items.knights_sword.req = { skills: { one_handed: 4 }, training: 'longaxe' };
   }), '', 'an elite piece with training someone teaches');
   assert.match(errs((C) => {
     C.weapon_families.axe.req = { str: 'six' };
@@ -107,10 +112,10 @@ test('the rule fails what it should: too much, the wrong class, unreachable, unt
   }), /item hand_axe: ordinary gear/);
   assert.equal(errs((C) => Object.assign(C.items.hand_axe, { family: 'greatsword', req: {} })), '');
   // Rule 5: a sword, a shield and a horse that need nothing, whatever you spend.
-  assert.match(errs((C) => { for (const it of Object.values(C.items)) if (it.slot === 'offhand') it.req = { skills: { shield: 1 } }; }), /no shield needs nothing/);
+  assert.match(errs((C) => { for (const it of Object.values(C.items)) if (it.slot === 'offhand') it.req = { skills: { shield: 2 } }; }), /no shield needs nothing/);
   assert.match(errs((C) => {
     C.budget = { cap: 12, middle: 10, late: 11 };
-  }), /budget: the cap 12 isn't the game's 20/);
+  }), /budget: the cap 12 isn't the game's 99/);
   assert.match(errs((C) => {
     C.budget = { cap: 20, middle: 15, late: 10 };
   }), /budget: needs whole levels/);
@@ -123,21 +128,21 @@ test('packs: an item’s requirement is checked by the same rule', () => {
     p.items = { 'sample:cairn_blade': { id: 'sample:cairn_blade', family: 'sword', name: 'Cairn Blade', type: 'weapon', slot: 'weapon', tier, rarity: 'rare', region, value: 200, weight: 2, stats: { damage: 24 }, req, questItem: false } };
     return CL.packs.parse(JSON.stringify(p), { file: 'p.json' }).errors;
   };
-  assert.deepEqual(plain(pack({ str: 7, skills: { one_handed: 2 } })), []);
-  assert.deepEqual(plain(pack({ str: 8, training: 'longaxe' }, 2, 'sample:cairn')), [], 'a pack can add a regional piece with the late budget');
+  assert.deepEqual(plain(pack({ str: 3, skills: { one_handed: 3 } })), []);
+  assert.deepEqual(plain(pack({ str: 4, training: 'longaxe' }, 2, 'sample:cairn')), [], 'a pack can add a regional piece with the late budget');
   assert.ok(pack({}, 2, 42).some((e) => /cairn_blade: region must be/.test(e)));
-  assert.ok(pack({ str: 12 }).some((e) => /cairn_blade: an elite piece may need 3 attribute points/.test(e)), 'too much for an elite piece');
-  assert.ok(pack({ str: 6 }, 1).some((e) => /cairn_blade: ordinary gear/.test(e)), 'tier 1 needs nothing');
+  assert.ok(pack({ str: 17 }).some((e) => /cairn_blade: an elite piece may need 15 attribute points/.test(e)), 'too much for an elite piece');
+  assert.ok(pack({ str: 2 }, 1).some((e) => /cairn_blade: ordinary gear/.test(e)), 'tier 1 needs nothing');
 });
 
 test('requirements read base values: never an item’s, a companion’s or the retinue’s bonus', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
   const C = CL.character;
-  c.character.skills.pathfinding = 1;
+  c.character.skills.pathfinding = 2;
   c.equipment.ring = 'ring_of_roads';
-  assert.equal(C.skill('pathfinding', c), 2, 'the ring counts for what the skill does');
-  assert.equal(C.baseSkill('pathfinding', c), 1, 'but not for what it meets');
+  assert.equal(C.skill('pathfinding', c), 3, 'the ring counts for what the skill does');
+  assert.equal(C.baseSkill('pathfinding', c), 2, 'but not for what it meets');
   // Training adds to a base skill once a master teaches it (P11-17's data; a test master here).
   c.character.training.test_drill = true;
   const { CL: CL2 } = loadGame({
@@ -151,11 +156,11 @@ test('requirements read base values: never an item’s, a companion’s or the r
   assert.equal(C.baseSkill('one_handed', c), c.character.skills.one_handed, 'no such training here: nothing');
   assert.equal(C.baseAttribute('str', c), c.character.attributes.str);
   // A companion's lent skill doesn't meet the Knight's Sword.
-  c.character.skills.one_handed = 2;
-  CL.companion.skillBonus = (id) => (id === 'one_handed' ? 3 : 0);
-  assert.equal(C.skill('one_handed', c), 5);
-  assert.equal(CL.gear.meets(c, 'knights_sword'), false);
   c.character.skills.one_handed = 3;
+  CL.companion.skillBonus = (id) => (id === 'one_handed' ? 3 : 0);
+  assert.equal(C.skill('one_handed', c), 6);
+  assert.equal(CL.gear.meets(c, 'knights_sword'), false);
+  c.character.skills.one_handed = 4;
   assert.equal(CL.gear.meets(c, 'knights_sword'), true);
 });
 
@@ -163,18 +168,22 @@ test('the gear check: what it needs, what you have, how to get it; kept, but lef
   const { CL } = loadGame();
   const c = CL.campaign;
   const G = CL.gear;
-  const ch = c.character; // a Farmhand: Strength 6; One-Handed 0 here
-  ch.skills.one_handed = 0;
+  const ch = c.character; // a Farmhand: Strength 2; One-Handed 1 here (P12-08's scale)
+  ch.skills.one_handed = 1;
   ch.skillPoints = 1;
+  ch.attributePoints = 0; // the creation five spent elsewhere
   c.inventory.knights_sword = 1;
   const f = G.checkItem(c, 'knights_sword');
-  assert.deepEqual(plain(f.map((x) => [x.kind, x.code, x.have, x.need])), [['requirement', 'skill', 0, 3]]);
-  assert.equal(f[0].text, "The Knight's Sword needs One-Handed 3; you have 0. More points come as you level.");
+  assert.deepEqual(plain(f.map((x) => [x.kind, x.code, x.have, x.need])), [['requirement', 'skill', 1, 4]]);
+  assert.equal(f[0].text, "The Knight's Sword needs One-Handed 4; you have 1. More points come as you level.");
   assert.equal(G.stops(f), true, 'so buying it takes a second tap');
   ch.skillPoints = 3;
-  assert.equal(G.checkItem(c, 'knights_sword')[0].text, "The Knight's Sword needs One-Handed 3; you have 0. Spend 3 skill points on it.");
+  assert.equal(G.checkItem(c, 'knights_sword')[0].text, "The Knight's Sword needs One-Handed 4; you have 1. Spend 3 skill points on it.");
   const mail = G.checkItem(c, 'mail_hauberk');
-  assert.equal(mail[0].text, 'The Mail Hauberk needs Strength 7; you have 6. More points come as you level.');
+  assert.equal(mail[0].text, 'The Mail Hauberk needs Strength 3; you have 2. More points come as you level.');
+  ch.attributePoints = 5;
+  assert.equal(G.checkItem(c, 'mail_hauberk')[0].text, 'The Mail Hauberk needs Strength 3; you have 2. Spend 1 attribute point on it.', 'P12-08: the creation points kept');
+  ch.attributePoints = 0;
   // Worn without meeting it: kept, said on the sheet, and left behind in battle (never removed).
   const before = c.equipment.weapon;
   assert.ok(CL.character.equip('knights_sword', c));
@@ -192,11 +201,11 @@ test('the gear check: what it needs, what you have, how to get it; kept, but lef
   // Armour you don't meet doesn't stop a loadout: it stays behind, and the armour is counted without it.
   c.equipment.body = 'mail_hauberk';
   const armour = CL.character.heroCombat(c, { ...c.equipment, weapon: before, weapon2: null }).armor;
-  ch.attributes.str = 7;
+  ch.attributes.str = 3;
   assert.equal(CL.character.heroCombat(c, { ...c.equipment, weapon: before, weapon2: null }).armor, armour + 5);
   assert.equal(G.bestLoadout(c), 'secondary');
   // Meet it, and the sword is in hand.
-  ch.skills.one_handed = 3;
+  ch.skills.one_handed = 4;
   assert.equal(G.bestLoadout(c), 'primary');
   assert.equal(G.battleLoadout(c).message, null);
   // Every item is still where it was: a requirement never moves one.
@@ -207,16 +216,17 @@ test('what your points would unlock: the pieces you have, by the points you have
   const { CL } = loadGame();
   const c = CL.campaign;
   const ch = c.character;
-  Object.assign(ch.skills, { one_handed: 0 });
-  ch.attributes.str = 5;
+  Object.assign(ch.skills, { one_handed: 1 });
+  ch.attributes.str = 1;
   c.inventory.war_mace = 1;
   c.inventory.knights_sword = 1;
+  ch.attributePoints = 0; // P12-08: the creation five spent elsewhere
   assert.deepEqual(plain(CL.gear.unlocks(c)), [], 'no points: nothing to say');
   ch.skillPoints = 2;
   ch.attributePoints = 0;
   assert.deepEqual(plain(CL.gear.unlocks(c)), [], 'the mace needs Strength, the sword three points');
   ch.skillPoints = 3;
-  assert.deepEqual(plain(CL.gear.unlocks(c)), [{ item: 'knights_sword', needs: 'One-Handed 3' }]);
+  assert.deepEqual(plain(CL.gear.unlocks(c)), [{ item: 'knights_sword', needs: 'One-Handed 4' }]);
   ch.attributePoints = 1;
   assert.deepEqual(plain(CL.gear.unlocks(c).map((u) => u.item)), ['knights_sword', 'war_mace']);
 });
@@ -231,8 +241,8 @@ test('regional gear fits the late budget, and specialist training gates the four
     flats_pike: 'pike_brace',
     compact_horse_bow: 'mounted_archery',
   };
-  Object.assign(c.character.attributes, { str: 8 });
-  Object.assign(c.character.skills, { riding: 4, archery: 3, polearm: 3, two_handed: 3, shield: 1 });
+  Object.assign(c.character.attributes, { str: 4 });
+  Object.assign(c.character.skills, { riding: 5, archery: 4, polearm: 4, two_handed: 4, shield: 2 });
   for (const it of Object.values(C.items).filter((it) => it.region && !it.forgedFrom)) {
     assert.equal(CL.gear.classOf(it, C), 'elite', it.id);
     const training = specialist[it.id];
@@ -245,5 +255,5 @@ test('regional gear fits the late budget, and specialist training gates the four
     }
     assert.equal(CL.gear.meets(c, it.id), true, it.id);
   }
-  assert.deepEqual(plain(CL.gear.reqOf('league_arbalest')), { str: 8 });
+  assert.deepEqual(plain(CL.gear.reqOf('league_arbalest')), { str: 4 });
 });

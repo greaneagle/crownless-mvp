@@ -549,5 +549,14 @@ input[type="checkbox"]{accent-color:var(--gold)}
 .lookCustom{width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
 .sheetLook{margin:8px 0;text-align:left}
 .sheetLook>summary{cursor:pointer;font-weight:bold;min-height:calc(44px * var(--ui-grow));display:flex;align-items:center}
+/* P12-08: Your strengths, the five creation points */
+.strengths{display:flex;flex-direction:column;gap:4px;text-align:left}
+.strLeft{margin:2px 0 4px;font-size:calc(13px * var(--ui-scale))}
+.strRow{display:grid;grid-template-columns:minmax(90px,auto) auto 2.2em auto 1fr;align-items:center;gap:6px}
+.strName{font-size:calc(13px * var(--ui-scale))}
+.strValue{text-align:center;font-weight:bold;font-size:calc(15px * var(--ui-scale))}
+.strengths .strBtn{min-width:calc(44px * var(--ui-grow));min-height:calc(44px * var(--ui-grow));padding:0 8px;margin:0}
+.strEffect{font-size:calc(12px * var(--ui-scale));color:#d8ccb0}
+@media(max-width:620px){.strRow{grid-template-columns:minmax(80px,auto) auto 2em auto}.strEffect{grid-column:1/-1;margin-bottom:4px}}
 @media(max-height:430px){.lookFace{width:96px;height:96px}.lookBody{width:64px;height:96px}}
 @media(max-width:620px){.lookArea{flex-direction:column;align-items:stretch}.lookPreview{position:static}}

@@ -27,7 +27,7 @@ const SCENES = {
   },
   mounted: (CL, c) => {
     Object.assign(c.equipment, { weapon: 'arming_sword', horse: 'rouncey' });
-    c.character.skills.riding = 3;
+    c.character.skills.riding = 4;
     for (const t of ['footman', 'hunter']) CL.save.addSoldier(c, t);
     return { id: 'parity-ride', name: 'ride', map: 'grass_field', waves: [{ looter: 5 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 } };
   },

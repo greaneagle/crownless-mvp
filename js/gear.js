@@ -359,14 +359,17 @@
     const CH = CL.character;
     // A content set without a budget (a world or pack checked on its own) is held to the game's.
     const own = CL.content.table('budget');
-    const B = C.budget || (own.cap ? own : { cap: CH?.MAX_LEVEL ?? 20, middle: 10, late: 15 });
+    const B = C.budget || (own.cap ? own : { cap: CH?.MAX_LEVEL ?? 99, middle: 25, late: 50 });
     const isInt = (n) => Number.isInteger(n);
     if (!(isInt(B.cap) && isInt(B.middle) && isInt(B.late) && B.middle > 1 && B.middle < B.late && B.late <= B.cap)) err('budget: needs whole levels with 1 < middle < late ≤ cap');
     else if (CH && B.cap !== CH.MAX_LEVEL) err(`budget: the cap ${B.cap} isn't the game's ${CH.MAX_LEVEL}`);
     if (errs.length) return errs;
-    const BASE = 5;
-    const top = BASE + 1 + Math.floor(B.cap / 2); // the most an attribute can be: start, origin, every point
-    const maxSkill = CH?.MAX_SKILL ?? 10;
+    // P12-08: from a beginner's 1 (attributes and skills); the most an attribute can be: start, origin,
+    // the creation five and every point, within the cap.
+    const BASE = CH?.BASE_ATTRIBUTE ?? 1;
+    const SKILL0 = CH?.BASE_SKILL ?? 1;
+    const top = Math.min(CH?.MAX_ATTRIBUTE ?? 20, BASE + 1 + (CH?.CREATION_POINTS ?? 5) + Math.floor(B.cap / 2));
+    const maxSkill = CH?.MAX_SKILL ?? 20;
     const shape = (r, where) => {
       if (r == null) return;
       if (typeof r !== 'object' || Array.isArray(r)) return err(`${where}: req must be an object`);
@@ -374,7 +377,7 @@
       for (const a of ['str', 'agi']) if (r[a] != null && !(isInt(r[a]) && r[a] > BASE && r[a] <= top)) err(`${where}: req.${a} must be a whole number from ${BASE + 1} to ${top}`);
       for (const [k, n] of Object.entries(r.skills || {})) {
         if (!C.skills?.[k]) err(`${where}: req names an unknown skill ${k}`);
-        if (!(isInt(n) && n >= 1 && n <= maxSkill)) err(`${where}: req.skills.${k} must be from 1 to ${maxSkill}`);
+        if (!(isInt(n) && n > SKILL0 && n <= maxSkill)) err(`${where}: req.skills.${k} must be from ${SKILL0 + 1} to ${maxSkill}`);
       }
       if (r.training != null && (!C.training?.[r.training] || C.training[r.training].teaches)) err(`${where}: no one teaches the training ${r.training}`);
     };
@@ -396,9 +399,9 @@
         continue;
       }
       const level = cls === 'advanced' ? B.middle : B.late;
-      const pts = CH ? CH.pointsAt(level) : { skills: level - 1, attributes: Math.floor(level / 2) };
+      const pts = CH ? CH.pointsAt(level) : { skills: level - 1, attributes: 5 + Math.floor(level / 2) };
       const attrs = Math.max(0, (r.str || BASE) - BASE) + Math.max(0, (r.agi || BASE) - BASE);
-      const skills = Object.values(r.skills || {}).reduce((a, b) => a + b, 0);
+      const skills = Object.values(r.skills || {}).reduce((a, b) => a + b - SKILL0, 0); // the ranks above a beginner's
       if (attrs > Math.floor(pts.attributes / 2)) err(`${where}: an ${cls} piece may need ${Math.floor(pts.attributes / 2)} attribute points of level ${level}'s ${pts.attributes}, not ${attrs}`);
       if (skills > Math.floor(pts.skills / 2)) err(`${where}: an ${cls} piece may need ${Math.floor(pts.skills / 2)} skill points of level ${level}'s ${pts.skills}, not ${skills}`);
       if (r.training && cls !== 'elite') err(`${where}: only an elite piece may need training`);

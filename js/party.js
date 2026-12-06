@@ -70,7 +70,7 @@
     const fiefs = camp.holdings ? CL.realm.fiefsOf('player', camp).map((sid) => camp.holdings[sid]) : [];
     const parts = {
       base: LIMIT.base,
-      leadership: LIMIT.leadership * CL.character.skill('leadership', camp),
+      leadership: LIMIT.leadership * CL.character.skillAbove('leadership', camp), // P12-08: the ranks above a beginner's
       renown: Math.floor((camp.renown || 0) / LIMIT.renownPer),
       officers: LIMIT.officer * (CL.companion.slots(camp) + (CL.retinue?.slots(camp) || 0)),
       land: fiefs.reduce((n, h) => n + (h.kind === 'village' ? LIMIT.village : LIMIT.seat), 0),

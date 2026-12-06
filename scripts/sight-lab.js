@@ -12,7 +12,7 @@ function sample({ night = false, from = GRASS, to = GRASS, pathfinding = 0, mara
   const { CL } = loadGame();
   const c = CL.campaign;
   c.roster = [];
-  c.character.skills.pathfinding = pathfinding;
+  c.character.skills.pathfinding = pathfinding + 1; // P12-08: `pathfinding` ranks above a beginner's 1
   Object.assign(c.world, { x: from[0], y: from[1], location: null });
   if (horse) c.equipment.horse = 'rouncey';
   if (mara) c.companion = { id: 'mara' };

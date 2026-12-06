@@ -148,7 +148,7 @@
     for (const s of c.roster) if (s.woundedUntil === null) p += troopPower(s.troop) * COMPANY.factor * (CL.blacksmith?.powerFactor(s) ?? 1) * (CL.traits?.power(s) ?? 1); // fine kit (P7-03), trait (P7-07)
     p += CL.companion?.power(c) || 0; // Mara, if she is fit
     p += CL.retinue?.power(c) || 0; // the other companions with you (P7-06)
-    return p * (1 + TACTICS * CL.character.skill('tactics', c));
+    return p * (1 + TACTICS * CL.character.skillAbove('tactics', c));
   }
 
   const roles = (troops) => {
@@ -213,7 +213,7 @@
     if (mara) own.push(`your companion ${mara.toFixed(1)}`);
     const others = CL.retinue?.power(c) || 0;
     if (others) own.push(`your other companions ${others.toFixed(1)}`);
-    const tactics = CL.character.skill('tactics', c);
+    const tactics = CL.character.skillAbove('tactics', c);
     const assessed = estimateForBattle || estimate(playerTroops(c), enemyTroops, playerPower(c), troopsPower(enemyTroops));
     const pp = assessed.ownPower;
     const pe = assessed.otherPower;

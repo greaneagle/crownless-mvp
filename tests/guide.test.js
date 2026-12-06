@@ -44,7 +44,8 @@ test('with each origin, the guide meets you where you begin: the town, then hiri
     // Each shows once.
     assert.deepEqual(showAll(CL, 'settlement'), [], `${origin}: not again`);
     CL.game.mode = 'map';
-    assert.deepEqual(showAll(CL, 'map'), ['map'], `${origin}: the map step on the map`);
+    // P12-08: then the hint for the five creation points, kept (none placed in this start).
+    assert.deepEqual(showAll(CL, 'map'), ['map', 'points'], `${origin}: the map step on the map`);
   }
 });
 

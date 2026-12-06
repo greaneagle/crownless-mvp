@@ -49,23 +49,23 @@ test('the hero’s body: reach and timing from the weapon in hand, speed from a 
   const P = CL.profile;
   const B = CL.content.table('body');
   const resolve = (eq) => P.resolve({ hero: c, equipment: { ...c.equipment, ...eq } });
-  c.character.attributes.agi = 5;
+  c.character.attributes.agi = 1;
   const sword = resolve({ weapon: 'arming_sword', body: 'clothing' });
   assert.equal(sword.reach, CL.content.table('weapon_families').sword.reach, 'not the hero troop’s 67');
   assert.equal(sword.speed, B.speed, 'not the hero troop’s 142');
   assert.ok(resolve({ weapon: 'ash_spear' }).reach > sword.reach);
   assert.ok(resolve({ body: 'mail_hauberk' }).speed < sword.speed, 'mail slows you (a placeholder until P11-06)');
-  c.character.attributes.agi = 8;
+  c.character.attributes.agi = 4;
   assert.ok(Math.abs(resolve({ body: 'clothing' }).speed - B.speed * (1 + 3 * B.agility)) < 1e-9, 'Agility: a share a point above 5');
   // Its skill trains it: One-Handed for a sword, Two-Handed for a greatsword, Polearm for a spear.
   c.character.skills = { ...c.character.skills, one_handed: 0, two_handed: 0, polearm: 0 };
   const plainSword = resolve({ weapon: 'arming_sword' });
-  c.character.skills.one_handed = 5;
+  c.character.skills.one_handed = 6;
   const trained = resolve({ weapon: 'arming_sword' });
   assert.ok(Math.abs(trained.damage - plainSword.damage * 1.15) < 1e-9, '+3% a point');
   assert.ok(trained.timing.recovery < plainSword.timing.recovery && trained.cooldown.hero < plainSword.cooldown.hero, 'a little quicker');
   assert.equal(resolve({ weapon: 'ash_spear' }).damage, CL.content.item('ash_spear').stats.damage, 'One-Handed doesn’t train a spear');
-  c.character.skills.polearm = 2;
+  c.character.skills.polearm = 3;
   assert.ok(Math.abs(resolve({ weapon: 'ash_spear' }).damage - CL.content.item('ash_spear').stats.damage * 1.06) < 1e-9);
   // In battle: a greatsword has a weapon guard, a sword and shield the shield, fists nothing.
   CL.combat.startBattle();
@@ -207,7 +207,7 @@ test('the Shield skill: more before it breaks, quicker recovery, a little wider'
   const g = CL.game;
   const h = g.hero;
   const narrow = CL.combat.blockArc(h);
-  c.character.skills.shield = 5;
+  c.character.skills.shield = 6;
   CL.profile.apply(h, CL.profile.resolve({ hero: c, equipment: c.equipment }));
   assert.ok(CL.combat.blockArc(h) < narrow, 'a wider cover (a smaller minimum dot product)');
   const foe = CL.units.makeUnit(140, h.y, 'enemy', 'reaver');

@@ -71,7 +71,7 @@ function companyGame(seed) {
   const { CL } = loadGame({ seed });
   CL.ui = headlessUi(CL);
   const c = CL.campaign;
-  c.character.skills.leadership = 2; // room for both
+  c.character.skills.leadership = 3; // room for both
   if (!CL.companion.join(c, 'mara') || !CL.retinue.join(c, 'sigrun')) throw new Error('companions did not join');
   return CL;
 }

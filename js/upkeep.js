@@ -40,7 +40,7 @@
     const base = CL.content.get('markets', RATION_ITEM).basePrice;
     const grain = c.markets?.[c.world?.location]?.grain;
     const scarcity = typeof grain === 'number' ? 0.5 + 0.5 * grain : 1;
-    return Math.max(1, Math.round(base * scarcity * (1 - 0.01 * CL.character.skill('trade', c))));
+    return Math.max(1, Math.round(base * scarcity * (1 - 0.01 * CL.character.skillAbove('trade', c))));
   }
 
   /** Move food items (e.g. "Three Days of Food") from the pack into the ration stock. */

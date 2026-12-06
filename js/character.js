@@ -101,20 +101,78 @@
       gender,
     );
   }
-  const BASE_ATTRIBUTE = 5;
+  // P12-08 (D-P12k): attributes and skills start at 1 (a beginner), to 20; five attribute points to place
+  // at creation (or keep); a skill point every level and an attribute point every second, to level 99.
+  const BASE_ATTRIBUTE = 1;
+  const BASE_SKILL = 1;
   const MAX_ATTRIBUTE = 20;
-  const MAX_SKILL = 10;
+  const MAX_SKILL = 20;
+  const CREATION_POINTS = 5;
   const MAX_NAME = 20;
   const UNARMED_DAMAGE = 6;
   const SKILL_DAMAGE = 0.03; // GDD §6: × (1 + 0.03 × WeaponSkill)
   const PATHFINDING_SPEED = 0.03; // per point; GDD names the skill, the rate is our starting value
-  // P11-03 (D-P11b): the cap raised from the GDD's 10 so the points fit ten skills (data/character.js
-  // `budget.cap`, checked equal by tests/requirements.test.js). Levels 1–10 cost what they did.
-  const MAX_LEVEL = 20;
-  /** Past level 10 each level costs STEP more than the one before, from 10's own cost (measured, §7). */
+  // P12-08 (D-P12k, D-P12l): the cap 99 (data/character.js `budget.cap`, checked equal by
+  // tests/requirements.test.js). Levels 1–10 cost what they did; from 10 the curve is RuneScape's shape
+  // (the cumulative total doubling about every 7 levels), scaled by S (provisional, Q-6).
+  const MAX_LEVEL = 99;
   const CURVE_FROM = 10;
-  const CURVE_STEP = 550;
-  const INT_XP = 0.02; // GDD: INT modestly influences XP — +2% per point above 5
+  const CURVE_S = 11; // the cost of 10 → 11 about today's (2,248 against 2,239); docs/changes/p12-08.md
+  const INT_XP = 0.02; // GDD: INT modestly influences XP — +2% per point above a beginner's (P12-09 bounds it)
+  /**
+   * Until P12-23 builds XP that grows with what you do (D-P12t), the existing sources' awards grow with
+   * the level instead, as the curve does past 10 (provisional, so levelling stays testable).
+   */
+  const xpGrowth = (level) => 2 ** (Math.max(0, level - CURVE_FROM) / 7);
+  CL.tuning?.register('progression.xpReward', { group: 'Progression', label: 'XP reward multiplier', help: 'Every XP award the hero earns is multiplied by this (debug only; Intelligence and the provisional growth still apply).', default: 1, min: 0, max: 50, step: 0.5, kind: 'number' });
+  CL.tuning?.register('progression.curveScale', { group: 'Progression', label: 'XP curve scale (S)', help: 'The scale of the XP curve past level 10: each level from 10 costs S × (level + 300 × 2^(level/7)) / 4. Levels 1 to 10 are unchanged.', default: CURVE_S, min: 1, max: 50, step: 0.5, kind: 'number' });
+  const curveScale = () => CL.tuning?.get('progression.curveScale') ?? CURVE_S;
+
+  // ---- The rank contract (P12-08, D-P12m): every rank-dependent effect is max × curve(rank) ----
+
+  /**
+   * A curve's value at an effective rank: bounded (0 to 1), monotonic, rank 1 gives `from` (a functional
+   * beginner), and ranks above the effective ceiling give no more. `linear` grows evenly; `concave`
+   * (`k`) grows faster early and eases off (for an effect with a safety cap). @param {any} def @param {number} rank
+   */
+  function curveValue(def, rank) {
+    const R = rankCeiling();
+    const r = Math.min(R, Math.max(1, Number.isFinite(rank) ? rank : 1));
+    const g = def.shape === 'concave' ? (1 - Math.exp(-def.k * (r - 1))) / (1 - Math.exp(-def.k * (R - 1))) : (r - 1) / (R - 1);
+    return def.from + (1 - def.from) * g;
+  }
+  const rankCurves = () => CL.content.table('rankCurves') || {};
+  /** The effective ceiling: base plus bonuses may pass 20, to here (provisional 25). */
+  const rankCeiling = () => rankCurves().ceiling || 25;
+  /**
+   * What breaks the contract in a curve, in words (none: it keeps it): bounded, monotonic, rank 1
+   * functional, 90% of the maximum not before base rank 15, a small gain past 20 up to the ceiling.
+   * @param {any} def
+   */
+  function curveProblems(def) {
+    const out = [];
+    if (!def || !['linear', 'concave'].includes(def.shape)) return ['shape must be linear or concave'];
+    if (!(def.from > 0 && def.from < 1)) out.push('from (rank 1) must be above 0 and below 1');
+    if (def.shape === 'concave' && !(def.k > 0)) out.push('k must be above 0');
+    if (out.length) return out;
+    const R = rankCeiling();
+    let last = -1;
+    for (let r = 1; r <= R + 5; r++) {
+      const v = curveValue(def, r);
+      if (!(v >= 0 && v <= 1)) out.push(`rank ${r}: ${v} outside 0 to 1`);
+      if (r <= R && v <= last) out.push(`rank ${r}: no gain over rank ${r - 1}`);
+      if (r > R && v !== curveValue(def, R)) out.push(`rank ${r}: past the ceiling ${R}`);
+      if (r < 15 && v >= 0.9) out.push(`rank ${r}: 90% before rank 15`);
+      last = v;
+    }
+    return out;
+  }
+  /** An effect by the contract: `max` × the named curve at an effective rank. @param {string} id @param {number} rank @param {number} max */
+  function rankEffect(id, rank, max) {
+    const def = rankCurves().curves?.[id];
+    if (!def) throw new Error(`No rank curve ${id}`);
+    return max * curveValue(def, rank);
+  }
 
   const camp = () => CL.campaign;
   const skillIds = () => Object.keys(CL.content.table('skills'));
@@ -135,12 +193,36 @@
   const origins = () => CL.content.table('origins');
   const defaultOrigin = () => (origins().farmhand ? 'farmhand' : Object.keys(origins())[0]);
 
-  function create({ name, gender, cloak, origin, look }) {
+  /**
+   * P12-08: the creation points placed: whole numbers, none negative, five at most in all, and no
+   * attribute past its cap with the origin's +1. Anything else places none. @param {any} raw @param {any} attributes
+   */
+  function cleanStrengths(raw, attributes) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    let n = 0;
+    for (const a of ATTRIBUTES) {
+      const v = raw[a] ?? 0;
+      if (!Number.isInteger(v) || v < 0 || attributes[a] + v > MAX_ATTRIBUTE) return {};
+      if (v) out[a] = v;
+      n += v;
+    }
+    return n <= CREATION_POINTS ? out : {};
+  }
+
+  /** P12-08: an origin's suggested placing of the five points (Q-7), or none. @param {string} origin */
+  const suggestedStrengths = (origin) => ({ ...(origins()[origin]?.strengths || {}) });
+
+  function create({ name, gender, cloak, origin, look, strengths }) {
     const bg = origins()[origin] || origins()[defaultOrigin()];
     const attributes = Object.fromEntries(ATTRIBUTES.map((a) => [a, BASE_ATTRIBUTE]));
-    const skills = Object.fromEntries(skillIds().map((s) => [s, 0]));
+    const skills = Object.fromEntries(skillIds().map((s) => [s, BASE_SKILL]));
     attributes[bg.attribute] += 1;
     skills[bg.skill] += 1;
+    // P12-08: the five points: those placed count as spent (retraining gives them back); the rest are kept.
+    const placed = cleanStrengths(strengths, attributes);
+    for (const [a, v] of Object.entries(placed)) attributes[a] += v;
+    const used = Object.values(placed).reduce((x, y) => x + y, 0);
     return {
       name: cleanName(name),
       gender: GENDERS.includes(gender) ? gender : 'unspecified',
@@ -152,9 +234,9 @@
       level: 1,
       xp: 0, // toward the next level
       skillPoints: 0,
-      attributePoints: 0,
+      attributePoints: CREATION_POINTS - used,
       // P11-03: the points spent on each (what retraining gives back), and the training done (P11-17).
-      spent: { attributes: {}, skills: {} },
+      spent: { attributes: { ...placed }, skills: {} },
       training: {},
     };
   }
@@ -162,27 +244,32 @@
   // ---- Levels (GDD §5) ----
 
   /**
-   * XP needed to go from level L to L + 1: round(100 × L^1.35) to level 10 (as the GDD); from 10, a
-   * flatter line, CURVE_STEP more each level (P11-03, set from P11-00's measured pace).
+   * XP needed to go from level L to L + 1: round(100 × L^1.35) to level 10 (as the GDD); from 10,
+   * P12-08's exponential: round(S × (L + 300 × 2^(L/7)) / 4), the cumulative total doubling about every 7 levels.
    */
-  const xpToNext = (level) => (level < CURVE_FROM ? Math.round(100 * level ** 1.35) : Math.round(100 * CURVE_FROM ** 1.35) + CURVE_STEP * (level - CURVE_FROM));
+  const xpToNext = (level) => (level < CURVE_FROM ? Math.round(100 * level ** 1.35) : Math.round((curveScale() * (level + 300 * 2 ** (level / 7))) / 4));
   /** All the XP from level 1 to `level`. */
   const xpTotal = (level) => {
     let n = 0;
     for (let L = 1; L < level; L++) n += xpToNext(L);
     return n;
   };
-  /** The points a character has earned by a level: a skill point each level, an attribute point each even one. */
-  const pointsAt = (level) => ({ skills: level - 1, attributes: Math.floor(level / 2) });
+  /**
+   * The points a character has had to place by a level: a skill point each level, an attribute point each
+   * even one, and (P12-08) the five at creation.
+   */
+  const pointsAt = (level) => ({ skills: level - 1, attributes: CREATION_POINTS + Math.floor(level / 2) });
 
   /**
-   * Add XP (scaled by Intelligence). Each level: +1 skill point; every 2nd level: +1 attribute
-   * point. Returns the number of levels gained.
+   * Add XP (scaled by Intelligence; P12-08: by the provisional growth with the level and the debug
+   * multiplier). Each level: +1 skill point; every 2nd level: +1 attribute point. Returns the levels
+   * gained. `raw` (the debug grant): exactly `amount`.
    */
-  function gainXp(amount, c = camp()) {
+  function gainXp(amount, c = camp(), { raw = false } = {}) {
     const ch = c.character;
-    if (!ch || amount <= 0) return 0;
-    ch.xp += Math.round(amount * (1 + INT_XP * (attribute('int', c) - BASE_ATTRIBUTE)));
+    if (!ch || amount <= 0 || ch.level >= MAX_LEVEL) return 0;
+    const scale = raw ? 1 : (1 + INT_XP * (attribute('int', c) - BASE_ATTRIBUTE)) * xpGrowth(ch.level) * (CL.tuning?.get('progression.xpReward') ?? 1);
+    ch.xp += Math.round(amount * scale);
     let gained = 0;
     while (ch.level < MAX_LEVEL && ch.xp >= xpToNext(ch.level)) {
       ch.xp -= xpToNext(ch.level);
@@ -196,6 +283,30 @@
     if (gained) CL.diag.log('info', 'Level up', { level: ch.level, skillPoints: ch.skillPoints, attributePoints: ch.attributePoints });
     return gained;
   }
+
+  /**
+   * Debug (P12-08): the hero at a level, with the points that level brings (none taken back going down
+   * past what is spent: the unspent ones only). @param {number} level
+   */
+  function setLevel(level, c = camp()) {
+    const ch = c.character;
+    if (!ch || !Number.isInteger(level) || level < 1 || level > MAX_LEVEL) return false;
+    const spentA = Object.values(ch.spent.attributes).reduce((a, b) => a + b, 0);
+    const spentS = Object.values(ch.spent.skills).reduce((a, b) => a + b, 0);
+    const pts = pointsAt(level);
+    ch.level = level;
+    ch.xp = 0;
+    ch.attributePoints = Math.max(0, pts.attributes - spentA);
+    ch.skillPoints = Math.max(0, pts.skills - spentS);
+    return true;
+  }
+
+  /**
+   * P12-08's bridge until P12-09: the ranks above a beginner's, what the effects of 6.7.0 read (so a new
+   * hero at 1 plays as one at 5 and 0 did). @param {string} id
+   */
+  const attributeAbove = (id, c = camp()) => attribute(id, c) - BASE_ATTRIBUTE;
+  const skillAbove = (id, c = camp()) => Math.max(0, skill(id, c) - BASE_SKILL);
 
   function spendSkill(id, c = camp()) {
     const ch = c.character;
@@ -264,9 +375,9 @@
    */
   function baseSkill(id, c = camp()) {
     const ch = c.character;
-    if (!ch) return 0;
+    if (!ch) return BASE_SKILL;
     const taught = CL.content.table('training');
-    let n = ch.skills?.[id] ?? 0;
+    let n = ch.skills?.[id] ?? BASE_SKILL;
     for (const t of Object.keys(ch.training || {})) n += taught[t]?.skills?.[id] || 0;
     return Math.min(MAX_SKILL, n);
   }
@@ -297,7 +408,7 @@
   /** World-map speed multiplier from Pathfinding and a horse. */
   function travelFactor(c = camp()) {
     const horse = c.equipment?.horse ? CL.content.item(c.equipment.horse) : null;
-    return (1 + PATHFINDING_SPEED * skill('pathfinding', c)) * (1 + (horse?.stats.travel || 0));
+    return (1 + PATHFINDING_SPEED * skillAbove('pathfinding', c)) * (1 + (horse?.stats.travel || 0));
   }
 
   // ---- Equipment (atomic: an item is always in exactly one place) ----
@@ -367,12 +478,14 @@
   function sanitize(d) {
     if (!d || typeof d !== 'object' || !origins()[d.origin]) return null;
     const ch = create({ name: d.name, gender: d.gender, cloak: d.cloak, origin: d.origin, look: d.look });
-    for (const a of ATTRIBUTES) if (isInt(d.attributes?.[a], 1, MAX_ATTRIBUTE)) ch.attributes[a] = d.attributes[a];
-    for (const s of skillIds()) if (isInt(d.skills?.[s], 0, MAX_SKILL)) ch.skills[s] = d.skills[s];
+    for (const a of ATTRIBUTES) if (isInt(d.attributes?.[a], BASE_ATTRIBUTE, MAX_ATTRIBUTE)) ch.attributes[a] = d.attributes[a];
+    for (const s of skillIds()) if (isInt(d.skills?.[s], BASE_SKILL, MAX_SKILL)) ch.skills[s] = d.skills[s];
     if (isInt(d.level, 1, MAX_LEVEL)) ch.level = d.level;
-    if (isInt(d.xp, 0, 1e9)) ch.xp = d.xp;
-    if (isInt(d.skillPoints, 0, 99)) ch.skillPoints = d.skillPoints;
-    if (isInt(d.attributePoints, 0, 99)) ch.attributePoints = d.attributePoints;
+    if (isInt(d.xp, 0, 1e12)) ch.xp = d.xp;
+    // P12-08: never more points than the cap brings (the creation five included): a save can't mint them.
+    const most = pointsAt(MAX_LEVEL);
+    if (isInt(d.skillPoints, 0, 1e6)) ch.skillPoints = Math.min(d.skillPoints, most.skills);
+    if (isInt(d.attributePoints, 0, 1e6)) ch.attributePoints = Math.min(d.attributePoints, most.attributes);
     // P11-03: what was spent on each (never more than it holds), and the training done.
     for (const a of ATTRIBUTES) if (isInt(d.spent?.attributes?.[a], 1, ch.attributes[a])) ch.spent.attributes[a] = d.spent.attributes[a];
     for (const k of skillIds()) if (isInt(d.spent?.skills?.[k], 1, ch.skills[k])) ch.spent.skills[k] = d.spent.skills[k];
@@ -416,14 +529,24 @@
     MAX_LEVEL,
     MAX_SKILL,
     MAX_ATTRIBUTE,
+    BASE_ATTRIBUTE,
+    BASE_SKILL,
+    CREATION_POINTS,
     UNARMED_DAMAGE,
     SKILL_DAMAGE,
     CURVE_FROM,
-    CURVE_STEP,
+    CURVE_S,
     xpToNext,
     xpTotal,
+    xpGrowth,
     pointsAt,
     gainXp,
+    setLevel,
+    cleanStrengths,
+    suggestedStrengths,
+    attributeAbove,
+    skillAbove,
+    rank: { value: curveValue, effect: rankEffect, problems: curveProblems, ceiling: rankCeiling, curves: () => ({ ...(rankCurves().curves || {}) }) },
     retrain,
     baseSkill,
     baseAttribute,

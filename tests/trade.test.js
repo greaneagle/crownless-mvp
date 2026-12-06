@@ -25,7 +25,7 @@ test('GDD price formula with Trade helping both buying and selling', () => {
   // Stonebridge grain: base 10 × scarcity 0.95
   assert.equal(T.unitBuyPrice(c, 'stonebridge', 'grain'), 10); // round(9.5)
   assert.equal(T.unitSellPrice(c, 'stonebridge', 'grain'), 7); // round(7.125)
-  c.character.skills.trade = 10;
+  c.character.skills.trade = 11;
   assert.equal(T.unitBuyPrice(c, 'stonebridge', 'grain'), 9); // round(8.55)
   // round(7.84) = 8; the rounding guard (sell < buy one step earlier = 9) allows it
   assert.equal(T.unitSellPrice(c, 'stonebridge', 'grain'), 8);

@@ -1,6 +1,7 @@
 /* Crownless content: character creation (GDD §5). Plain classic script; no modules, no fetch.
- * attributes: str, agi, int, cha (all start at 5). Skills start at 0. An origin (data/origins.js,
- * P10-05) adds +1 to one attribute and +1 to one skill, and supplies the starting kit.
+ * attributes: str, agi, int, cha; skills (P12-08, D-P12k): all start at 1, to 20. An origin
+ * (data/origins.js, P10-05) adds +1 to one attribute and +1 to one skill, and supplies the starting kit;
+ * the player places five attribute points at creation (or keeps them).
  * P11-03: `effect` is what a skill or attribute does, in the player's words; a skill whose work comes
  * with a later task says so ("From 5.5.0"). `budget` (D-P11b): the level cap, and the middle and late
  * levels the requirement rule measures an advanced and an elite piece against (docs/PHASE-11-PLAN.md
@@ -22,11 +23,26 @@
   };
   C.attributes = {
     str: { id: 'str', name: 'Strength', effect: '+5 health and more you carry easily a point; what heavy weapons, armour and crossbows need' },
-    agi: { id: 'agi', name: 'Agility', effect: '+2% walking pace a point above 5, and 6% less slowed by a heavy load' },
-    int: { id: 'int', name: 'Intelligence', effect: '+2% experience a point above 5' },
+    agi: { id: 'agi', name: 'Agility', effect: '+2% walking pace a point above 1, and 6% less slowed by a heavy load' },
+    int: { id: 'int', name: 'Intelligence', effect: '+2% experience a point above 1' },
     cha: { id: 'cha', name: 'Charisma', effect: 'Opens what some people in the story ask of you' }
   };
-  C.budget = { cap: 20, middle: 10, late: 15 };
+  // P12-08: the cap 99; an advanced piece is measured against level 25 (the end of "developing") and an
+  // elite one against 50 (within "experienced"): provisional (docs/PHASE-12-ROADMAP.md, the pacing bands).
+  C.budget = { cap: 99, middle: 25, late: 50 };
+  // P12-08 (D-P12m): the rank contract. Every rank-dependent effect is `max × curve(rank)`, the curve one
+  // of these: `from` is rank 1's share (a functional beginner); `linear` grows evenly, `concave` (`k`)
+  // faster early, easing off. Effective rank (base plus companions, retinue, gear, training) may pass 20
+  // to `ceiling` (provisional) and gains a little there; nothing past it. No curve reaches 90% before 15
+  // (tests/rank-contract.test.js). P12-09 puts each effect on one.
+  C.rankCurves = {
+    ceiling: 25,
+    curves: {
+      steady: { shape: 'linear', from: 0.04 },
+      easing: { shape: 'concave', from: 0.1, k: 0.12 },
+      beginner: { shape: 'concave', from: 0.5, k: 0.08 }
+    }
+  };
   // P12-07 (D-P12n): what the player chooses their look from. Colours from the art kit's own (SKINS, HAIRS,
   // EYES, the four cloaks) and a few storybook ones; each list ends in Custom in the editor (any #rrggbb).
   // Faces: named picks from the kit's 81 (shape, brow, nose, mouth, each 0–2); "Other" steps through

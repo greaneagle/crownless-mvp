@@ -129,11 +129,11 @@
       const part = weaponPart(w.family, w.item);
       const H = CL.character;
       const shield = eq?.offhand ? CL.content.item(eq.offhand) : null;
-      const hp = 60 + 5 * H.attribute('str', c);
+      const hp = 85 + 5 * H.attributeAbove('str', c); // P12-08: 85 at a beginner's 1, as at 5 before (P12-09 re-sets it)
       const baseDamage = w.item ? w.item.stats.damage : H.UNARMED_DAMAGE;
       // P11-05: the weapon's own skill trains it: +3% damage a point (One-Handed did for every weapon),
       // and a little less recovery (the family's skillRecovery a point, at most a third).
-      const trained = part.skill ? H.skill(part.skill, c) : 0;
+      const trained = part.skill ? H.skillAbove(part.skill, c) : 0; // P12-08: the ranks above a beginner's
       // P11-06: the load carried (the whole kit, not only what's in hand) slows the recovery when heavy.
       const enc = encumbrance(c, source.carried || eq);
       const slower = part.timing.recovery * (enc.recovery - 1);
@@ -148,10 +148,10 @@
       let ranged = null;
       if (part.familyRanged) {
         const fr = { ...part.familyRanged, ...(w.item?.combat?.ranged || {}) };
-        const archery = H.skill('archery', c);
+        const archery = H.skillAbove('archery', c);
         const crossbow = part.family === 'crossbow';
         let draw = fr.draw ?? fr.cooldown;
-        draw *= crossbow ? Math.max(0.6, 1 - 0.04 * (H.baseAttribute('str', c) - 6)) : Math.max(0.6, 1 - 0.03 * archery);
+        draw *= crossbow ? Math.max(0.6, 1 - 0.04 * (H.baseAttribute('str', c) - H.BASE_ATTRIBUTE - 1)) : Math.max(0.6, 1 - 0.03 * archery);
         draw *= enc.draw;
         const limit = w.item?.combat?.armourLimit ?? w.family.armourLimit;
         const body = eq?.body ? CL.content.table('items')[eq.body] : null;
@@ -181,7 +181,7 @@
         canBlock,
         guardKind: canBlock ? 'shield' : part.guardKind === 'weapon' ? 'weapon' : 'none',
         // The Shield skill: more a shield takes before it breaks, a quicker recovery, a little wider.
-        shieldSkill: H.skill('shield', c),
+        shieldSkill: H.skillAbove('shield', c),
       };
     } else if (source.companion) {
       // (A companion keeps their own body: data/companions.js; their guard is none, as before.)
@@ -230,8 +230,8 @@
   /** P11-06: what a character carries easily, from base Strength (the base capacity with no character). */
   function capacityOf(c) {
     const E = CL.content.table('encumbrance');
-    const str = c?.character ? CL.character.baseAttribute('str', c) : 5;
-    return E.capacity.base + E.capacity.perStr * (str - 5);
+    const above = c?.character ? CL.character.baseAttribute('str', c) - CL.character.BASE_ATTRIBUTE : 0; // P12-08: from a beginner's 1
+    return E.capacity.base + E.capacity.perStr * above;
   }
 
   /**
@@ -244,7 +244,7 @@
     const capacity = capacityOf(c);
     const ratio = load / capacity;
     const band = E.bands.find((b) => b.upTo == null || ratio <= b.upTo + 1e-9) || E.bands[E.bands.length - 1];
-    const agi = c?.character ? CL.character.attribute('agi', c) - 5 : 0;
+    const agi = c?.character ? CL.character.attributeAbove('agi', c) : 0;
     const eased = Math.max(0, 1 - (E.agility || 0) * agi); // Agility lessens what the load costs
     return {
       load,
@@ -264,7 +264,7 @@
    */
   function heroSpeed(c, kit) {
     const B = CL.content.table('body');
-    const agi = CL.character.attribute('agi', c) - 5;
+    const agi = CL.character.attributeAbove('agi', c);
     return (B.speed || 100) * (1 + (B.agility || 0) * agi) * encumbrance(c, kit).speed;
   }
 

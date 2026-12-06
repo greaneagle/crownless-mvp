@@ -35,7 +35,7 @@ test('items and stats', () => {
   assert.equal(D.adjustStat('str', 30), true);
   assert.equal(CL.campaign.character.attributes.str, 20, 'clamped');
   D.adjustStat('one_handed', -5);
-  assert.equal(CL.campaign.character.skills.one_handed, 0);
+  assert.equal(CL.campaign.character.skills.one_handed, 1, 'P12-08: a beginner’s 1 at the least');
   assert.equal(D.adjustStat('luck', 1), false);
 });
 

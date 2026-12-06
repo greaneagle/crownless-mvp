@@ -64,7 +64,7 @@ test('horseback and heavy armour: incompatible, penalty, from the profile (P11-0
     },
   });
   const c = CL.campaign;
-  c.character.attributes.str = 7; // P11-03: what the hauberk needs
+  c.character.attributes.str = 3; // P11-03: what the hauberk needs
   const G = CL.gear;
   const kit = (w, body = 'gambeson') => ({ ...c.equipment, weapon: w, offhand: null, body });
   assert.deepEqual(codes(G.check(c, kit('test_bow'), { mounted: true, which: 'primary' })), [['incompatible', 'mounted']]);

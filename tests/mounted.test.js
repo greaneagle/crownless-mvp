@@ -7,12 +7,12 @@ const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers/load');
 
 /** A battle with the hero on a horse (Riding to meet it), at (300, 300) facing right, foes placed relative. */
-function ride({ horse = 'rouncey', weapon = 'arming_sword', map = 'grass_field', foes = [['looter', 1500, 0]], riding = 3, setup } = {}) {
+function ride({ horse = 'rouncey', weapon = 'arming_sword', map = 'grass_field', foes = [['looter', 1500, 0]], riding = 4, setup } = {}) { // P12-08: ranks from a beginner's 1
   const env = loadGame();
   const { CL } = env;
   const c = CL.campaign;
   Object.assign(c.equipment, { weapon, horse });
-  Object.assign(c.character.attributes, { str: 7 });
+  Object.assign(c.character.attributes, { str: 3 });
   c.character.skills.riding = riding;
   setup?.(CL, c);
   const said = [];
@@ -38,9 +38,9 @@ test('who rides: a battle horse, met, on a field that allows it, a weapon for th
   const lists = ride({ map: 'tourney_lists' });
   assert.equal(lists.h.mounted, false);
   assert.ok(lists.said.includes('Horses can’t go onto the lists: you fight on foot.'));
-  const green = ride({ riding: 0 });
+  const green = ride({ riding: 1 });
   assert.equal(green.h.mounted, false, 'Riding 1 needed');
-  assert.ok(green.said.some((t) => /needs Riding 1; you have 0/.test(t)));
+  assert.ok(green.said.some((t) => /needs Riding 2; you have 1/.test(t)));
   const axe = ride({ weapon: 'great_axe', setup: (CL) => (CL.content.table('items').great_axe.req = {}) });
   assert.equal(axe.h.mounted, false);
   assert.ok(axe.said.includes('Your Greataxe can’t be used from horseback: you fight on foot.'));
@@ -81,11 +81,11 @@ test('Riding turns and gathers the horse faster', () => {
     step(CL, 0.3);
     return h.heading;
   };
-  assert.ok(turned(6) > turned(1), 'more of a quarter turn in the same time');
+  assert.ok(turned(7) > turned(2), 'more of a quarter turn in the same time');
 });
 
 test('a charge lands harder; a lance only from a moving horse', () => {
-  const { CL, h } = ride({ weapon: 'war_lance', horse: 'destrier', setup: (_L, c) => (c.character.skills.riding = 3) });
+  const { CL, h } = ride({ weapon: 'war_lance', horse: 'destrier', setup: (_L, c) => (c.character.skills.riding = 4) });
   h.momentum = 0;
   const still = CL.combat.saddleBlow(h);
   h.momentum = 1;
@@ -99,7 +99,7 @@ test('a charge lands harder; a lance only from a moving horse', () => {
   // On foot a lance says so.
   const { CL: L3 } = loadGame();
   const c = L3.campaign;
-  c.character.skills.riding = 2;
+  c.character.skills.riding = 3;
   assert.ok(L3.gear.check(c, { ...c.equipment, weapon: 'war_lance' }).some((f) => f.code === 'lance'));
 });
 

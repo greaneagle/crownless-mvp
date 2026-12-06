@@ -44,7 +44,7 @@ test('rations cost 8 crowns, less 1% per Trade point, and need the gold', () => 
   const { CL } = loadGame();
   const c = CL.campaign;
   assert.equal(CL.upkeep.rationPrice(c), 8);
-  c.character.skills.trade = 10;
+  c.character.skills.trade = 11;
   assert.equal(CL.upkeep.rationPrice(c), 7);
   const food = c.food;
   assert.equal(CL.upkeep.buyFood(c, 10), true);
