@@ -153,6 +153,15 @@ test('P12-04: miniatures in world scale: in proportion to the zoom, never under 
   for (const z of [fit, 1, 2.4]) for (const kind of Object.keys(M.SIZE)) assert.equal(M.scaleOf(kind, z), 1);
   CL.tuning.reset('all');
   assert.equal(CL.tuning.default('map.constantMiniatures'), false);
+  // The minimum's switches (owner, 2026-12-06): on at 14 px by default; off, every kind shrinks with the land.
+  assert.equal(CL.tuning.default('map.miniatureMinimum'), true);
+  assert.equal(CL.tuning.default('map.miniatureMinimumPx'), M.MIN_PX);
+  assert.ok(across('site', fit) > M.SIZE.site * CL.world.VIEW.sx * fit, 'a camp is held at the minimum at "fit"');
+  CL.tuning.set('map.miniatureMinimumPx', 24);
+  assert.ok(Math.abs(across('site', fit) - 24) < 1e-9 && Math.abs(across('party', fit) - 24) < 1e-9, 'the minimum follows its number');
+  CL.tuning.set('map.miniatureMinimum', false);
+  for (const z of V.levels()) for (const kind of Object.keys(M.SIZE)) assert.ok(Math.abs(M.scaleOf(kind, z) / M.scaleOf(kind, 1) - z) < 1e-9, `${kind} with the land at ${z}×`);
+  CL.tuning.reset('all');
 });
 
 test('P12-04: each miniature is stamped at its scale, the company box scales with it, and the bakes stay few', () => {

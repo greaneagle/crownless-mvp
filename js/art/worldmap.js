@@ -7,7 +7,7 @@
  * and quest targets, the edge markers, night and every tap target.
  *
  * P12-04 (D-P12e): the miniatures are physical, in world scale. Each kind has a size in map units
- * (`SIZE`), drawn at that size × the zoom (`scaleOf`), never under `MIN_PX` across; labels, badges,
+ * (`SIZE`), drawn at that size × the zoom (`scaleOf`), never under `MIN_PX` across (Debug switches: `map.miniatureMinimum`, `map.miniatureMinimumPx`); labels, badges,
  * rings and tap areas stay screen-sized (the renderer's). The legacy switch `map.constantMiniatures`
  * keeps the old screen-sized icons. A miniature is drawn once per kind, culture, side, facing, step
  * and bake scale (`cached`, the bake scale one of `BAKE`) and stamped: 200 parties stay cheap. */
@@ -28,6 +28,9 @@
   const MIN_PX = 14; // nothing is drawn narrower than this, at "fit" on the largest map
   const BAKE = [0.5, 1, 1.6, 2.6]; // the bake scales: a miniature is baked at the smallest at or above its scale
   CL.tuning?.register('map.constantMiniatures', { group: 'Map', label: 'Constant-size miniatures', help: 'Towns, sites and parties keep the same size on screen at every zoom (as before 6.4.0). Only the picture: taps, travel and distances are the same either way.', default: false, kind: 'switch', legacy: true });
+  // The owner (2026-12-06): the minimum can be turned off, or its size changed, to judge the map without it.
+  CL.tuning?.register('map.miniatureMinimum', { group: 'Map', label: 'Minimum miniature size', help: 'Nothing on the map is drawn narrower than the minimum size below. Off: everything shrinks with the land at every zoom, camps too. Only the picture.', default: true, kind: 'switch' });
+  CL.tuning?.register('map.miniatureMinimumPx', { group: 'Map', label: 'Minimum size', unit: 'px', help: 'The narrowest a town, camp or party is drawn when the minimum is on.', default: MIN_PX, min: 4, max: 40, step: 1, kind: 'number' });
   /** A kind's size: its own, or (a pack's new settlement type) a village's. */
   const kindOf = (kind) => (SIZE[kind] ? kind : 'village');
   /** How much larger than its old screen size a kind is drawn at `zoom` (1 with the legacy switch on). */
@@ -35,7 +38,8 @@
     if (CL.tuning?.get('map.constantMiniatures') === true) return 1;
     const k = kindOf(kind);
     const s = (SIZE[k] * CL.world.VIEW.sx * zoom) / BOX[k];
-    return Math.max(MIN_PX / BOX[k], s);
+    if (CL.tuning?.get('map.miniatureMinimum') === false) return s;
+    return Math.max((CL.tuning?.get('map.miniatureMinimumPx') ?? MIN_PX) / BOX[k], s);
   }
   /** The bake scale for a drawn scale: the smallest step at or above it (the largest beyond them). */
   const bakeOf = (m) => BAKE.find((b) => b >= m - 1e-6) ?? m;
