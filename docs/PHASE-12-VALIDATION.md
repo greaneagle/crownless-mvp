@@ -141,3 +141,17 @@ Drawing time, the Debug Map stress test with 80 parties (desktop Chromium, three
 At "fit", warm, about 3–5% more (the limit is 10%); at 2.4× the same. `npm run bench:map` times only the world simulation, which this task does not touch.
 
 Drawn widths (the art's box) by kind, 1 map unit = 8.8 px across at 1×: town 29 / 97 / 232 px at "fit" / 1× / 2.4×; village 23 / 77 / 184; party 20 / 65 / 156; a lair 14 (the minimum) / 40 / 97. Play check by screenshots on the phone profile at the three zooms, with the legacy switch beside: at "fit" the towns, villages and lairs are small and apart, parties small with their count badges; at 2.4× they grow with the land, names below them.
+
+## P12-05 (6.5.0): the Relaxed map speed
+
+`scripts/travel-lab.js --world` (three journeys at Relaxed, Normal and Fast, alone and through the moving world on seeds 1–3; frames of 0.05 s):
+
+| Journey | Game hours (Relaxed / Normal / Fast) | Real seconds | Food |
+|---|---|---|---|
+| Stonebridge → Eastwatch | 3.06 / 3.06 / 3.06 | 12.3 / 3.1 / 0.8 | 0.25 each |
+| Eastwatch → Hrothgard | 12.26 / 12.24 / 12.00 | 49.1 / 12.3 / 3.1 | 1.02 / 1.02 / 1.00 |
+| Hrothgard → Stonebridge | 13.60 / 13.59 / 13.41 | 54.4 / 13.6 / 3.4 | 1.13 / 1.13 / 1.12 |
+
+On seeds 1–3 the same, every journey arriving, no contact on these roads at any speed. Fast's small difference is its coarser step (a fifth of an hour a frame, the terrain read once a step); with the same game step a frame, the world is identical at every speed (`tests/world-sim.test.js`).
+
+Tedium check, real seconds at Relaxed: Stonebridge → Oakford (village) 13 s, → Brackenfield (village) 20 s, → Eastwatch 12 s, → Hrothgard 54 s, → Harrowgate 141 s. A town-to-village trip stays well under a minute; the long ride across the March to Harrowgate takes over two minutes (Q-1, for the owner: Normal or Fast for long journeys).

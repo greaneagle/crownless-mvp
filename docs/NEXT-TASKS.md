@@ -6120,7 +6120,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-05 · The Relaxed map speed (S–M) — 6.5.0, Specified
+### P12-05 · The Relaxed map speed (S–M) — ✅ Done in 6.5.0
 
 **Now** (plan §4.5). `MAP_SPEEDS { normal: 1, fast: 4 }` game hours a real second; the setting `mapSpeed` defaults to `normal`; `CL.world.rate()`; the ▶ button toggles two states (`js/ui.js:358–370`) with a title and `aria-label`; Settings has `#setMapSpeed`; `tests/map-speed.test.js` and the speed hint (after the first contract). A day passes in 24 s at Normal.
 

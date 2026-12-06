@@ -1,5 +1,15 @@
 # Crownless — Release Notes
 
+## v6.5.0 — The Relaxed map speed (P12-05) · 2026-12-06
+
+### Changed
+- The map now runs at Relaxed speed, an hour in four seconds, so you can follow the parties around you. The ▶ button steps to Normal (an hour a second), then Fast (four hours a second), then back; it shows one, two or three arrows. Settings has all three.
+- If you had chosen Fast before, you keep it.
+- The speed changes only how fast the world plays out: a journey takes the same game hours, food and wages at any speed.
+
+### Under the hood
+- Relaxed's pace can be tried at other values in Debug → Tuning → Map.
+
 ## v6.4.0 — World-map miniatures to scale (P12-04) · 2026-12-06
 
 ### Changed

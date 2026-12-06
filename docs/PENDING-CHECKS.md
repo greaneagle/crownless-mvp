@@ -22,6 +22,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.5.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12-05: owner M2 view of Relaxed (Q-1) | A new game: the map at Relaxed; follow a caravan for a while; cycle the ▶ button through Normal and Fast and back. Is 0.25 calm without being tedious? Debug → Tuning → Map → "Relaxed map speed" tries 0.33 or 0.5. |
+
 **For 6.4.0 (owner play, deferred):**
 
 | Run | What to look for |
