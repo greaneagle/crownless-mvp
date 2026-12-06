@@ -1,5 +1,14 @@
 # Crownless — Release Notes
 
+## v6.4.0 — World-map miniatures to scale (P12-04) · 2026-12-06
+
+### Changed
+- Towns, villages, camps and companies on the map now grow and shrink with the land. Zoomed right out, the world looks wide and its places small; zoomed in, they grow. Names, counts and rings stay easy to read, and taps work as before.
+- A tap on your company beside a town opens that town at any zoom.
+
+### Under the hood
+- The old fixed-size icons are a legacy switch in Debug → Tuning → Map, off. The same group can turn off the smallest size, or change it.
+
 ## v6.3.1 — The Phase 8 exit test after the global cap (P12-02b) · 2026-12-06
 
 ### Under the hood

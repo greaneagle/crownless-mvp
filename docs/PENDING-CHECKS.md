@@ -22,6 +22,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.4.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12-04: owner M1 view on a phone | The map at "fit", 1× and 2.4×: does the world feel larger? Tap a village, a band and your company at each. Are parties at "fit" big enough to spot? Labels readable at Larger text. Try Debug → Tuning → Map: "Minimum miniature size" off (everything shrinks with the land) and on, and "Constant-size miniatures" (the old icons), and keep the one that looks right. |
+
 **For 6.3.0 (owner play, deferred):**
 
 | Run | What to look for |

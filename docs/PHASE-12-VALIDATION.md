@@ -128,3 +128,16 @@ Play check by screenshots (960 × 540, Stonebridge's streets and the map around 
 | 23:00, legacy switch on | 66 | 84 |
 
 The HUD shows each hour. `tests/clock.test.js` and `tests/sight.test.js` pass unchanged.
+
+## P12-04 (6.4.0): world-map miniatures to scale
+
+Drawing time, the Debug Map stress test with 80 parties (desktop Chromium, three runs each; the first run of each warms the caches):
+
+| | "fit" (0.30×) | 2.4× |
+|---|---|---|
+| 6.3.1 (`main`) | 2.48, 1.84, 1.74 ms | 1.57, 1.06, 1.04 ms |
+| P12-04 | 2.70, 1.90, 1.83 ms | 1.74, 1.08, 1.05 ms |
+
+At "fit", warm, about 3–5% more (the limit is 10%); at 2.4× the same. `npm run bench:map` times only the world simulation, which this task does not touch.
+
+Drawn widths (the art's box) by kind, 1 map unit = 8.8 px across at 1×: town 29 / 97 / 232 px at "fit" / 1× / 2.4×; village 23 / 77 / 184; party 20 / 65 / 156; a lair 14 (the minimum) / 40 / 97. Play check by screenshots on the phone profile at the three zooms, with the legacy switch beside: at "fit" the towns, villages and lairs are small and apart, parties small with their count badges; at 2.4× they grow with the land, names below them.

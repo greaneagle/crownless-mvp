@@ -6063,7 +6063,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-04 · World-map miniatures to scale (M) — 6.4.0, Specified
+### P12-04 · World-map miniatures to scale (M) — ✅ Done in 6.4.0
 
 **Now** (plan §4.3). Settlements, sites, parties and your company keep about the same size on screen at every zoom (`js/art/worldmap.js:7–9`, `FIGURE 0.62`); the terrain scales with the camera (a cached layer a zoom step); zoom from "fit" (about 0.5×) to 2.4× (`js/mapview.js`). Labels, count badges, target rings and tap areas sit on the icons.
 
