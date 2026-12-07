@@ -88,6 +88,7 @@ test('attacking a patrol costs 15 reputation; a Hostile kingdom’s patrols hunt
   assert.match(e.text, /Take them/);
   Object.assign(c.world, { x: patrol.x + 2, y: patrol.y, location: null });
   patrol.ignoreUntil = 0;
+  c.roster = []; // P12-12: a patrol hunts only a company it outmatches 1.3 to 1: here, a lone rider
   assert.equal(CL.parties.wantsPlayer(c, patrol), true, 'hostile patrols give chase');
   c.reputation.valedorn = 0;
   assert.equal(CL.parties.wantsPlayer(c, patrol), false, 'neutral patrols leave you be');

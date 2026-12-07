@@ -152,7 +152,7 @@ function journey(zoom, pan) {
   CL.campaign.roster = []; // a lone rider: the band comes for him
   Object.assign(CL.campaign.world, { x: 62, y: 20 });
   const band = CL.parties.spawn(CL.campaign, 'bandits');
-  Object.assign(band, { x: 82, y: 20, troops: { looter: 5, reaver: 2 }, tx: null, ty: null });
+  Object.assign(band, { x: 82, y: 20, troops: { looter: 5, reaver: 3 }, tx: null, ty: null }); // P12-12: a band hunts only a company it outmatches 1.3 to 1
   const V = CL.mapView;
   look(CL, zoom, ...pan);
   CL.world.click(...V.toScreen(96, 20)); // a tap on open ground, wherever the view puts it

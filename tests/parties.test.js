@@ -125,6 +125,7 @@ test('caravans deliver goods (cheaper at the destination); robbed caravans make 
 test('bands hunt a weak player on the open map and catch them', () => {
   const { CL, p } = ambushSetup();
   CL.campaign.roster = []; // a lone hero is easy prey
+  p.troops = { looter: 5, reaver: 3 }; // P12-12: a band hunts only a company it outmatches 1.3 to 1
   CL.game.mode = 'map';
   assert.equal(CL.parties.wantsPlayer(CL.campaign, p), true);
   const id = CL.parties.tick(CL.campaign, 0.5);
@@ -150,6 +151,7 @@ test('an ambush interrupts travel and opens the encounter', () => {
   const { CL, p } = ambushSetup();
   const c = CL.campaign;
   c.roster = [];
+  p.troops = { looter: 5, reaver: 3 }; // P12-12: a band hunts only a company it outmatches 1.3 to 1
   CL.game.partyId = null;
   CL.game.mode = 'map';
   CL.world.click(...CL.world.toPx(90, 20));
@@ -185,9 +187,9 @@ test('retreat odds follow the GDD speed formula', () => {
   const { CL, p } = ambushSetup();
   const c = CL.campaign;
   const e = CL.parties.current();
-  // P12-11: by the ratio of the two effective speeds, 0.4 a unit of ratio.
+  // P12-11: by the ratio of the two effective speeds; P12-12: 2.5 a unit of ratio, within 0.15–0.85.
   const W = CL.world;
-  const odds = () => 0.5 + 0.4 * (W.speedOf(null, c) / W.speedOf(p, c) - 1);
+  const odds = () => Math.min(0.85, Math.max(0.15, 0.5 + 2.5 * (W.speedOf(null, c) / W.speedOf(p, c) - 1)));
   assert.ok(Math.abs(CL.parties.retreatChance(c, e) - odds()) < 1e-9);
   assert.ok(CL.parties.retreatChance(c, e) > 0.5, 'an unladen player outruns an ordinary band on the same ground');
   c.cargo = { tools: 23 }; // 69/70 weight: heavily laden
@@ -207,11 +209,12 @@ test('retreat odds follow the GDD speed formula', () => {
 test('a failed retreat forces the battle against exactly that band', () => {
   const { CL, p } = ambushSetup();
   CL.campaign.rngSeed = 1;
-  // Find a seed whose first roll fails a 52% retreat.
+  // Find a seed whose first roll fails the retreat.
+  const chance = CL.parties.retreatChance(CL.campaign, CL.parties.current());
   let seed = 1;
   for (; seed < 500; seed++) {
     CL.campaign.rngSeed = seed;
-    if (CL.autoresolve.next(CL.campaign) >= 0.52) break;
+    if (CL.autoresolve.next(CL.campaign) >= chance) break;
   }
   CL.campaign.rngSeed = seed;
   assert.equal(CL.parties.retreat(), false);
@@ -361,4 +364,37 @@ test('P12-11: one effective speed: a party moves at CL.world.speedOf, the size a
   const large = Object.assign(CL.parties.spawn(c, 'bandits'), { x: 125, y: 70, troops: { looter: 80 } });
   assert.ok(W.speedOf(large, c) < W.speedOf(small, c));
   assert.ok(Math.abs(W.speedOf(small, c, 70, 80) / W.speedOf(small, c) - 0.75) < 1e-9, 'the forest, as before');
+});
+
+test('the safe opening: bands chase only a company they outmatch, and lose your trail for a day (P12-12)', () => {
+  const { CL, p } = ambushSetup();
+  const c = CL.campaign;
+  c.roster = []; // a lone starting hero
+  CL.game.mode = 'map';
+  const A = CL.autoresolve;
+  const ratio = () => A.troopsPower(p.troops) / A.playerPower(c);
+  p.troops = { looter: 5, reaver: 2 };
+  assert.ok(ratio() > 1 && ratio() < 1.3, `a near-even band (${ratio().toFixed(2)})`);
+  assert.equal(CL.parties.wantsPlayer(c, p), false, 'a coin-flip band does not come looking');
+  p.troops = { looter: 5, reaver: 3 };
+  assert.ok(ratio() >= 1.3);
+  assert.equal(CL.parties.wantsPlayer(c, p), true, 'a band that clearly outmatches you does');
+  // Debug moves the line.
+  CL.tuning.set('pursuit.ratio', 2);
+  assert.equal(CL.parties.wantsPlayer(c, p), false);
+  CL.tuning.reset();
+  // A lone rider slips an ordinary band on open ground about four times in five.
+  CL.game.partyId = p.id;
+  const chance = CL.parties.retreatChance(c, CL.parties.current());
+  assert.ok(chance > 0.7 && chance <= 0.85, `lone rider's odds ${chance.toFixed(2)}`);
+  // Slipped away: the band leaves you alone for a day.
+  let seed = 1;
+  for (; seed < 500; seed++) {
+    c.rngSeed = seed;
+    if (A.next(c) < chance) break;
+  }
+  c.rngSeed = seed;
+  CL.game.mode = 'encounter';
+  assert.equal(CL.parties.retreat(), true);
+  assert.ok(Math.abs(p.ignoreUntil - (c.day + 1)) < 1e-9);
 });

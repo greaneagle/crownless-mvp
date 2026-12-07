@@ -18,9 +18,11 @@
   const CONTACT = 1.6; // map units: parties this close meet
   const ARRIVE = 0.3;
   const EDGE = 2; // map units: parties keep this far inside the map's edges (W-04: from its bounds)
-  const CHASE_RATIO = 0.5; // bandits only hunt a player at least this weak relative to them
+  // P12-12 (D-P12j): bands hunt only a company they clearly outmatch (1.3× its strength; 0.5 before),
+  // so the coin-flip fights that killed new characters no longer come looking for them.
+  const CHASE_RATIO = 1.3;
   const INTIMIDATE_RATIO = 2.5; // a player this much stronger scares bandits off
-  const IGNORE_AFTER = { retreat: 0.25, toll: 1, intimidate: 1, capture: 1 }; // days
+  const IGNORE_AFTER = { retreat: 1, toll: 1, intimidate: 1, capture: 1 }; // days (retreat: 0.25 before P12-12)
   const CARAVAN_EFFECT = 0.08; // scarcity change at the destination (GDD: ±0.05–0.1)
   const WAVE_SIZE = 8;
   const AMBUSH_RANGE = 3.5; // map units: a contract ambush springs only on travellers passing close
@@ -162,7 +164,7 @@
     if (!CL.sight.partySees(c, p, now(c))) return false; // P7-04: night, ground, forest, size, Hide
     if (p.questTag) return !p.camp; // a story ambush springs whatever the odds; a camp waits to be found
     if (p.ambush) return dist(p, c.world) <= AMBUSH_RANGE; // lies still on the escort road and springs as you pass
-    return A().troopsPower(p.troops) >= CHASE_RATIO * A().playerPower(c);
+    return A().troopsPower(p.troops) >= (CL.tuning?.get('pursuit.ratio') ?? CHASE_RATIO) * A().playerPower(c);
   }
 
   /** The parties near (x, y) within `range`: through this step's grid, or all of them. */
@@ -744,15 +746,26 @@
 
   /**
    * GDD §8, P12-11: by the speed ratio, so slowing everyone alike changes nothing:
-   * clamp(0.5 + RETREAT × (yours / theirs − 1), 0.15, 0.85). RETREAT 0.4 keeps the old odds at the old
-   * base speed of 4 (0.1 a unit an hour); tuned with P12-12.
+   * clamp(0.5 + RETREAT × (yours / theirs − 1), 0.15, 0.85). P12-12 (D-P12j): RETREAT 2.5 (0.4 before),
+   * so speed decides it: a lone rider slips an ordinary band about 4 times in 5, a great company
+   * hardly ever, and a fast band is hard to shake.
    */
-  const RETREAT = 0.4;
+  const RETREAT = 2.5;
+  // P12-12 (D-P12j): the safe opening's levers, all in Debug (Tuning: Movement).
+  {
+    const T = CL.tuning;
+    const group = 'Movement';
+    T?.register('pursuit.ratio', { group, label: 'Bands chase you at', unit: '× your strength', help: "P12-12: a band hunts you only when its strength is at least this share of your company's.", default: CHASE_RATIO, min: 0.2, max: 3, step: 0.05, kind: 'number' });
+    T?.register('retreat.even', { group, label: 'Retreat: at equal speed', unit: 'chance', help: 'P12-12: the chance to slip away from a party exactly as fast as you.', default: 0.5, min: 0.15, max: 0.85, step: 0.01, kind: 'number' });
+    T?.register('retreat.slope', { group, label: 'Retreat: weight of speed', unit: '', help: 'P12-12: how much each tenth of speed you have over them (or they over you) adds to (or takes from) the chance to slip away, ×0.1.', default: RETREAT, min: 0, max: 5, step: 0.05, kind: 'number' });
+    T?.register('retreat.lose', { group, label: 'Retreat: trail lost for', unit: 'days', help: 'P12-12: after you slip away, the band leaves you alone this long.', default: IGNORE_AFTER.retreat, min: 0, max: 3, step: 0.05, kind: 'number' });
+  }
+  const tun = (id, fallback) => CL.tuning?.get(id) ?? fallback;
   function retreatChance(c, e) {
     if (e.kind !== 'party') return null;
     const enemy = W().speedOf(e.party, c);
     const mine = W().speedOf(null, c);
-    return clamp(enemy > 0 ? 0.5 + RETREAT * (mine / enemy - 1) : 0.85, 0.15, 0.85);
+    return clamp(enemy > 0 ? tun('retreat.even', 0.5) + tun('retreat.slope', RETREAT) * (mine / enemy - 1) : 0.85, 0.15, 0.85);
   }
 
   function leaveAlone(e, days) {
@@ -797,7 +810,7 @@
     const ok = A().next(c) < chance;
     CL.diag.log('info', 'Retreat', { party: e.party.id, chance, ok });
     if (ok) {
-      CL.encounter.resolve(c, { kind: 'retreat', commit: () => leaveAlone(e, IGNORE_AFTER.retreat) });
+      CL.encounter.resolve(c, { kind: 'retreat', commit: () => leaveAlone(e, tun('retreat.lose', IGNORE_AFTER.retreat)) });
       CL.ui.changeMode('map');
       CL.ui.message('You slip away before they can close in.');
     } else {
