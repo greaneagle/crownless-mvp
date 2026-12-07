@@ -191,6 +191,7 @@
       miss: (v) => Number.isFinite(v) && v >= 0 && v <= 2,
       arc: (v) => Number.isFinite(v) && v > 0 && v <= 360,
       maxTargets: (v) => Number.isInteger(v) && v >= 0 && v <= 20,
+      aim: (v) => Number.isFinite(v) && v >= -0.3 && v <= 0.3, // P12-13: the family's part in landing a blow
       cooldown: (v) => v && typeof v === 'object' && ['hero', 'ai'].every((k) => (partial && v[k] == null) || (Number.isFinite(v[k]) && v[k] > 0 && v[k] <= 5)),
       shield: (v) => typeof v === 'boolean',
       brace: (v) => typeof v === 'boolean', // P11-11

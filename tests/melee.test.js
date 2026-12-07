@@ -11,6 +11,7 @@ const { loadGame } = require('./helpers/load');
 function fight(troops = [['reaver', 40, 0]], opts = {}) {
   const env = loadGame(opts);
   const { CL } = env;
+  if (!opts.aim) CL.tuning.set('melee.accuracy', false); // P12-13: the mechanics alone; `aim: true` rolls it
   CL.combat.startBattle();
   const g = CL.game;
   Object.assign(g.hero, { x: 100, y: 100, face: 'right', attackCooldown: 0 });
@@ -95,6 +96,7 @@ test('a whiff recovers longer: the family’s miss; a blow that lands doesn’t'
 
 test('a blow strikes the nearest first, up to its family’s targets, the second and later for less', () => {
   const { CL, g } = fight([['reaver', 46, 0], ['reaver', 38, 10], ['reaver', 30, -8], ['reaver', 42, -14]]);
+  CL.tuning.set('melee.targetsOrdinary', 3); // P12-13: a sword strikes one; Debug's three shows the shares
   const h = g.hero;
   const order = g.enemies.map((e, i) => [Math.hypot(e.x - h.x, e.y - h.y), i]).sort((a, b) => a[0] - b[0]); // before the blow pushes them
   CL.combat.queueAttack();
@@ -102,9 +104,11 @@ test('a blow strikes the nearest first, up to its family’s targets, the second
   const lost = g.enemies.map((e) => e.maxhp - e.hp);
   const first = CL.combat.mitigate(h.damage, 3);
   const later = CL.combat.mitigate(h.damage * CL.combat.MELEE.second, 3);
-  assert.equal(lost.filter((n) => n > 0).length, CL.profile.of(h).maxTargets, 'three for a sword');
+  const third = CL.combat.mitigate(h.damage * CL.combat.MELEE.third, 3);
+  assert.equal(lost.filter((n) => n > 0).length, 3, 'three, as Debug set');
   assert.equal(lost[order[0][1]], first, 'the nearest takes the full blow');
-  assert.equal(lost[order[1][1]], later);
+  assert.equal(lost[order[1][1]], later, 'the second 30%');
+  assert.equal(lost[order[2][1]], third, 'the third 20%');
   assert.equal(lost[order[3][1]], 0, 'the furthest is spared');
 });
 
@@ -326,4 +330,169 @@ test('feedback: the hero reads a miss, a block and a broken guard; the sounds ex
   assert.ok(g.effects.some((x) => x.kind === 'break'));
   assert.equal(g.brokeGuard, true);
   for (const s of ['whiff', 'guardBreak', 'stagger']) assert.equal(typeof CL.audio.SFX[s]?.play, 'function', `a sound for ${s}`);
+});
+
+// ---- P12-13 (D-P12o): melee targets and accuracy ----
+
+/** A fight whose Math.random answers from `draws` (then 0.5), counting the calls. */
+function rolled(troops, draws = []) {
+  const queue = [...draws];
+  const box = { calls: 0, queue };
+  const random = () => {
+    box.calls++;
+    return queue.length ? queue.shift() : 0.5;
+  };
+  const env = fight(troops, { aim: true, random });
+  env.g.effects = [];
+  return { ...env, box };
+}
+
+test('P12-13: targets by family: one for ordinary weapons, two for great weapons, three only by an item’s own field', () => {
+  const { CL } = loadGame();
+  const F = CL.content.table('weapon_families');
+  for (const id of ['sword', 'axe', 'mace', 'spear', 'pike', 'lance', 'unarmed']) assert.equal(F[id].maxTargets, 1, id);
+  for (const id of ['greatsword', 'greataxe']) assert.equal(F[id].maxTargets, 2, id);
+  const items = CL.content.table('items');
+  const own = Object.values(items).filter((it) => it.combat?.maxTargets && !it.forgedFrom);
+  assert.deepEqual(own.map((it) => [it.id, it.combat.maxTargets]), [['hrothmark_longaxe', 3]], 'Q-10: the exceptional (provisional; its forged pieces with it)');
+  const longaxe = CL.profile.resolve({ hero: CL.campaign, equipment: { weapon: 'hrothmark_longaxe' } });
+  assert.equal(longaxe.maxTargets, 3);
+  assert.equal(longaxe.ownTargets, true, 'Debug’s counts leave it alone');
+  for (const id of ['footman', 'guard', 'lists_champion', 'reaver']) {
+    const p = CL.profile.resolve({ troop: id });
+    assert.equal(p.maxTargets, p.family === 'greatsword' ? 2 : 1, id);
+  }
+});
+
+test('P12-13: accuracy by tier, the family and the hero’s weapon skill; bounded; the same for both sides', () => {
+  const { CL, g } = fight([['levy', 300, 0], ['footman', 300, 40], ['guard', 300, 80]]);
+  const [levy, footman, guard] = g.enemies;
+  const A = CL.combat.MELEE.aim;
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  assert.ok(near(CL.combat.aimOf(levy), A.T1 - 0.03), 'a T1 mace');
+  assert.ok(near(CL.combat.aimOf(footman), A.T2), 'a T2 sword');
+  assert.ok(near(CL.combat.aimOf(guard), A.T3), 'a T3 sword');
+  const ally = CL.units.makeUnit(50, 50, 'ally', 'footman');
+  assert.equal(CL.combat.aimOf(ally), CL.combat.aimOf(footman), 'equal rules for allies and enemies');
+  const hero = (rank) => {
+    const p = { ...g.hero.profile, aimSkill: CL.character.effect('weaponAim', CL.campaign, { rank }) };
+    return CL.combat.aimOf({ profile: p });
+  };
+  assert.ok(Math.abs(hero(1) - A.T2) < 0.04, `rank 1 near a regular soldier (${hero(1).toFixed(3)})`);
+  assert.ok(Math.abs(hero(20) - A.T3) < 0.06 && hero(20) > A.T3, `rank 20 near elite (${hero(20).toFixed(3)})`);
+  assert.ok(hero(25) <= A.cap && A.cap < 1, 'never certain');
+});
+
+test('P12-13: a blow that reaches its foe is rolled once; a miss deals nothing, marks it, says why, and costs the whiff', () => {
+  const { CL, g, box } = rolled([['reaver', 40, 0]]);
+  const e = g.enemies[0];
+  const said = [];
+  CL.ui.message = (t) => said.push(t);
+  box.queue.push(0.999); // the roll: above any chance
+  const before = box.calls;
+  CL.combat.queueAttack();
+  step(CL, 0.34);
+  assert.equal(e.hp, e.maxhp, 'nothing dealt');
+  assert.equal(box.calls - before, 1, 'one roll in the whole active window');
+  assert.equal(g.hero.swing?.missed, true);
+  assert.ok(g.effects.some((x) => x.kind === 'miss'), 'the miss mark');
+  assert.ok(!g.effects.some((x) => x.kind === 'block'), 'not a block');
+  assert.ok(said.includes('Dodged'), said.join(' | '));
+  assert.equal(g.timing.attacks.ally.missed, 1);
+  assert.equal(g.report.hero.missed, 1);
+  assert.ok(g.hero.swing.miss > 0, 'the family’s whiff recovery');
+  assert.match(CL.report.heroLine(g.report.hero), /1 missed/);
+});
+
+test('P12-13: a landed roll deals the blow; a blocked blow is not a miss', () => {
+  const { CL, g, box } = rolled([['reaver', 40, 0], ['footman', 300, 0]]);
+  const e = g.enemies[0];
+  box.queue.push(0);
+  CL.combat.queueAttack();
+  step(CL, 0.3);
+  assert.ok(e.hp < e.maxhp, 'landed');
+  assert.equal(g.timing.attacks.ally.missed, 0);
+  const { CL: L2, g: g2, box: b2 } = rolled([['footman', 40, 0]]);
+  const f = g2.enemies[0];
+  b2.queue.push(0);
+  L2.combat.queueAttack();
+  for (let t = 0; t < 0.34; t += 0.02) {
+    Object.assign(f, { guard: true, face: 'left' }); // a raised shield, held
+    L2.combat.update(0.02);
+  }
+  assert.equal(f.hp, f.maxhp, 'blocked');
+  assert.equal(g2.timing.attacks.ally.blocked, 1);
+  assert.equal(g2.timing.attacks.ally.missed, 0, 'a block is not a miss');
+  assert.ok(!g2.hero.swing?.miss, 'and no whiff recovery');
+});
+
+test('P12-13: no cleave from a miss: a missed first foe ends the blow; the second is rolled only after the first landed', () => {
+  const three = [['reaver', 46, 0], ['reaver', 38, 10], ['reaver', 30, -8]];
+  const { CL, g, box } = rolled(three);
+  CL.tuning.set('melee.targetsOrdinary', 3);
+  box.queue.push(0.999, 0, 0);
+  CL.combat.queueAttack();
+  step(CL, 0.32);
+  assert.deepEqual(g.enemies.map((e) => e.maxhp - e.hp), [0, 0, 0], 'the first missed: nobody else hurt');
+  assert.equal(box.queue.length, 2, 'and nobody else rolled');
+  const { CL: L2, g: g2, box: b2 } = rolled(three);
+  L2.tuning.set('melee.targetsOrdinary', 3);
+  const aim = L2.combat.aimOf(g2.hero);
+  // the first lands; the second's chance is the first's × secondAim: a draw between them misses it.
+  b2.queue.push(0, (aim * L2.combat.MELEE.secondAim + aim) / 2, 0);
+  L2.combat.queueAttack();
+  step(L2, 0.32);
+  const lost = g2.enemies.map((e) => e.maxhp - e.hp);
+  assert.equal(lost.filter((n) => n > 0).length, 2, `the first and the third (${lost})`);
+  assert.equal(g2.timing.attacks.ally.missed, 1);
+});
+
+test('P12-13: a wagon, a tournament target and Debug’s switch never roll', () => {
+  const { CL, g, box } = rolled([['reaver', 40, 0]]);
+  CL.tuning.set('melee.accuracy', false);
+  box.queue.push(0.999);
+  CL.combat.queueAttack();
+  step(CL, 0.3);
+  assert.ok(g.enemies[0].hp < g.enemies[0].maxhp, 'switch off: it lands');
+  assert.equal(box.queue.length, 1, 'no roll');
+});
+
+test('P12-13: the same seed lands the same blows at 30 and 60 frames a second', () => {
+  const run = (dt) => {
+    const { CL, g } = fight([['reaver', 40, 0]], { aim: true, seed: 77 }); // no shield: a guard's reaction is frame-timed (P11-05)
+    const e = g.enemies[0];
+    Object.assign(e, { hp: 1e6, maxhp: 1e6 });
+    const seen = [];
+    const { onHit, onMissed } = CL.report;
+    CL.report.onHit = (gg, target, source, result, ...rest) => {
+      if (source === g.hero) seen.push(result === 'blocked' ? 'B' : 'L');
+      return onHit(gg, target, source, result, ...rest);
+    };
+    CL.report.onMissed = (gg, u) => {
+      if (u === g.hero) seen.push('M');
+      return onMissed(gg, u);
+    };
+    g.attackHeld = true;
+    for (let t = 0; t < 20 - 1e-9; t += dt) {
+      CL.combat.update(dt);
+      Object.assign(e, { x: 140, y: 100 }); // held in place: only the rolls differ
+    }
+    return seen.slice(0, 20).join(''); // the swings' timing rounds to the frame; each one's outcome doesn't
+  };
+  const a = run(1 / 30);
+  const b = run(1 / 60);
+  assert.equal(a.length, 20, a);
+  assert.ok(a.includes('M') && /[LB]/.test(a), `both outcomes (${a})`);
+  assert.equal(a, b);
+});
+
+test('P12-13: over 5,000 seeded rolls each, the tiers land near their chance', () => {
+  const { CL, g } = fight([['levy', 300, 0], ['footman', 300, 40], ['guard', 300, 80]], { aim: true, seed: 5 });
+  const target = CL.units.makeUnit(0, 0, 'ally', 'footman');
+  for (const u of g.enemies) {
+    const chance = CL.combat.aimOf(u);
+    let landed = 0;
+    for (let i = 0; i < 5000; i++) if (CL.combat.lands(u, target, 0)) landed++;
+    assert.ok(Math.abs(landed / 5000 - chance) < 0.025, `${u.troop}: ${landed / 50}% against ${(chance * 100).toFixed(0)}%`);
+  }
 });

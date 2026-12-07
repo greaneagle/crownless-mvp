@@ -61,6 +61,9 @@
     crossbowDraw: { of: 'str', base: true, curve: 'easing', max: 0.4, say: 'a crossbow loads {p}% quicker' },
     weaponDamage: { of: ['one_handed', 'two_handed', 'polearm'], curve: 'easing', max: 0.32, say: '+{p}% damage' },
     weaponRecovery: { of: ['one_handed', 'two_handed', 'polearm'], curve: 'steady', max: 0.3, say: 'recovery {p}% quicker' },
+    // P12-13 (D-P12o): a blow lands more often, over the hero's base (js/combat.js MELEE.aim.hero): rank 1
+    // near a regular soldier, rank 20 near an elite one, never certain.
+    weaponAim: { of: ['one_handed', 'two_handed', 'polearm'], curve: 'steady', max: 0.18, say: '+{p}% blows land' },
     shieldHold: { of: 'shield', curve: 'easing', max: 0.8, say: 'holds and recovers {p}% better' },
     shieldArc: { of: 'shield', curve: 'easing', max: 20, say: 'covers {n}° wider each side' },
     archeryDraw: { of: 'archery', curve: 'easing', max: 0.4, say: 'a bow draws {p}% quicker' },

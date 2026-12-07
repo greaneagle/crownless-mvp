@@ -89,6 +89,8 @@
       // 90° is cos(π/4) exactly as 5.0.0's ARC.attack (not cos of 45° in degrees, which differs in the last bit).
       arc: arcDeg === 90 ? DEFAULT_ARC : Math.cos(((arcDeg / 2) * Math.PI) / 180),
       maxTargets: pick('maxTargets') || Infinity,
+      ownTargets: Boolean(o.maxTargets), // P12-13: the item's own count (Q-10), which Debug's counts leave alone
+      aim: pick('aim') || 0, // P12-13: the family's part in landing a blow
       cooldown: { hero: cd.hero, ai: cd.ai },
       shield: pick('shield'),
       brace: Boolean(pick('brace')), // P11-11: spears and pikes brace against a charge
@@ -122,6 +124,7 @@
       p = { ...part, hp: t.hp, maxhp: t.hp, damage: t.damage, armor: t.armor, speed: t.speed, reach: t.reach ?? part.familyReach, ranged, canBlock: Boolean(t.shield), guardKind: t.shield ? 'shield' : part.guardKind === 'weapon' ? 'weapon' : 'none', brace: t.brace ?? part.brace }; // a pike or two-hander guards with the weapon (plan §10.2), as the hero's does
       if (ranged) for (const k of ['draw', 'ammo']) delete ranged[k]; // the hero's own (a troop shoots by its cooldown)
       p.poise += armourPoise(t.look?.armour); // P11-06: armour steadies (troops keep their data's speed)
+      p.aimOf = t.tier; // P12-13: a soldier lands blows by their tier (js/combat.js MELEE.aim)
     } else if (source.hero) {
       const c = source.hero;
       const eq = source.equipment;
@@ -184,6 +187,9 @@
         // recovery (a share), a little wider (degrees each side).
         shieldHold: H.effect('shieldHold', c),
         shieldArc: H.effect('shieldArc', c),
+        // P12-13: the hero lands blows by the weapon's skill (rank 1 near a regular soldier, 20 near elite).
+        aimOf: 'hero',
+        aimSkill: trains('weaponAim'),
       };
     } else if (source.companion) {
       // (A companion keeps their own body: data/companions.js; their guard is none, as before.)
@@ -200,7 +206,7 @@
       const timing = { ...part.timing, recovery: part.timing.recovery + slower, total: part.timing.total + slower };
       // P11-11: their reach is their weapon's; a shield they carry blocks (none, no guard).
       const shield = Boolean(item('offhand')?.stats?.block);
-      p = { ...part, timing, cooldown: { hero: part.cooldown.hero + slower, ai: part.cooldown.ai + slower }, hp: d.hp, maxhp: d.hp, damage: weapon ? weapon.stats.damage * d.weaponFactor : d.unarmedDamage, armor, speed: d.speed * enc.speed, reach: weapon ? part.familyReach : d.reach, ranged: null, canBlock: shield, guardKind: shield ? 'shield' : 'none', poise: part.poise + armourPoise(armourClass(eq.body)), load: enc.load, capacity: enc.capacity, band: enc.band.id };
+      p = { ...part, timing, cooldown: { hero: part.cooldown.hero + slower, ai: part.cooldown.ai + slower }, hp: d.hp, maxhp: d.hp, damage: weapon ? weapon.stats.damage * d.weaponFactor : d.unarmedDamage, armor, speed: d.speed * enc.speed, reach: weapon ? part.familyReach : d.reach, ranged: null, canBlock: shield, guardKind: shield ? 'shield' : 'none', poise: part.poise + armourPoise(armourClass(eq.body)), load: enc.load, capacity: enc.capacity, band: enc.band.id, aimOf: 'companion' };
     } else throw new Error('A profile needs a troop, the hero or a companion');
     if (ctx.leader) Object.assign(p, { hp: Math.round(p.hp * ctx.leader.hp), maxhp: Math.round(p.maxhp * ctx.leader.hp), damage: p.damage * ctx.leader.damage, armor: p.armor + (ctx.leader.armor || 0) }); // P11-11: and the realm's best kit
     if (ctx.duel) Object.assign(p, { hp: ctx.duel.hp, maxhp: ctx.duel.hp, damage: ctx.duel.damage, armor: ctx.duel.armor });
