@@ -111,6 +111,34 @@
    * @param {any} source @param {any} [ctx]
    * @returns {Profile}
    */
+  /**
+   * P12-14: the battle's tempo on an ordinary soldier (either side, and a lord's guard): health, damage,
+   * the time from one blow to the next and between shots. The hero and companions keep their own.
+   */
+  const TEMPO = { troopHp: 1.5, troopDamage: 1, troopCooldown: 1.5, troopShot: 1.5 }; // provisional (D-P12o): measured in docs/PHASE-12-VALIDATION.md
+  {
+    const reg = (id, label, help) => CL.tuning?.register(`tempo.${id}`, { group: 'Tempo', label, unit: '×', help: `P12-14: ${help}`, default: TEMPO[id], min: 0.5, max: 2.5, step: 0.05, kind: 'number' });
+    reg('troopHp', 'Soldiers: health', "every soldier's health (both sides; not the hero or companions).");
+    reg('troopDamage', 'Soldiers: damage', "every soldier's blow and shot.");
+    reg('troopCooldown', 'Soldiers: time between blows', "a soldier's melee cooldown, from one blow to the next (the swing itself keeps its timing).");
+    reg('troopShot', 'Soldiers: time between shots', "a soldier archer's time between shots.");
+  }
+  const tempoOf = (id) => CL.tuning?.get(`tempo.${id}`) ?? TEMPO[id];
+  /** @param {any} p @param {any} t */
+  function tempo(p, t) {
+    const hp = tempoOf('troopHp');
+    const dmg = tempoOf('troopDamage');
+    const cd = tempoOf('troopCooldown');
+    const shot = tempoOf('troopShot');
+    if (hp !== 1) {
+      p.hp = Math.round(t.hp * hp);
+      p.maxhp = p.hp;
+    }
+    if (dmg !== 1) p.damage = t.damage * dmg;
+    if (cd !== 1) p.cooldown = { hero: p.cooldown.hero * cd, ai: p.cooldown.ai * cd };
+    if (shot !== 1 && p.ranged?.cooldown) p.ranged.cooldown *= shot;
+  }
+
   function resolve(source, ctx = {}) {
     /** @type {any} */
     let p;
@@ -125,6 +153,7 @@
       if (ranged) for (const k of ['draw', 'ammo']) delete ranged[k]; // the hero's own (a troop shoots by its cooldown)
       p.poise += armourPoise(t.look?.armour); // P11-06: armour steadies (troops keep their data's speed)
       p.aimOf = t.tier; // P12-13: a soldier lands blows by their tier (js/combat.js MELEE.aim)
+      tempo(p, t);
     } else if (source.hero) {
       const c = source.hero;
       const eq = source.equipment;
@@ -332,5 +361,5 @@
   /** How close a melee fighter must be to strike: just inside its reach. @param {any} u */
   const strikeRange = (u) => u.reach - 1;
 
-  CL.profile = { heroSpeed, loadOf, capacityOf, encumbrance, armourClass, armourPoise, SWORD, DEFAULT_TIMING, DEFAULT_COOLDOWN, LOOK_FAMILY, UNIT_FIELDS, familyOfLook, troopWeapon, weaponOf, resolve, apply, of, timingOf, phaseOf, attackProgress, cooldownOf, arcOf, targetsOf, strikeRange };
+  CL.profile = { TEMPO, tempoOf, heroSpeed, loadOf, capacityOf, encumbrance, armourClass, armourPoise, SWORD, DEFAULT_TIMING, DEFAULT_COOLDOWN, LOOK_FAMILY, UNIT_FIELDS, familyOfLook, troopWeapon, weaponOf, resolve, apply, of, timingOf, phaseOf, attackProgress, cooldownOf, arcOf, targetsOf, strikeRange };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -26,7 +26,9 @@
   // The hero uses the same profile formula, but one person cannot count as a whole ranked company.
   // This keeps a new shielded Farmhand near the former reference while gear and skills still change
   // their profile-derived result. P11-20's final parity correction is deliberately modest.
-  const HERO_FACTOR = 1.05;
+  // P12-14: 1.05 → 0.3 with the re-anchoring after P12-13 (one blow, one foe; blows can miss): a lone hero's
+  // fought wins against three looters fell from 9 in 10 to about half.
+  const HERO_FACTOR = 0.3;
   const WIN_CLAMP = [0.1, 0.9];
   const ODDS_POWER = 2; // B-01: the square law
   // P9-T: in a big battle a steady edge tells more surely: the power grows with the weaker side's strength,
@@ -47,7 +49,18 @@
   const reachFactor = (p) => (p.reach >= 65 ? 1.05 : 1);
   /** Ranged fighters do not also make their weapon's melee attacks before the lines meet. */
   const rangedRate = (p, reload) => (p.damage * p.ranged.accuracy * clamp(p.ranged.range / 62.5, 1, 4)) / Math.max(0.1, reload);
-  const profileRate = (p, cooldown) => (p.ranged ? rangedRate(p, cooldown) : (p.damage / Math.max(0.1, cooldown)) * reachFactor(p));
+  // P12-14: a melee blow counts by its chance to land (js/combat.js aimOf: the tier, the weapon, the hero's
+  // skill), against a looter's, so the unit of strength stays a looter.
+  const aimOf = (p) => CL.combat?.aimOf?.({ profile: p }) ?? 1;
+  const aimFactor = (p) => (CL.tuning?.get('melee.accuracy') === false ? 1 : aimOf(p) / aimOf(CL.profile.resolve({ troop: 'looter' })));
+  const profileRate = (p, cooldown) => (p.ranged ? rangedRate(p, cooldown) : (p.damage / Math.max(0.1, cooldown)) * reachFactor(p) * aimFactor(p));
+  // P12-14: the hero's and the company's weights in the odds, in Debug (Odds) to measure against fought battles.
+  CL.tuning?.register('odds.hero', { group: 'Odds', label: 'The hero counts', unit: '×', help: "P12-14: the hero's profile strength in Simulate's odds is multiplied by this.", default: () => HERO_FACTOR, min: 0.2, max: 3, step: 0.05, kind: 'number' });
+  CL.tuning?.register('odds.company', { group: 'Odds', label: 'Soldiers of the company count', unit: '×', help: "P12-14: each soldier of yours counts this much more than an enemy's of the same kind in Simulate's odds (ranks and shields).", default: () => COMPANY.factor, min: 0.5, max: 3, step: 0.05, kind: 'number' });
+  CL.tuning?.register('odds.power', { group: 'Odds', label: 'Numbers count (skirmish)', unit: 'power', help: "P12-14: the odds compare each side's strength raised to this power in a skirmish (Lanchester's square law is 2); a big battle's rises toward the battle power.", default: () => ODDS_POWER, min: 1, max: 6, step: 0.1, kind: 'number' });
+  const skirmishPower = () => CL.tuning?.get('odds.power') ?? ODDS_POWER;
+  const heroFactor = () => CL.tuning?.get('odds.hero') ?? HERO_FACTOR;
+  const companyFactor = () => CL.tuning?.get('odds.company') ?? COMPANY.factor;
 
   // ---- Seeded RNG (mulberry32), state kept in the campaign so it is saved ----
 
@@ -103,7 +116,8 @@
 
   /** One troop's profile-derived military facts, cached until a pack or world changes active content. */
   function troopStats(id) {
-    if (troopPowerCache.has(id)) return troopPowerCache.get(id);
+    const key = `${id}|${CL.tuning?.summary() ?? ''}`; // P12-14: Debug's tempo and accuracy change a troop's strength
+    if (troopPowerCache.has(key)) return troopPowerCache.get(key);
     const t = CL.content.troop(id);
     const p = CL.profile.resolve({ troop: id });
     const stats = {
@@ -113,7 +127,7 @@
       shield: p.canBlock,
       heavy: p.armor >= 6 && p.speed <= 88,
     };
-    troopPowerCache.set(id, stats);
+    troopPowerCache.set(key, stats);
     return stats;
   }
 
@@ -131,7 +145,7 @@
     const h = CL.profile.resolve({ hero: c, equipment: CL.gear.kitFor(c, c.equipment, CL.gear.bestLoadout(c)), carried: c.equipment }); // P11-01: the hero's profile; P11-02: in the loadout they fight with
     // A hero's ranged profile has its skill-, load- and armour-adjusted draw or reload time.
     const rate = profileRate(h, h.ranged?.draw ?? h.ranged?.cooldown ?? h.cooldown.hero);
-    return clamp((h.hp * rate * (1 + ARMOUR_FACTOR * h.armor)) / T1_BASELINE, 0.1, 20) * HERO_FACTOR * (h.canBlock ? SHIELD_FACTOR : 1);
+    return clamp((h.hp * rate * (1 + ARMOUR_FACTOR * h.armor)) / T1_BASELINE, 0.1, 20) * heroFactor() * (h.canBlock ? SHIELD_FACTOR : 1);
   }
 
   /** Healthy company soldiers by troop, for a composition estimate. */
@@ -144,7 +158,7 @@
   /** The player's fighting power: healthy soldiers plus the hero, boosted by Tactics. */
   function playerPower(c = CL.campaign) {
     let p = heroPower(c);
-    for (const s of c.roster) if (s.woundedUntil === null) p += troopPower(s.troop) * COMPANY.factor * (CL.blacksmith?.powerFactor(s) ?? 1) * (CL.traits?.power(s) ?? 1); // fine kit (P7-03), trait (P7-07)
+    for (const s of c.roster) if (s.woundedUntil === null) p += troopPower(s.troop) * companyFactor() * (CL.blacksmith?.powerFactor(s) ?? 1) * (CL.traits?.power(s) ?? 1); // fine kit (P7-03), trait (P7-07)
     p += CL.companion?.power(c) || 0; // Mara, if she is fit
     p += CL.retinue?.power(c) || 0; // the other companions with you (P7-06)
     return p * (1 + CL.character.effect('tactics', c)); // P12-09: at most +30%, at the ceiling
@@ -207,7 +221,7 @@
     for (const s of c.roster) {
       if (s.woundedUntil !== null) wounded++;
     }
-    for (const [id, n] of Object.entries(playerTroops(c))) own.push(`${n} ${CL.content.troop(id).name}${n === 1 ? '' : 's'} ${(n * troopPower(id) * COMPANY.factor).toFixed(1)}`);
+    for (const [id, n] of Object.entries(playerTroops(c))) own.push(`${n} ${CL.content.troop(id).name}${n === 1 ? '' : 's'} ${(n * troopPower(id) * companyFactor()).toFixed(1)}`);
     const mara = CL.companion?.power(c) || 0;
     if (mara) own.push(`your companion ${mara.toFixed(1)}`);
     const others = CL.retinue?.power(c) || 0;
@@ -226,7 +240,7 @@
     return lines;
   }
 
-  const oddsPower = (pa, pb) => ODDS_POWER + (BIG.power - ODDS_POWER) * clamp((Math.min(pa, pb) - BIG.from) / (BIG.at - BIG.from), 0, 1);
+  const oddsPower = (pa, pb) => skirmishPower() + (Math.max(BIG.power, skirmishPower()) - skirmishPower()) * clamp((Math.min(pa, pb) - BIG.from) / (BIG.at - BIG.from), 0, 1);
   /** `walls`: an assault on a stretch of wall (js/sieges.js) keeps the square law it was tuned on (P9-B5). */
   const winChance = (pa, pb, walls = false) => {
     const k = walls ? ODDS_POWER : oddsPower(pa, pb);
@@ -279,7 +293,7 @@
     ARMOUR_FACTOR,
     COMPANY,
     get COMPANY_FACTOR() {
-      return COMPANY.factor;
+      return companyFactor();
     },
     heroPower,
     playerTroops,
