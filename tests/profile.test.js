@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadGame } = require('./helpers/load');
+const { baseTempo, loadGame } = require('./helpers/load');
 const { PROFILES, LORD_BATTLE, companyGame, fighters } = require('./helpers/golden');
 const { spread } = require('../scripts/parity');
 
@@ -46,6 +46,7 @@ test('every weapon resolves its family’s rhythm and item overrides, with the s
 
 test("every troop's unit has 5.0.0's numbers, and the weapon its look carries", () => {
   const { CL } = loadGame({ seed: 1 });
+  baseTempo(CL); // P12-14: the data's numbers (the tempo is tests/battle-tuning.test.js's)
   for (const [id, w] of Object.entries(want.troops)) {
     const u = CL.units.makeUnit(0, 0, 'enemy', id);
     assert.deepEqual(plain({ role: u.role, hp: u.hp, damage: u.damage, armor: u.armor, reach: u.reach, speed: u.speed, ranged: u.ranged }), w, id);
@@ -73,6 +74,9 @@ test("the hero in each weapon, unarmed and in the tournament's kit, Mara and the
     if (CL.gear.meets(c, w === 'unarmed' ? null : w)) assert.deepEqual(plain(CL.character.heroCombat(c, { ...c.equipment, weapon: w === 'unarmed' ? null : w })), want.hero[w], `${w}: met, so the same in battle`);
   }
   assert.deepEqual(plain(CL.character.heroCombat(c, CL.content.get('tournaments', 'lists').kit)), want.hero.kit, 'kit');
+  // P12-14: 5.0.0's strength with the hero's 5.0.0 weight and no chance to miss (the odds' re-anchoring: tests/battle-tuning.test.js)
+  CL.tuning.set('odds.hero', 1.05);
+  CL.tuning.set('melee.accuracy', false);
   assert.equal(CL.autoresolve.heroPower(c), want.heroPower);
   const G = companyGame(spread(6));
   assert.deepEqual(plain(G.companion.combat(G.campaign)), want.mara);
@@ -81,6 +85,7 @@ test("the hero in each weapon, unarmed and in the tournament's kit, Mara and the
 
 test("a lord's battle: the hero, Mara, a retinue companion, the lord and his men start as in 5.0.0", () => {
   const G = companyGame(spread(6));
+  baseTempo(G);
   G.combat.startBattle(LORD_BATTLE);
   assert.deepEqual(plain(fighters(G)), want.lordBattle);
   const g = G.game;

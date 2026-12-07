@@ -362,8 +362,10 @@ test('the landed bot keeps its fief 60 days hands-off, with no forced screens', 
     bot.play(1);
     assert.deepEqual(plain(CL.realm.invariants(c)), [], `day ${d}`);
   }
-  assert.ok(CL.realm.fiefsOf('player', c).includes('fernley') || c.allegiance.kind !== 'vassal', 'still held, unless the service fell short');
-  assert.equal(c.holdings.fernley.reports.length > 0 || c.allegiance.kind !== 'vassal', true);
+  // Service fell short: cast out, or (P12-14: the bot loses more fights since the hero counts less) the fief revoked for missed calls.
+  const short = c.allegiance.kind !== 'vassal' || c.allegiance.summonsMissed >= 2;
+  assert.ok(CL.realm.fiefsOf('player', c).includes('fernley') || short, 'still held, unless the service fell short');
+  assert.equal(c.holdings.fernley.reports.length > 0 || short, true);
   assert.deepEqual(plain(bot.stats.invariants), []);
 });
 

@@ -64,9 +64,12 @@ test('GDD Gate C pass: contract, food, recruit, fight, level — then reload int
   assert.equal(gameplayState(device.CL.campaign), gameplayState(c));
 });
 
-test('a lone new hero can take on the Looter Camp by auto-resolve, but not the Reaver Hideout', () => {
+// P12-14: since one blow strikes one foe (P12-13), a new hero alone is a long shot against seven looters
+// (the odds re-anchored on fought battles); with three levies the camp is a fair fight, the hideout not.
+test('a new hero with three levies can take on the Looter Camp by auto-resolve, but not the Reaver Hideout', () => {
   const { CL } = newCampaign(1);
   const A = CL.autoresolve;
+  for (let i = 0; i < 3; i++) CL.save.addSoldier(CL.campaign, 'levy');
   const camp = (site) => {
     CL.game.siteId = site;
     CL.game.partyId = null;

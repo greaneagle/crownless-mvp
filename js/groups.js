@@ -27,7 +27,9 @@
   const COVER_REACH = 34; // px from blocker to the covered ally
   const SIDE_MIN = 4; // px: how far to the shield side the ally must stand
   const SHIELD_LOOKOUT = 1.6; // × the attacker's reach: how close a swing must be to raise a shield
-  const BRACE = { reach: 62, damage: 1.6, cooldown: 1.0 };
+  // P12-14: damage 1.6 → 3.2 (riders' health ×1.5): at 1.6 the braced line lost to loose spears (29 against 57 at 20
+  // seeds), at 2.4 47 against 56, at 3.2 63 against 57 (6.12.0: +71); open.
+  const BRACE = { reach: 62, damage: 3.2, cooldown: 1.0 };
   const LOS_STEP = 24;
   const FORM = { rankGap: 36, fileGap: 36, perRank: 5, // P11-13: loose ranks are wider (30 and 28 before)
     infantryAhead: 52, archersBehind: 72 };

@@ -5,7 +5,7 @@
  * - **The map:** the wall across the field, a gate (shut unless the ram broke it), one to three ladder
  *   points (more with longer preparation: a ladder a day, three at most), the walkway behind it (high
  *   ground: archers there shoot 25% further) and the courtyard. Defending, it is mirrored.
- * - **The ram** (after three days of preparation): attackers at the gate break it after 25 seconds
+ * - **The ram** (after three days of preparation): attackers at the gate break it after 50 seconds (P12-14; 25 before)
  *   there; then the gate is open to everyone. On a defence, a third of the attackers go for the gate.
  * - **Ways up:** only the ladders and a broken gate. A soldier whose way is across the wall goes to the
  *   nearest gap first (`arena.wayThrough`); without one open, they wait at the wall. P9-B5: a ladder
@@ -27,7 +27,9 @@
   'use strict';
   const CL = root.Crownless;
 
-  const RULES = { ramSeconds: 25, ramReach: 70, hold: { seconds: 12, min: 3, ratio: 1.5 }, ramEvery: 3, garrisonShare: { attack: 0.7, defend: 0.85 }, ladder: { at: 2, foot: 20, wait: 30 } };
+  // P12-14: the ram 25 → 50 s (soldiers' health and time between blows ×1.5): at 25 a fought defence lost every time
+  // (the gate fell while the attackers still stood in the courtyard), at 37 won 15% and at 50 35% at 20 seeds (6.13.0: 80%); open.
+  const RULES = { ramSeconds: 50, ramReach: 70, hold: { seconds: 12, min: 3, ratio: 1.5 }, ramEvery: 3, garrisonShare: { attack: 0.7, defend: 0.85 }, ladder: { at: 2, foot: 20, wait: 30 } };
 
   /**
    * The battle definition for an assault on (or defence of) a fort. `side`: 'attack' or 'defend'.

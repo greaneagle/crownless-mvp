@@ -1,11 +1,12 @@
 // Combat tests: Gate A rules (GDD §6) and Gate B data-driven units, armor and archers.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadGame } = require('./helpers/load');
+const { baseTempo, loadGame } = require('./helpers/load');
 
 function setup() {
   const env = loadGame();
   const { CL } = env;
+  baseTempo(CL); // P12-14: the data's numbers; tests/battle-tuning.test.js checks the tempo
   CL.game.allies = [];
   CL.game.enemies = [];
   CL.game.effects = [];

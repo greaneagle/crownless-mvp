@@ -51,9 +51,10 @@ test('the seeded RNG makes worlds reproducible', () => {
 test('GDD §7 power: profile powers, the hero (from real stats), and Tactics', () => {
   const { CL } = loadGame(); // fixture: Farmhand + 3 levies + 2 hunters
   const A = CL.autoresolve;
+  CL.tuning.set('melee.accuracy', false); // P12-14: the formula alone (a blow's chance to land: tests/battle-tuning.test.js)
   assert.equal(A.troopsPower({ looter: 3, reaver: 2 }), 3 * A.troopPower('looter') + 2 * A.troopPower('reaver'));
   const p = CL.profile.resolve({ hero: CL.campaign, equipment: CL.gear.kitFor(CL.campaign, CL.campaign.equipment, CL.gear.bestLoadout(CL.campaign)), carried: CL.campaign.equipment });
-  const hero = (p.hp * (p.damage / p.cooldown.hero) * (1 + A.ARMOUR_FACTOR * p.armor)) / (45 * (7 / 0.74) * 1.08) * 1.05 * 1.5;
+  const hero = (p.hp * (p.damage / p.cooldown.hero) * (1 + A.ARMOUR_FACTOR * p.armor)) / (45 * (7 / 0.74) * 1.08) * 0.3 * 1.5; // P12-14: the hero counts 0.3 (1.05 before)
   assert.ok(Math.abs(A.heroPower() - hero) < 1e-9);
   const k = A.COMPANY_FACTOR; // the company's soldiers fight in ranks (V2-T2)
   assert.equal(k, 1.5);
@@ -373,14 +374,15 @@ test('the safe opening: bands chase only a company they outmatch, and lose your 
   CL.game.mode = 'map';
   const A = CL.autoresolve;
   const ratio = () => A.troopsPower(p.troops) / A.playerPower(c);
+  // P12-14: the line is 3× (1.3 before the hero counted less).
+  p.troops = { looter: 6 };
+  assert.ok(ratio() > 1 && ratio() < 3, `a stronger band, but not clearly (${ratio().toFixed(2)})`);
+  assert.equal(CL.parties.wantsPlayer(c, p), false, 'it does not come looking');
   p.troops = { looter: 5, reaver: 2 };
-  assert.ok(ratio() > 1 && ratio() < 1.3, `a near-even band (${ratio().toFixed(2)})`);
-  assert.equal(CL.parties.wantsPlayer(c, p), false, 'a coin-flip band does not come looking');
-  p.troops = { looter: 5, reaver: 3 };
-  assert.ok(ratio() >= 1.3);
+  assert.ok(ratio() >= 3);
   assert.equal(CL.parties.wantsPlayer(c, p), true, 'a band that clearly outmatches you does');
   // Debug moves the line.
-  CL.tuning.set('pursuit.ratio', 2);
+  CL.tuning.set('pursuit.ratio', 4);
   assert.equal(CL.parties.wantsPlayer(c, p), false);
   CL.tuning.reset();
   // A lone rider slips an ordinary band on open ground about four times in five.
