@@ -110,7 +110,6 @@
   const CREATION_POINTS = 5;
   const MAX_NAME = 20;
   const UNARMED_DAMAGE = 6;
-  const PATHFINDING_SPEED = 0.03; // per point; GDD names the skill, the rate is our starting value
   // P12-08 (D-P12k, D-P12l): the cap 99 (data/character.js `budget.cap`, checked equal by
   // tests/requirements.test.js). Levels 1–10 cost what they did; from 10 the curve is RuneScape's shape
   // (the cumulative total doubling about every 7 levels), scaled by S (provisional, Q-6).
@@ -174,8 +173,8 @@
 
   // ---- P12-09: every effect on the contract (data/character.js `rankEffects`) ----
   /** The effects a rank drives, each with a Debug scale (P12-01); content.js checks the table names exactly these. */
-  const EFFECT_IDS = ['health', 'capacity', 'pace', 'loadRelief', 'learning', 'bargaining', 'crossbowDraw', 'weaponDamage', 'weaponRecovery', 'shieldHold', 'shieldArc', 'archeryDraw', 'ridingTurn', 'ridingGather', 'saddle', 'leadership', 'tactics', 'trade', 'sightRange'];
-  const EFFECT_LABELS = { health: 'Health (Strength)', capacity: 'Carrying (Strength)', pace: 'Walking pace (Agility)', loadRelief: 'Load relief (Agility)', learning: 'Experience (Intelligence)', bargaining: 'Bargains (Charisma)', crossbowDraw: 'Crossbow loading (Strength)', weaponDamage: 'Weapon damage (weapon skills)', weaponRecovery: 'Weapon recovery (weapon skills)', shieldHold: 'Shield hold (Shield)', shieldArc: 'Shield arc (Shield)', archeryDraw: 'Bow draw (Archery)', ridingTurn: 'Horse turning (Riding)', ridingGather: 'Horse gathering speed (Riding)', saddle: 'Saddle penalty relief (Riding)', leadership: 'Company places (Leadership)', tactics: 'Simulated strength (Tactics)', trade: 'Prices (Trade)', sightRange: 'Map sight (Pathfinding)' };
+  const EFFECT_IDS = ['health', 'capacity', 'pace', 'loadRelief', 'learning', 'bargaining', 'crossbowDraw', 'weaponDamage', 'weaponRecovery', 'shieldHold', 'shieldArc', 'archeryDraw', 'ridingTurn', 'ridingGather', 'saddle', 'leadership', 'tactics', 'trade', 'sightRange', 'travel'];
+  const EFFECT_LABELS = { health: 'Health (Strength)', capacity: 'Carrying (Strength)', pace: 'Walking pace (Agility)', loadRelief: 'Load relief (Agility)', learning: 'Experience (Intelligence)', bargaining: 'Bargains (Charisma)', crossbowDraw: 'Crossbow loading (Strength)', weaponDamage: 'Weapon damage (weapon skills)', weaponRecovery: 'Weapon recovery (weapon skills)', shieldHold: 'Shield hold (Shield)', shieldArc: 'Shield arc (Shield)', archeryDraw: 'Bow draw (Archery)', ridingTurn: 'Horse turning (Riding)', ridingGather: 'Horse gathering speed (Riding)', saddle: 'Saddle penalty relief (Riding)', leadership: 'Company places (Leadership)', tactics: 'Simulated strength (Tactics)', trade: 'Prices (Trade)', sightRange: 'Map sight (Pathfinding)', travel: 'Map travel (Pathfinding)' };
   for (const id of EFFECT_IDS) CL.tuning?.register(`ranks.${id}`, { group: 'Ranks', label: `${EFFECT_LABELS[id]} ×`, help: `P12-09: multiplies this effect's maximum (data/character.js rankEffects.${id}); 1 is the game's.`, default: 1, min: 0, max: 5, step: 0.05, kind: 'number' });
   const rankEffects = () => CL.content.table('rankEffects') || {};
   const ofList = (def) => (Array.isArray(def.of) ? def.of : [def.of]);
@@ -462,10 +461,13 @@
     return { hp: p.hp, maxhp: p.maxhp, damage: p.damage, armor: p.armor, canBlock: p.canBlock };
   }
 
-  /** World-map speed multiplier from Pathfinding and a horse. */
-  function travelFactor(c = camp()) {
+  /**
+   * World-map speed multiplier from Pathfinding and a horse. P12-11: Pathfinding by the rank contract
+   * (rankEffects.travel); the horse's bonus fades with your company's size `n` (CL.world.horseFade).
+   */
+  function travelFactor(c = camp(), n = CL.world.playerStrength(c)) {
     const horse = c.equipment?.horse ? CL.content.item(c.equipment.horse) : null;
-    return (1 + PATHFINDING_SPEED * skillAbove('pathfinding', c)) * (1 + (horse?.stats.travel || 0));
+    return (1 + effect('travel', c)) * (1 + (horse?.stats.travel || 0) * CL.world.horseFade(n));
   }
 
   // ---- Equipment (atomic: an item is always in exactly one place) ----

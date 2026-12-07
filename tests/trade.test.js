@@ -134,7 +134,10 @@ test('cargo capacity grows with soldiers and a horse; a full load slows travel t
   c.cargo = { tools: 10, iron: 20 }; // 30 + 40 = 70
   assert.equal(T.cargoWeight(c), 70);
   assert.ok(Math.abs(T.loadFactor(c) - 0.7) < 1e-9);
-  assert.ok(Math.abs(CL.world.speedAt(75, 20) - 4 * 0.7) < 1e-9, 'world travel uses the load factor');
+  c.cargo = {};
+  const free = CL.world.speedAt(75, 20);
+  c.cargo = { tools: 10, iron: 20 };
+  assert.ok(Math.abs(CL.world.speedAt(75, 20) - free * 0.7) < 1e-9, 'world travel uses the load factor');
 });
 
 test('selling gear: half value, quest items protected, equipped gear not in the pack', () => {

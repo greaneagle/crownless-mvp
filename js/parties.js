@@ -477,9 +477,7 @@
 
   function move(p, hours) {
     if (p.tx === null) return;
-    const t = tpl(p.template);
-    const m = W().map();
-    const speed = Math.min(t.speed, p.pace ?? Infinity) * m.terrain[W().terrainAt(p.x, p.y)]; // P9-05: an army at its slowest member's pace
+    const speed = W().speedOf(p); // P12-11: the one effective speed (size, an army's pace, the ground)
     const d = W().mapDist(p.x, p.y, p.tx, p.ty);
     const step = speed * hours;
     if (step >= d) [p.x, p.y] = [p.tx, p.ty];
@@ -744,12 +742,17 @@
     return { kind: 'toll', cost: Math.max(1, Math.round((e.t.toll.base + e.t.toll.perTroop * troopCount(e.party)) * (1 - CL.character.effect('bargaining', c)))) };
   }
 
-  /** GDD §8: clamp(0.5 + 0.1 × (SpeedPlayer − SpeedEnemy), 0.15, 0.85). */
+  /**
+   * GDD §8, P12-11: by the speed ratio, so slowing everyone alike changes nothing:
+   * clamp(0.5 + RETREAT × (yours / theirs − 1), 0.15, 0.85). RETREAT 0.4 keeps the old odds at the old
+   * base speed of 4 (0.1 a unit an hour); tuned with P12-12.
+   */
+  const RETREAT = 0.4;
   function retreatChance(c, e) {
     if (e.kind !== 'party') return null;
-    const w = c.world;
-    const enemy = e.t.speed * W().map().terrain[W().terrainAt(e.party.x, e.party.y)];
-    return clamp(0.5 + 0.1 * (W().speedAt(w.x, w.y) - enemy), 0.15, 0.85);
+    const enemy = W().speedOf(e.party, c);
+    const mine = W().speedOf(null, c);
+    return clamp(enemy > 0 ? 0.5 + RETREAT * (mine / enemy - 1) : 0.85, 0.15, 0.85);
   }
 
   function leaveAlone(e, days) {
@@ -1028,6 +1031,7 @@
     hostileTo,
     wantsPlayer,
     tick,
+    move,
     current,
     battleDef,
     open,

@@ -1,4 +1,4 @@
-// P9-05 · Armies and campaigns: raising (who comes, when, why not), marching at the slowest pace, supply
+// P9-05 · Armies and campaigns: raising (who comes, when, why not), marching at the army's pace (P12-11), supply
 // and foraging, starvation, upkeep, sieges by an army, battles of armies, capitals taken and realms gone,
 // and the save step.
 const test = require('node:test');
@@ -68,8 +68,12 @@ test('it gathers at the rally, marches when half have come, and rides at the slo
   assert.ok(a.strength > 0);
   assert.ok(['besiege', 'raid', 'pursue', 'relieve', 'defend', 'regroup'].includes(a.objective));
   const lead = A.lead(c, a);
+  // P12-11: the slowest member's base × the size of the whole army, once; the commander rides at it.
   const slow = Math.min(...A.parties(c, a).map((q) => CL.content.table('party_templates')[q.template].speed));
-  assert.equal(lead.pace, slow);
+  const n = A.parties(c, a).reduce((s, q) => s + CL.world.strengthOf(q.troops, 1), 0);
+  assert.ok(Math.abs(A.pace(c, a) - slow * CL.world.sizeFactor(n)) < 1e-9);
+  assert.ok(Math.abs(CL.world.paceOf(lead, c) - A.pace(c, a)) < 1e-9, 'the commander at the army’s pace');
+  for (const q of A.parties(c, a)) if (q !== lead) assert.ok(CL.world.paceOf(q, c) >= A.pace(c, a), `${q.lordId} can keep up`);
   // The members keep beside the commander.
   hours(CL, 24);
   if (CL.armies.byId(c, a.id)) for (const q of A.parties(c, a)) if (!q.siegeId) assert.ok(CL.world.mapDist(q.x, q.y, A.lead(c, a).x, A.lead(c, a).y) < 12, `${q.lordId} with the banner`);
@@ -216,7 +220,7 @@ test('save v29: armies round-trip; junk repaired; v28 migrates', () => {
   assert.equal(back.armies.length, 1);
   assert.deepEqual(plain(back.armies[0].members), plain(a.members));
   for (const pid of a.members) assert.equal(back.parties.find((q) => q.lordId === pid).armyId, a.id);
-  assert.equal(back.parties.find((q) => q.lordId === a.commander).pace, CL.lords.partyOf(c, a.commander).pace);
+  assert.ok(Math.abs(A.pace(back, back.armies[0]) - A.pace(c, a)) < 1e-9, 'P12-11: the pace is worked out, not saved');
   // Junk: a lord in no party, a realm that is not, two armies of one realm.
   const d = JSON.parse(text);
   d.armies.push({ ...d.armies[0], id: 99 }, { id: 7, realm: 'nowhere', members: ['person:1'], rally: a.rally }, 'junk');
@@ -320,6 +324,20 @@ test('you, a ruler: raise your own army, give it orders, and it rides with you a
   assert.equal(A.mine(c), a);
   Object.assign(a, { phase: 'march', strength: A.powerOf(c, a) });
   assert.equal(A.order(c, 'follow').ok, true);
+  // P12-11: you lead at your army's pace: the slowest base (yours too) × the size of the whole, once.
+  const W = CL.world;
+  const qs = A.parties(c, a);
+  const n = qs.reduce((x, q) => x + W.strengthOf(q.troops, 1), 0) + W.playerStrength(c);
+  const bases = qs.map((q) => W.baseOf(CL.content.get('party_templates', q.template)));
+  assert.ok(Math.abs(W.paceOf(null, c) - A.pace(c, a)) < 1e-9, 'you ride at the army’s pace');
+  assert.ok(A.pace(c, a) <= Math.min(...bases) * W.sizeFactor(n) + 1e-9);
+  assert.ok(A.pace(c, a) >= W.MOVE.floor * Math.min(...bases, 1) - 1e-9);
+  for (const q of qs) assert.ok(W.paceOf(q, c) >= A.pace(c, a) - 1e-9, `${q.lordId} keeps up`);
+  // Worked out live: casualties quicken it at once.
+  const before = A.pace(c, a);
+  const big = qs.reduce((x, q) => (W.strengthOf(q.troops) > W.strengthOf(x.troops) ? q : x));
+  big.troops = { levy: 1 };
+  assert.ok(A.pace(c, a) > before, 'fewer fighters, a quicker army');
   for (const q of A.parties(c, a)) {
     const post = A.postFor(c, q);
     assert.ok(CL.world.mapDist(post[0], post[1], c.world.x, c.world.y) < 5, 'beside you');

@@ -338,7 +338,7 @@
     const home = place(CL.lords?.homeOf(c, pid) || c.people[pid].home);
     const d = home ? CL.world.mapDist(home.mapX, home.mapY, x, y) : 0;
     const t = CL.lords?.templateFor(c.people[pid].realm);
-    const perDay = (t?.speed || 3.8) * 12; // a day's riding (half the day in the saddle)
+    const perDay = (t ? CL.world.baseOf(t) : 3) * 12; // a day's riding (half the day in the saddle; P12-11: the template's base)
     const days = d / perDay;
     const their = his(c, pid);
     return { d, days, words: days < 0.6 ? `close to ${their} lands` : days < 1.4 ? `a day from ${their} lands` : `${Math.round(days)} days from ${their} lands` };

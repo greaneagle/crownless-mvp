@@ -527,6 +527,7 @@
       if (!['bandit', 'patrol', 'caravan', 'detachment', 'lord'].includes(t.kind)) err(`party_template ${t.id}: bad kind ${t.kind}`);
       if (!C.factions?.[t.faction]) err(`party_template ${t.id}: unknown faction ${t.faction}`);
       if (!(t.speed > 0) || !(t.count >= (t.kind === 'detachment' || t.kind === 'lord' ? 0 : 1))) err(`party_template ${t.id}: needs speed and count`);
+      if (t.fast != null && t.fast !== true) err(`party_template ${t.id}: fast is true or absent (P12-11)`);
       if (t.kind === 'lord' && (C.troops?.[t.leader]?.faction !== t.faction || !t.reward || !t.lootBySize)) err(`party_template ${t.id}: a lord's party needs a leader troop of its realm, a reward and lootBySize`);
       for (const [id, range] of Object.entries(t.troops || {})) {
         if (!C.troops?.[id]) err(`party_template ${t.id}: unknown troop ${id}`);

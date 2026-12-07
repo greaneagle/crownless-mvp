@@ -67,8 +67,11 @@ test('swept contacts: a band and a caravan that cross within one coarse step sti
   Object.assign(band, { x: 160, y: 80, tx: 166, ty: 80, troops: { mercenary: 6 } });
   Object.assign(caravan, { x: 166, y: 80, tx: 160, ty: 80, troops: { recruit: 1 } });
   assert.ok(CL.world.mapDist(c.world.x, c.world.y, 160, 80) > CL.parties.NEAR_PLAYER, 'far from the player');
-  // Without sweeping they'd swap places in the hour (each moves 3–4 units over 6) and never be 1.6 apart.
+  // Without sweeping they'd swap places in the hour and never be 1.6 apart. P12-11: everyone is slower,
+  // so Debug's shared scale speeds them back up to cross 6 units in the hour (about 4.8 and 3.5 units).
+  CL.tuning.set('move.npcScale', 1.6);
   const caught = CL.parties.tick(c, CL.parties.COARSE_HOURS);
+  CL.tuning.reset();
   assert.equal(caught, null);
   assert.equal(c.parties.includes(caravan), false, 'the band caught the caravan on the way past');
   assert.ok(c.news.events.some((e) => e.kind === 'caravan_lost'));

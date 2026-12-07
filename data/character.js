@@ -18,7 +18,7 @@
     riding: { id: 'riding', name: 'Riding', effect: 'A horse turns and gathers speed faster; less lost to a weapon or bow from the saddle; the better horses need it' },
     leadership: { id: 'leadership', name: 'Leadership', effect: 'More soldiers in your company' },
     tactics: { id: 'tactics', name: 'Tactics', effect: 'Better odds when you simulate a battle' },
-    pathfinding: { id: 'pathfinding', name: 'Pathfinding', effect: '+3% map travel speed a point' },
+    pathfinding: { id: 'pathfinding', name: 'Pathfinding', effect: 'Faster travel and wider sight on the map' },
     trade: { id: 'trade', name: 'Trade', effect: 'Better prices when you buy and sell' }
   };
   C.attributes = {
@@ -49,7 +49,8 @@
   // P12-09 (D-P12m): every rank-dependent effect, `max` × its curve at the rank (`of`: the attribute or
   // skills it reads; `base`: the base rank, else the effective one). `say` is the sheet's words: {n} the
   // value, {p} it as a percentage. All maxima provisional (docs/NEXT-TASKS.md P12-09); Debug scales each.
-  // Pathfinding (P12-10, P12-11) and Archery's aim (P12-15) are not here yet.
+  // P12-10, P12-11: Pathfinding's sight and travel (bounded, so a big army stays slow). Archery's aim
+  // (P12-15) is not here yet.
   C.rankEffects = {
     health: { of: 'str', curve: 'sturdy', max: 150, say: '{n} health' },
     capacity: { of: 'str', base: true, curve: 'build', max: 36, digits: 1, say: 'carry {n}' },
@@ -70,7 +71,8 @@
     tactics: { of: 'tactics', curve: 'easing', max: 0.3, say: '+{p}% strength when you simulate' },
     trade: { of: 'trade', curve: 'steady', max: 0.2, say: '{p}% better prices' },
     // P12-10: Pathfinding's sight on the map (about 6% a rank early, 57% at 20; the map's ceiling bounds the rest).
-    sightRange: { of: 'pathfinding', curve: 'easing', max: 0.6, say: 'see {p}% further on the map' }
+    sightRange: { of: 'pathfinding', curve: 'easing', max: 0.6, say: 'see {p}% further on the map' },
+    travel: { of: 'pathfinding', curve: 'easing', max: 0.4, say: '+{p}% map travel speed' }
   };
   // P12-07 (D-P12n): what the player chooses their look from. Colours from the art kit's own (SKINS, HAIRS,
   // EYES, the four cloaks) and a few storybook ones; each list ends in Custom in the editor (any #rrggbb).

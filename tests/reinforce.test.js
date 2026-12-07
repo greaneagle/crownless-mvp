@@ -26,10 +26,7 @@ function place(CL, c, template, x, y, troops) {
   if (troops) p.troops = { ...troops };
   return p;
 }
-const hoursTo = (CL, c, p) => {
-  const t = CL.content.get('party_templates', p.template);
-  return CL.world.mapDist(p.x, p.y, c.world.x, c.world.y) / (t.speed * CL.world.map().terrain[CL.world.terrainAt(p.x, p.y)]);
-};
+const hoursTo = (CL, c, p) => CL.world.mapDist(p.x, p.y, c.world.x, c.world.y) / CL.world.speedOf(p, c); // P12-11: the one effective speed
 const steps = (CL, secs) => {
   for (let i = 0; i < secs * 20 && CL.game.mode === 'battle'; i++) CL.combat.update(0.05);
 };

@@ -162,13 +162,124 @@
     return 'grass';
   }
 
+  // ---- P12-11 (D-P12i): movement, one effective speed ----
+  // Base speeds are map units a game hour: the player's the world's `baseSpeed` (3.2), an NPC's its
+  // template's `speed` (packs keep the field) × a shared NPC scale. A party's marching strength slows it
+  // by one size curve for all (`sizeFactor`): 1 at 1, about 0.87 at 50, 0.76 at 100, 0.57 at 400, never
+  // below `floor`. A horse's travel bonus fades as the company grows (gone at `horseGone`); Pathfinding
+  // adds by the rank contract (data/character.js rankEffects.travel). An army moves once, at its slowest
+  // member's base × the size of the whole (`armyPace`), never a member's size and the army's on top.
+  // Every number provisional (Q-4, Q-5): Debug → Tuning → Movement.
+  const MOVE = { floor: 0.5, half: 100, steep: 1.4, horseGone: 50, mounted: 0.5, npcScale: 1 };
+  /** Each kind's base speed in Debug: `fast` is a template marked `fast` (Q-4: the Highland Raiders). */
+  const MOVE_KINDS = { bandit: 'bands', fast: 'fast bands', lord: 'lords', patrol: 'kingdom patrols', caravan: 'caravans', detachment: 'your patrols' };
+  const kindOf = (t) => (t?.fast ? 'fast' : t?.kind);
+  const template = (id) => CL.content.get('party_templates', id);
+  function kindSpeed(kind) {
+    const t = Object.values(CL.content?.table('party_templates') || {}).find((x) => kindOf(x) === kind);
+    return t?.speed > 0 ? t.speed : 3;
+  }
+  {
+    const T = CL.tuning;
+    const group = 'Movement';
+    T?.register('move.player', { group, label: 'Your base speed', unit: 'units an hour', help: "P12-11: the player's speed alone on open grass, before horse, Pathfinding and load. The world's baseSpeed until changed here.", default: () => map().baseSpeed, min: 1, max: 8, step: 0.1, kind: 'number' });
+    for (const [k, words] of Object.entries(MOVE_KINDS)) T?.register(`move.${k}`, { group, label: `Base speed: ${words}`, unit: 'units an hour', help: `P12-11: every ${words} template's speed (data/world_parties.js) until changed here.`, default: () => kindSpeed(k), min: 1, max: 8, step: 0.1, kind: 'number' });
+    T?.register('move.npcScale', { group, label: 'All other parties', unit: '×', help: "P12-11: one scale on every other party's base speed.", default: MOVE.npcScale, min: 0.5, max: 2, step: 0.05, kind: 'number' });
+    T?.register('move.floor', { group, label: 'Size: the slowest', unit: '×', help: 'P12-11: the size curve never slows a party below this share of its base speed.', default: MOVE.floor, min: 0.2, max: 1, step: 0.01, kind: 'number' });
+    T?.register('move.half', { group, label: 'Size: half-way', unit: 'fighters', help: "P12-11: the marching strength at which a party has lost half of the size curve's slowing.", default: MOVE.half, min: 10, max: 400, step: 5, kind: 'number' });
+    T?.register('move.steep', { group, label: 'Size: steepness', unit: '', help: 'P12-11: how sharply the size curve turns (higher: small parties hardly slowed, large ones more).', default: MOVE.steep, min: 0.5, max: 3, step: 0.05, kind: 'number' });
+    T?.register('move.horseGone', { group, label: 'Horse fades out at', unit: 'fighters', help: "P12-11 (Q-5): a horse's travel bonus fades from full alone to none at this company size.", default: MOVE.horseGone, min: 2, max: 200, step: 1, kind: 'number' });
+  }
+  const tun = (id, fallback) => CL.tuning?.get(id) ?? fallback;
+
   /**
-   * GDD §3: Speed = BaseSpeed × TerrainFactor × PartyLoadFactor (cargo), then × the hero's
-   * Pathfinding/horse bonus.
+   * P12-11: the size factor: 1 for one fighter, falling smoothly as the marching strength `n` grows,
+   * never below the floor. Continuous, monotonic and bounded; the same for the player and every party.
+   * @param {number} n
    */
+  function sizeFactor(n) {
+    const floor = tun('move.floor', MOVE.floor);
+    const x = Math.max(0, (Number(n) || 0) - 1);
+    return floor + (1 - floor) / (1 + (x / tun('move.half', MOVE.half)) ** tun('move.steep', MOVE.steep));
+  }
+  /** P12-11 (Q-5): how much of a horse's travel bonus is left at company size `n` (1 alone, 0 at `horseGone`). @param {number} n */
+  function horseFade(n) {
+    const gone = tun('move.horseGone', MOVE.horseGone);
+    return clamp(1 - (Math.max(1, n) - 1) / Math.max(1, gone - 1), 0, 1);
+  }
+  /** Marching strength of a troop list: a fighter 1, a mounted one half (they keep up), plus `extra`. */
+  function strengthOf(troops, extra = 0) {
+    let n = extra;
+    for (const [id, k] of Object.entries(troops || {})) n += (Number(k) || 0) * (CL.content.troop(id)?.role === 'cavalry' ? MOVE.mounted : 1);
+    return n;
+  }
+  /** Your marching strength: you, your companion and retinue, and the soldiers with you (not those away). */
+  function playerStrength(c = CL.campaign) {
+    let n = 1 + (CL.companion?.slots(c) || 0) + (CL.retinue?.slots(c) || 0);
+    for (const s of c?.roster || []) n += CL.content.troop(s?.troop)?.role === 'cavalry' ? MOVE.mounted : 1;
+    return n;
+  }
+  /** An NPC template's base speed: its own (or Debug's for its kind) × the shared scale. */
+  function baseOf(t) {
+    const k = `move.${kindOf(t)}`;
+    const own = CL.tuning?.get(k) !== undefined && !CL.tuning.isDefault(k) ? CL.tuning.get(k) : t?.speed || 0;
+    return own * tun('move.npcScale', 1);
+  }
+  /** Your speed before your size and the ground: base × cargo × Pathfinding and the horse at size `n`. */
+  function playerRaw(c, n) {
+    return tun('move.player', map().baseSpeed) * CL.trade.loadFactor(c) * CL.character.travelFactor(c, n);
+  }
+  /** A party's marching strength (a lord counts as one more). */
+  const partyStrength = (p) => strengthOf(p.troops, p.lordId ? 1 : 0);
+
+  /**
+   * P12-11: an army's pace on open ground: the slowest member's base (yours too when it is your army)
+   * × the size factor of everyone in it, once. Live, so joining, leaving and casualties count at once.
+   */
+  function armyPace(c, a) {
+    const qs = CL.armies?.parties(c, a) || [];
+    let n = qs.reduce((s, q) => s + partyStrength(q), 0);
+    const raws = qs.map((q) => baseOf(template(q.template)));
+    if (a.commander === 'player') {
+      n += playerStrength(c);
+      raws.push(playerRaw(c, n));
+    }
+    const slow = Math.min(...raws);
+    return Number.isFinite(slow) ? slow * sizeFactor(n) : 0;
+  }
+  /** The army a party (or you, `p` null) leads on the march, if any. */
+  function ledArmy(c, p) {
+    if (!CL.armies || !c?.armies) return null;
+    if (!p) {
+      const a = CL.armies.mine(c);
+      return a && a.phase !== 'rally' && CL.armies.parties(c, a).length ? a : null;
+    }
+    if (p.armyId == null) return null;
+    const a = CL.armies.byId(c, p.armyId);
+    return a && a.phase !== 'rally' && a.commander !== 'player' && CL.armies.lead(c, a) === p ? a : null;
+  }
+  /** P12-11: a speed on open ground, before the terrain: you (`p` null) or a party. */
+  function paceOf(p = null, c = CL.campaign) {
+    const a = ledArmy(c, p);
+    if (a) return armyPace(c, a);
+    if (!p) {
+      const n = playerStrength(c);
+      return playerRaw(c, n) * sizeFactor(n);
+    }
+    return baseOf(template(p.template)) * sizeFactor(partyStrength(p));
+  }
+  /**
+   * P12-11: the one effective speed (map units a game hour) every travel rule uses: movement, pursuit,
+   * retreat, route estimates, reinforcements. `p` null for you; `x`, `y` the ground (default: where it is).
+   */
+  function speedOf(p = null, c = CL.campaign, x = undefined, y = undefined) {
+    const at = p || c.world;
+    return paceOf(p, c) * map().terrain[terrainAt(x ?? at.x, y ?? at.y)];
+  }
+
+  /** GDD §3: your speed at a map point (P12-11: `speedOf` for you, on that ground). */
   function speedAt(x, y) {
-    const m = map();
-    return m.baseSpeed * m.terrain[terrainAt(x, y)] * CL.trade.loadFactor(CL.campaign) * CL.character.travelFactor();
+    return speedOf(null, CL.campaign, x, y);
   }
 
   /**
@@ -676,6 +787,15 @@
     sanitize,
     terrainAt,
     speedAt,
+    speedOf,
+    paceOf,
+    armyPace,
+    sizeFactor,
+    horseFade,
+    strengthOf,
+    playerStrength,
+    baseOf,
+    MOVE,
     battleMapAt,
     siteActive,
     targetAt,

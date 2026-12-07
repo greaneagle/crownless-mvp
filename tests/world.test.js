@@ -27,9 +27,10 @@ test('terrain: roads, forests and open grass with GDD speed factors', () => {
   assert.equal(terrainAt(106, 97.5), 'road', 'midway Stonebridge → Eastwatch');
   assert.equal(terrainAt(70, 80), 'forest');
   assert.equal(terrainAt(125, 70), 'grass');
-  assert.equal(speedAt(106, 97.5), 4 * 1.2);
-  assert.equal(speedAt(70, 80), 4 * 0.75);
-  assert.equal(speedAt(125, 70), 4);
+  const open = CL.world.paceOf(null); // P12-11: your speed on open ground
+  assert.ok(Math.abs(speedAt(106, 97.5) - open * 1.2) < 1e-12);
+  assert.ok(Math.abs(speedAt(70, 80) - open * 0.75) < 1e-12);
+  assert.ok(Math.abs(speedAt(125, 70) - open) < 1e-12);
 });
 
 test('forest travel takes longer than the same distance on grass', () => {
@@ -212,4 +213,96 @@ test('P12-06: a wait across a boundary moves the time of day; the Wait screen ke
   CL.world.beginWait(2);
   for (let i = 0; i < 200 && CL.game.waitPlan; i++) CL.world.update(0.1);
   assert.ok(fades.some((t) => /^Day \d+, \d\d:00$/.test(t || '')), 'the Wait screen keeps hours');
+});
+
+// ---- P12-11 (D-P12i): movement, one size factor, one effective speed ----
+
+test('P12-11: one size factor for all: continuous, monotonic, bounded, near the reference curve', () => {
+  const { CL } = loadGame();
+  const f = CL.world.sizeFactor;
+  const ref = { 1: 1, 10: 0.97, 25: 0.93, 50: 0.86, 100: 0.77, 150: 0.7, 200: 0.65, 400: 0.55 };
+  for (const [n, v] of Object.entries(ref)) assert.ok(Math.abs(f(Number(n)) - v) <= 0.025, `${n}: ${f(Number(n)).toFixed(3)} against ${v}`);
+  assert.equal(f(1), 1);
+  let last = 1;
+  for (let n = 1; n <= 3000; n += 0.5) {
+    const v = f(n);
+    assert.ok(v <= last + 1e-12, `monotonic at ${n}`);
+    assert.ok(v >= CL.world.MOVE.floor, `bounded at ${n}`);
+    assert.ok(Math.abs(f(n + 0.01) - v) < 0.001, `continuous at ${n}`);
+    last = v;
+  }
+  assert.ok(f(1e6) >= 0.5 && f(1e6) < 0.52, 'an army past every limit: the floor');
+});
+
+test('P12-11: the hierarchy on open ground: a lone rider quick, bands slower, caravans slowest, big parties slower than small', () => {
+  const { CL } = loadGame({ party: false });
+  const c = CL.campaign;
+  const W = CL.world;
+  Object.assign(c.world, { x: 125, y: 70, location: null }); // open grass
+  const at = (p) => Object.assign(p, { x: 125, y: 70 });
+  const band = at(CL.parties.spawn(c, 'bandits'));
+  band.troops = { looter: 6 };
+  const fast = at(CL.parties.spawn(c, 'highland_raiders'));
+  fast.troops = { reaver: 4, looter: 2 };
+  const caravan = at(CL.parties.spawn(c, 'valedorn_caravan'));
+  const patrol = at(CL.parties.spawn(c, 'valedorn_patrol'));
+  const you = W.speedOf(null, c);
+  assert.ok(W.speedOf(band, c) < you, 'an ordinary band is slower than a starting player alone');
+  assert.ok(W.speedOf(patrol, c) < W.speedOf(band, c), 'a patrol is heavier than a band');
+  assert.ok(W.speedOf(caravan, c) < W.speedOf(patrol, c), 'caravans are slow');
+  // A big band is slower than a small one of the same kind.
+  const big = at(CL.parties.spawn(c, 'bandits'));
+  big.troops = { looter: 60 };
+  assert.ok(W.speedOf(big, c) < W.speedOf(band, c) * 0.95);
+  // A beginner leading 100 is caught by a fast band.
+  for (let i = 0; i < 100; i++) CL.save.addSoldier(c, 'levy');
+  assert.ok(W.speedOf(fast, c) > W.speedOf(null, c), 'the fast band catches a big company');
+  assert.ok(W.speedOf(null, c) < you * 0.8, 'a hundred slow you');
+  // Mounted soldiers count half towards the size.
+  assert.equal(W.strengthOf({ rider: 10 }), 5);
+  assert.equal(W.strengthOf({ levy: 10 }, 1), 11);
+});
+
+test('P12-11: your company slows you, and your horse’s bonus fades with it', () => {
+  const { CL } = loadGame({ party: false });
+  const c = CL.campaign;
+  const W = CL.world;
+  Object.assign(c.world, { x: 125, y: 70, location: null });
+  const alone = W.speedOf(null, c);
+  c.equipment.horse = 'courser';
+  const riding = W.speedOf(null, c);
+  assert.ok(Math.abs(riding / alone - 1.35) < 1e-9, 'a courser alone: its whole bonus');
+  for (let i = 0; i < 49; i++) CL.save.addSoldier(c, 'levy');
+  assert.equal(W.playerStrength(c), 50);
+  const n = W.playerStrength(c);
+  c.equipment.horse = null;
+  const afoot = W.speedOf(null, c);
+  c.equipment.horse = 'courser';
+  assert.ok(Math.abs(W.speedOf(null, c) - afoot) < 1e-9, 'at 50 the horse adds nothing');
+  assert.ok(Math.abs(afoot - alone * W.sizeFactor(n)) < 1e-9, 'the size factor, once');
+});
+
+test('P12-11: Debug base speeds move everyone, and reset to production', () => {
+  const { CL } = loadGame({ party: false });
+  const c = CL.campaign;
+  const W = CL.world;
+  Object.assign(c.world, { x: 125, y: 70, location: null });
+  const band = Object.assign(CL.parties.spawn(c, 'bandits'), { x: 125, y: 70, troops: { looter: 5 } });
+  const lord = CL.content.get('party_templates', 'lord_valedorn');
+  const [you, them] = [W.speedOf(null, c), W.speedOf(band, c)];
+  assert.equal(CL.tuning.get('move.player'), 3.2);
+  assert.equal(CL.tuning.get('move.bandit'), 3);
+  assert.equal(CL.tuning.get('move.lord'), 2.8);
+  assert.equal(CL.tuning.get('move.caravan'), 2.2);
+  assert.equal(CL.tuning.get('move.fast'), 3.5);
+  assert.ok(CL.tuning.set('move.player', 4));
+  assert.ok(CL.tuning.set('move.bandit', 1.5));
+  assert.ok(Math.abs(W.speedOf(null, c) - you * 1.25) < 1e-9);
+  assert.ok(Math.abs(W.speedOf(band, c) - them / 2) < 1e-9);
+  assert.ok(CL.tuning.set('move.npcScale', 2));
+  assert.ok(Math.abs(W.speedOf(band, c) - them) < 1e-9, 'the shared scale');
+  assert.ok(Math.abs(W.baseOf(lord) - 5.6) < 1e-9);
+  CL.tuning.reset();
+  assert.equal(W.speedOf(null, c), you);
+  assert.equal(W.speedOf(band, c), them);
 });

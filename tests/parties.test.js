@@ -185,13 +185,23 @@ test('retreat odds follow the GDD speed formula', () => {
   const { CL, p } = ambushSetup();
   const c = CL.campaign;
   const e = CL.parties.current();
-  // Open grass: player 4.0 vs band 3.8.
-  assert.ok(Math.abs(CL.parties.retreatChance(c, e) - 0.52) < 1e-9);
+  // P12-11: by the ratio of the two effective speeds, 0.4 a unit of ratio.
+  const W = CL.world;
+  const odds = () => 0.5 + 0.4 * (W.speedOf(null, c) / W.speedOf(p, c) - 1);
+  assert.ok(Math.abs(CL.parties.retreatChance(c, e) - odds()) < 1e-9);
+  assert.ok(CL.parties.retreatChance(c, e) > 0.5, 'an unladen player outruns an ordinary band on the same ground');
   c.cargo = { tools: 23 }; // 69/70 weight: heavily laden
   assert.ok(CL.parties.retreatChance(c, e) < 0.45);
   Object.assign(p, { x: 70, y: 80 }); // band in the forest (slow)
   c.cargo = {};
-  assert.ok(Math.abs(CL.parties.retreatChance(c, CL.parties.current()) - (0.5 + 0.1 * (4 - 3.8 * 0.75))) < 1e-9);
+  assert.ok(Math.abs(CL.parties.retreatChance(c, CL.parties.current()) - odds()) < 1e-9);
+  assert.ok(CL.parties.retreatChance(c, CL.parties.current()) > 0.6, 'the band slowed by the forest');
+  // Slowing everyone alike changes nothing by itself.
+  const before = CL.parties.retreatChance(c, CL.parties.current());
+  CL.tuning.set('move.player', 1.6);
+  CL.tuning.set('move.npcScale', 0.5);
+  assert.ok(Math.abs(CL.parties.retreatChance(c, CL.parties.current()) - before) < 1e-9);
+  CL.tuning.reset();
 });
 
 test('a failed retreat forces the battle against exactly that band', () => {
@@ -333,4 +343,22 @@ test('waiting on the map passes time', () => {
   CL.world.toggleWait();
   CL.world.update(0.05);
   assert.ok(Math.abs(c.day * 24 - 12) < 1e-6, 'stopped');
+});
+
+test('P12-11: one effective speed: a party moves at CL.world.speedOf, the size and the ground in it', () => {
+  const { CL } = loadGame({ party: false });
+  const c = CL.campaign;
+  const W = CL.world;
+  for (const [x, y] of [[125, 70], [70, 80]]) {
+    for (const troops of [{ looter: 3 }, { looter: 80 }]) {
+      const p = Object.assign(CL.parties.spawn(c, 'bandits'), { x, y, tx: x + 3, ty: y, troops });
+      const v = W.speedOf(p, c);
+      CL.parties.move(p, 0.1);
+      assert.ok(Math.abs(p.x - x - v * 0.1) < 1e-9, `${JSON.stringify(troops)} at ${x},${y}`);
+    }
+  }
+  const small = Object.assign(CL.parties.spawn(c, 'bandits'), { x: 125, y: 70, troops: { looter: 3 } });
+  const large = Object.assign(CL.parties.spawn(c, 'bandits'), { x: 125, y: 70, troops: { looter: 80 } });
+  assert.ok(W.speedOf(large, c) < W.speedOf(small, c));
+  assert.ok(Math.abs(W.speedOf(small, c, 70, 80) / W.speedOf(small, c) - 0.75) < 1e-9, 'the forest, as before');
 });
