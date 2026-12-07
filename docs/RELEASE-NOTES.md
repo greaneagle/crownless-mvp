@@ -1,3 +1,11 @@
+## v6.12.0 — A safe opening, and what slower travel changes (P12-12) · 2026-12-07
+
+### Changed
+- A new character is far less often run down in the first days. Bands now come after you only when they clearly outnumber you; a band about your size leaves you be unless you ride at it.
+- Speed now decides whether you get away. Alone you slip past an ordinary band about four times in five; a great company hardly ever can, and the fast bands are hard to shake.
+- Once you have slipped away, the band loses your trail for a day (it was a quarter of a day).
+- Debug (Tuning: Movement) has the new numbers: when bands chase, and the retreat's odds and the time they lose your trail.
+
 ## v6.11.0 — Movement: the hierarchy and a party's size (P12-11) · 2026-12-07
 
 ### Changed

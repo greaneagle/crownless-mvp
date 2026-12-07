@@ -6525,7 +6525,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-12 · A safe opening, and what slower travel changes (M) — 6.12.0, Specified
+### P12-12 · A safe opening, and what slower travel changes (M) — ✅ Done in 6.12.0
 
 **Now.** After P12-05, P12-10 and P12-11: a slower map, wider sight and slower travel. The AI pursues by sight and relative strength (`js/parties.js`); retreat by speed; capture and release after a defeat (V2-04, P8-01); spawns by a per-region budget (W-07); P12-00's early-game measurement on 6.0.0.
 
