@@ -240,3 +240,39 @@ The bots' company places from Leadership (the bot raises Leadership first, now t
 | The ceiling case: Pathfinding 20, Mara, a scout, a horse, noon, from a hill | 40 (2.5 × base; 66 uncapped) |
 
 `node scripts/sight-lab.js --traffic` (the campaign bot's travel, 30 days, seeds 1–3): parties first seen 70 / 69 / 65 times at 12.9 / 12.8 / 12.7 on average (6.9.0: 66 / 65 / 54 at 10.5 / 9.8 / 9.2); the company first seen by 26 / 29 / 21 parties from 6.3 / 7.7 / 6.2 (6.9.0: 23 / 24 / 8 from 7.0 / 7.6 / 3.5): NPC detection unchanged by design (their numbers move with the bot's different routes). A band's detection (7–9 × your visibility, 0.7–1.3) by day is about 5–12: the floor case's 9.6–10.2 sees it about as far. The early warning time (P12-12) is the real target.
+
+## P12-11 (6.11.0): movement, the hierarchy and a party's size
+
+`node scripts/travel-lab.js` (game hours on the Normal clock; at Relaxed a game hour is 4 real seconds). Alone, a starting hero (Pathfinding 1) moves at 3.3 an hour on open ground (6.10.0: 4.0):
+
+| Journey | 6.10.0 alone | Alone | With 20 | With 50 | With 100 |
+|---|---|---|---|---|---|
+| Stonebridge → Eastwatch | 3.1 | 3.7 | 3.9 | 4.3 | 4.9 |
+| Eastwatch → Hrothgard | 12.2 | 14.8 | 15.5 | 17.1 | 19.7 |
+| Hrothgard → Stonebridge | 13.6 | 16.4 | 17.2 | 19.0 | 21.8 |
+| Stonebridge → Castra Nova | 18.5 | 22.2 | 23.3 | 25.8 | 29.6 |
+| Eastwatch → Merrow | 19.9 | 24.0 | 25.2 | 27.8 | 32.0 |
+
+Real seconds at Relaxed, alone and with 100: Stonebridge → Eastwatch 14.8 and 19.7; Eastwatch → Merrow 95.9 and 127.9. Alone, travel is about 21% slower than at 6.10.0; with 100 soldiers, about 60% slower.
+
+The size factor (`sizeFactor`; the plan's reference in brackets): 10 0.98 (0.97), 25 0.94 (0.93), 50 0.87 (0.86), 100 0.75 (0.77), 150 0.69 (0.70), 200 0.64 (0.65), 400 0.56 (0.55); the floor is 0.5. Mounted soldiers count half.
+
+Parties on open ground at 10 / 50 / 100 fighters: bands 2.95 / 2.60 / 2.26; the fast band 3.44 / 3.03 / 2.63; kingdom patrols 2.85 / 2.51 / 2.18; lords 2.75 / 2.42 / 2.11; caravans 2.16 / 1.90 / 1.65. The hierarchy holds by measurement. A starting hero alone (3.3) outpaces every ordinary band. With 100 soldiers the hero drops to 2.5, and the fast band (3.4) catches them. Large bands are slower than small ones.
+
+Retreat: odds = 0.5 + 0.4 × (your speed ÷ theirs − 1), between 0.15 and 0.85. Alone against an ordinary band on grass this gives about 0.53, as before (6.10.0: 0.52). Slowing everyone alike leaves the odds unchanged (tested).
+
+Reinforcements ride in later in battle time because patrols are slower: the Border Watch arrives in about 21 s (17 s before). Lords' days of riding grow: Castra Nova is 3 days from Lord Hamon's lands (2 before).
+
+`node scripts/landed.js 180 3` (the world alone, seeds 1–3; 6.10.0 in brackets):
+
+| Seed | Armies raised | Sieges laid | Army battles | Forts taken | Relieved |
+|---|---|---|---|---|---|
+| 1 | 10 (7) | 4 (5) | 4 (2) | 3 (1) | 1 (1) |
+| 2 | 19 (11) | 9 (8) | 8 (4) | 2 (1) | 1 (1) |
+| 3 | 12 (12) | 4 (5) | 3 (3) | 1 (3) | 0 (0) |
+
+Armies, sieges and relief still happen. `npm run bench:map` (ms of simulation a real second of travel, at 10 / 50 / 100 / 200 parties): 131 / 160 / 241 / 458 against 6.10.0's 132 / 168 / 244 / 480, the same within 10%.
+
+`npm test`: 1,184 passed; lint: the 2 old warnings. Browser: `world-map`, `scout` and `look` pass, desktop and phone. The full suite: 367 passed, 12 skipped, 3 failed under its load (`archery` draw and out-of-arrows, desktop; `art` tournament loaner kit, phone); each passes alone, as on `main`.
+
+Slow suites: `campaign-bots`, `origins` and `world-sim` pass. `landed` fails on one seed: a newly founded realm keeps 1 riding lord, where the test wants 3. It fails the same way on `main` at 6.10.0 (seed 3, 0 riding lords), so it is not this task's: noted, not fixed. `gate-d-campaigns` (about 41 minutes) was not run: it waits for the owner's yes (below).

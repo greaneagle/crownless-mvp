@@ -1,3 +1,13 @@
+## v6.11.0 — Movement: the hierarchy and a party's size (P12-11) · 2026-12-07
+
+### Changed
+- Travel takes longer, and size matters. Alone you ride quickly. The bigger your company, the slower it goes. A horse helps less the more people walk beside you, and by 50 it adds nothing.
+- Bands are a little slower than you alone. Caravans are slow, and lords and their armies are slower still. The Highland Raiders are fast, and can catch a large company.
+- An army marches at its slowest lord's pace, slowed once more by its whole size. That includes your own army.
+- Pathfinding quickens you a little on the map. It is never enough to make a great army fast.
+- Your chance to slip away from a band depends on how much quicker you are than them, not on the raw difference.
+- Party shows your speed on open ground (units an hour) instead of a multiplier.
+
 ## v6.10.0 — Sight on the map, rebalanced (P12-10) · 2026-12-06
 
 ### Changed

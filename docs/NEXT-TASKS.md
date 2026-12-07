@@ -6461,7 +6461,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-11 · Movement: the hierarchy and a party's size (L) — 6.11.0, Specified
+### P12-11 · Movement: the hierarchy and a party's size (L) — ✅ Done in 6.11.0
 
 **Now** (plan §4.6). The player 4 × terrain × cargo × `(1 + 0.03 × Pathfinding) × (1 + horse.travel)` (horses 0.1 to 0.35); bands 3.8, lords 3.7, kingdom patrols 3.6, caravans 3, your patrols 3.8; NPCs `min(template, pace) × terrain`; armies at the slowest member's template speed, and none for the player's army; no size term; retreat by the absolute speed difference.
 

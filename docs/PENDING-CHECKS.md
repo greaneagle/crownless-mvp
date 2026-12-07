@@ -22,6 +22,13 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.11.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12-11: `node --test tests/slow/gate-d-campaigns.test.js` (about 41 minutes; asked) | The story's journeys still finish in time at the slower speeds: every campaign passes. |
+| P12-11: owner M4 view of movement | Travel alone, then with 50 soldiers; meet a band; watch a lord's army march. Does a lone rider feel quick and a big army slow? Do bands feel catchable but not outrunnable? Is the fast band (Highland Raiders, Q-4) the right one? Is the horse gone at about 50 right (Q-5)? |
+
 **For 6.10.0 (owner play, deferred):**
 
 | Run | What to look for |
