@@ -11,3 +11,13 @@ test('each early-game pilot is deterministic for one seeded new character', () =
     assert.ok(a.day >= 1);
   }
 });
+
+test('a careful new character gets through the first week unbeaten (P12-12, D-P12j)', () => {
+  // Saltreach, a scout, seed 2: at 6.11.0 a band of deserters reached this start and beat it, and three
+  // contract fights were lost besides. Now no band forces a fight and no defeat comes in the week.
+  const r = runOne({ seed: 2, realm: 'saltreach', origin: 'scout', pilot: 'careful', days: 7 });
+  assert.equal(r.forced7, 0);
+  assert.equal(r.how7.met || 0, 0);
+  assert.equal(r.first7, 0, JSON.stringify(r.how7));
+  assert.equal(r.tuning, 'none', 'the levers as shipped, not Debug values');
+});

@@ -155,7 +155,7 @@ test('a band that reaches you cuts the wait short and opens the encounter, sayin
   c.roster = []; // alone: an easy mark
   Object.assign(c.world, { x: 75, y: 20 });
   const p = CL.parties.spawn(c, 'bandits');
-  Object.assign(p, { x: 77, y: 20, troops: { looter: 5, reaver: 2 }, tx: null, ty: null });
+  Object.assign(p, { x: 77, y: 20, troops: { looter: 5, reaver: 3 }, tx: null, ty: null }); // P12-12: a band hunts only a company it outmatches 1.3 to 1
   CL.game.mode = 'map';
   const day = c.day;
   const w = CL.world.waitNow(5 * 24);

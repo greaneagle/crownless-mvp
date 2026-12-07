@@ -167,3 +167,13 @@ test('saved contracts are validated; a hunt whose band is gone is voided', () =>
   assert.equal(junk.contract, null);
   assert.deepEqual({ ...junk.contractOffers }, {});
 });
+
+test('every contract can be done in time by a company of 100 at the slower travel (P12-12)', () => {
+  // The longest journey each kind can ask for, with 100 soldiers, against its time limit: the envoy's
+  // ride between the two farthest capitals is the tightest (about 56% at 6.12.0). A deadline set from
+  // the journey would be needed only past three quarters.
+  const { deadlines } = require('../scripts/travel-lab');
+  const rows = deadlines();
+  assert.deepEqual(rows.map((r) => r.contract).sort(), ['bandit_hunt', 'delivery', 'envoy', 'escort']);
+  for (const r of rows) assert.ok(r.share100 < 0.75, `${r.contract}: ${r.with100Days} days of ${r.limitDays}`);
+});
