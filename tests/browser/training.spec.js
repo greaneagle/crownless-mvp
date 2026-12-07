@@ -40,6 +40,7 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
   await game(page, (CL) => {
     const { hero, enemies } = CL.game;
     // The lesson's real opponent is covered by the scripted combat test. Set up one clean hit here.
+    CL.tuning.set('melee.accuracy', false); // P12-13: a clean hit, not a roll (tests/melee.test.js rolls them)
     Object.assign(enemies[0], { x: hero.x + 34, y: hero.y, hp: 1, speed: 0, reach: 0, canBlock: false, guardKind: 'none' });
     hero.face = 'right';
   });
