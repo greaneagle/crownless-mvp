@@ -6577,7 +6577,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-13 · Melee targets and accuracy (M–L) — 6.13.0, Specified
+### P12-13 · Melee targets and accuracy (M–L) — ✅ Done in 6.13.0
 
 **Now** (plan §4.8). `MELEE.second 0.7`; `maxTargets` sword 3, greatsword 3, greataxe 2, others 1; no accuracy roll on a geometrically valid blow (the family's `miss` is whiff recovery); AI blows aimed with tracking in the windup (P11-13); `GUARD_DELAY` by tier; P12-00's 6.0.0 battle timing and the owner's M0 notes.
 

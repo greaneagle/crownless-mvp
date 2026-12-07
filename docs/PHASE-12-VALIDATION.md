@@ -316,3 +316,42 @@ Every deadline fits, with 100 soldiers too (the envoy is the tightest, at 56% of
 `npm test`: 1,187 passed; lint: the 2 old warnings. Slow `campaign-bots` and `origins` pass. Browser: `layout`, `settlement` and `world-map` pass, desktop and phone (the world-map wait test's band is now fixed at one that outmatches a lone hero: a random one could be too small to give chase).
 
 Journey times, food and wages on the road, caravans, army marches, siege relief and reinforcements are P12-11's (unchanged here): the travel-lab and reinforcement numbers in its section stand.
+
+## P12-13 (6.13.0): melee targets and accuracy
+
+**What changed.** `data/weapons.js`: `maxTargets` sword 3 → 1, greatsword 3 → 2, the bows' and the lance's 5.0.0 default (every one in reach) → 1; axe, mace, spear, pike 1 and greataxe 2 as before; a family `aim` (axe −0.02, mace −0.03, greatsword −0.02, greataxe −0.05, spear +0.03, pike +0.02). `data/items.js`: the Hrothmark Longaxe `combat.maxTargets: 3`. `js/combat.js` `MELEE`: second 0.3 (0.7), third 0.2, a later target's chance × 0.8, accuracy T1 0.65, T2 0.75, T3 0.85, a companion 0.8, the hero 0.72 + `rankEffects.weaponAim` (steady, up to 0.18: rank 1 0.727, rank 20 0.90), bounded 0.4–0.95. One roll for each foe the first frame it is in reach and arc in the active window; the first foe missed ends the blow.
+
+**Accuracy over 5,000 seeded rolls a tier** (`tests/melee.test.js`): each within 2.5 points of its chance (levy 62%, footman 75%, guard 85%). The same seed gives the same outcomes at 30 and 60 frames a second.
+
+**Parity** (`parity.js 40`, masher, balanced; fought win % minus the stated odds, B-01 aims for 5–15):
+
+| Scenario | 6.12.0 | 6.13.0 |
+|---|---|---|
+| Lone hero (1 v 3 looters) | +9 | **−21** (fought 68%) |
+| Small (6 v 6) | +10 | +10 |
+| Close (7 v 8) | +21 | +18 |
+| Veterans (10 v 10) | +17 | +17 |
+| Outnumbered (6 v 11) | +11 | **−56** (fought 5%) |
+| Close ×8 at 40 / at 100 (`--big`) | +20 / +20 | +20 / **−55** (fought 25%) |
+| Veterans ×6 at 40 / at 100 | +10 / +10 | +10 / +10 |
+
+Why: the company's swords cleaved (blows landed per attempt 1.40 in close ×8 at 100 on 6.12.0, 0.67 now) while the bands' maces and axes already struck one. With misses switched off the outnumbered fight still wins 5% and the lone hero 65%; with the old targets and misses on, 25% and 80%. Equal rules, fairly fought: the outnumbered side now loses. The stated odds are re-anchored in P12-14 (owner, 2026-12-07).
+
+**Duels** (`duel-lab.js 40`, the Arming Sword, medium armour; win %, masher / timer / turtle): looter 100 / 100 / 100, footman 100 / 100 / 100, huscarl 65 / 100 / 100 (6.12.0: 68 / 100 / 100). The timer keeps its edge; each duel about a second longer.
+
+**Durations** (equal mixed armies, the tactics lab's mix scaled, an active hero on Auto, open field, 10 seeds; end in seconds, 6.12.0 → 6.13.0; blows landed per attempt in brackets):
+
+| Per side | Size 100 | Size 200 |
+|---:|---|---|
+| 10 | 19.9 → 21.4 (0.81 → 0.59) | 24.4 → 24.9 (0.84 → 0.60) |
+| 25 | 32.5 → 33.3 (0.97 → 0.61) | 38.4 → 47.0 (0.95 → 0.59) |
+| 50 | 38.4 → 35.9 (1.04 → 0.59) | 41.3 → 46.7 (1.07 → 0.59) |
+| 100 | 43.2 → 50.5 (1.29 → 0.62) | 41.6 → 43.1 (1.23 → 0.62) |
+
+First contact unchanged; the decisive moment 1–7 s later. Even battles last a little longer; the slower tempo itself is P12-14's.
+
+**The tactics lab's brace** (20 seeds): braced spears against loose ones score +11 (6.12.0: +71); both now win, the loose ones with more losses.
+
+**Golden battles** re-recorded (`node tests/helpers/golden.js --write`): the parity fights end later (lone hero 14.2 → 18.6 s; outnumbered now a loss, as parity says); the tournament bout unchanged.
+
+`npm test`: 1,195 passed; lint: the 2 old warnings. Browser: `battle` (a miss's mark and words), `tourney`, `mounted`, `archery`, `battle-size`, `battle-share`, `divisions`, `assault`, `controls`, `training` pass, desktop and phone (`battle-size`'s benchmark failed once under the batch's load and passes alone). Slow: `campaign-bots` and `origins` pass.

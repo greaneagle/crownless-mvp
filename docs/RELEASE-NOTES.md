@@ -1,3 +1,12 @@
+## v6.13.0 — Melee targets and accuracy (P12-13) · 2026-12-07
+
+### Changed
+- An ordinary blow strikes one foe. A sword, axe, mace, spear, pike or lance hits the nearest in front of you; a greatsword or greataxe can catch a second for 30% of the blow. A rare weapon may catch a third (the Hrothmark Longaxe).
+- Not every blow lands. Better soldiers land more often (about 65% for raw recruits, 75% for trained men, 85% for veterans), and your own weapon skill raises yours (about 73% at rank 1, 90% at rank 20, never certain). A spear's thrust lands a little more often, a greataxe's swing a little less.
+- A missed blow goes past them: two pale streaks show where, and you read why (they dodged, you were short, or it glanced off armour). It deals nothing, strikes nobody else, and costs the time a swing at empty air does. A blocked blow is not a miss.
+- The battle report counts your missed blows.
+- Debug (Tuning: Melee) has the new numbers: targets, the second and third shares, each tier's chance, the hero's, and a switch to turn misses off.
+
 ## v6.12.0 — A safe opening, and what slower travel changes (P12-12) · 2026-12-07
 
 ### Changed
