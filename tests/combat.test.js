@@ -104,6 +104,7 @@ test('melee hits push the target back by the weapon’s knockback (P11-05: the s
 function swingSetup(...offsets) {
   const env = setup();
   const { CL } = env;
+  CL.tuning.set('melee.accuracy', false); // P12-13: these are the swing's mechanics; tests/melee.test.js rolls the aim
   CL.combat.startBattle();
   const hero = CL.game.hero;
   Object.assign(hero, { x: 100, y: 100, face: 'right', attackCooldown: 0 });
@@ -143,12 +144,17 @@ test('swing lifecycle: the sword’s windup 0.16 → active 0.12 → recovery (P
   assert.equal(hero.swing, null, 'swing finished');
 });
 
-test('one swing hits those in the 90° arc, nearest first, each once (P11-05: the second at 70%); not those outside it', () => {
+test('one swing hits those in the 90° arc, nearest first, each once (P12-13: a sword strikes one); not those outside it', () => {
   const { CL } = swingSetup([40, 0], [35, 20], [10, 50], [-40, 0]);
   CL.combat.queueAttack();
   step(CL, 0.4);
   const hp = CL.game.enemies.map((e) => e.hp);
-  assert.deepEqual(hp, [44, 49, 60, 60], 'reavers: 60 hp, armor 3 → 16 damage, and 11 for the second');
+  assert.deepEqual(hp, [44, 60, 60, 60], 'reavers: 60 hp, armor 3 → 16 damage; the second in the arc is spared');
+  const { CL: L2 } = swingSetup([40, 0], [35, 20], [10, 50], [-40, 0]);
+  L2.tuning.set('melee.targetsOrdinary', 2); // Debug's count: the second at 30%
+  L2.combat.queueAttack();
+  step(L2, 0.4);
+  assert.deepEqual(L2.game.enemies.map((e) => e.hp), [44, 60 - L2.combat.mitigate(L2.game.hero.damage * 0.3, 3), 60, 60]);
 });
 
 test('facing locks while the swing is committed', () => {

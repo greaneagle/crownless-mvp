@@ -729,13 +729,13 @@
    * the hero's own fight's cues: a miss, a block, a broken guard, a stagger, within reach of the hero.
    */
   /** P11-09: the cues the hero always sees, near the hero (px): their own fight's. */
-  const ESSENTIAL = new Set(['whiff', 'block', 'break', 'stagger']);
+  const ESSENTIAL = new Set(['whiff', 'miss', 'block', 'break', 'stagger']);
   const ESSENTIAL_NEAR = 90;
   function effects(ctx, list, seen, only) {
     for (const e of list) {
       if (!seen(e.x, e.y, 60)) continue;
       if (only && !only(e)) continue;
-      const life = e.life || { hit: 0.35, rally: 0.6, whiff: 0.3, break: 0.45, stagger: 0.35 }[e.kind] || 0.2;
+      const life = e.life || { hit: 0.35, rally: 0.6, whiff: 0.3, miss: 0.35, break: 0.45, stagger: 0.35 }[e.kind] || 0.2;
       const k = 1 - Math.max(0, e.t) / life;
       ctx.save();
       ctx.translate(e.x, e.y);
@@ -768,6 +768,21 @@
         const f = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[e.face] ?? 0;
         ctx.beginPath();
         ctx.arc(0, 0, 14 + k * 6, f - 0.7, f + 0.7);
+        ctx.stroke();
+      } else if (e.kind === 'miss') {
+        // P12-13: a blow that went past its foe: two pale streaks sliding by beside them (not a block's arc).
+        ctx.globalAlpha = 0.7 * (1 - k);
+        ctx.strokeStyle = '#f2ead6';
+        ctx.lineWidth = 1.6;
+        const f = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[e.face] ?? 0;
+        const [cx, cy] = [Math.cos(f), Math.sin(f)];
+        ctx.beginPath();
+        for (const side of [-1, 1]) {
+          const ox = -cy * side * 7;
+          const oy = cx * side * 7;
+          ctx.moveTo(ox + cx * (k * 10 - 6), oy + cy * (k * 10 - 6));
+          ctx.lineTo(ox + cx * (k * 10 + 4), oy + cy * (k * 10 + 4));
+        }
         ctx.stroke();
       } else if (e.kind === 'break') {
         // A broken guard: the shield's arc split, two shards falling.

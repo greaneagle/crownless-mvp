@@ -13,7 +13,10 @@
  *               the hero obeys the same body rules as everyone)
  *   miss        extra recovery when the active window strikes nobody (s): a whiff costs tempo
  *   maxTargets  how many one blow can strike, nearest first (the second and later at reduced damage);
- *               0 = every one in reach and arc
+ *               0 = every one in reach and arc. P12-13 (D-P12o): 1 for every ordinary weapon, 2 for the
+ *               great weapons; only an item's own `combat.maxTargets` raises it (Q-10: the exceptional)
+ *   aim         P12-13: the family's part in landing a blow (added to the fighter's accuracy: a quick
+ *               thrust lands a little more often, a heavy swing a little less; js/combat.js MELEE)
  *   stagger     how hard a blow interrupts: it stops a windup when it beats the target's `poise`
  *   poise       resistance to stagger while holding it (a two-handed grip is steadier)
  *   shieldPressure  how hard it presses a raised shield (a shield breaks at its capacity)
@@ -38,30 +41,30 @@
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
   var C = root.CROWNLESS_CONTENT;
   // 5.0.0's one-handed sword: the bows, crossbow and lance keep it until their tasks.
-  var OLD = { windup: 0.16, active: 0.12, recovery: 0.24, cooldown: 0.86, miss: 0, arc: 90, maxTargets: 0, stagger: 1, poise: 1, shieldPressure: 1, knockback: 6, moveDuringAttack: 1, guard: 'none', skill: null, skillRecovery: 0, pierce: 0 };
+  var OLD = { windup: 0.16, active: 0.12, recovery: 0.24, cooldown: 0.86, miss: 0, arc: 90, maxTargets: 1, aim: 0, stagger: 1, poise: 1, shieldPressure: 1, knockback: 6, moveDuringAttack: 1, guard: 'none', skill: null, skillRecovery: 0, pierce: 0 };
   function family(id, name, hands, reach, look, rhythm, more) {
     var r = rhythm || OLD;
-    var f = { id: id, name: name, hands: hands, reach: reach, windup: r.windup, active: r.active, recovery: r.recovery, miss: r.miss, arc: r.arc, maxTargets: r.maxTargets, cooldown: { hero: r.cooldown, ai: r.cooldown }, stagger: r.stagger, poise: r.poise, shieldPressure: r.shieldPressure, knockback: r.knockback, moveDuringAttack: r.moveDuringAttack, guard: r.guard, skill: r.skill, skillRecovery: r.skillRecovery, pierce: r.pierce || 0, shield: hands === 1, switch: 0.4, look: look };
+    var f = { id: id, name: name, hands: hands, reach: reach, windup: r.windup, active: r.active, recovery: r.recovery, miss: r.miss, arc: r.arc, maxTargets: r.maxTargets, aim: r.aim || 0, cooldown: { hero: r.cooldown, ai: r.cooldown }, stagger: r.stagger, poise: r.poise, shieldPressure: r.shieldPressure, knockback: r.knockback, moveDuringAttack: r.moveDuringAttack, guard: r.guard, skill: r.skill, skillRecovery: r.skillRecovery, pierce: r.pierce || 0, shield: hands === 1, switch: 0.4, look: look };
     if (r.brace) f.brace = true; // P11-11: spears and pikes brace against a charge
     for (var k in more || {}) f[k] = more[k];
     return f;
   }
   // P11-05's rhythms: windup, active, recovery and the cooldown in seconds; the rest as the header says.
   var R = {
-    // Versatile: middling reach and tempo, up to three targets (the second and third at less), a shield.
-    sword: { windup: 0.16, active: 0.12, recovery: 0.26, cooldown: 0.68, miss: 0.2, arc: 90, maxTargets: 3, stagger: 1.3, poise: 1, shieldPressure: 1, knockback: 6, moveDuringAttack: 0.5, guard: 'shield', skill: 'one_handed', skillRecovery: 0.02 },
+    // Versatile: middling reach and tempo, one target (P12-13), a shield.
+    sword: { windup: 0.16, active: 0.12, recovery: 0.26, cooldown: 0.68, miss: 0.2, arc: 90, maxTargets: 1, stagger: 1.3, poise: 1, shieldPressure: 1, knockback: 6, moveDuringAttack: 0.5, guard: 'shield', skill: 'one_handed', skillRecovery: 0.02 },
     // Shield pressure and impact; shorter, one target.
-    axe: { windup: 0.2, active: 0.12, recovery: 0.28, cooldown: 0.74, miss: 0.24, arc: 80, maxTargets: 1, stagger: 1.6, poise: 1, shieldPressure: 2.5, knockback: 8, moveDuringAttack: 0.45, guard: 'shield', skill: 'one_handed', skillRecovery: 0.02 },
+    axe: { windup: 0.2, active: 0.12, recovery: 0.28, cooldown: 0.74, miss: 0.24, arc: 80, maxTargets: 1, aim: -0.02, stagger: 1.6, poise: 1, shieldPressure: 2.5, knockback: 8, moveDuringAttack: 0.45, guard: 'shield', skill: 'one_handed', skillRecovery: 0.02 },
     // Staggers; short, one target.
-    mace: { windup: 0.2, active: 0.12, recovery: 0.28, cooldown: 0.74, miss: 0.24, arc: 70, maxTargets: 1, stagger: 2.6, poise: 1, shieldPressure: 1.5, knockback: 9, moveDuringAttack: 0.45, guard: 'shield', skill: 'one_handed', skillRecovery: 0.02, pierce: 0.3 },
-    // Longer reach, a wide arc and three targets; slow to recover; a steady grip; a weapon guard.
-    greatsword: { windup: 0.26, active: 0.16, recovery: 0.36, cooldown: 0.92, miss: 0.3, arc: 120, maxTargets: 3, stagger: 2.2, poise: 2.5, shieldPressure: 2, knockback: 10, moveDuringAttack: 0.3, guard: 'weapon', skill: 'two_handed', skillRecovery: 0.02 },
+    mace: { windup: 0.2, active: 0.12, recovery: 0.28, cooldown: 0.74, miss: 0.24, arc: 70, maxTargets: 1, aim: -0.03, stagger: 2.6, poise: 1, shieldPressure: 1.5, knockback: 9, moveDuringAttack: 0.45, guard: 'shield', skill: 'one_handed', skillRecovery: 0.02, pierce: 0.3 },
+    // Longer reach, a wide arc and two targets (P12-13); slow to recover; a steady grip; a weapon guard.
+    greatsword: { windup: 0.26, active: 0.16, recovery: 0.36, cooldown: 0.92, miss: 0.3, arc: 120, maxTargets: 2, aim: -0.02, stagger: 2.2, poise: 2.5, shieldPressure: 2, knockback: 10, moveDuringAttack: 0.3, guard: 'weapon', skill: 'two_handed', skillRecovery: 0.02 },
     // Heavy impact and knockback, a long commitment.
-    greataxe: { windup: 0.32, active: 0.16, recovery: 0.42, cooldown: 1.04, miss: 0.36, arc: 100, maxTargets: 2, stagger: 3, poise: 2.5, shieldPressure: 3.5, knockback: 14, moveDuringAttack: 0.25, guard: 'weapon', skill: 'two_handed', skillRecovery: 0.02 },
+    greataxe: { windup: 0.32, active: 0.16, recovery: 0.42, cooldown: 1.04, miss: 0.36, arc: 100, maxTargets: 2, aim: -0.05, stagger: 3, poise: 2.5, shieldPressure: 3.5, knockback: 14, moveDuringAttack: 0.25, guard: 'weapon', skill: 'two_handed', skillRecovery: 0.02 },
     // Reach and distance control; a quick, narrow thrust; a shield allowed (a weapon guard without one).
-    spear: { brace: true, windup: 0.18, active: 0.1, recovery: 0.24, cooldown: 0.68, miss: 0.18, arc: 40, maxTargets: 1, stagger: 1.1, poise: 1, shieldPressure: 1, knockback: 5, moveDuringAttack: 0.5, guard: 'shield', skill: 'polearm', skillRecovery: 0.02 },
+    spear: { brace: true, windup: 0.18, active: 0.1, recovery: 0.24, cooldown: 0.68, miss: 0.18, arc: 40, maxTargets: 1, aim: 0.03, stagger: 1.1, poise: 1, shieldPressure: 1, knockback: 5, moveDuringAttack: 0.5, guard: 'shield', skill: 'polearm', skillRecovery: 0.02 },
     // The longest reach, the narrowest thrust; steady; no shield.
-    pike: { brace: true, windup: 0.22, active: 0.12, recovery: 0.3, cooldown: 0.82, miss: 0.22, arc: 30, maxTargets: 1, stagger: 1, poise: 2, shieldPressure: 1, knockback: 4, moveDuringAttack: 0.3, guard: 'weapon', skill: 'polearm', skillRecovery: 0.02 },
+    pike: { brace: true, windup: 0.22, active: 0.12, recovery: 0.3, cooldown: 0.82, miss: 0.22, arc: 30, maxTargets: 1, aim: 0.02, stagger: 1, poise: 2, shieldPressure: 1, knockback: 4, moveDuringAttack: 0.3, guard: 'weapon', skill: 'polearm', skillRecovery: 0.02 },
     // Fists: quick and weak.
     unarmed: { windup: 0.14, active: 0.1, recovery: 0.2, cooldown: 0.6, miss: 0.15, arc: 90, maxTargets: 1, stagger: 0.5, poise: 1, shieldPressure: 0.5, knockback: 4, moveDuringAttack: 0.6, guard: 'none', skill: null, skillRecovery: 0 },
   };

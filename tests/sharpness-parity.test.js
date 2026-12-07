@@ -52,6 +52,7 @@ function fight(scene, sharpness, zoom) {
   c.roster = [];
   CL.combat.startBattle(SCENES[scene](CL, c));
   const g = CL.game;
+  const rode = Boolean(g.hero.mounted); // P12-13: in the longer fight the horse may fall before the end
   const k = Math.max(1, CL.settings.SHARPNESS[sharpness]);
   let steps = 0;
   for (; steps < 2000 && g.mode === 'battle'; steps++) {
@@ -71,14 +72,14 @@ function fight(scene, sharpness, zoom) {
     }
   }
   const hp = (list) => Array.from(list, (u) => (u.alive ? Math.round(u.hp * 1000) / 1000 : 0));
-  return { mode: g.mode, win: g.result?.win ?? null, steps, kills: g.kills, hero: g.hero.alive ? Math.round(g.hero.hp * 1000) / 1000 : 0, mounted: Boolean(g.hero.mounted), allies: hp(g.allies), enemies: hp(g.enemies) };
+  return { mode: g.mode, win: g.result?.win ?? null, steps, kills: g.kills, hero: g.hero.alive ? Math.round(g.hero.hp * 1000) / 1000 : 0, rode, mounted: Boolean(g.hero.mounted), allies: hp(g.allies), enemies: hp(g.enemies) };
 }
 
 for (const scene of Object.keys(SCENES)) {
   test(`${scene}: the same seeded battle ends alike at every Sharpness and zoom`, () => {
     const base = fight(scene, 'balanced', 1);
     assert.ok(base.steps > 50, `${scene} ran`);
-    if (scene === 'mounted') assert.equal(base.mounted, true, 'the hero rode');
+    if (scene === 'mounted') assert.equal(base.rode, true, 'the hero rode');
     for (const [s, z] of [['sharp', 1], ['fast', 1], ['balanced', 0.75], ['sharp', 0.75], ['fast', 0.75]]) assert.deepEqual(fight(scene, s, z), base, `${scene} at ${s}, zoom ${z}`);
   });
 }

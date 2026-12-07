@@ -155,6 +155,34 @@ test('P11-05: a swing at nothing says so; a blow is blocked; the greatsword in h
   await expect(page.locator('#blockBtn')).toBeEnabled();
 });
 
+test('P12-13: a blow that misses its foe shows its mark and says why; nothing is dealt', async ({ page }) => {
+  await toFieldBattle(page);
+  // Test setup: a foe standing still in reach, and the next rolls above any chance (a miss).
+  const hp = await game(page, (CL) => {
+    const g = CL.game;
+    const h = g.hero;
+    const e = g.enemies[0];
+    Object.assign(e, { x: h.x + 36, y: h.y, face: 'left', swing: null, attackCooldown: 99, aiTimer: 99, guard: false });
+    h.face = 'right';
+    g.effects = [];
+    window.__random = Math.random;
+    Math.random = () => 0.999;
+    // held in front of the hero, well inside the reach, until the blow has gone by (bodies push apart)
+    window.__pin = setInterval(() => Object.assign(e, { x: h.x + h.reach * 0.6, y: h.y }), 5);
+    return e.hp;
+  });
+  await press(page, '#attackBtn');
+  await expect(page.locator('#message')).toContainText(/Dodged|Short|Glanced/);
+  const seen = await game(page, (CL) => {
+    Math.random = window.__random;
+    clearInterval(window.__pin);
+    return { hp: CL.game.enemies[0].hp, mark: CL.game.effects.some((x) => x.kind === 'miss'), missed: CL.game.timing.attacks.ally.missed };
+  });
+  expect(seen.hp).toBe(hp);
+  expect(seen.mark).toBe(true);
+  expect(seen.missed).toBeGreaterThan(0);
+});
+
 test('the Orders panel picks a group, gives an order and rallies', async ({ page }) => {
   await toFieldBattle(page);
   await press(page, '#ordersBtn');

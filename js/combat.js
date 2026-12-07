@@ -23,9 +23,18 @@
   const KNOCKBACK = 6; // a blow's push when the striker has no profile (the family's `knockback` otherwise)
   // P11-05 (docs/PHASE-11-PLAN.md §10.1–§10.4): the melee rhythm's limits. The numbers are measured
   // (scripts/duel-lab.js), each with its test in tests/melee.test.js.
+  // P12-13 (D-P12o, provisional): an ordinary blow strikes one foe, a great weapon two, an exceptional
+  // weapon of the hero's three (data/weapons.js, data/items.js); the second and third take less. A blow
+  // lands by a chance rolled once for each foe it reaches in a swing (the battle's seeded stream), from
+  // the striker's tier (the hero's: the weapon's skill) and the weapon's family; never certain.
   const MELEE = {
-    second: 0.7, // a blow's second and later targets take this share of its damage (nearest first; measured: 0.6 left the outnumbered company 20 points under the odds)
+    second: 0.3, // a blow's second target takes this share of its damage (nearest first; 0.7 before P12-13)
+    third: 0.2, // and a third this
+    secondAim: 0.8, // a later target is struck at this share of the first one's chance
+    aim: { T1: 0.65, T2: 0.75, T3: 0.85, companion: 0.8, hero: 0.72, floor: 0.4, cap: 0.95 },
   };
+  /** P12-13: the two great weapons, which strike two (Debug's count for them). */
+  const GREAT = new Set(['greatsword', 'greataxe']);
   const STAGGER = {
     sway: 0.3, // a staggered fighter's swing is lost, and they can't start another for this long (s)
     immune: 0.9, // then no stagger again for this long: at most one in a window, no stunlock
@@ -47,6 +56,19 @@
   const GUARD_DELAY = { T1: 0.2, T2: 0.13, T3: 0.1 }; // an AI shield's reaction (by tier; by style from P11-10)
   const FEEDBACK = { every: 1.5 }; // the hero's own whiff and out-of-reach words, at most this often (s)
   const INPUT_BUFFER = 0.1; // GDD §6: a press up to 100 ms before recovery ends still swings
+  // P12-13: melee targets and accuracy in Debug (each the game's value until changed).
+  {
+    const reg = (id, label, help, def, min, max, step) => CL.tuning?.register(`melee.${id}`, { group: 'Melee', label, help, default: def, min, max, step, kind: 'number' });
+    reg('targetsOrdinary', 'Targets: ordinary weapons', 'How many foes one blow of a sword, axe, mace, spear, pike or lance can strike (an item with its own count keeps it).', 1, 1, 5, 1);
+    reg('targetsGreat', 'Targets: great weapons', 'How many foes one blow of a greatsword or greataxe can strike (an item with its own count keeps it).', 2, 1, 5, 1);
+    reg('second', 'Second target share', "The share of a blow's damage its second target takes.", MELEE.second, 0, 1, 0.05);
+    reg('third', 'Third target share', "The share of a blow's damage its third target takes.", MELEE.third, 0, 1, 0.05);
+    reg('secondAim', 'Later targets: chance ×', "A second or third target is struck at this share of the first one's chance.", MELEE.secondAim, 0, 1, 0.05);
+    for (const k of ['T1', 'T2', 'T3']) reg(`aim${k}`, `Blows landing: ${k} soldiers`, `The chance a ${k} soldier's blow lands on the foe it reaches (before the weapon's own part).`, MELEE.aim[k], 0.2, 1, 0.01);
+    reg('aimHero', 'Blows landing: the hero at rank 0', "The hero's chance before the weapon skill's part (Ranks: Blows landing).", MELEE.aim.hero, 0.2, 1, 0.01);
+    CL.tuning?.register('melee.accuracy', { group: 'Melee', label: 'Blows can miss', help: 'Off: every blow that reaches its foe lands, as before 6.13.0 (to measure the rest alone).', default: true, kind: 'switch' });
+  }
+  const tun = (id, fallback) => CL.tuning?.get(id) ?? fallback;
   // P12-02 (D-P12c): the old limits by role on your side's starting deployment, now only a legacy debug switch.
   const DEPLOY_CAP = { infantry: 12, archer: 8, cavalry: 6 };
   CL.tuning?.register('battle.roleDeployLimits', {
@@ -810,11 +832,52 @@
     return true;
   }
 
-  /** During the active window, hit every opponent in reach and arc — each at most once per swing. */
+  /** P12-13: how many one blow can strike: the item's own count, else Debug's for its kind (data's by default). */
+  function targetsOf(u) {
+    const p = P.of(u);
+    const own = P.targetsOf(u);
+    if (!p || p.ownTargets || !CL.tuning) return own;
+    return tun(GREAT.has(p.family) ? 'melee.targetsGreat' : 'melee.targetsOrdinary', own);
+  }
+
+  /** P12-13: the chance a fighter's blow lands on the first foe it reaches (bounded; never certain). */
+  function aimOf(u) {
+    const p = P.of(u);
+    if (!p) return 1;
+    const A = MELEE.aim;
+    const base = p.aimOf === 'hero' ? tun('melee.aimHero', A.hero) + (p.aimSkill || 0) : p.aimOf === 'companion' ? A.companion : tun(`melee.aim${p.aimOf}`, A[p.aimOf] ?? A.T2);
+    return Math.min(A.cap, Math.max(A.floor, base + (p.aim || 0)));
+  }
+
+  /**
+   * P12-13: does the blow land on this foe? Rolled once, the first frame the foe is in reach and arc in
+   * the active window (the battle's seeded stream). A later target at a share of the chance. A wagon, a
+   * tournament's target and Debug's switch off: always.
+   */
+  function lands(u, v, n) {
+    if (v.wagon || v.contestTarget || !tun('melee.accuracy', true)) return true;
+    return Math.random() < aimOf(u) * (n ? tun('melee.secondAim', MELEE.secondAim) : 1);
+  }
+
+  /** P12-13: a blow that missed its foe: a mark where it went past, and for the hero why (short, glanced, dodged). */
+  function missed(u, v, d) {
+    const g = game();
+    CL.report?.onMissed(g, u);
+    g.effects.push({ x: v.x, y: v.y - 18, t: 0.35, kind: 'miss', face: u.face });
+    if (u.role !== 'hero') return;
+    sound('whiff', u);
+    feedback('whiff', d > u.reach * 0.85 ? 'Short: they were at the edge of your reach' : (v.armor || 0) >= 5 ? 'Glanced off their armour' : 'Dodged');
+  }
+
+  /**
+   * During the active window, strike the foes in reach and arc, nearest first, each at most once per
+   * swing. P12-13: each foe's blow is rolled once; if the first misses, nothing else is struck.
+   */
   function resolveSwing(u) {
+    if (u.swing.missed) return; // the first blow went past: no cleave from a miss
     const wedge = CL.formations.blow(game(), u); // a wedge's first blow lands harder (P7-11)
     const arc = P.arcOf(u);
-    const most = P.targetsOf(u); // how many one blow can strike (P11-05: the family's, nearest first)
+    const most = targetsOf(u); // how many one blow can strike (P11-05: the family's, nearest first)
     if (u.swing.hit.length >= most) return;
     // P11-05: who is in reach and in the arc, nearest first; the second and later take less.
     const near = [];
@@ -825,12 +888,22 @@
       near.push([d, v]);
     }
     if (near.length > 1) near.sort((a, b) => a[0] - b[0]);
-    for (const [, v] of near) {
+    for (const [d, v] of near) {
       if (u.swing.hit.length >= most) break;
       if (u.swing.hit.length && !CL.formations.frontage(game(), v, u)) continue; // P11-13: a formed front meets one blow a slot
       CL.report?.onContact(game());
-      const share = u.swing.hit.length ? MELEE.second : 1;
-      u.swing.hit.push(v.id);
+      const n = u.swing.hit.length; // 0: the first foe; then the second, the third
+      u.swing.hit.push(v.id); // reached: never rolled again in this swing
+      if (!lands(u, v, n)) {
+        missed(u, v, d);
+        if (!n) {
+          u.swing.missed = true;
+          return;
+        }
+        continue;
+      }
+      const share = n === 0 ? 1 : n === 1 ? tun('melee.second', MELEE.second) : tun('melee.third', MELEE.third);
+      u.swing.struck = (u.swing.struck || 0) + 1;
       const landed = hit(v, u.damage * (u.chargeBonus || 1) * (u.moraleMul || 1) * wedge * share, u);
       if (landed === 'hit') CL.formations.atBay(game(), u, v); // P11-13: a formed line's longer weapons hold the foe off
       if (wedge > 1) {
@@ -862,12 +935,12 @@
    */
   function whiff(u) {
     u.swing.done = true;
-    if (u.swing.hit.length || u.ranged) return;
-    CL.report?.onMiss(game(), u);
+    if (u.swing.struck || u.ranged) return;
+    if (!u.swing.missed) CL.report?.onMiss(game(), u); // P12-13: a missed roll is counted as it happens
     u.swing.miss = P.of(u)?.miss || 0;
     if (!u.swing.miss) return;
     const g = game();
-    if (u.role !== 'hero') return;
+    if (u.role !== 'hero' || u.swing.missed) return; // the missed blow's own words and mark are said
     sound('whiff', u);
     g.effects.push({ x: u.x, y: u.y - 8, t: 0.3, color: '#d9c8a2', kind: 'whiff', face: u.face });
     const foe = nearestAlive(u, opponentsOf(u));
@@ -1668,6 +1741,10 @@
     aimTarget,
     lead,
     MELEE,
+    GREAT,
+    targetsOf,
+    aimOf,
+    lands,
     USE_AIM,
     STAGGER,
     KNOCK,

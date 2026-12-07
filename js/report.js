@@ -21,7 +21,7 @@
   const ROLE_NAMES = { infantry: 'infantry', archer: 'archers', cavalry: 'cavalry' };
 
   const side = () => ({});
-  const timingSide = () => ({ attempted: 0, landed: 0, blocked: 0, missedGeometry: 0, damage: 0, twoTarget: 0, threeTarget: 0 });
+  const timingSide = () => ({ attempted: 0, landed: 0, blocked: 0, missed: 0, missedGeometry: 0, damage: 0, twoTarget: 0, threeTarget: 0 });
   const timingTeam = (u) => (u?.team === 'enemy' ? 'enemy' : 'ally');
   const active = (g, team) => {
     const units = team === 'enemy' ? g.enemies : [g.hero, ...(g.allies || [])];
@@ -90,6 +90,13 @@
     if (t && u) t.attacks[timingTeam(u)].missedGeometry++;
   }
 
+  /** P12-13: a blow that reached its foe and missed (the accuracy roll). */
+  function onMissed(g, u) {
+    const t = g?.timing;
+    if (t && u) t.attacks[timingTeam(u)].missed++;
+    if (u?.role === 'hero' && g?.report) g.report.hero.missed = (g.report.hero.missed || 0) + 1;
+  }
+
   function onArrival(g, sideName, count, kind) {
     if (g?.timing && count > 0) g.timing.arrivals.push({ t: g.t, side: sideName, count, kind });
   }
@@ -137,8 +144,8 @@
       if (result === 'hit' || result === 'down') {
         stats.landed++;
         stats.damage += damage;
-        if (!shot && source.swing?.hit?.length === 2) stats.twoTarget++;
-        if (!shot && source.swing?.hit?.length === 3) {
+        if (!shot && source.swing?.struck === 2) stats.twoTarget++;
+        if (!shot && source.swing?.struck === 3) {
           stats.twoTarget--;
           stats.threeTarget++;
         }
@@ -226,6 +233,7 @@
     const bits = [];
     if (h.swings) bits.push(`${plural(h.swings, 'blow')}, ${h.landed} landed`);
     else if (h.landed) bits.push(`${h.landed} landed`);
+    if (h.missed) bits.push(`${h.missed} missed`);
     if (h.felled) bits.push(`${h.felled} felled`);
     if (h.blocks) bits.push(`${h.blocks} blocked`);
     if (h.staggers) bits.push(`${h.staggers} staggered`);
@@ -236,7 +244,7 @@
   function timingLine(t) {
     if (!t) return null;
     const time = (n) => (n == null ? '—' : duration(n));
-    const attack = (s) => `${s.attempted} attempted, ${s.landed} landed, ${s.blocked} blocked, ${s.missedGeometry} missed`;
+    const attack = (s) => `${s.attempted} attempted, ${s.landed} landed, ${s.blocked} blocked, ${s.missed || 0} missed, ${s.missedGeometry} out of reach`;
     return `Debug timing: contact ${time(t.firstContact)} · first casualty ${time(t.firstCasualty)} · decisive ${time(t.decisive)} · end ${time(t.end)} · allies ${attack(t.attacks.ally)} · enemies ${attack(t.attacks.enemy)} · peak ${t.active.max}/${t.active.cap}`;
   }
 
@@ -286,5 +294,5 @@
     };
   }
 
-  CL.report = { NOTABLE, FLANK_WINDOW, begin, sample, timing, onAttack, onContact, onMiss, onArrival, divOf, onHit, onSwing, onShot, onStagger, onRout, onBrace, duration, summary, heroLine, timingLine, divLine, notable, read };
+  CL.report = { NOTABLE, FLANK_WINDOW, begin, sample, timing, onAttack, onContact, onMiss, onMissed, onArrival, divOf, onHit, onSwing, onShot, onStagger, onRout, onBrace, duration, summary, heroLine, timingLine, divLine, notable, read };
 })(typeof window !== 'undefined' ? window : globalThis);
