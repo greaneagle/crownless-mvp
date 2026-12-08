@@ -1,3 +1,10 @@
+## v6.17.0 — Recruitment, replenishment and recovery (P12-17) · 2026-12-08
+
+### Changed
+- Each place now has only so many men to hire: about 30 in a town, 20 in a fort, 10 in a village. Once hired, more come forward over the next days: faster in rich places, slower while the realm is at war, and none for a month after a raid. The settlement menu and the recruiter say how many are left and when more will come ("More men in about 3 days").
+- The lords raise their men from the same places, from their home and their own land, so a beaten lord takes some days to ride out at full strength again; a fort's garrison refills from the fort's men too.
+- A large company is rebuilt by riding from place to place, not in one visit.
+
 ## v6.16.0 — World balance and the system links (P12-16) · 2026-12-08
 
 ### Changed

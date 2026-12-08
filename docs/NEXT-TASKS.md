@@ -6807,7 +6807,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-17 · Recruitment, replenishment and recovery (M) — 6.17.0, Specified
+### P12-17 · Recruitment, replenishment and recovery (M) — ✅ Done in 6.17.0
 
 **Now.** Recruiting by settlement and realm (`js/party.js`, `js/rights.js`), hiring five at once (P9-B3), the company limit, garrisons and households (`js/fiefs.js`, `js/lords.js`), the AI's armies (`js/armies.js`), veterans by tier and style (P11-10, P11-11); the preliminary roadmap's finding: a rich player can rebuild a destroyed army at once in one town.
 

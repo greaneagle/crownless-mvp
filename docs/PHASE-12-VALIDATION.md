@@ -415,3 +415,17 @@ Each link the roadmap names: where it lives, how strong it is now (from `landed.
 Duplicate rewards: none found. A raid pays its army a week's tax and the village keeps paying its owner less (two sides of one loss, not one reward twice). Unrecoverable cascades: none found in a year, and none in 5 years: no realm lost its last fort (`lastFortRatio` 3), none was gone, and the fix to the army's records (below) removed the one invariant the long run broke.
 
 **Recovery and the slow suites** (six side by side, 9 min): `landed`, `phase9-exit` (losing a crown: deposed, refuge, a claim kept) and `world-sim` (2) pass. `phase8-exit`, `prototype-d` and `prototype-f` fail, the same way on 6.15.0 run alone: each stops at a scripted step before its recovery is reached (`phase8-exit`: "You are already sworn to the Valedorn Crown" when it swears; `prototype-d`: "Aurelian is not at war with Valedorn" when it besieges; `prototype-f`: a lord's reasons read differently from the test's). The first two were on "Still open" since 6.2.0. Recovery after losing land is therefore not re-checked by these three; it needs their setup redone (not this task's: noted).
+
+## P12-17 (6.17.0): recruitment, replenishment and recovery
+
+`scripts/recruit-lab.js` (new): a rich company (gold and room for 200) rebuilds from nothing, hiring all a place has and riding to the place that gives men soonest; then it loses every man (recovery); and the landed world for 180 days (lords' men against their full strength, monthly). `--open` restores the old unlimited hiring.
+
+| | Rebuild 50 | Rebuild 150 | Recovery after a total loss | Lords' strength (mean of the months, three seeds) | Lowest | Men a fort |
+|---|---|---|---|---|---|---|
+| Before (open) | 1 place, 0 days, 750 crowns | 1 place, 0 days, 2,550 crowns | at once | 91%, 92%, 91% | 78%, 83%, 78% | 64–66 |
+| 60/40/20 (try 1) | 1 place | 3 places, 0.5 days | at once | — | — | — |
+| **30/20/10 (shipped)** | 2 places, 0.2 days | 7 places, 1.9 days | 0.2 days to five men | 84%, 79%, 79% | 71%, 69%, 68% | 62–66 |
+
+Three seeds give the same rebuild (the March's places sit 0.2 days apart). The lords keep their armies: no realm's riders emptied, thin households at most 4 at once (seed 1, month 1), garrisons unchanged. **Veterans:** 150 new men are 150 recruits (T1) at about 2,550 crowns; a veteran T3 costs its upgrades (25 + 60 crowns) and the battles to earn them, which no visit replaces: after P12-14's longer battles losing veterans now also costs days. **Slow:** `landed` passes (6:46). `campaign-bots`: the stall test fails on seed 3 (no win in 15 days: the bot lost its first men and went broke; it never reached a recruiter); on `main` the same test fails on seed 6 the same way. Over 16 seeds the bot wins 76 (branch) and 94 (`main`), with two and three seeds without a win: one unlucky seed in eight fails the test either way. The other two `campaign-bots` tests pass.
+
+The links map's "Prosperity → recruitment" link (P12-16) is now built: a place's men come back by its prosperity, its realm's wars and raids.
