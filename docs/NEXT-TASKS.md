@@ -6758,7 +6758,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-16 · World balance and the system links (M–L) — 6.16.0, Specified
+### P12-16 · World balance and the system links (M–L) — ✅ Done in 6.16.0
 
 **Now.** The 30-year runs find a realm past half the land (seed 1 Aurelian from day 2,467, up to 69%; seed 2 Hrothmark 62%; seed 3 Valedorn 55%; also on 5.0.0) (`docs/PENDING-CHECKS.md` "Still open"); war frequency and risings were below target at P9-T and P10-T; P11-20's world check; P12-12's consequences of slower travel for wars and sieges.
 

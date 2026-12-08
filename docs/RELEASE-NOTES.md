@@ -1,3 +1,10 @@
+## v6.16.0 — World balance and the system links (P12-16) · 2026-12-08
+
+### Changed
+- The realms go to war a little more often again: border clashes are remembered for longer before tempers cool (since travel slowed, patrols met less and wars had grown rare).
+### Fixed
+- A lord who lost their company while riding with an army, and rode out again from home, was still counted in that army until its next muster.
+
 ## v6.15.0 — Archery: the aiming area and its dispersion (P12-15) · 2026-12-08
 
 ### Changed

@@ -22,6 +22,11 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.16.0 (night run; asks the owner first):**
+
+- The 30-year `long-run.js` on seeds 1–3 side by side (about 80 min; the night run): whether any realm passes half the land on the slower world with wars back at 19–41% of days. If one does, P12-16's levers (the overstretch's start and its gather factor, `js/sieges.js`) are the next try; if none does, `docs/PENDING-CHECKS.md`'s inherited item moves to Done.
+- `long-run.test.js` (10 years, about 40 min alone on this machine).
+
 **For 6.15.0 (owner play, deferred):**
 
 - The owner's M5 play (with P12-14): manual archery on foot (still and walking) and from the saddle, assisted and manual; whether the area reads at every zoom on the phone, and Q-14 (the clip region or a stated probability region).
