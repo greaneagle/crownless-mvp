@@ -89,14 +89,103 @@
   /** P12-09 (Q-8, provisional): a soldier's price, less Charisma's bargain. @param {string} troopId @param {Campaign} [camp] */
   const recruitPrice = (troopId, camp = c()) => Math.max(1, Math.round(CL.content.troop(troopId).recruitCost * (1 - CL.character.effect('bargaining', camp))));
 
-  function canRecruit(camp, troopId) {
-    return camp.gold >= recruitPrice(troopId, camp) && headcount(camp) < partyCap(camp);
+  /*
+   * P12-17 (owner, 2026-12-08): the men a place has to offer. Each settlement has so many when full (a
+   * town most, a village fewest); hiring takes them, and so do its lords refilling at home and its fort's
+   * garrison (js/lords.js, js/fiefs.js). They come back over about `days` days at a prosperity of 50:
+   * faster where it is richer, at `war` the pace while its realm is at war, and not at all for a month
+   * after a raid. Kept as { n, day }: the count when last touched, worked forward when read.
+   */
+  const OFFER = { town: 30, fort: 20, village: 10, days: 10, war: 0.5, minPace: 0.25, maxPace: 1.5 };
+  for (const [id, label, help, min, max, step] of [
+    ['town', 'Men a town offers', 'Recruits a town has when full.', 10, 200, 5],
+    ['fort', 'Men a fort offers', 'Recruits a fort has when full.', 5, 200, 5],
+    ['village', 'Men a village offers', 'Recruits a village has when full.', 5, 100, 5],
+    ['days', 'Days to fill again', 'Days an emptied place takes to fill again, at prosperity 50.', 1, 60, 1],
+    ['war', 'Pace at war', 'How fast men come back while the realm is at war (1 = as in peace).', 0, 1, 0.05],
+  ])
+    CL.tuning?.register(`offer.${id}`, { group: 'Recruits', label, help, default: OFFER[id], min, max, step, kind: 'number' });
+  const offerTun = (id) => CL.tuning?.get(`offer.${id}`) ?? OFFER[id];
+
+  /** How many men a settlement has when full. */
+  function offerFull(sid) {
+    const s = CL.content.table('settlements')[sid];
+    return s ? offerTun(s.type) || 0 : 0;
   }
 
-  /** How many of a troop can be hired here at once, up to `n`: by the money and the room left (P9-B3). */
+  /** Men a day the place regains: its full offer over `days`, by prosperity, war and raids. */
+  function offerPace(camp, sid) {
+    const h = camp.holdings?.[sid];
+    if (h?.raided != null && h.raided > camp.day - (CL.armies?.RULES.raid.days ?? 30)) return 0;
+    const rich = Math.min(OFFER.maxPace, Math.max(OFFER.minPace, (h?.prosperity ?? 50) / 50));
+    const owner = h?.controller || CL.content.table('settlements')[sid]?.ownerFaction;
+    const war = owner && CL.realm.realms(camp).some((f) => f.id !== owner && CL.realm.relation(camp, owner, f.id) === 'war');
+    return (offerFull(sid) / Math.max(1, offerTun('days'))) * rich * (war ? offerTun('war') : 1);
+  }
+
+  /** The men a settlement can offer now (whole men). */
+  function menHere(camp, sid) {
+    const full = offerFull(sid);
+    const o = camp.recruitOffers?.[sid];
+    if (!o) return full;
+    return Math.floor(Math.min(full, o.n + offerPace(camp, sid) * Math.max(0, camp.day - o.day)));
+  }
+
+  /** Take up to `n` men from a settlement's offer; returns how many it gave. */
+  function takeMen(camp, sid, n) {
+    const full = offerFull(sid);
+    if (!full || n <= 0) return 0;
+    const o = camp.recruitOffers?.[sid];
+    const now = o ? Math.min(full, o.n + offerPace(camp, sid) * Math.max(0, camp.day - o.day)) : full;
+    const got = Math.max(0, Math.min(n, Math.floor(now)));
+    camp.recruitOffers ||= {};
+    camp.recruitOffers[sid] = { n: Math.round((now - got) * 100) / 100, day: camp.day };
+    return got;
+  }
+
+  /** Days until a settlement has `want` men again (0 if it has them; null if none are coming). */
+  function daysUntil(camp, sid, want) {
+    const full = offerFull(sid);
+    const have = menHere(camp, sid);
+    if (have >= Math.min(want, full)) return 0;
+    const pace = offerPace(camp, sid);
+    if (!pace) return null;
+    const o = camp.recruitOffers[sid];
+    const now = Math.min(full, o.n + pace * Math.max(0, camp.day - o.day));
+    return (Math.min(want, full) - now) / pace;
+  }
+
+  /** The recruit screen's line: how many men are here, and when more will come ("More men in about 3 days"). */
+  function offerWords(camp, sid) {
+    const have = menHere(camp, sid);
+    const full = offerFull(sid);
+    const about = (d) => (d <= 1 ? 'about a day' : `about ${Math.round(d)} days`);
+    if (have >= full) return `${have} men are ready to join here.`;
+    const soon = daysUntil(camp, sid, have + 5);
+    const more = soon == null ? 'None are coming forward while the place recovers from a raid.' : `More men in ${about(soon)}.`;
+    return have ? `${have} of ${full} men are left to join here. ${more}` : `No men are left to join here. ${more}`;
+  }
+
+  /** Repair the offers: known settlements, numbers in range (P12-17; none means full). */
+  function sanitizeOffers(s, d) {
+    s.recruitOffers = {};
+    for (const [sid, o] of Object.entries(d?.recruitOffers || {})) {
+      const full = offerFull(sid);
+      if (!full || !o || !Number.isFinite(o.n) || !Number.isFinite(o.day)) continue;
+      s.recruitOffers[sid] = { n: Math.min(full, Math.max(0, o.n)), day: Math.min(o.day, s.day) };
+    }
+  }
+
+  function canRecruit(camp, troopId) {
+    const here = camp.world?.location;
+    return camp.gold >= recruitPrice(troopId, camp) && headcount(camp) < partyCap(camp) && (!here || menHere(camp, here) >= 1);
+  }
+
+  /** How many of a troop can be hired here at once, up to `n`: by the money, the room left and the men here (P9-B3, P12-17). */
   function canHireMany(camp, troopId, n) {
     const price = recruitPrice(troopId, camp);
-    return Math.max(0, Math.min(n, Math.floor(camp.gold / price), partyCap(camp) - headcount(camp)));
+    const here = camp.world?.location;
+    return Math.max(0, Math.min(n, Math.floor(camp.gold / price), partyCap(camp) - headcount(camp), here ? menHere(camp, here) : n));
   }
 
   /** P9-B3: hire several of a troop at once (a big company needs it): each as one hire, one save. Returns how many. */
@@ -258,6 +347,7 @@
     if (!recruitsHere().includes(troopId) || !canRecruit(c(), troopId)) return false;
     const price = recruitPrice(troopId);
     CL.accounts.spend(c(), price, `hiring a ${CL.content.troop(troopId).name}`);
+    takeMen(c(), c().world.location, 1); // P12-17: one fewer to come forward here
     // P10-09: in some lines a woman answers the call, in the line's `women.share` of hires.
     const answered = CL.soldiers.answers(c(), troopId);
     const s = CL.save.addSoldier(c(), answered);
@@ -667,6 +757,14 @@
     canHireMany,
     recruitMany,
     LIMIT,
+    OFFER,
+    offerFull,
+    offerPace,
+    menHere,
+    takeMen,
+    daysUntil,
+    offerWords,
+    sanitizeOffers,
     limitParts,
     upgradeOptions,
     readyFor,

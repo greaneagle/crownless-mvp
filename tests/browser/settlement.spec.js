@@ -22,6 +22,21 @@ test('recruit and buy food from the settlement menu', async ({ page }) => {
   await expect(page.locator('#rosterSummary')).toBeVisible();
 });
 
+test('P12-17: the menu says how many men are left to join, and when more will come', async ({ page }) => {
+  const note = page.locator('#serviceNote');
+  await expect(note).toHaveText(/men are ready to join here\./);
+  await press(page, '#recruitA');
+  await expect(note).toHaveText(/men are left to join here\. More men in about/);
+  // Hire them all: none are left, and the menu says when more will come; the buttons are off.
+  await game(page, (CL) => {
+    CL.campaign.gold = 1e5;
+    CL.party.takeMen(CL.campaign, CL.campaign.world.location, 1000);
+    CL.ui.refreshRoster();
+  });
+  await expect(note).toHaveText(/^No men are left to join here\. More men in about \d+ days?\.$/);
+  await expect(page.locator('#recruitA')).toBeDisabled();
+});
+
 for (const [button, mode, panel] of [
   ['#contractsBtn', 'contracts', '#contractsScreen'],
   ['#accountsBtn', 'accounts', '#accountsScreen'],

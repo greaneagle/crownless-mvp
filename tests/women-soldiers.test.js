@@ -27,6 +27,7 @@ function hireMany(CL, c, n) {
     assert.ok(CL.party.recruit('clansman', { write: false }), 'hired');
     out.push(c.roster.at(-1).troop);
     c.roster.length = 0;
+    c.recruitOffers = {}; // P12-17: the town's men come forward again (a thousand hires, one place)
   }
   return out;
 }

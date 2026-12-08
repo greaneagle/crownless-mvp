@@ -569,6 +569,7 @@
     } else if (n.action === 'trade') {
       opt('See my wares', () => changeMode('trade'), false, `${c.gold} crowns · cargo ${CL.trade.cargoWeight(c)}/${CL.trade.capacity(c)}`);
     } else if (n.action === 'recruit') {
+      if (P.recruitsHere().length) opt(P.offerWords(c, c.world.location), () => {}, true, 'Men come forward again with time: faster in rich places, slower in war.'); // P12-17
       for (const id of P.recruitsHere()) {
         const t = CL.content.troop(id);
         opt(`Hire a ${t.name} · ${P.recruitPrice(id)} crowns`, () => P.recruit(id) && redo(), !P.canRecruit(c, id), `${t.tier} ${t.role} · wage ${t.wage}/week`, id);
@@ -3196,7 +3197,7 @@
     $('#serviceNote').textContent = !hire.ok
       ? `${hire.why}.`
       : offers.length
-        ? ''
+        ? p.offerWords(c, c.world.location) // P12-17: how many are left, and when more will come
         : 'No one here is looking to take up arms.';
   }
 

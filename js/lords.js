@@ -145,28 +145,41 @@
     }
   }
 
-  /** Back home with thin ranks: the household refills to full strength. */
+  /**
+   * Back home with thin ranks: the household refills toward full strength, with the men its home and its
+   * own land have to offer (P12-17: the same offer you hire from, js/party.js); the rest come as the
+   * places recover.
+   */
   function refill(c, p) {
     const full = troopsFor(c, p.lordId);
-    const need = troopCount(full) - troopCount(p.troops);
+    let need = troopCount(full) - troopCount(p.troops);
     if (need <= 0) return;
+    const home = homeOf(c, p.lordId);
     // P8-05: a landed lord pays for their men from their fiefs' treasuries (3 crowns a man); the landless
     // are kept by their kin and the crown. What they can't pay for, they ride without.
     const land = R().fiefsOf(p.lordId, c);
-    if (!land.length || !CL.fiefs) {
-      p.troops = full;
-      return;
+    let afford = need;
+    if (land.length && CL.fiefs) {
+      afford = 0;
+      for (const sid of land) afford += Math.floor((c.holdings[sid].treasury || 0) / REFILL_COST);
     }
-    let afford = 0;
-    for (const sid of land) {
-      const h = c.holdings[sid];
-      const n = Math.min(need - afford, Math.floor((h.treasury || 0) / REFILL_COST));
-      h.treasury -= n * REFILL_COST;
-      afford += n;
-      if (afford >= need) break;
+    // Their home first, then their own land: a lord raises men from all they hold.
+    let got = 0;
+    if (!CL.party?.takeMen) got = Math.min(need, afford);
+    else for (const sid of [...new Set([home, ...land])]) got += CL.party.takeMen(c, sid, Math.min(need, afford) - got);
+    if (land.length && CL.fiefs) {
+      let owe = got;
+      for (const sid of land) {
+        const h = c.holdings[sid];
+        const n = Math.min(owe, Math.floor((h.treasury || 0) / REFILL_COST));
+        h.treasury -= n * REFILL_COST;
+        owe -= n;
+        if (owe <= 0) break;
+      }
     }
-    const share = (troopCount(p.troops) + afford) / troopCount(full);
-    p.troops = afford >= need ? full : troopsFor(c, p.lordId, Math.max(share, troopCount(p.troops) / troopCount(full)));
+    need -= got;
+    const share = (troopCount(p.troops) + got) / troopCount(full);
+    p.troops = need <= 0 ? full : troopsFor(c, p.lordId, Math.max(share, troopCount(p.troops) / troopCount(full)));
   }
 
   /**

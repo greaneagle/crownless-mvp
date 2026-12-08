@@ -99,6 +99,7 @@ test('SC-42: every policy makes a measured difference under the same rules', () 
     let tax = 0;
     let wages = 0;
     for (let w = 0; w < 8; w++) {
+      c.day += 7; // P12-17: the weeks pass, and the fort's men come forward again
       const r = F.week(c, 'westholt_castle', w);
       tax += r.tax;
       wages += r.wages;
