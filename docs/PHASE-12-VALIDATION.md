@@ -429,3 +429,33 @@ Duplicate rewards: none found. A raid pays its army a week's tax and the village
 Three seeds give the same rebuild (the March's places sit 0.2 days apart). The lords keep their armies: no realm's riders emptied, thin households at most 4 at once (seed 1, month 1), garrisons unchanged. **Veterans:** 150 new men are 150 recruits (T1) at about 2,550 crowns; a veteran T3 costs its upgrades (25 + 60 crowns) and the battles to earn them, which no visit replaces: after P12-14's longer battles losing veterans now also costs days. **Slow:** `landed` passes (6:46). `campaign-bots`: the stall test fails on seed 3 (no win in 15 days: the bot lost its first men and went broke; it never reached a recruiter); on `main` the same test fails on seed 6 the same way. Over 16 seeds the bot wins 76 (branch) and 94 (`main`), with two and three seeds without a win: one unlucky seed in eight fails the test either way. The other two `campaign-bots` tests pass.
 
 The links map's "Prosperity → recruitment" link (P12-16) is now built: a place's men come back by its prosperity, its realm's wars and raids.
+
+## P12-18 (6.18.0): trade, the merchant and the mill
+
+**Routes** (`scripts/trade-routes.js`, a company of 10 levies, wagons 120, upkeep 25–28 crowns a day; crowns a day after food and wages). "Touring": a trader who sells all at each market and rides to the best next market and good, knowing every price (an upper bound). "Merchant": the follower (Basic) with 1,000 crowns on a circuit of the March or of the south-west, Cautious/Bold.
+
+| Selling at | Trade rank | One-way routes that pay (of 992) | Touring trader | Merchant (March; south-west) | One loop kept up 30 days (best of four) | Same-town flip |
+|---|---|---|---|---|---|---|
+| 0.75 (before) | 0 | 183 | 16 | 15/20; 26/31 | −7 | loses |
+| | 10 | 579 | 121 | 85/73; 78/98 | 43 | loses |
+| | 20 | 698 | 290 | 142/99; 126/140 | 79 | loses |
+| **0.8 (shipped)** | 0 | 378 | 49 | 43/42; 47/58 | 11 | loses |
+| | 5 | 552 | 127 | 74/68; 74/83 | 39 | loses |
+| | 10 | 688 | 227 | 127/93; 122/154 | 79 | loses |
+| | 20 | 698 | 290 | 142/99; 126/140 | 79 | loses |
+| 0.85 (try 2) | 0 | 535 | 107 | 80/71; 71/73 | 37 | loses |
+| | 10 | 720 | 354 | 123/103; 146/169 | 94 | loses |
+
+At 0.85 a rank-10 trader out-earned rank 20 (the same-town guard caps the sale at the top ranks), so Trade lost its meaning: 0.8 shipped. For scale, the campaign bot (a fighting company of about 9) takes in 45 crowns a day from spoils and contracts (`economy-report.js 30 6`). A single route worked again and again tires both markets (prices come back a tenth of the way a day): the endless loop stays poor. Same-market flipping loses at every rank (`tests/trade.test.js`).
+
+**The mill** (`scripts/mill-lab.js`, 26 weeks at each of the places that sell one, 300 crowns in, the market recovering between paydays):
+
+| | Median a week | Payback (median) | Worst places |
+|---|---|---|---|
+| Village miller, 0.75 (before) | 20.5 | 22 weeks | three villages never pay (grain dear, flour cheap) |
+| **Village miller, 0.8** | 31.6 | 14 weeks | 27–43 weeks (Saltmere, Thornvik, Eldmoor, Dunmarsh, Birkholm) |
+| **Master miller, 0.8** | 63.7 | 6 weeks (plus 60 to hire) | — |
+
+Sending its earnings home keeps the weekly figure: with the 300 reserve the medians are the same as with no sending at all (a first try at 150 left too little for a week's 20 sacks of grain; 300 covers a master's 30).
+
+**Slow:** `phase7-exit` seed 1 passes; seed 2 ends with 1 soldier, the same on `main` (on "Still open" since 5.10.0). `campaign-bots`: the stall test fails on seed 3 as recorded at P12-17's merge; Prototype G (hands-off, presets, expert with a merchant, landed) and the ruler pass.

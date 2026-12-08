@@ -6856,7 +6856,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-18 · Trade, the merchant and the mill (M–L) — 6.18.0, Specified
+### P12-18 · Trade, the merchant and the mill (M–L) — ✅ Done in 6.18.0
 
 **Now.** Markets, scarcity, cargo, caravans' price effects (`js/trade.js`, `js/parties.js`), the merchant follower (`js/merchant.js`), the mill (`js/business.js`), the economy report; Trade's price effect (P12-09); slower travel (P12-11, P12-12).
 

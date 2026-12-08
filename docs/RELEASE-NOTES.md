@@ -1,3 +1,11 @@
+## v6.18.0 — Trade, the merchant and the mill (P12-18) · 2026-12-08
+
+### Changed
+- Trading pays better: a market now pays four-fifths of what it asks (three-quarters before). Buying and selling in one place still always loses; a load carried to where the good is short pays after the food and wages of the road.
+- Each good on the Trade screen says where it is usually dear within two days' ride ("Usually dear in Oakford (4 hours) and Highmere (4 hours)").
+- Your mill keeps 300 crowns for the next week's grain and wage and sends you the rest every payday, wherever you are; the report says what it sent.
+- The mill's card says how soon it would pay for itself before you buy (with the village miller or a master miller), and as it runs how much of its price it has earned back.
+
 ## v6.17.0 — Recruitment, replenishment and recovery (P12-17) · 2026-12-08
 
 ### Changed
