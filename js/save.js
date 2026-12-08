@@ -111,6 +111,7 @@
       nextPartyId: 1,
       contract: null, // the one active contract
       contractOffers: {}, // settlement id → posted offer
+      recruitOffers: {}, // settlement id → { n, day }: the men it has to offer (P12-17; none means full)
       nextContractId: 1,
       contractsDone: 0,
       reputation: CL.realm.defaultReputation(), // kingdom → score [-100, 100] (GDD §10)
@@ -579,6 +580,7 @@
     CL.merchant.sanitize(s, d); // the merchant and their goods, prices and log
     CL.business.sanitize(s, d); // your mill, its money's ledger and log (P7-10), after accounts
     CL.fiefs.sanitize(s, d); // the holdings' running state, grants and influence (P8-05), after accounts
+    CL.party.sanitizeOffers(s, d); // the men each place has to offer (P12-17)
     CL.sieges.sanitize(s, d); // sieges, and each fort's food (P8-06a), after holdings and parties
     CL.nobles.sanitize(s, d); // the lords' opinions, debts, promises and petitions (P8-07), after the sieges
     CL.crowns.sanitize(s, d); // the realms' treasuries, books and offices (P9-01), after the holdings and opinions

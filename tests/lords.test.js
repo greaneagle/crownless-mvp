@@ -58,8 +58,14 @@ test('party sizes follow what a lord holds, and change as land is granted and lo
   assert.equal(L.sizeFor(c, tancred), 16 * k);
   CL.realm.setOwner(c, 'greywall_fort', 'aurelian', 'test');
   assert.equal(size('hamon_greymantle'), 12 * k, 'landless now');
-  // Back home, the household refills to what they hold now.
+  // Back home, the household refills to what they hold now: with what their places offer (P12-17),
+  // and the rest as those places recover.
   const p = L.partyOf(c, tancred);
+  const before = count(p.troops);
+  const offered = [...new Set([L.homeOf(c, tancred), 'oakford'])].reduce((n, sid) => n + CL.party.menHere(c, sid), 0);
+  L.refill(c, p);
+  assert.equal(count(p.troops), Math.min(16 * k, before + offered));
+  c.day += 30;
   L.refill(c, p);
   assert.equal(count(p.troops), 16 * k);
 });
@@ -93,7 +99,14 @@ test('intentions follow the state: landless lords campaign, nobody rides home fr
   assert.equal(L.doingLine(c, p), 'riding home to refill the ranks');
   for (let i = 0; i < 40 && p.intent === 'home'; i++) CL.party.advanceDays(0.25);
   assert.equal(p.intent, 'rest');
-  assert.equal(count(p.troops), L.sizeFor(c, p.lordId), 'refilled');
+  // P12-17: refilled from the men its home and land offer; the rest come as they recover.
+  assert.ok(count(p.troops) > 2, 'refilled');
+  assert.ok(count(p.troops) <= L.sizeFor(c, p.lordId));
+  for (let i = 0; i < 30 && count(p.troops) < L.sizeFor(c, p.lordId); i++) {
+    c.day += 1;
+    L.refill(c, p);
+  }
+  assert.equal(count(p.troops), L.sizeFor(c, p.lordId), 'full again in time');
 });
 
 test('the tap card: who the lord is, what they are doing, and their top need', () => {

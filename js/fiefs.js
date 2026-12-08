@@ -232,9 +232,11 @@
     for (let i = 0; i < refillPerWeek() && count(h.garrison) < target; i++) {
       const pick = Object.keys(mix).sort((a, b) => (h.garrison[a] || 0) / mix[a] - (h.garrison[b] || 0) / mix[b])[0];
       if (!pick) break;
+      if (CL.party?.menHere && CL.party.menHere(c, sid) < 1) break; // P12-17: the fort's own offer, as yours and its lords'
       const cost = Math.ceil((troop(pick)?.recruitCost || 20) * RULES.refillCost);
       if (!pay(c, sid, cost, `recruits for ${placeName(sid)}`, 'recruits')) break;
       spent += cost;
+      CL.party?.takeMen?.(c, sid, 1);
       h.garrison[pick] = (h.garrison[pick] || 0) + 1;
     }
     // Over the target (a lower policy): the extra are paid off.

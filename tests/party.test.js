@@ -138,3 +138,80 @@ test('endBattle resolves once and links casualties to roster soldiers', () => {
   assert.equal(CL.campaign.battles, 1);
   assert.match(CL.game.result.html, /Wounded: 1/);
 });
+
+// ---- P12-17: the men a place offers ----
+
+/** A rich company with room for 200, standing in Stonebridge (a town). */
+function richInTown() {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  Object.assign(c, { gold: 1e6, renown: 1e5 });
+  const s = CL.content.get('settlements', 'stonebridge');
+  Object.assign(c.world, { x: s.mapX, y: s.mapY, location: s.id });
+  return { CL, c };
+}
+
+test('P12-17: a town offers so many men; hiring takes them, and they come back over the days', () => {
+  const { CL, c } = richInTown();
+  const P = CL.party;
+  const full = P.offerFull('stonebridge');
+  assert.equal(full, P.OFFER.town);
+  assert.ok(P.offerFull('greywall_fort') < full && P.offerFull('brackenfield') < P.offerFull('greywall_fort'), 'a fort offers fewer, a village fewest');
+  assert.equal(P.menHere(c, 'stonebridge'), full, 'a place no one has hired from is full');
+  assert.equal(P.canHireMany(c, 'levy', 1000), full, 'five at once stops at the men here');
+  let hired = 0;
+  while (P.recruit('levy', { write: false })) hired++;
+  assert.equal(hired, full, 'one visit hires what the place has, no more');
+  assert.equal(P.menHere(c, 'stonebridge'), 0);
+  assert.equal(P.canRecruit(c, 'levy'), false);
+  assert.match(P.offerWords(c, 'stonebridge'), /^No men are left to join here\. More men in about \d+ days?\.$/);
+  // They come back: at prosperity 50 in peace, the whole offer in OFFER.days.
+  c.holdings.stonebridge.prosperity = 50;
+  for (const k of Object.keys(c.relations)) c.relations[k].state = 'peace';
+  const pace = P.offerPace(c, 'stonebridge');
+  assert.ok(Math.abs(pace - full / P.OFFER.days) < 1e-9, `pace ${pace}`);
+  c.day += 2;
+  assert.equal(P.menHere(c, 'stonebridge'), Math.floor(2 * pace));
+  assert.match(P.offerWords(c, 'stonebridge'), new RegExp(`^${Math.floor(2 * pace)} of ${full} men are left`));
+  c.day += P.OFFER.days;
+  assert.equal(P.menHere(c, 'stonebridge'), full, 'never more than full');
+  assert.equal(P.offerWords(c, 'stonebridge'), `${full} men are ready to join here.`);
+});
+
+test('P12-17: men come back faster in rich places, slower at war, and not at all for a month after a raid', () => {
+  const { CL, c } = richInTown();
+  const P = CL.party;
+  for (const k of Object.keys(c.relations)) c.relations[k].state = 'peace';
+  const h = c.holdings.stonebridge;
+  h.prosperity = 50;
+  const base = P.offerPace(c, 'stonebridge');
+  h.prosperity = 75;
+  assert.ok(P.offerPace(c, 'stonebridge') > base, 'richer, faster');
+  h.prosperity = 0;
+  assert.ok(P.offerPace(c, 'stonebridge') > 0 && P.offerPace(c, 'stonebridge') < base, 'poor, slower, never stopped');
+  h.prosperity = 50;
+  const k = Object.keys(c.relations).find((key) => key.split('|').includes(h.controller)) || Object.keys(c.relations)[0];
+  c.relations[k].state = 'war';
+  if (Object.keys(c.relations).some((key) => key.split('|').includes(h.controller))) assert.ok(Math.abs(P.offerPace(c, 'stonebridge') - base * P.OFFER.war) < 1e-9, 'at war, half the pace');
+  c.relations[k].state = 'peace';
+  h.raided = Math.floor(c.day);
+  assert.equal(P.offerPace(c, 'stonebridge'), 0, 'raided: none come forward');
+  P.takeMen(c, 'stonebridge', 1000);
+  assert.equal(P.daysUntil(c, 'stonebridge', 5), null);
+  assert.match(P.offerWords(c, 'stonebridge'), /recovers from a raid/);
+});
+
+test('P12-17: the offers are saved, and a save without them starts every place full', () => {
+  const { CL, c } = richInTown();
+  CL.party.takeMen(c, 'stonebridge', 12);
+  const back = CL.save.fromRaw(JSON.parse(JSON.stringify(c))).campaign;
+  assert.equal(JSON.stringify(back.recruitOffers), JSON.stringify(c.recruitOffers));
+  assert.equal(CL.party.menHere(back, 'stonebridge'), CL.party.OFFER.town - 12);
+  const raw = JSON.parse(JSON.stringify(c));
+  raw.recruitOffers = { stonebridge: { n: 'lots', day: 0 }, nowhere: { n: 3, day: 0 }, greywall_fort: { n: 999, day: 0 } };
+  const fixed = CL.save.fromRaw(raw).campaign;
+  assert.deepEqual(Object.keys(fixed.recruitOffers), ['greywall_fort']);
+  assert.equal(fixed.recruitOffers.greywall_fort.n, CL.party.OFFER.fort, 'no more than full');
+  delete raw.recruitOffers;
+  assert.equal(JSON.stringify(CL.save.fromRaw(raw).campaign.recruitOffers), '{}');
+});

@@ -212,6 +212,7 @@ declare global {
     nextPartyId: number;
     contract: Record<string, any> | null;
     contractOffers: Record<ContentId, Record<string, any>>;
+    recruitOffers?: Record<ContentId, { n: number; day: number }>; // P12-17
     nextContractId: number;
     contractsDone: number;
     reputation: Record<ContentId, number>;
@@ -764,6 +765,15 @@ declare global {
     recruitMany(troopId: ContentId, n: number): number;
     /** P9-B3: the company limit's rules. */
     LIMIT: { base: number; renownPer: number; officer: number; seat: number; village: number; ceiling: number };
+    /** P12-17: the men each place offers: full by kind, days to fill again, the pace at war. */
+    OFFER: Record<string, number>;
+    offerFull(sid: ContentId): number;
+    offerPace(camp: Campaign, sid: ContentId): number;
+    menHere(camp: Campaign, sid: ContentId): number;
+    takeMen(camp: Campaign, sid: ContentId, n: number): number;
+    daysUntil(camp: Campaign, sid: ContentId, want: number): number | null;
+    offerWords(camp: Campaign, sid: ContentId): string;
+    sanitizeOffers(s: Campaign, d: any): void;
     /** P9-B3: the limit's parts, their sum and the total (at most the ceiling). */
     limitParts(camp?: Campaign): { parts: Record<string, number>; sum: number; total: number };
     upgradeOptions(troopId: ContentId): UpgradeOption[];
