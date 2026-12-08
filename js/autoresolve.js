@@ -50,7 +50,7 @@
   const troopPowerCache = new Map();
   const reachFactor = (p) => (p.reach >= 65 ? 1.05 : 1);
   /** Ranged fighters do not also make their weapon's melee attacks before the lines meet. */
-  const rangedRate = (p, reload) => (p.damage * p.ranged.accuracy * clamp(p.ranged.range / 62.5, 1, 4)) / Math.max(0.1, reload);
+  const rangedRate = (p, reload) => (p.damage * (p.ranged.hits ?? p.ranged.accuracy) * clamp(p.ranged.range / 62.5, 1, 4)) / Math.max(0.1, reload);
   // P12-14: a melee blow counts by its chance to land (js/combat.js aimOf: the tier, the weapon, the hero's
   // skill), against a looter's, so the unit of strength stays a looter.
   const aimOf = (p) => CL.combat?.aimOf?.({ profile: p }) ?? 1;
