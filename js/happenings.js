@@ -183,18 +183,22 @@
   function daily(c, day) {
     const h = state(c);
     if (day < FIRST_DAY || h.open.length >= MAX_OPEN || roll(c, day, 1) >= START_CHANCE) return null;
+    // P12-19: the kind first (by its weight, among the kinds that could start somewhere), then the place:
+    // a kind that fits at many places (bandits near any village) no longer crowds out the rest.
     const all = candidates(c);
-    const total = all.reduce((s, x) => s + x.weight, 0);
+    const kinds = [...new Set(all.map((x) => x.kind))];
+    const total = kinds.reduce((s, k) => s + def(k).weight, 0);
     if (!total) return null;
     let r = roll(c, day, 2) * total;
-    let choice = all[all.length - 1];
-    for (const x of all) {
-      r -= x.weight;
+    let kind = kinds[kinds.length - 1];
+    for (const k of kinds) {
+      r -= def(k).weight;
       if (r < 0) {
-        choice = x;
+        kind = k;
         break;
       }
     }
+    const choice = pick(all.filter((x) => x.kind === kind), roll(c, day, 3));
     return start(c, choice.kind, choice.place);
   }
 

@@ -29,7 +29,7 @@
       strength: [0.7, 1.2],
       distance: [10, 17],
       timeLimitDays: 4,
-      reward: { goldBase: 40, goldPerTroop: 6, renown: 5, xpBase: 40, xpPerTroop: 5 },
+      reward: { goldBase: 40, goldPerTroop: 8, renown: 5, xpBase: 40, xpPerTroop: 5 },
       failRenown: 2,
       offer: 'Reavers have been raiding the farms nearby. Hunt down their band and you will be paid for every head of it.',
       done: 'The band is broken. Return to {giver} to collect your pay.'
@@ -59,7 +59,7 @@
       goodsQty: [3, 5],
       letterChance: 0.4,
       timeLimitDays: 5,
-      reward: { goldBase: 20, goldPerLeague: 2, renown: 2, xpBase: 20, xpPerLeague: 1 },
+      reward: { goldBase: 10, goldPerLeague: 1.5, renown: 2, xpBase: 20, xpPerLeague: 1 },
       failRenown: 2,
       offer: 'A load needs carrying to {to}, and the carters are all on the road already.',
       offerLetter: 'A sealed letter must reach {to}, unopened. Speed matters more than strength.',

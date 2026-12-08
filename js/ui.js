@@ -592,7 +592,7 @@
       }, false, `${P.woundedSoldiers().length} wounded · food ${U.foodDays(c).toFixed(1)} days`);
       const k = c.contract;
       const pay = k?.status === 'done' && k.giver === c.world.location;
-      opt(pay ? 'Notice board — collect pay!' : 'Read the notice board', () => changeMode('contracts'));
+      opt(pay ? 'Notice board — collect pay!' : 'Read the notice board', () => changeMode('contracts'), false, CL.contracts.boardWords(c, c.world.location)); // P12-19: what is posted
       opt('Detachments', () => {
         CL.game.returnMode = 'place';
         changeMode('detachments');
@@ -767,15 +767,26 @@
         );
       }
     }
+    /** P12-19: the ride and, for a fight, the company's odds as it stands, before you accept. */
+    const sizeUp = (o) => {
+      const t = CL.content.get('contracts', o.template);
+      const to = o.to ? CL.content.get('settlements', o.to) : null;
+      const hours = K.rideDays(c, o.giver, to ? to.mapX : o.x, to ? to.mapY : o.y, t.kind) * 24;
+      const span = CL.scout.howLong(hours);
+      const ride = t.kind === 'hunt' ? `The camp is ${span} away.` : t.kind === 'escort' ? `${span} on the road at the caravan's pace.` : `${span} on the road.`;
+      const d = K.danger(c, o);
+      return [ride.charAt(0).toUpperCase() + ride.slice(1), ...(d ? [`Your odds as you stand: ${Math.round(d.odds * 100)}%, ${d.word}.`] : [])];
+    };
     const offers = K.offersAt(c, sid);
     for (const o of offers) {
       const t = CL.content.get('contracts', o.template);
       const intro = fill(o.letter ? t.offerLetter : t.offer, o);
       const short = o.deposit && c.gold < o.deposit;
+      const why = K.whyWords(o);
       cards.push(
         contractCard(
           `Offer: ${t.name}`,
-          [intro, ...task(o), `Time limit: ${o.days} days.`, rewardLine(o)],
+          [intro, ...(why ? [why] : []), ...task(o), ...sizeUp(o), `Time limit: ${o.days} days.`, rewardLine(o)],
           [[k ? 'Finish your current contract first' : short ? `Need ${o.deposit} crowns for the deposit` : 'Accept contract', after(() => K.accept(c, sid, o.template)), Boolean(k) || short]],
         ),
       );
@@ -3172,7 +3183,9 @@
     const board = CL.contracts.offersContracts(c.world.location);
     $('#contractsBtn').classList.toggle('hidden', !board);
     const payday = c.contract?.status === 'done' && c.contract.giver === c.world.location;
-    $('#contractsBtn').textContent = payday ? 'Contracts — collect pay!' : 'Contracts';
+    const posted = board ? CL.contracts.offersAt(c, c.world.location) : [];
+    const better = posted.filter((o) => o.why).length; // P12-19: what is posted, at a glance
+    $('#contractsBtn').textContent = payday ? 'Contracts — collect pay!' : posted.length ? `Contracts · ${posted.length} posted${better ? ', better pay' : ''}` : 'Contracts';
     // People to talk to: those in a walkable place's streets (so the menu, where you arrive, reaches
     // them too), then dialogues placed at this settlement.
     const people = [
@@ -3991,6 +4004,15 @@
       eventsCard.append(ul);
     }
     const extra = known.length ? [eventsCard] : [];
+    // P12-19: your contract and the work posted on boards you have read.
+    const work = CL.contracts.journal(CL.campaign);
+    if (work.length) {
+      const card = el('div', 'newsCard contractsJournal');
+      const ul = el('ul');
+      for (const line of work) ul.append(el('li', '', line));
+      card.append(el('h3', '', 'Contracts'), ul);
+      extra.unshift(card);
+    }
     const masters = CL.training.journal(CL.campaign);
     if (masters.length) {
       const card = el('div', 'newsCard');

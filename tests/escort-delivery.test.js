@@ -47,7 +47,8 @@ test('each town board posts all three kinds of work; escort and delivery name a 
   const t = CL.content.get('contracts', 'escort');
   const a = S(CL, 'stonebridge');
   const b = S(CL, esc.to);
-  assert.equal(esc.reward.gold, t.reward.goldBase + t.reward.goldPerLeague * Math.round(CL.world.mapDist(a.mapX, a.mapY, b.mapX, b.mapY)));
+  const rush = { rush: CL.contracts.DEADLINE.rush.pay, war: CL.contracts.WORLD.warPay }[esc.why] || 1; // P12-19: a rush job, or a war's roads
+  assert.equal(esc.reward.gold, Math.round((t.reward.goldBase + t.reward.goldPerLeague * Math.round(CL.world.mapDist(a.mapX, a.mapY, b.mapX, b.mapY))) * rush));
 });
 
 test('escort: the caravan rolls only while you ride with it, survives the ambush with you, and pays on arrival', () => {
