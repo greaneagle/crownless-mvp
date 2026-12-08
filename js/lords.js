@@ -119,6 +119,9 @@
 
   /** Form a lord's party at their home. */
   function spawn(c, pid, share = 1) {
+    // P12-16: a lord whose party was lost while in an army rides out with a new one that is not the army's:
+    // they leave it now, not at its next muster (the long run's "party does not know its army", seed 3).
+    if (CL.armies?.of(c, pid)) CL.armies.leave(c, pid);
     const t = templateFor(c.people[pid].realm);
     const home = place(homeOf(c, pid));
     // In the order a loaded save keeps them (js/parties.js sanitize), so a round trip changes nothing.

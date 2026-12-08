@@ -385,6 +385,9 @@ test('P10-00: a lord whose household is broken rides out again with a new party,
   const fresh = CL.lords.partyOf(c, pid);
   assert.ok(fresh && fresh !== old, 'a new party');
   assert.equal(fresh.armyId, undefined);
+  // P12-16: left at once, as it rides out (the long run caught the hours before the muster, seed 3).
+  assert.equal(A.byId(c, a.id)?.members.includes(pid) ?? false, false, 'left as it rides out');
+  assert.deepEqual(Array.from(CL.realm.invariants(c).filter((p) => /army/.test(p))), []);
   hours(CL, 1);
   assert.equal(A.byId(c, a.id)?.members.includes(pid) ?? false, false, 'no longer counted in the army');
   assert.deepEqual(Array.from(CL.realm.invariants(c).filter((p) => /army/.test(p))), []);
