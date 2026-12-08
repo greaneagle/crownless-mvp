@@ -19,7 +19,9 @@ test('Mill: buy it at Oakford, fund it, a week runs on its own, and sell it from
   await card.scrollIntoViewIfNeeded();
   await expect(card).toHaveAttribute('data-mill', 'forSale');
   await expect(card).toContainText('A mill for sale · 300 crowns');
-  await expect(card.locator('.estimate')).toContainText(/^At today's prices the village miller would grind about \d+ sacks a week, for \+\d+ crowns/);
+  await expect(card.locator('.estimate').first()).toContainText(/^At today's prices the village miller would grind about \d+ sacks a week, for \+\d+ crowns/);
+  // P12-18: how soon it would pay for itself, with each manager, and where its earnings go.
+  await expect(card.locator('.estimate').nth(1)).toContainText(/^With the village miller it would pay for itself in about \d+ weeks; with a master miller \(60 to hire, 12 a week\) it would pay for itself in about \d+ weeks\. Each payday it keeps 300 crowns for the next week and sends you the rest\.$/);
   const box = await card.boundingBox();
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
@@ -38,6 +40,7 @@ test('Mill: buy it at Oakford, fund it, a week runs on its own, and sell it from
   // The day the payday falls on depends on how long the map ran first, so the week may be a good one or
   // a bad one (a cracked millstone, say): any week's report will do, with the wage paid.
   await expect(card.locator('.millLog li').first()).toContainText(/^Day \d+: .*[Ww]age 6.*\. Week [+−]\d+ crowns\./); // a bad week's report starts with its wage
+  await expect(card).toContainText(/It has earned back \d+ of its 300 crowns; at this pace it (pays for itself in about \d+ weeks?|would not pay for itself at these prices)\./); // P12-18
   // The Accounts screen shows the same mill, and selling asks twice.
   await press(page, '#accountsBtn');
   await waitMode(page, 'accounts');
@@ -71,4 +74,16 @@ test('Mill: a Hostile owner’s warning is on the card', async ({ page }) => {
   await card.scrollIntoViewIfNeeded();
   await expect(card.locator('.warn')).toHaveText(/^.+ will seize it on day \d+ unless you sell it or mend relations first\.$/);
   await expect(card.locator('#millFund')).toBeEnabled();
+});
+
+test('P12-18: the market says where each good is usually dear, a short ride away', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  await press(page, '#tradeBtn');
+  await waitMode(page, 'trade');
+  const hints = page.locator('#tradeGoods .tradeDear');
+  expect(await hints.count()).toBeGreaterThan(0);
+  await expect(hints.first()).toHaveText(/^Usually dear in [A-Z][a-z]+ \((\d+ hours|a day|\d+ days)\)( and [A-Z][a-z]+ \((\d+ hours|a day|\d+ days)\))?\.$/);
+  const box = await hints.first().boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
 });

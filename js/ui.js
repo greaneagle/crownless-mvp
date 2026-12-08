@@ -1877,6 +1877,8 @@
           className: 'tradeInfo',
           textContent: `Buy ${buyP} · Sell ${sellP} · You have ${have} (wt ${g.weight} each)`,
         });
+        const dear = T.dearWords(c, sid, g.id); // P12-18: where it usually sells well, a short ride away
+        if (dear) info.append(document.createElement('br'), Object.assign(document.createElement('small'), { className: 'tradeDear', textContent: `${dear}.` }));
         const row = Object.assign(document.createElement('div'), { className: 'tradeBtns' });
         row.append(
           btn('Buy 1', c.gold < buyP, () => tradeAction(() => T.buy(c, sid, g.id, 1))),
@@ -3327,6 +3329,10 @@
       card.append(el('b', '', `A mill for sale · ${v.price} crowns`));
       card.append(el('p', '', `A miller grinds grain into flour and sells it here every week, paying for grain and wages from the mill's own money; the owner of ${CL.soldiers.placeName(sid)} takes ${Math.round(R.due * 100)}% of the sales. You decide only to buy or to sell.`));
       card.append(el('p', 'estimate', `At today's prices the village miller would grind ${guess(sid, 'miller')}.`));
+      // P12-18: what it would take to earn back its price, with each manager.
+      const pay = (id) => B.paybackWords(v.price, B.estimate(c, sid, id).profit);
+      const master = R.managers.master;
+      card.append(el('p', 'estimate', `With the village miller it ${pay('miller')}; with ${master.name} (${master.hire} to hire, ${master.wage} a week) it ${pay('master')}. Each payday it keeps ${R.keep} crowns for the next week and sends you the rest.`));
       button(`Buy the mill · ${v.price}`, 'millBuy', () => {
         const b = B.buy(c, sid);
         message(b ? `You own the mill at ${CL.soldiers.placeName(sid)}. Put crowns in for grain and wages.` : B.blocked(c, sid) || 'Cannot buy it');
@@ -3339,7 +3345,13 @@
     const here = B.atMill(c);
     const money = B.cash(c);
     card.append(el('b', '', `Your mill at ${CL.soldiers.placeName(b.place)} · its money ${money} crowns`));
-    card.append(el('p', '', `Run by ${m.name} (${m.wage} a week). ${b.weeks ? `${b.weeks} week${b.weeks === 1 ? '' : 's'} run, ${signed(b.profit)} crowns in all. ` : ''}Each payday it runs a week on its own.`));
+    card.append(el('p', '', `Run by ${m.name} (${m.wage} a week). ${b.weeks ? `${b.weeks} week${b.weeks === 1 ? '' : 's'} run, ${signed(b.profit)} crowns in all. ` : ''}Each payday it runs a week on its own, keeps ${R.keep} crowns for the next and sends you the rest.`));
+    // P12-18: how far it has come toward paying for itself.
+    if (b.weeks) {
+      const left = b.paid - b.profit;
+      const pace = b.profit / b.weeks;
+      card.append(el('p', 'estimate', left <= 0 ? `It has paid for itself (${b.paid} crowns).` : `It has earned back ${Math.max(0, b.profit)} of its ${b.paid} crowns; at this pace it ${B.paybackWords(left, pace).replace('would pay for itself', 'pays for itself')}.`));
+    }
     if (b.seizeOn !== null) card.append(el('p', 'warn', `${CL.realm.faction(b.owner)?.name || 'The owner'} will seize it on day ${CL.party.dayNumber(b.seizeOn)} unless you sell it or mend relations first.`));
     if (here) card.append(el('p', 'estimate', `At today's prices: ${guess(b.place, b.manager)}.`));
     if (b.log.length) {

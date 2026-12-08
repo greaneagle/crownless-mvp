@@ -103,11 +103,15 @@ test('a week: through the same market functions (grain dearer, flour cheaper the
   assert.ok(T.scarcity(c, 'oakford', 'flour') < flourBefore, 'selling flour made it cheaper there');
   assert.deepEqual(plain(c.cargo), cargo);
   assert.equal(T.cargoWeight(c), weight, 'the mill uses no wagon room');
-  assert.equal(w.profit, B.cash(c) - cash);
+  assert.equal(w.profit, B.cash(c) - cash + (w.sent || 0), 'what it made: kept, or sent to you (P12-18)');
   assert.equal(w.profit, w.sales - w.grain - w.wage - w.due - w.repairs);
+  assert.equal(B.cash(c), Math.min(B.rules().keep, cash + w.profit), 'it keeps its reserve and sends the rest');
   assert.equal(w.due, Math.round(w.sales * B.rules().due));
-  assert.equal(c.ledger.length, mainLedger, 'the week is in the mill’s ledger, not yours');
+  // The week is in the mill’s ledger; yours has only what it sent you (P12-18).
+  assert.equal(c.ledger.length, mainLedger + (w.sent ? 1 : 0), 'the week is in the mill’s ledger, not yours');
+  if (w.sent) assert.equal(c.ledger.at(-1).amount, w.sent);
   assert.match(b.log.at(-1).text, /^Ground \d+ grain into \d+ flour: sold for \d+, the grain cost \d+, wage 6, the lord's due \d+\. Week [+−]\d+ crowns\./);
+  if (w.sent) assert.ok(b.log.at(-1).text.includes(`Sent you ${w.sent}, keeping ${B.rules().keep} for next week.`), b.log.at(-1).text);
   assert.equal(b.weeks, 1);
 });
 
@@ -166,7 +170,10 @@ test('the ledger is exact over 90 days of paydays, with no daily clicks (SC-40)'
   assert.equal(b.weeks, paydays, 'one week run per payday crossed');
   const f = flows(B, b);
   assert.equal(B.cash(c), start + (f.into - bookStart.into) - (f.out - bookStart.out), 'its money is exactly what its ledger says');
-  assert.equal(B.cash(c) - start, b.profit, 'the weekly reports add up to the change in its money');
+  const sent = b.book.filter((e) => e.why === 'the mill’s earnings, sent to you').reduce((n, e) => n + e.amount, 0);
+  assert.ok(sent > 0, 'its earnings came to you (P12-18)');
+  assert.equal(B.cash(c) - start + sent, b.profit, 'the weekly reports add up to the change in its money and what it sent you');
+  assert.ok(B.cash(c) <= B.rules().keep, 'it keeps no more than its reserve');
   const weeks = b.log.filter((e) => /Week [+−]\d+ crowns/.test(e.text));
   assert.equal(weeks.length, paydays);
   assert.ok(b.profit > 0, 'a good spot pays');
@@ -356,4 +363,26 @@ test('content: the mill’s rules are checked', () => {
   C.businesses.mill.managers.miller.hire = 5;
   CL.business.validate(C, (e) => errs.push(e));
   assert.equal(errs.length, 2);
+});
+
+// ---- P12-18: the money made clear ----
+
+test('P12-18: each payday it keeps its reserve and sends you the rest, wherever you are; payback in words', () => {
+  const { CL, c, B, b } = owned('oakford', 300);
+  const R = B.rules();
+  const purse = c.gold;
+  let sent = 0;
+  for (let i = 0; i < 6; i++) {
+    c.day += 7;
+    CL.trade.drift(c, 7);
+    sent += B.payday(c)?.sent || 0;
+    assert.ok(B.cash(c) <= R.keep);
+  }
+  assert.ok(sent > 0, 'its earnings came to you');
+  assert.equal(c.gold, purse + sent, 'into your purse');
+  assert.equal(b.profit, B.cash(c) - 300 + sent);
+  assert.equal(B.payback(300, 25), 12);
+  assert.equal(B.payback(300, 0), null);
+  assert.equal(B.paybackWords(300, 25), 'would pay for itself in about 12 weeks');
+  assert.equal(B.paybackWords(300, -4), 'would not pay for itself at these prices');
 });

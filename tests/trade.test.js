@@ -24,10 +24,10 @@ test('GDD price formula with Trade helping both buying and selling', () => {
   const T = CL.trade;
   // Stonebridge grain: base 10 × scarcity 0.95
   assert.equal(T.unitBuyPrice(c, 'stonebridge', 'grain'), 9); // round(9.5 × 0.992 = 9.42)
-  assert.equal(T.unitSellPrice(c, 'stonebridge', 'grain'), 7); // round(7.125 × 1.008)
+  assert.equal(T.unitSellPrice(c, 'stonebridge', 'grain'), 8); // round(7.6 × 1.008): P12-18 sells at 0.8 (0.75 before)
   c.character.skills.trade = 11; // P12-09: 8.8% by the steady curve
   assert.equal(T.unitBuyPrice(c, 'stonebridge', 'grain'), 9); // round(8.66)
-  // round(7.75) = 8; the rounding guard (sell < buy one step earlier = 9) allows it
+  // round(8.27) = 8; the rounding guard (sell < buy one step earlier = 9) allows it
   assert.equal(T.unitSellPrice(c, 'stonebridge', 'grain'), 8);
   c.character.skills.trade = 20; // 16%: at most 20%, at the ceiling
   assert.deepEqual([T.unitBuyPrice(c, 'stonebridge', 'grain'), T.unitSellPrice(c, 'stonebridge', 'grain')], [8, 7], 'the guard holds the sale below the purchase');
@@ -172,4 +172,70 @@ test('saved markets and cargo are validated; older saves get default markets', (
   const old = CL.save.sanitize({ version: 2, roster: [] });
   assert.equal(old.markets.saltmere.salt, 0.8);
   assert.deepEqual({ ...old.cargo }, {});
+});
+
+// ---- P12-18: the spread, where goods sell well, and no endless route ----
+
+test('P12-18: a market pays 0.8 of what it asks (before Trade), set in Debug; flipping in one town still loses', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  const T = CL.trade;
+  c.character.skills.trade = 0;
+  assert.equal(CL.tuning.get('trade.sell'), 0.8);
+  // Vessara's wine: a dear sale is base × scarcity × 0.8.
+  const s = T.scarcity(c, 'vessara', 'wine');
+  assert.equal(T.unitSellPrice(c, 'vessara', 'wine'), Math.min(Math.round(36 * s * 0.8), T.unitBuyPrice(c, 'vessara', 'wine', s - 0.003) - 1));
+  assert.equal(CL.tuning.set('trade.sell', 0.75), true);
+  assert.ok(T.unitSellPrice(c, 'vessara', 'wine') <= Math.round(36 * s * 0.75));
+  CL.tuning.reset('trade.sell');
+  for (const sid of Object.keys(c.markets)) {
+    for (const g of GOODS) {
+      const q = T.quote(c, sid, g, 10, 'buy');
+      const before = c.markets[sid][g];
+      c.markets[sid][g] = q.scarcity;
+      assert.ok(T.quote(c, sid, g, 10, 'sell').total < q.total, `${sid} ${g}`);
+      c.markets[sid][g] = before;
+    }
+  }
+});
+
+test('P12-18: where a good is usually dear: nearer first, dearer than here, within two days; in words', () => {
+  const { CL } = loadGame({ mapSpeed: null });
+  const c = CL.campaign;
+  const T = CL.trade;
+  const list = T.usuallyDear(c, 'stonebridge', 'salt');
+  assert.ok(list.length >= 1 && list.length <= 2, JSON.stringify(list));
+  for (const x of list) {
+    assert.ok(CL.content.get('settlements', x.sid).market.salt >= 1.15, x.sid);
+    assert.ok(CL.content.get('settlements', x.sid).market.salt > CL.content.get('settlements', 'stonebridge').market.salt + 0.1, x.sid);
+    assert.ok(x.days > 0 && x.days <= 2);
+  }
+  assert.ok(list.every((x, i) => i === 0 || list[i - 1].days <= x.days), 'nearest first');
+  assert.match(T.dearWords(c, 'stonebridge', 'salt'), /^Usually dear in [A-Z][a-z]+ \((\d+ hours|a day|\d+ days)\)( and [A-Z][a-z]+ \((\d+ hours|a day|\d+ days)\))?$/);
+  // Nowhere near is dearer for a good this place already sells dear: no words.
+  const dearest = GOODS.find((g) => !T.usuallyDear(c, 'vessara', g).length);
+  assert.ok(dearest, 'some good has no dearer market near Vessara');
+  assert.equal(T.dearWords(c, 'vessara', dearest), '');
+});
+
+test('P12-18: one route worked again and again tires both markets: the tenth round trip earns far less than the first', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  const T = CL.trade;
+  c.gold = 1e6;
+  c.character.skills.trade = 0;
+  for (let i = 0; i < 20; i++) CL.save.addSoldier(c, 'levy');
+  const trip = () => {
+    const before = c.gold;
+    T.buy(c, 'vessara', 'wine', 40);
+    T.drift(c, 0.5); // half a day's ride
+    T.sell(c, 'brackenfield', 'wine', c.cargo.wine);
+    T.drift(c, 0.5); // and back
+    return c.gold - before;
+  };
+  const first = trip();
+  let last = first;
+  for (let i = 0; i < 9; i++) last = trip();
+  assert.ok(first > 0, `the first trip pays: ${first}`);
+  assert.ok(last < first / 3, `the tenth earns far less: ${last} against ${first}`);
 });

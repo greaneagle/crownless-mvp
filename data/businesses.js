@@ -13,7 +13,9 @@
  *   due          the share of each week's sales the settlement's owner takes (the lord's due)
  *   seizeDays    days of warning before a Hostile owner seizes it (sell before then)
  *   repairs      the weekly chance of a breakdown, and what mending it costs (no work that week)
- *   limit        how many of this kind you may own */
+ *   limit        how many of this kind you may own
+ *   keep         P12-18: what the business keeps in its money for the next week's work; each payday it
+ *                sends you what is over this (to your purse), so its earnings reach you on the road */
 (function (root) {
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
   var C = root.CROWNLESS_CONTENT;
@@ -33,7 +35,8 @@
       due: 0.1,
       seizeDays: 7,
       repairs: { chance: 0.08, cost: 20 },
-      limit: 1
+      limit: 1,
+      keep: 300
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
