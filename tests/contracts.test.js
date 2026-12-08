@@ -35,17 +35,18 @@ test('the target band is sized to the player and the reward scales with it', () 
     const troops = CL.contracts.rollTroops(c, t);
     const size = Object.values(troops).reduce((a, b) => a + b, 0);
     assert.ok(size >= t.minTroops && size <= t.maxTroops);
-    assert.ok(CL.autoresolve.troopsPower(troops) >= 0.7 * CL.autoresolve.playerPower(c) || size === t.maxTroops);
+    assert.ok(CL.autoresolve.troopsPower(troops) >= t.strength[0] * CL.autoresolve.playerPower(c) || size === t.maxTroops);
   }
   const o = CL.contracts.offerAt(c, 'stonebridge');
   const size = Object.values(o.troops).reduce((a, b) => a + b, 0);
-  assert.deepEqual({ ...o.reward }, { gold: 40 + 6 * size, renown: 5, xp: 40 + 5 * size });
+  assert.deepEqual({ ...o.reward }, { gold: 40 + 8 * size, renown: 5, xp: 40 + 5 * size });
 });
 
 test('accepting spawns the marked band at the offered camp; one contract at a time', () => {
   const { CL, c, p } = withContract();
   assert.equal(c.contract.status, 'active');
-  assert.equal(c.contract.deadline, c.day + 4);
+  assert.equal(c.contract.deadline, c.day + c.contract.days);
+  assert.ok(c.contract.days >= 2 && c.contract.days <= 4, `${c.contract.days} days`);
   assert.equal(p.contractId, c.contract.id);
   assert.deepEqual({ ...p.troops }, { ...c.contract.troops });
   assert.deepEqual([p.x, p.y], [c.contract.x, c.contract.y]);
@@ -176,4 +177,103 @@ test('every contract can be done in time by a company of 100 at the slower trave
   const rows = deadlines();
   assert.deepEqual(rows.map((r) => r.contract).sort(), ['bandit_hunt', 'delivery', 'envoy', 'escort']);
   for (const r of rows) assert.ok(r.share100 < 0.75, `${r.contract}: ${r.with100Days} days of ${r.limitDays}`);
+});
+
+// ---- P12-19: deadlines from the ride, work shaped by the world, the odds shown ----
+
+test('a time limit follows the ride: at least 2.5 times it (a rush, 1.5) plus a margin, within the template', () => {
+  const { CL } = loadGame({ party: false, mapSpeed: null });
+  const c = CL.campaign;
+  for (let i = 0; i < 100; i++) CL.save.addSoldier(c, 'levy');
+  const K = CL.contracts;
+  const boards = Object.values(CL.content.table('settlements')).filter((s) => K.offersContracts(s.id));
+  for (const s of boards) {
+    for (const id of ['bandit_hunt', 'escort', 'delivery']) {
+      for (let n = 0; n < 5; n++) {
+        const o = K.makeOffer(c, s.id, id);
+        const t = CL.content.get('contracts', id);
+        const to = o.to ? CL.content.get('settlements', o.to) : null;
+        const ride = K.rideDays(c, s.id, to ? to.mapX : o.x, to ? to.mapY : o.y, t.kind);
+        const rush = o.why === 'rush';
+        assert.ok(o.days <= t.timeLimitDays, `${id} from ${s.id}: ${o.days}`);
+        assert.ok(o.days >= (rush ? K.DEADLINE.rush.min : K.DEADLINE.min), `${id} from ${s.id}: ${o.days}`);
+        assert.ok(ride <= 0.7 * o.days, `${id} from ${s.id}: ${ride.toFixed(2)} days of ${o.days}`);
+      }
+    }
+  }
+});
+
+test('a raid near the board makes a hunt better paid; a war puts a bigger ambush on an escort and pays for it', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  const K = CL.contracts;
+  const plain = K.makeOffer(c, 'stonebridge', 'bandit_hunt');
+  assert.equal(plain.why, undefined);
+  c.holdings.stonebridge.raided = c.day - 1;
+  const hunt = K.makeOffer(c, 'stonebridge', 'bandit_hunt');
+  const size = Object.values(hunt.troops).reduce((a, b) => a + b, 0);
+  assert.equal(hunt.why, 'raids');
+  assert.equal(hunt.reward.gold, Math.round((40 + 8 * size) * K.WORLD.raidPay));
+  assert.match(K.whyWords(hunt), /Raiders struck/);
+  c.holdings.stonebridge.raided = c.day - 40; // a month ago is past
+  assert.equal(K.makeOffer(c, 'stonebridge', 'bandit_hunt').why, undefined);
+
+  const owner = CL.realm.owner('stonebridge', c);
+  const foe = CL.realm.realms(c).find((f) => f.id !== owner);
+  CL.realm.setRelation(c, owner, foe.id, 'war');
+  assert.equal(CL.realm.relation(c, owner, foe.id), 'war');
+  const escort = K.makeOffer(c, 'stonebridge', 'escort');
+  assert.equal(escort.why, 'war');
+  assert.match(K.whyWords(escort), /bigger ambush/);
+});
+
+test('a delivery may carry what its destination is short of, and pays more for it', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  for (const sid of Object.keys(c.markets)) for (const g of Object.keys(c.markets[sid])) c.markets[sid][g] = 1.4;
+  let o = null;
+  for (let i = 0; i < 40 && !o; i++) {
+    const x = CL.contracts.makeOffer(c, 'stonebridge', 'delivery');
+    if (x.good) o = x;
+  }
+  assert.ok(o, 'a load of goods');
+  assert.equal(o.why, 'short');
+  assert.match(CL.contracts.whyWords(o), /is short of/);
+  assert.ok(o.reward.gold > o.deposit);
+});
+
+test('the odds of a fight are shown before you accept; the reason survives a save', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  const K = CL.contracts;
+  const o = K.offerAt(c, 'stonebridge');
+  const d = K.danger(c, o);
+  assert.ok(d.odds > 0 && d.odds < 1);
+  assert.match(d.word, /fight/);
+  const letter = K.offersAt(c, 'stonebridge').find((x) => x.template === 'delivery');
+  assert.equal(K.danger(c, letter), null);
+  o.why = 'raids';
+  c.contractOffers.stonebridge.escort.why = 'nonsense';
+  const s = CL.save.sanitize(JSON.parse(JSON.stringify(c)));
+  assert.equal(s.contractOffers.stonebridge.bandit_hunt.why, 'raids');
+  assert.equal(s.contractOffers.stonebridge.escort.why, undefined);
+});
+
+test('the board, the Journal and a scout say what work is posted', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  const K = CL.contracts;
+  assert.match(K.boardWords(c, 'stonebridge'), /^3 posted/);
+  assert.equal(K.boardWords(c, 'oakford'), '');
+  c.contractOffers.stonebridge.bandit_hunt.why = 'raids';
+  assert.match(K.boardWords(c, 'stonebridge'), /(one pays|\d pay) more than usual/);
+  const lines = K.journal(c);
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /^Stonebridge: /);
+  K.accept(c, 'stonebridge', 'delivery');
+  assert.match(K.journal(c)[0], /^Your contract: deliver to /);
+  K.abandon(c);
+  assert.equal(K.scoutWord(c, 'stonebridge'), null, 'no scout, no word');
+  c.followers = { ...(c.followers || {}), scout: { name: 'Wren' } };
+  assert.match(K.scoutWord(c, 'stonebridge'), /^Scout Wren: the board here has a /);
 });

@@ -68,7 +68,60 @@
     const t = tpl('escort');
     const a = settlement(from);
     const b = settlement(to);
-    return Math.round((t.reward.goldBase + t.reward.goldPerLeague * Math.round(CL.world.mapDist(a.mapX, a.mapY, b.mapX, b.mapY))) * Math.sqrt(workScale(c)));
+    return Math.round((t.reward.goldBase + t.reward.goldPerLeague * Math.round(CL.world.mapDist(a.mapX, a.mapY, b.mapX, b.mapY))) * workScale(c));
+  }
+
+  /**
+   * P12-19: a contract's time limit follows the ride it asks for (the company's pace when it is offered;
+   * an escort's is its caravan's): `slack` times the ride and `extra` days to find the target or wait out
+   * a storm, in half days, at least `min`, never more than the template's limit. A rush job (`rush`) has
+   * less time and pays more.
+   */
+  const DEADLINE = { slack: 2.5, extra: 1, min: 2, rush: { slack: 1.5, extra: 0.5, min: 1, pay: 1.4, chance: 0.3 } };
+  /**
+   * P12-19: work shaped by the world when it is offered (`why`): a raid near the board this month makes a
+   * hunt urgent and better paid; a war of the board's realm puts a bigger ambush on an escort's road, and
+   * pays for it; a delivery may carry what its destination is short of. Never a new kind of work.
+   */
+  const WORLD = { raidReach: 25, raidDays: 30, raidPay: 1.25, warAmbush: 1.2, warPay: 1.25, short: 1.2, shortPay: 1.2, shortChance: 0.5 };
+  const WHY = {
+    raids: 'Raiders struck near here this month. The work is urgent, and it pays more.',
+    war: 'With the war, the roads are dangerous: a bigger ambush waits, and the pay is better.',
+    short: '{to} is short of {good}, and pays more for it.',
+    rush: 'It must arrive quickly: less time, and better pay.',
+  };
+  const whyWords = (o) => (o.why ? WHY[o.why].replace('{to}', o.to ? settlement(o.to).name : '').replace('{good}', o.good ? CL.content.get('markets', o.good).name : '') : '');
+
+  /** A caravan's pace on the map, map units a day: a wagon and its drivers. */
+  function caravanPace() {
+    const W = CL.world;
+    const t = Object.values(CL.content.table('party_templates')).find((x) => x.kind === 'caravan');
+    return W.baseOf(t) * W.sizeFactor(3) * 24;
+  }
+  /** Days to ride from a settlement to a point, at the company's pace (an escort: its caravan's). */
+  function rideDays(c, sid, x, y, kind) {
+    const s = settlement(sid);
+    const W = CL.world;
+    let pace = W.speedOf(null, c, s.mapX, s.mapY) * 24;
+    if (kind === 'escort') pace = Math.min(pace, caravanPace());
+    return W.mapDist(s.mapX, s.mapY, x, y) / Math.max(1e-6, pace);
+  }
+  function timeLimit(ride, t, rush) {
+    const r = rush ? DEADLINE.rush : DEADLINE;
+    return Math.min(t.timeLimitDays, Math.max(r.min, Math.ceil((ride * r.slack + r.extra) * 2) / 2));
+  }
+  /** Was a place within `raidReach` of this one raided in the last `raidDays`? */
+  function raidedNear(c, s) {
+    for (const [id, h] of Object.entries(c.holdings || {})) {
+      const o = CL.content.table('settlements')[id];
+      if (o && h?.raided != null && h.raided > c.day - WORLD.raidDays && CL.world.mapDist(s.mapX, s.mapY, o.mapX, o.mapY) <= WORLD.raidReach) return true;
+    }
+    return false;
+  }
+  /** Is the board's realm at war with anyone? */
+  function atWar(c, sid) {
+    const owner = CL.realm.owner(sid, c);
+    return Boolean(owner) && CL.realm.realms(c).some((f) => f.id !== owner && CL.realm.relation(c, owner, f.id) === 'war');
   }
 
   function makeOffer(c, sid, templateId = 'bandit_hunt', dest = null) {
@@ -81,28 +134,55 @@
       const size = Object.values(troops).reduce((a, b) => a + b, 0);
       const angle = A().next(c) * Math.PI * 2;
       const dist = between(t.distance[0], t.distance[1], A().next(c));
+      const at = CL.world.clampToMap(s.mapX + Math.cos(angle) * dist, s.mapY + (Math.sin(angle) * dist) / Y_ASPECT, TARGET_EDGE);
+      const raids = raidedNear(c, s);
+      const gold = Math.round((t.reward.goldBase + t.reward.goldPerTroop * size) * (raids ? WORLD.raidPay : 1));
       return {
         ...base,
+        days: timeLimit(rideDays(c, sid, at[0], at[1], t.kind), t, false),
         troops,
-        ...xy(CL.world.clampToMap(s.mapX + Math.cos(angle) * dist, s.mapY + (Math.sin(angle) * dist) / Y_ASPECT, TARGET_EDGE)),
-        reward: { gold: t.reward.goldBase + t.reward.goldPerTroop * size, renown: t.reward.renown, xp: t.reward.xpBase + t.reward.xpPerTroop * size },
+        ...xy(at),
+        reward: { gold, renown: t.reward.renown, xp: t.reward.xpBase + t.reward.xpPerTroop * size },
+        ...(raids ? { why: 'raids' } : {}),
       };
     }
     const to = dest ? settlement(dest) : pickDestination(c, sid, t);
     const leagues = Math.round(CL.world.mapDist(s.mapX, s.mapY, to.mapX, to.mapY));
     const reward = { gold: t.reward.goldBase + t.reward.goldPerLeague * leagues, renown: t.reward.renown, xp: t.reward.xpBase + t.reward.xpPerLeague * leagues };
+    const ride = rideDays(c, sid, to.mapX, to.mapY, t.kind);
+    const rush = !dest && A().next(c) < DEADLINE.rush.chance;
+    const days = dest ? base.days : timeLimit(ride, t, rush);
+    const paid = (gold, why) => ({ reward: { ...reward, gold: Math.round(gold) }, ...(why ? { why } : {}) });
     if (t.kind === 'escort') {
-      // The ambush waits 40–70% of the way along the road.
+      // The ambush waits 40–70% of the way along the road; bigger in a war, which pays for it.
       const f = between(0.4, 0.7, A().next(c));
-      return { ...base, to: to.id, troops: rollTroops(c, t, t.ambushStrength, Math.round(t.maxTroops * Math.sqrt(k))), x: s.mapX + (to.mapX - s.mapX) * f, y: s.mapY + (to.mapY - s.mapY) * f, reward: { ...reward, gold: Math.round(reward.gold * Math.sqrt(k)) } };
+      const war = !dest && atWar(c, sid);
+      const strength = war ? t.ambushStrength.map((n) => n * WORLD.warAmbush) : t.ambushStrength;
+      const gold = reward.gold * k * (war ? WORLD.warPay : rush ? DEADLINE.rush.pay : 1);
+      return { ...base, days: war ? timeLimit(ride, t, false) : days, to: to.id, troops: rollTroops(c, t, strength, Math.round(t.maxTroops * Math.sqrt(k))), x: s.mapX + (to.mapX - s.mapX) * f, y: s.mapY + (to.mapY - s.mapY) * f, ...paid(gold, war ? 'war' : rush ? 'rush' : null) };
     }
     // Delivery: goods or a letter.
-    if (A().next(c) < t.letterChance) return { ...base, to: to.id, letter: true, reward };
+    if (A().next(c) < t.letterChance) return { ...base, days, to: to.id, letter: true, ...paid(reward.gold * (rush ? DEADLINE.rush.pay : 1), rush ? 'rush' : null) };
     const goods = CL.trade.goods();
-    const good = goods[Math.floor(A().next(c) * goods.length)].id;
+    let good = goods[Math.floor(A().next(c) * goods.length)].id;
+    // Half the loads are what the destination is shortest of; when it is truly short, it pays more for it.
+    if (A().next(c) < WORLD.shortChance) good = goods.map((g) => g.id).sort((a, b) => CL.trade.scarcity(c, to.id, b) - CL.trade.scarcity(c, to.id, a))[0];
+    const short = CL.trade.scarcity(c, to.id, good) >= WORLD.short;
     const qty = Math.round(between(t.goodsQty[0], t.goodsQty[1], A().next(c)));
     const deposit = CL.content.get('markets', good).basePrice * qty;
-    return { ...base, to: to.id, good, qty, deposit, reward: { ...reward, gold: reward.gold + deposit } };
+    const gold = reward.gold * (short ? WORLD.shortPay : rush ? DEADLINE.rush.pay : 1) + deposit;
+    return { ...base, days: short ? timeLimit(ride, t, false) : days, to: to.id, good, qty, deposit, ...paid(gold, short ? 'short' : rush ? 'rush' : null) };
+  }
+
+  /**
+   * P12-19: how a fight for this offer looks for the company as it stands: its odds (null: no fight) and
+   * a word for them, shown before you accept.
+   */
+  function danger(c, o) {
+    if (!o.troops) return null;
+    const odds = A().winChance(A().playerPower(c), A().troopsPower(o.troops));
+    const word = odds >= 0.8 ? 'an easy fight' : odds >= 0.6 ? 'a fair fight' : odds >= 0.45 ? 'an even fight' : 'a hard fight';
+    return { odds, word };
   }
 
   /** Every offer on a settlement's board (one per template), refreshed when stale. */
@@ -310,6 +390,7 @@
    */
   function onArrive(c, sid) {
     const k = c.contract;
+    if (!k) scoutWord(c, sid); // P12-19: a scout reads the board as you ride in
     if (k?.status !== 'active' || k.to !== sid) return null;
     const kind = tpl(k.template).kind;
     if (kind === 'delivery') {
@@ -330,6 +411,59 @@
       CL.ui.message('The caravan is not with you. Go back for it.');
     }
     return null;
+  }
+
+  // ---- Where the player looks (P12-19) ----
+
+  /** What a job pays you after any deposit is handed back. */
+  const net = (o) => o.reward.gold - (o.deposit || 0);
+
+  /** The settlement menu's note on its board: "3 posted · one pays more than usual". */
+  function boardWords(c, sid) {
+    if (!offersContracts(sid)) return '';
+    const offers = offersAt(c, sid);
+    if (!offers.length) return 'Nothing posted';
+    const more = offers.filter((o) => o.why).length;
+    return `${offers.length} posted${more ? ` · ${more === 1 ? 'one pays' : `${more} pay`} more than usual` : ''}`;
+  }
+
+  /** A scout reads the board as you ride in, and names the best work on it you can win. */
+  function scoutWord(c, sid) {
+    const s = CL.scout?.get(c);
+    if (!s || c.contract || !offersContracts(sid)) return null;
+    const best = offersAt(c, sid)
+      .map((o) => ({ o, d: danger(c, o) }))
+      .filter((x) => !x.d || x.d.odds >= 0.6)
+      .sort((a, b) => net(b.o) - net(a.o))[0];
+    if (!best) return null;
+    const text = `Scout ${s.name}: the board here has a ${tpl(best.o.template).name.toLowerCase()} for ${net(best.o)} crowns${best.d ? `, ${best.d.word}` : ''}.${best.o.why ? ' It pays more than usual.' : ''}`;
+    CL.ui.message(text);
+    return text;
+  }
+
+  /**
+   * The Journal: your contract, and the work still posted on boards you have read, nearest first
+   * (what you saw there; it is not rolled again from afar).
+   */
+  function journal(c, n = 5) {
+    const here = c.world;
+    const lines = [];
+    if (c.contract) lines.push(`Your contract: ${summary(c)}.`);
+    const seen = [];
+    for (const [sid, board] of Object.entries(c.contractOffers || {})) {
+      const s = CL.content.table('settlements')[sid];
+      if (!s) continue;
+      for (const o of Object.values(board)) {
+        if (!o?.template || c.day >= o.offeredUntil) continue;
+        seen.push({ o, s, d: CL.world.mapDist(here.x, here.y, s.mapX, s.mapY) });
+      }
+    }
+    seen.sort((a, b) => a.d - b.d);
+    for (const { o, s } of seen.slice(0, n)) {
+      const where = o.to ? ` to ${settlement(o.to).name}` : '';
+      lines.push(`${s.name}: ${tpl(o.template).name.toLowerCase()}${where}, ${net(o)} crowns${o.why ? ' (pays more than usual)' : ''}; posted until day ${CL.party.dayNumber(o.offeredUntil)}.`);
+    }
+    return lines;
   }
 
   /** Called by the world sim: the escorted caravan reached its destination. */
@@ -417,6 +551,7 @@
     // Off the map's edge is pulled back onto it; no position at all falls back to the world's start.
     if (t.kind !== 'delivery') Object.assign(out, num(k.x) && num(k.y) ? xy(CL.world.clampToMap(k.x, k.y)) : { x: CL.world.start().mapX, y: CL.world.start().mapY });
     out.reward = { gold: num(r.gold) ? Math.max(0, r.gold) : 0, renown: num(r.renown) ? r.renown : 0, xp: num(r.xp) ? r.xp : 0 };
+    if (Object.hasOwn(WHY, k.why ?? '')) out.why = k.why; // P12-19: what in the world shaped the offer
     if (k.status) out.status = ['active', 'done'].includes(k.status) ? k.status : 'active';
     if (num(k.deadline)) out.deadline = k.deadline;
     if (Number.isInteger(k.partyId)) out.partyId = k.partyId;
@@ -472,6 +607,14 @@
 
   CL.contracts = {
     fill,
+    DEADLINE,
+    WORLD,
+    rideDays,
+    danger,
+    whyWords,
+    boardWords,
+    scoutWord,
+    journal,
     escortPay,
     forLord,
     postEnvoy,

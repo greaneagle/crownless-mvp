@@ -37,6 +37,24 @@ test('P12-17: the menu says how many men are left to join, and when more will co
   await expect(page.locator('#recruitA')).toBeDisabled();
 });
 
+test('P12-19: the board says what is posted; each offer shows the ride, the odds of a fight and the time limit', async ({ page }) => {
+  await expect(page.locator('#contractsBtn')).toHaveText(/^Contracts · 3 posted/);
+  await press(page, '#contractsBtn');
+  await waitMode(page, 'contracts');
+  const hunt = page.locator('#contractsScreen .contractCard', { hasText: 'Offer: Bandit Hunt' });
+  await expect(hunt).toContainText(/The camp is (under an hour|about [\d.]+ hours) away\./);
+  await expect(hunt).toContainText(/Your odds as you stand: \d+%, an? (easy|fair|even|hard) fight\./);
+  await expect(hunt).toContainText(/Time limit: [\d.]+ days\./);
+  const delivery = page.locator('#contractsScreen .contractCard', { hasText: 'Offer: Delivery' });
+  await expect(delivery).toContainText(/on the road\./);
+  await expect(delivery).not.toContainText('Your odds');
+  await press(page, '#primaryBtn'); // Back
+  await waitMode(page, 'settlement');
+  await press(page, '#placeJournalBtn');
+  await waitMode(page, 'journal');
+  await expect(page.locator('#journalScreen .contractsJournal')).toContainText(/Stonebridge: bandit hunt, \d+ crowns/);
+});
+
 for (const [button, mode, panel] of [
   ['#contractsBtn', 'contracts', '#contractsScreen'],
   ['#accountsBtn', 'accounts', '#accountsScreen'],
