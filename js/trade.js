@@ -1,7 +1,7 @@
 /* Crownless trading (GDD §9): six goods, local scarcity, cargo weight, selling gear.
  *
  *   LocalBuyPrice  = round(BasePrice × Scarcity × (1 − 0.01 × Trade))
- *   LocalSellPrice = round(BasePrice × Scarcity × 0.75 × (1 + 0.01 × Trade))
+ *   LocalSellPrice = round(BasePrice × Scarcity × 0.8 × (1 + Trade's share))   (P12-18; 0.75 before)
  *   Scarcity ∈ [0.8, 1.4]
  *
  * (The GDD derives the sell price from the discounted buy price, which would make Trade lower
@@ -14,7 +14,10 @@
   const CL = root.Crownless;
 
   const SCARCITY = { min: 0.8, max: 1.4 };
-  const SELL_FACTOR = 0.75;
+  const SELL_FACTOR = 0.8; // P12-18: 0.75 before; the spread a route must beat after the road (two tries: 0.85 flattened Trade)
+  // P12-18: the merchant's spread in Debug (Trade): what a market pays for a good against what it asks.
+  CL.tuning?.register('trade.sell', { group: 'Trade', label: 'Selling price', help: 'What a market pays for a good, against what it asks (before Trade).', default: SELL_FACTOR, min: 0.5, max: 0.95, step: 0.01, kind: 'number' });
+  const sellFactor = () => CL.tuning?.get('trade.sell') ?? SELL_FACTOR;
   const UNIT_IMPACT = 0.003; // scarcity change per unit traded (30 units ≈ 0.09)
   const DRIFT_PER_DAY = 0.1; // share of the gap to baseline closed each day
   const GEAR_SELL_FACTOR = 0.5; // gear sells for half its listed value (before Trade)
@@ -47,7 +50,7 @@
 
   function unitSellPrice(c, sid, good, s = scarcity(c, sid, good)) {
     const base = CL.content.get('markets', good).basePrice;
-    const raw = Math.round(base * s * SELL_FACTOR * (1 + tradeShare(c)));
+    const raw = Math.round(base * s * sellFactor() * (1 + tradeShare(c)));
     // Rounding guard: selling a unit never returns what buying it one step earlier cost, so
     // every buy-then-sell round trip in one town loses at least a crown per unit.
     const boughtFor = unitBuyPrice(c, sid, good, s - UNIT_IMPACT);
@@ -185,6 +188,31 @@
     }
   }
 
+  /**
+   * P12-18: where a good is usually dear (its market's baseline, what any trader on the road would say),
+   * nearest first, within `reach` days' ride of `sid`: [{ sid, name, days }] at most `n`. Not today's
+   * prices: those you learn by going there (or from your merchant's notes).
+   */
+  function usuallyDear(c, sid, good, { n = 2, reach = 2, at = 1.15 } = {}) {
+    const here = settlement(sid);
+    const speed = CL.world.speedOf(null, c, here.mapX, here.mapY) * 24;
+    return Object.values(CL.content.table('settlements'))
+      .filter((s) => s.id !== sid && hasMarket(s.id) && (baseline(s.id)[good] ?? 0) >= at && (baseline(s.id)[good] ?? 0) > (baseline(sid)[good] ?? 1) + 0.1)
+      .map((s) => ({ sid: s.id, name: s.name, days: CL.world.mapDist(here.mapX, here.mapY, s.mapX, s.mapY) / speed }))
+      .filter((x) => x.days <= reach)
+      .sort((a, b) => a.days - b.days)
+      .slice(0, n);
+  }
+
+  /** "Usually dear in Ashby (9 hours) and Fernley (a day)", or '' where none is near. */
+  function dearWords(c, sid, good) {
+    const list = usuallyDear(c, sid, good);
+    if (!list.length) return '';
+    const ride = (d) => (d < 0.9 ? `${Math.max(1, Math.round(d * 24))} hours` : d < 1.5 ? 'a day' : `${Math.round(d)} days`);
+    const each = list.map((x) => `${x.name} (${ride(x.days)})`);
+    return `Usually dear in ${each.join(' and ')}`;
+  }
+
   /** Cheap / fair / dear compared with the good's base price. */
   function priceWord(s) {
     if (s <= 0.9) return 'cheap';
@@ -232,6 +260,8 @@
     buyGear,
     drift,
     priceWord,
+    usuallyDear,
+    dearWords,
     sanitize,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

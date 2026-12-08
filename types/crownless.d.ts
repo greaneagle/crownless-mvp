@@ -461,6 +461,8 @@ declare global {
     cause: string | null;
     /** Why it stopped short of the week in a good week. */
     stop: string | null;
+    /** P12-18: what it sent you, over its working reserve. */
+    sent?: number;
   }
 
   /** P7-10: your mill. Its money is the account `budget:mill`; `book` is its own ledger. */

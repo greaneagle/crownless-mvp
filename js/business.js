@@ -312,6 +312,9 @@
     trimBook(c);
     w.profit = cash(c) - before;
     b.profit += w.profit;
+    // P12-18: what is over the working reserve comes to you, wherever you are.
+    const over = cash(c) - (R.keep ?? Infinity);
+    if (over > 0 && A().transfer(c, ACCOUNT, 'purse', over, 'the mill’s earnings, sent to you')) w.sent = over;
     const text = weekText(w, m);
     log(b, day, text, Boolean(w.cause) || w.profit < 0);
     CL.ui.message(`Mill at ${where}: ${text}`);
@@ -328,7 +331,8 @@
     if (w.repairs) parts.push(`repairs ${w.repairs}`);
     if (w.due) parts.push(`the lord's due ${w.due}`);
     const did = parts.length ? cap(parts.join(', ')) : `${cap(m.name)} did no work`;
-    return `${did}. Week ${sign(w.profit)} crowns.${w.cause ? ` Bad week: ${w.cause}.` : w.stop ? ` Stopped short: ${w.stop}.` : ''}`;
+    const sent = w.sent ? ` Sent you ${w.sent}, keeping ${R.keep} for next week.` : '';
+    return `${did}. Week ${sign(w.profit)} crowns.${sent}${w.cause ? ` Bad week: ${w.cause}.` : w.stop ? ` Stopped short: ${w.stop}.` : ''}`;
   }
 
   /**
@@ -345,6 +349,18 @@
     const grain = T().quote(c, sid, R.input, p.n, 'buy').total;
     const sales = T().quote(c, sid, R.output, p.out, 'sell').total;
     return { n: p.n, out: p.out, grain, sales, profit: sales - Math.round(sales * R.due) - grain - m.wage, why: p.why };
+  }
+
+  /**
+   * P12-18: weeks for a mill to pay for itself at a week's profit `perWeek` (null when it doesn't), and
+   * in words: "pays for itself in about 12 weeks", "would not pay for itself at these prices".
+   */
+  function payback(price, perWeek) {
+    return perWeek > 0 ? Math.ceil(price / perWeek) : null;
+  }
+  function paybackWords(price, perWeek) {
+    const w = payback(price, perWeek);
+    return w === null ? 'would not pay for itself at these prices' : `would pay for itself in about ${w} week${w === 1 ? '' : 's'}`;
   }
 
   // ---- For the screens ----
@@ -430,5 +446,5 @@
     if (!(R.limit >= 1) || !(R.seizeDays > 0)) err('businesses: needs a limit and seizeDays');
   }
 
-  CL.business = { KIND, ACCOUNT, rules, blank, state, get, cash, manager, roll, isAccount, bookFor, priceAt, blocked, buy, atMill, fund, setManager, setRule, saleValue, sell, law, tick, plan, estimate, payday, weekText, view, chronicleText, label, sanitize, migrate, validate };
+  CL.business = { KIND, ACCOUNT, rules, blank, state, get, cash, manager, roll, isAccount, bookFor, priceAt, blocked, buy, atMill, fund, setManager, setRule, saleValue, sell, law, tick, plan, estimate, payback, paybackWords, payday, weekText, view, chronicleText, label, sanitize, migrate, validate };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -69,13 +69,18 @@ test('SC-13: every buy and sale is a real market trade from the budget; the budg
   M.fund(c, 200);
   const purse = c.gold;
   c.ledger = [];
+  const all = []; // P12-18: more trades than the ledger's last 60 lines keep
+  c.ledger.push = function (...e) {
+    all.push(...e);
+    return Array.prototype.push.apply(this, e);
+  };
   for (const sid of ['saltmere', 'oakford', 'highmere', 'brackenfield', 'saltmere', 'oakford']) {
     c.day += 1;
     goTo(CL, c, sid);
     assert.ok(budget(CL, c) >= 0);
   }
   assert.equal(c.gold, purse, 'not one crown from your purse');
-  const mine = c.ledger.filter((e) => e.from === M.ACCOUNT || e.to === M.ACCOUNT);
+  const mine = all.filter((e) => e.from === M.ACCOUNT || e.to === M.ACCOUNT);
   assert.ok(mine.length > 0);
   for (const e of mine) assert.match(e.why, /^merchant: (bought|sold) 1 [a-z]+$/, 'only market trades, a unit at a time');
   const flow = mine.reduce((n, e) => n + (e.to === M.ACCOUNT ? e.amount : -e.amount), 0);
@@ -139,7 +144,9 @@ test('Prototype E, honest merchant: 200 crowns over 30 days of markets; nothing 
   assert.equal(budget(CL, c), 200 - bought + sold, 'cash: only what trades brought in and took out');
   assert.ok(M.stockCost(m) <= bought + 1e-9, 'goods held cost no more than was spent on goods');
   assert.equal(c.ledger.filter((e) => e.from === 'world' && e.to === M.ACCOUNT && !e.why.startsWith('merchant: sold')).length, 0, 'no income but sales');
-  assert.ok(M.worth(c) > 150 && M.worth(c) < 400, `a believable result: ${M.worth(c)}`);
+  // P12-18: selling at 0.8 of the asking price (0.75 before) makes a careful merchant's month pay: 200 grows
+  // to about 500 here, never without a sale behind it.
+  assert.ok(M.worth(c) > 200 && M.worth(c) < 700, `a believable result: ${M.worth(c)}`);
   assert.ok(m.log.length > 0);
 });
 
@@ -185,6 +192,7 @@ test('migration 8 → 9 makes room for a merchant; a damaged merchant is repaire
 
 test('V2-T1: stock that waits sells at cost after 6 days and at a small loss after 14, so capital never sits idle', () => {
   const { CL, c } = camp();
+  CL.tuning.set('trade.sell', 0.75); // the old spread, at which Redfield pays below cost (the ageing is what is tested)
   const M = CL.merchant;
   M.hire(c);
   M.fund(c, 200);
