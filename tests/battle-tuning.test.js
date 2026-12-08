@@ -60,7 +60,7 @@ test('SC-37: auto-resolve counts the company’s soldiers for fighting in ranks,
   const { CL } = loadGame();
   const A = CL.autoresolve;
   assert.equal(A.COMPANY_FACTOR, 1.5);
-  assert.equal(CL.tuning.get('odds.hero'), 0.3, 'P12-14: the hero counts 0.3 of their profile (was 1.05)');
+  assert.equal(CL.tuning.get('odds.hero'), 0.6, 'P12-14: the hero counts 0.6 of their profile (was 1.05)');
   assert.ok(A.lossChance(A.WINNER_LOSS, 10, 5) < 0.35 * 0.5, 'below the old 0.35 × odds');
   assert.equal(A.WINNER_LOSS.min, 0.05);
 });

@@ -20,8 +20,8 @@
   const EDGE = 2; // map units: parties keep this far inside the map's edges (W-04: from its bounds)
   // P12-12 (D-P12j): bands hunt only a company they clearly outmatch (1.3× its strength; 0.5 before),
   // so the coin-flip fights that killed new characters no longer come looking for them.
-  // P12-14: 1.3 → 3 with the re-anchored odds (the hero counts 0.3 of their profile, was 1.05): at 1.3 the careful
-  // pilot was caught in its first week in 16% of starts, at 2 in 15%, at 3 in 5% (P12-12: 2%; open).
+  // P12-14: 1.3 → 3 with the re-anchored odds (the hero counts 0.6 of their profile, was 1.05): with the hero
+  // at 0.6 the careful pilot is caught in its first week in 2% of starts at 3 (as P12-12), 7% at 2.
   const CHASE_RATIO = 3;
   const INTIMIDATE_RATIO = 2.5; // a player this much stronger scares bandits off
   const IGNORE_AFTER = { retreat: 1, toll: 1, intimidate: 1, capture: 1 }; // days (retreat: 0.25 before P12-12)

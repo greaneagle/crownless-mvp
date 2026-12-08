@@ -26,9 +26,11 @@
   // The hero uses the same profile formula, but one person cannot count as a whole ranked company.
   // This keeps a new shielded Farmhand near the former reference while gear and skills still change
   // their profile-derived result. P11-20's final parity correction is deliberately modest.
-  // P12-14: 1.05 → 0.3 with the re-anchoring after P12-13 (one blow, one foe; blows can miss): a lone hero's
-  // fought wins against three looters fell from 9 in 10 to about half.
-  const HERO_FACTOR = 0.3;
+  // P12-14: 1.05 → 0.6 with the re-anchoring after P12-13 (one blow, one foe; blows can miss). 0.3 matched
+  // parity's lone hero against three looters but quoted a lone reaver at 54% (won 100%): the campaign bot,
+  // which fights at 55%, never started (economy: 2.5 wins in 30 days). 0.6: 41.8 wins in 60 days (6.13.0
+  // 53.8), renown as before; the lone hero's parity −30 is open. No single weight fits small and big fights.
+  const HERO_FACTOR = 0.6;
   const WIN_CLAMP = [0.1, 0.9];
   const ODDS_POWER = 2; // B-01: the square law
   // P9-T: in a big battle a steady edge tells more surely: the power grows with the weaker side's strength,

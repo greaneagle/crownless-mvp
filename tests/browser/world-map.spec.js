@@ -129,7 +129,7 @@ test('a band that reaches you cuts the wait short and opens the encounter', asyn
     const c = CL.campaign;
     c.roster = [];
     const p = CL.parties.spawn(c, Object.keys(CL.content.table('party_templates')).find((t) => CL.content.get('party_templates', t).kind === 'bandit'));
-    Object.assign(p, { x: c.world.x + 2, y: c.world.y, troops: { looter: 5, reaver: 3 }, tx: null, ty: null }); // P12-12: a band hunts only a company it outmatches 1.3 to 1
+    Object.assign(p, { x: c.world.x + 2, y: c.world.y, troops: { looter: 8, reaver: 4 }, tx: null, ty: null }); // a band hunts only a company it outmatches 3 to 1 (P12-12, P12-14)
   });
   await press(page, '#waitBtn');
   await waitMode(page, 'wait');
