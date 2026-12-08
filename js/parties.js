@@ -20,7 +20,9 @@
   const EDGE = 2; // map units: parties keep this far inside the map's edges (W-04: from its bounds)
   // P12-12 (D-P12j): bands hunt only a company they clearly outmatch (1.3× its strength; 0.5 before),
   // so the coin-flip fights that killed new characters no longer come looking for them.
-  const CHASE_RATIO = 1.3;
+  // P12-14: 1.3 → 3 with the re-anchored odds (the hero counts 0.6 of their profile, was 1.05): with the hero
+  // at 0.6 the careful pilot is caught in its first week in 2% of starts at 3 (as P12-12), 7% at 2.
+  const CHASE_RATIO = 3;
   const INTIMIDATE_RATIO = 2.5; // a player this much stronger scares bandits off
   const IGNORE_AFTER = { retreat: 1, toll: 1, intimidate: 1, capture: 1 }; // days (retreat: 0.25 before P12-12)
   const CARAVAN_EFFECT = 0.08; // scarcity change at the destination (GDD: ±0.05–0.1)
@@ -755,7 +757,7 @@
   {
     const T = CL.tuning;
     const group = 'Movement';
-    T?.register('pursuit.ratio', { group, label: 'Bands chase you at', unit: '× your strength', help: "P12-12: a band hunts you only when its strength is at least this share of your company's.", default: CHASE_RATIO, min: 0.2, max: 3, step: 0.05, kind: 'number' });
+    T?.register('pursuit.ratio', { group, label: 'Bands chase you at', unit: '× your strength', help: "P12-12: a band hunts you only when its strength is at least this share of your company's.", default: CHASE_RATIO, min: 0.2, max: 5, step: 0.05, kind: 'number' });
     T?.register('retreat.even', { group, label: 'Retreat: at equal speed', unit: 'chance', help: 'P12-12: the chance to slip away from a party exactly as fast as you.', default: 0.5, min: 0.15, max: 0.85, step: 0.01, kind: 'number' });
     T?.register('retreat.slope', { group, label: 'Retreat: weight of speed', unit: '', help: 'P12-12: how much each tenth of speed you have over them (or they over you) adds to (or takes from) the chance to slip away, ×0.1.', default: RETREAT, min: 0, max: 5, step: 0.05, kind: 'number' });
     T?.register('retreat.lose', { group, label: 'Retreat: trail lost for', unit: 'days', help: 'P12-12: after you slip away, the band leaves you alone this long.', default: IGNORE_AFTER.retreat, min: 0, max: 3, step: 0.05, kind: 'number' });

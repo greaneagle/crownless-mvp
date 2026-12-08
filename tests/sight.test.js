@@ -113,7 +113,7 @@ test('a band loses you in a forest: it rides to where it last saw you, searches 
   const { CL, c, S } = onMap();
   c.roster = [];
   const band = CL.parties.spawn(c, 'bandits');
-  Object.assign(band, { x: FOREST[0] - 3, y: FOREST[1], troops: { looter: 5, reaver: 3 }, tx: null, ty: null }); // close: you're among trees
+  Object.assign(band, { x: FOREST[0] - 3, y: FOREST[1], troops: { looter: 8, reaver: 4 }, tx: null, ty: null }); // close: you're among trees (big enough to hunt, P12-14)
   Object.assign(c.world, { x: FOREST[0], y: FOREST[1] });
   c.day = 3 + NOON;
   // It sees a lone rider at the forest's edge and gives chase.

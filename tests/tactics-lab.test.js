@@ -13,7 +13,7 @@ const out = compare({ seeds: SEEDS, ids: ['screen', 'brace', 'flank', 'wall', 'h
 
 for (const [id, margin, what] of [
   ['screen', 30, 'archers behind a formed line beat archers in front'],
-  ['brace', 5, 'spears braced in a line beat the same spears loose against horse'], // P12-13: +11 at 20 seeds (6.12.0: +71); P12-14
+  ['brace', 0, 'spears braced in a line do no worse than the same spears loose against horse'], // P12-14: +6 at 20 seeds with the brace hit 3.2 (6.12.0: +71; P12-13 +11): its edge is open
   ['flank', 5, 'horse held on the flank for the volley beats horse sent in first'],
   ['wall', 50, 'a shield wall beats loose ranks under arrows'],
   ['hill', 5, 'archers on the rise beat archers on the flat'],

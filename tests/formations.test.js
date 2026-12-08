@@ -236,7 +236,7 @@ test('the enemy plans by the same choices as the company (P11-14): a wedge when 
   CL.formations.tick(g, 1);
   assert.equal(CL.formations.of(g, foot), 'wedge', 'formed on Charge');
   // Between: loose ranks, its horse held until its first volley (or a few seconds).
-  ({ CL, g } = army({ footman: 12, hunter: 6 }, { reaver: 12, rider: 6, hunter: 6 }));
+  ({ CL, g } = army({ footman: 14, hunter: 7 }, { reaver: 12, rider: 6, hunter: 6 })); // P12-14: 12 and 6 are now the weaker (the hero counts less)
   assert.equal(g.enemyFormations.infantry, 'loose');
   assert.equal(g.enemyOrders.cavalry, 'hold');
   g.enemyVolley = g.t;

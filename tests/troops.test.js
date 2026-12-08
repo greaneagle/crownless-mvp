@@ -2,7 +2,7 @@
 // Mercenaries with 285/100 XP and no way to spend it).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadGame, memoryStorage } = require('./helpers/load');
+const { baseTempo, loadGame, memoryStorage } = require('./helpers/load');
 const { preHoldings } = require('./helpers/pre-holdings');
 
 /** Game values come from the test sandbox's realm; compare them as plain JSON. */
@@ -196,6 +196,7 @@ test('a soldier hired at a fort is "of Greywall", not "of Greywall Fort"', () =>
 
 test('P11-11: a troop’s weapon is authoritative: its family’s reach, shot and brace; the row its own damage, HP and armour', () => {
   const { CL } = loadGame();
+  baseTempo(CL); // P12-14: the row's own numbers (Debug's tempo at ×1)
   const F = CL.content.table('weapon_families');
   for (const t of Object.values(CL.content.table('troops'))) {
     if (t.role === 'hero') continue;

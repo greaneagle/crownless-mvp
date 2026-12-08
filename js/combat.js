@@ -536,6 +536,7 @@
    */
   function enemyPlan(g) {
     g.enemyOrders = null;
+    g.enemyFootHolds = null;
     g.enemyFormations = null;
     g.enemyHorseWaits = null;
     g.enemyVolley = null;
@@ -546,6 +547,7 @@
     const odds = A.estimate(A.playerTroops(CL.campaign), theirs, A.playerPower(CL.campaign), A.troopsPower(theirs)).odds;
     const weak = odds >= CL.prep.AUTO.strong;
     g.enemyOrders = { infantry: weak ? 'hold' : 'charge', archer: weak ? 'hold' : 'charge', cavalry: weak ? 'hold' : 'charge' };
+    g.enemyFootHolds = weak && g.enemies.some((e) => e.role === 'infantry') ? 'holding' : null; // P12-14: see lineGone
     // P11-14: by the same choices as the company's setups (js/prep.js choose), from what it sees of the
     // company: the weaker holds in a wall (a square against horse); the much stronger comes on in a wedge;
     // between, loose with its horse held on the flank until its archers' first volley.
@@ -1623,6 +1625,7 @@
     CL.report?.sample(g);
     CL.tactics.scan(g, dt); // what the company can see (V2-06)
     CL.tactics.tickOrders(g); // timed orders, and divisions falling back (P9-B4)
+    lineGone(g);
     if (g.enemyHorseWaits != null && (g.enemyVolley != null || g.t >= g.enemyHorseWaits)) {
       g.enemyOrders.cavalry = 'charge'; // P11-14: the enemy's horse goes in on its first volley
       g.enemyHorseWaits = null;
@@ -1649,6 +1652,21 @@
         spawnWave();
       } else CL.party.endBattle(true);
     } else if (!h.alive && g.allies.every((a) => !a.alive) && !g.allyReserve?.length) CL.party.endBattle(false);
+  }
+
+  /**
+   * P12-14: an enemy holding behind its foot line comes on with what it has left once that line has fallen
+   * or fled (none standing, none to come): its archers and horse no longer wait behind nothing. In the
+   * longer battles a passive company and such an enemy stood apart until the stall guard (45 s) ended it.
+   * @param {any} g
+   */
+  function lineGone(g) {
+    if (g.enemyFootHolds !== 'holding') return;
+    const foot = (r) => CL.content.troop(r.troop || r)?.role === 'infantry';
+    if (g.enemies.some((e) => e.alive && !e.routing && e.role === 'infantry') || g.enemyReserve?.some(foot)) return;
+    g.enemyFootHolds = 'gone';
+    for (const role of Object.keys(g.enemyOrders)) g.enemyOrders[role] = 'charge';
+    CL.diag.log('info', 'Enemy line gone: the rest come on', { t: g.t });
   }
 
   /**

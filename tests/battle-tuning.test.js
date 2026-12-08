@@ -60,6 +60,51 @@ test('SC-37: auto-resolve counts the company’s soldiers for fighting in ranks,
   const { CL } = loadGame();
   const A = CL.autoresolve;
   assert.equal(A.COMPANY_FACTOR, 1.5);
+  assert.equal(CL.tuning.get('odds.hero'), 0.6, 'P12-14: the hero counts 0.6 of their profile (was 1.05)');
   assert.ok(A.lossChance(A.WINNER_LOSS, 10, 5) < 0.35 * 0.5, 'below the old 0.35 × odds');
   assert.equal(A.WINNER_LOSS.min, 0.05);
+});
+
+// ---- P12-14: tempo, morale and the re-anchored odds ----
+
+test('P12-14: ordinary soldiers have half as much health again and take half as long again between blows and shots', () => {
+  const { CL } = loadGame();
+  const P = CL.profile;
+  const foot = P.resolve({ troop: 'footman' });
+  const hunter = P.resolve({ troop: 'hunter' });
+  const t = CL.content.troop('footman');
+  assert.equal(foot.hp, Math.round(t.hp * 1.5));
+  assert.equal(foot.damage, t.damage, 'blows hit as hard as before');
+  assert.ok(Math.abs(foot.cooldown.ai - 0.68 * 1.5) < 1e-9, 'a sword: 0.68 s → 1.02 s');
+  assert.ok(Math.abs(hunter.ranged.cooldown - 1.6 * 1.5) < 1e-9, 'a shortbow: 1.6 s → 2.4 s');
+  const hero = P.resolve({ hero: CL.campaign, equipment: CL.campaign.equipment });
+  assert.ok(hero.cooldown.hero < 0.8, 'the hero keeps their own pace');
+  // Debug (Tempo) moves them, and Simulate's strengths follow.
+  const before = CL.autoresolve.troopPower('footman');
+  assert.ok(CL.tuning.set('tempo.troopHp', 1));
+  assert.equal(P.resolve({ troop: 'footman' }).hp, t.hp);
+  assert.ok(CL.autoresolve.troopPower('footman') < before);
+  CL.tuning.reset('all');
+  assert.equal(CL.autoresolve.troopPower('footman'), before);
+});
+
+test('P12-14: a defensive enemy whose foot line has gone comes on with its archers and horse', () => {
+  const { CL, g } = battle({ wave: { looter: 2, hunter: 2 } });
+  g.enemyOrders = { infantry: 'hold', archer: 'hold', cavalry: 'hold' };
+  g.enemyFootHolds = 'holding';
+  CL.combat.update(0.05);
+  assert.equal(g.enemyOrders.archer, 'hold', 'its foot still stands');
+  for (const e of g.enemies) if (e.role === 'infantry') e.alive = false;
+  CL.combat.update(0.05);
+  assert.deepEqual({ ...g.enemyOrders }, { infantry: 'charge', archer: 'charge', cavalry: 'charge' });
+});
+
+test('P12-14: a seeded 10 v 10 lasts long enough to look and order (a wide band, not a target)', () => {
+  const L = require('../scripts/tactics-lab');
+  const { spread } = require('../scripts/parity');
+  const army = { footman: 4, spearman: 2, hunter: 3, rider: 1 };
+  const ends = [1, 2, 3].map((i) => L.battle({ seed: spread(i), plan: 'auto', hero: 'active', map: 'open_country', army, enemy: army, size: 150 }).timing);
+  const mean = (k) => ends.reduce((n, t) => n + t[k], 0) / ends.length;
+  assert.ok(mean('end') >= 22 && mean('end') <= 80, `ends at ${mean('end').toFixed(1)} s`);
+  assert.ok(mean('decisive') - mean('firstContact') >= 9, `contact to the decisive moment ${(mean('decisive') - mean('firstContact')).toFixed(1)} s`);
 });

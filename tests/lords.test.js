@@ -123,7 +123,7 @@ test('meeting a lord: their words, a −25 reputation cost to attack, sides like
   const lead = CL.game.enemies.find((u) => u.named);
   assert.equal(lead.named, 'Lord Hamon Greymantle');
   assert.equal(lead.troop, 'guard');
-  assert.equal(lead.maxhp, Math.round(CL.content.troop('guard').hp * CL.lords.LEADER.hp));
+  assert.equal(lead.maxhp, Math.round(Math.round(CL.content.troop('guard').hp * CL.profile.tempoOf('troopHp')) * CL.lords.LEADER.hp)); // P12-14: his men's tempo, then a lord's
   assert.equal(lead.armor, CL.content.troop('guard').armor + CL.lords.LEADER.armor, 'P11-11: the best kit');
   assert.equal(lead.styleId, 'veteran');
   CL.debugTools.endBattleNow(true);

@@ -36,7 +36,7 @@
   const EVERY = 0.25; // seconds between morale updates
   const THRESH = { waver: 55, fallback: 30, rout: 15 };
   const GAP = 6; // hysteresis: recover only this far above a threshold
-  const RATE = { down: 15, up: 5 }; // cohesion points per second
+  const RATE = { down: 8, up: 5 }; // cohesion points per second (P12-14: down 15 → 8, so a line holds a little longer)
   const TERMS = {
     base: 70,
     groupLoss: 60,
@@ -64,6 +64,14 @@
   const GIVE_UP = { seconds: 12, radius: 300 };
   const FLEE = { speed: 1.15, edge: 14, minSeconds: 4, clearSeconds: 3, clearRadius: 320, maxSeconds: 10, conceded: 2 };
   const WAVER_DAMAGE = 0.85;
+  {
+    const group = 'Morale';
+    const T = CL.tuning;
+    T?.register('morale.down', { group, label: 'Cohesion falls by', unit: 'points a second', help: "P12-14: how fast a group's cohesion falls toward what it sees (it rises at 5 a second).", default: RATE.down, min: 3, max: 30, step: 1, kind: 'number' });
+    T?.register('morale.routNearbyMax', { group, label: 'Nearby routs: at most', unit: 'points', help: "P12-14: the most that friends seen running nearby take from a group's cohesion (6 each).", default: TERMS.routNearbyMax, min: 0, max: 40, step: 1, kind: 'number' });
+    T?.register('morale.conceded', { group, label: 'A routed field is given up after', unit: 's', help: 'P12-14: when every enemy left is running and none is to come, they leave the field after this long.', default: FLEE.conceded, min: 0, max: 15, step: 0.5, kind: 'number' });
+  }
+  const tun = (id, fallback) => CL.tuning?.get(id) ?? fallback;
   const GROUPS = ['infantry', 'archer', 'cavalry'];
   const LABEL = { infantry: 'Infantry', archer: 'Archers', cavalry: 'Cavalry' };
   const WORD = { hold: 'steady', waver: 'wavering', fallback: 'falling back', rout: 'routing' };
@@ -148,7 +156,7 @@
     const formedFlank = CL.formations ? up.filter((u) => g.t - (u.formFlankedAt ?? -99) < TERMS.flankSeconds).length * CL.formations.FLANK.morale : 0;
     parts.flank = -TERMS.flank * ((flanked + formedFlank) / up.length);
     const runs = (g.routEvents || []).filter((e) => e.team === team && g.t - e.t < TERMS.routSeconds && Math.hypot(e.x - cx, e.y - cy) < TERMS.routRadius).length;
-    parts.routsNearby = -Math.min(TERMS.routNearbyMax, TERMS.routNearby * runs);
+    parts.routsNearby = -Math.min(tun('morale.routNearbyMax', TERMS.routNearbyMax), TERMS.routNearby * runs);
     parts.veterans = up.reduce((n, u) => n + (TERMS.tier[CL.content.troop(u.troop).tier] || 0), 0) / up.length;
     const steady = CL.traits?.cohesion(up) || 0; // steadfast soldiers hold their group together (P7-07)
     if (steady) parts.steadfast = steady;
@@ -271,7 +279,7 @@
           continue;
         }
         rec.target = t.total;
-        rec.cohesion = rec.cohesion == null ? t.total : t.total < rec.cohesion ? Math.max(t.total, rec.cohesion - RATE.down * step) : Math.min(t.total, rec.cohesion + RATE.up * step);
+        rec.cohesion = rec.cohesion == null ? t.total : t.total < rec.cohesion ? Math.max(t.total, rec.cohesion - tun('morale.down', RATE.down) * step) : Math.min(t.total, rec.cohesion + RATE.up * step);
         const from = rec.state;
         rec.state = stateFor(rec.cohesion, from);
         if (rec.state !== from) announce(team, role, from, rec.state);
@@ -310,7 +318,7 @@
     // next wave comes on (or, after the last, the field is yours).
     const foes = g.enemies.filter((e) => e.alive);
     if (foes.length && foes.every((e) => e.routing) && !g.enemyReserve?.length) {
-      for (const e of foes) if (e.routeT >= FLEE.conceded) leave(g, e);
+      for (const e of foes) if (e.routeT >= tun('morale.conceded', FLEE.conceded)) leave(g, e);
       if (!g.concededNote && g.wave >= g.totalWaves) {
         g.concededNote = true;
         CL.ui.message('The enemy flees the field');

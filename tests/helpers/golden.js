@@ -7,7 +7,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadGame } = require('./load');
+const { baseTempo, loadGame } = require('./load');
 const { headlessUi } = require('./campaign-bot');
 const { makePilot } = require('./pilots');
 const { setup: paritySetup, SCENARIOS, spread } = require('../../scripts/parity');
@@ -88,6 +88,7 @@ function snapshot() {
   const out = {};
   // Every troop, as makeUnit builds it.
   const { CL } = loadGame({ seed: 1 });
+  baseTempo(CL); // P12-14: the data's numbers, before the battle tempo
   out.troops = Object.fromEntries(
     Object.keys(CL.content.table('troops')).map((id) => {
       const u = CL.units.makeUnit(0, 0, 'enemy', id);
@@ -105,9 +106,12 @@ function snapshot() {
   };
   for (const w of [null, 'worn_sword', 'hand_axe', 'arming_sword', 'war_mace', 'knights_sword']) out.hero[w || 'unarmed'] = own({ ...c.equipment, weapon: w });
   out.hero.kit = { ...C.heroCombat(c, CL.content.get('tournaments', 'lists').kit) };
+  CL.tuning.set('odds.hero', 1.05); // P12-14: 5.0.0's weight, with no chance to miss
+  CL.tuning.set('melee.accuracy', false);
   out.heroPower = CL.autoresolve.heroPower(c);
   // Mara, a retinue companion and a lord in person, as the lord's battle starts them.
   const G = companyGame(spread(6));
+  baseTempo(G);
   out.mara = { ...G.companion.combat(G.campaign) };
   out.retinue = Object.fromEntries(Object.keys(G.content.table('companions')).filter((id) => id !== 'mara').map((id) => [id, { ...G.retinue.combat({ id, equipment: { ...G.content.table('companions')[id].startGear } }) }]));
   G.combat.startBattle(LORD_BATTLE);

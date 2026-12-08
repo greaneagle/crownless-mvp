@@ -203,4 +203,10 @@ function loadWorlds() {
   return JSON.parse(JSON.stringify(sandbox.CROWNLESS_WORLDS || {}));
 }
 
-module.exports = { loadGame, loadContent, loadWorlds, memoryStorage, mulberry, CONTENT_MODULES, WORLD_MODULES };
+/** P12-14: the troops' data numbers (Debug's tempo at ×1), for tests of the mechanics rather than the tempo. */
+function baseTempo(CL) {
+  for (const id of ['troopHp', 'troopDamage', 'troopCooldown', 'troopShot']) CL.tuning.set(`tempo.${id}`, 1);
+  return CL;
+}
+
+module.exports = { baseTempo, loadGame, loadContent, loadWorlds, memoryStorage, mulberry, CONTENT_MODULES, WORLD_MODULES };

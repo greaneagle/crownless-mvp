@@ -172,7 +172,7 @@ test('delivery of a letter: nothing to carry, paid on arrival; a deposit you can
 test('taking one job leaves the others on the board until the next refresh; old single-offer saves load', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
-  take(CL, 'delivery', { letter: true });
+  take(CL, 'delivery', { letter: true, deposit: 0 }); // a letter carries no deposit (P12-14: the posted job is sized by the company's strength)
   assert.equal(CL.contracts.offerAt(c, 'stonebridge', 'delivery'), null);
   assert.ok(CL.contracts.offerAt(c, 'stonebridge', 'bandit_hunt'));
   c.day += 3.1;

@@ -59,7 +59,7 @@ test('the way through: a ladder or the broken gate, never the wall; nobody stand
   assert.ok(u.x > w.x + w.w, 'over the wall by the ladder');
 });
 
-test('the ram: attackers at the gate break it after 25 seconds; the setups make sense on the walls', () => {
+test('the ram: attackers at the gate break it after 50 seconds (P12-14; 25 before); the setups make sense on the walls', () => {
   const { CL } = loadGame();
   CL.ui = headlessUi(CL);
   const g = CL.game;
@@ -67,7 +67,7 @@ test('the ram: attackers at the gate break it after 25 seconds; the setups make 
   assert.equal(g.siege.gateOpen, false);
   const at = CL.assault.gatePoint(g);
   Object.assign(g.hero, { x: at.x, y: at.y });
-  for (let t = 0; t < 26 / 0.05; t++) {
+  for (let t = 0; t < 51 / 0.05; t++) {
     Object.assign(g.hero, { x: at.x, y: at.y, alive: true, hp: g.hero.maxhp });
     CL.assault.update(g, 0.05);
   }

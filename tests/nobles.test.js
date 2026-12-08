@@ -275,7 +275,7 @@ test('SC-24: a noble refuses an unreasonable order: the reasons are his to know,
   assert.equal(r.answer, 'refuse');
   assert.equal(r.words, 'Lord Hamon Greymantle refuses.');
   assert.match(r.line, /Castra Nova is 3 days from his lands, and he guards his lands \(−\)\./);
-  assert.match(r.line, /The walls of Castra Nova are strong against those besieging it \(−\)\./);
+  assert.match(r.line, /The walls of Castra Nova are (far too )?strong (against|for) those besieging it \(−\)\./); // P12-14: the hero counts less, so the walls weigh more
   for (const x of r.reasons) assert.ok(['+', '−', ''].includes(x.sign) && x.text.length > 0);
   // The consequence is visible: he holds to it for a week.
   assert.match(N.askable(c, hamon).siege.why, /has given you an answer; ask again on day \d+/);
@@ -336,8 +336,8 @@ test('a lord who joins your siege: his promise ends with it, without a word of l
   vassal(c);
   const avice = id('avice_westmere');
   N.note(c, avice, 'player', 'freed');
-  // A company of 12 in the world's scale (P9-B3: households three times the data's).
-  for (let i = 0; i < 12 * CL.world.armies().households; i++) CL.save.addSoldier(c, 'footman');
+  // A company of 16 in the world's scale (P9-B3: households three times the data's; P12-14: 12 before the hero counted less).
+  for (let i = 0; i < 16 * CL.world.armies().households; i++) CL.save.addSoldier(c, 'footman');
   const s = siege(c, 'castra_nova', 'valedorn', 'player');
   assert.equal(N.ask(c, avice, 'siege').answer, 'obey');
   assert.ok(s.lords.includes(avice));
