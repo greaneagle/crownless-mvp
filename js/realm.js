@@ -82,7 +82,7 @@
     incidentChance: 0.25, // a meeting of patrols at peace sours it to tension
     incidentEvery: 1, // days between incidents a pair can have
     warHeat: 4, // clashes in tension that tip it into war
-    coolDays: 8, // quiet days that take one clash off the heat
+    coolDays: 12, // quiet days that take one clash off the heat (P12-16: 8 before; with P12-12's slower patrols, wars fell to 10–18% of days on two seeds of `landed 360`: 12 gives 28%, 19%, 41%; 15 left a realm without a fort)
     calmDays: 30, // a quiet tension this long, with no heat, eases to peace
     minWar: 20, // a war lasts at least this many days… (P9-T: 12, before armies; wars were on 15% of days)
     exhaustion: 40, // …and ends once this many soldiers have fallen in its clashes (P9-T: 12 ended a war at one clash of armies)
