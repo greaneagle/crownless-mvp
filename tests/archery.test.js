@@ -320,7 +320,10 @@ test('P12-15: deviations are a normal clipped at clip·σ, sampled from one func
   const sigma = 0.06;
   const k = CL.tuning.get('aim.clip');
   let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
   const xs = Array.from({ length: 5000 }, () => P.aimDeviation(sigma, rnd));
   assert.ok(xs.every((x) => Math.abs(x) <= k * sigma + 1e-12), 'never past the clip');
   const sd = Math.sqrt(xs.reduce((t, x) => t + x * x, 0) / xs.length);
@@ -401,7 +404,9 @@ test('P12-15: seeded battles shoot the same; a rank-1 archer still hits a group,
     const offs = [];
     let hits = 0;
     for (let i = 0; i < 40; i++) {
-      g.enemies.forEach((e, j) => Object.assign(e, { alive: true, hp: 9999, maxhp: 9999, x: 100 + foes[j][1], y: 300 + foes[j][2] }));
+      g.enemies.forEach((e, j) => {
+        Object.assign(e, { alive: true, hp: 9999, maxhp: 9999, x: 100 + foes[j][1], y: 300 + foes[j][2] });
+      });
       const before = g.enemies.reduce((t, e) => t + e.hp, 0);
       offs.push(fire(CL, g, h).aim.off);
       step(CL, 1.2);
