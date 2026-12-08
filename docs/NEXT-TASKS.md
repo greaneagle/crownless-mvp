@@ -6698,7 +6698,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-15 · Archery: the aiming area and its dispersion (L) — 6.15.0, Specified
+### P12-15 · Archery: the aiming area and its dispersion (L) — ✅ Done in 6.15.0
 
 **Now** (plan §4.9). The hero's accuracy `min(0.95, max(0.75, family) + 0.03 × Archery)` caps at rank 7; a miss deviates 0.12–0.25 rad (binary); galloping adds 0.25, eased by Riding; walking has no penalty; draw `max(0.6, 1 − 0.03 × Archery)`; crossbows draw by Strength; the art shows a draw indicator and a fixed marker on the target (`js/art/battle.js`); assisted aim with lead, manual aim by pointer or a phone setting (P11-07).
 

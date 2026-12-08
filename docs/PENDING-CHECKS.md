@@ -22,6 +22,10 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.15.0 (owner play, deferred):**
+
+- The owner's M5 play (with P12-14): manual archery on foot (still and walking) and from the saddle, assisted and manual; whether the area reads at every zoom on the phone, and Q-14 (the clip region or a stated probability region).
+
 **For 6.14.0 (owner play, deferred):**
 
 - `battle-parity` and `battle-extras` (the slow parity and extras suites) on the new tempo: asked for at P12-14, not run. Look for which scenarios leave B-01's band beyond those above.

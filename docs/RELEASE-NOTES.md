@@ -1,3 +1,10 @@
+## v6.15.0 — Archery: the aiming area and its dispersion (P12-15) · 2026-12-08
+
+### Changed
+- While you draw a bow or aim a crossbow, an outline at your aim shows where the shot may fly: wide for a beginner, while walking, from a galloping horse or past the bow's range; tight for a skilled archer standing still. The arrow flies somewhere inside it, most often near the middle, and hits whatever it meets.
+- Archery now counts at every rank up to 20: each rank narrows your aim (before, it stopped helping at 7). Riding steadies your aim in the saddle; stop walking for a moment to steady it on foot.
+- Debug has the aim's numbers (Tuning: Aim).
+
 ## v6.14.0 — Battle tempo, morale and durations (P12-14) · 2026-12-08
 
 ### Changed
