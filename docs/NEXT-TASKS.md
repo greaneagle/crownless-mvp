@@ -6905,7 +6905,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-19 · Contracts and world events (M) — 6.19.0, Specified
+### P12-19 · Contracts and world events (M) — ✅ Done in 6.19.0
 
 **Now.** Bandit hunts, escorts, deliveries, envoy errands, lords' petitions (`js/contracts.js`, `js/nobles.js`); world events (`js/happenings.js`, `data/world_events.js`) with cooldowns per region and kind; P12-12's deadline findings; P12-14's battle changes.
 

@@ -459,3 +459,45 @@ At 0.85 a rank-10 trader out-earned rank 20 (the same-town guard caps the sale a
 Sending its earnings home keeps the weekly figure: with the 300 reserve the medians are the same as with no sending at all (a first try at 150 left too little for a week's 20 sacks of grain; 300 covers a master's 30).
 
 **Slow:** `phase7-exit` seed 1 passes; seed 2 ends with 1 soldier, the same on `main` (on "Still open" since 5.10.0). `campaign-bots`: the stall test fails on seed 3 as recorded at P12-17's merge; Prototype G (hands-off, presets, expert with a merchant, landed) and the ruler pass.
+
+## P12-19 (6.19.0): contracts and world events
+
+**Contracts** (`scripts/contract-lab.js 12`: 12 seeds × every board × each kind, as the board rolls them; a careful player takes a fight at 50% odds or better; losses are the soldiers expected to die, at what they cost to hire and train again; net is after food and wages for the ride). Before → after, for three companies: a beginner's (6 levies), a middling (20: levies, footmen, hunters), a veteran (40, half tier 3).
+
+| Company, kind | Taken | Odds | Pay | Days | Net | Losing offers | Time limit used (worst) |
+|---|---|---|---|---|---|---|---|
+| Beginner hunt | 43% → 47% | 56% | 83 → 97 | 0.28 | 33 → 39 | 0% | 9% → 18% |
+| Beginner escort | 99% → 91% | 65% → 64% | 104 → 118 | 0.47 | 51 → 60 | 0% | 15% → 38% |
+| Beginner delivery | 100% | — | 77 → 59 | 0.30 | 72 → 54 | 0% | 8% → 30% |
+| Middling hunt | 100% | 89% | 124 → 152 | 0.29 | 74 → 99 | 0% | 9% → 19% |
+| Middling escort | 100% | 90% | 108 → 125 | 0.47 | 55 → 71 | 0% | 15% → 38% |
+| Middling delivery | 100% | — | 76 → 59 | 0.31 | 59 → 42 | 0% | 9% → 32% |
+| Veteran hunt | 100% | 90% | 160 → 200 | 0.31 | 35 → 70 | 0% | 10% → 20% |
+| Veteran escort | 100% | 90% | 149 → 245 | 0.47 | 5 → 93 | 29% → 0% | 15% → 38% |
+| Veteran delivery | 100% | — | 76 → 60 | 0.33 | 36 → 20 | 0% | 9% → 32% |
+
+The bands: a fight a careful player takes is won 56–90% of the time; no kind loses money on average for any company and no taken offer is expected to lose; risky work pays more than a delivery for a middling and a veteran company (2–5×), within a tenth of it for a beginner (a beginner's hunt, 39 against 54, has the better XP: 147 a day). Every job is a few hours' ride, so the old 4–5 day limits went 85–90% unused; now 2–4 days (a rush 1–2), and the limit never asks more than 0.7 of itself in riding, with 100 soldiers too (`tests/contracts.test.js`). Before: hunts paid 6 a head, escorts by the square root of the company's size, deliveries 20 + 2 a league.
+
+**Tuning tries.** Hunt bands at 0.6–1.1 and 0.5–1.0 of your strength (0.7–1.2 kept): more hunts a beginner could take (61%, 89%), but the early-game careful pilot then rode to many more and lost a fight in its first week in 77% of starts (`main`: 43%), all of them contract fights it chose. Kept 0.7–1.2.
+
+**Shaped by the world** (`contract-lab.js --world`, a living world for 90 days, every board's offers every 3 days, 720 offers): rush 15.4%, short 9.6%, raids 2.8%, war 1.7%: about three offers in ten carry a reason.
+
+**The first week** (`early-game.js 7 5 --jobs=11`, 150 starts a pilot), `main` → branch: careful lost a fight in the first week in 42.7% → 22.7% of starts, defeats 0.66 → 0.34 a start, forced 0.007 → 0; casual (takes every offer) 96.7% → 100%, contract defeats 155 → 178.
+
+**The economy** (`economy-report.js 60 12`, the campaign bot, 12 campaigns × 60 days), `main` → branch: contract income 32.0 → 43.5 crowns a day, spoils 39.9 → 43.8; money at day 60 (median) 250 → 372; renown at day 60 200 → 228; level 9 → 10; soldiers 17 → 20; wins 41.9 → 44.2, losses 10.4 → 12.5, soldiers fallen 27.3 → 30.0; wages short 1.5 → 0.8.
+
+**The Phase 7 exit** (`prototype-g.js`, the expert bot for 100 days; the test asks for 10 soldiers, 6 hardship warnings at most and 500 crowns). Seed 1 passed on `main` and now fails (13 soldiers, 10 warnings, 189 crowns; `main` 25, 2, 839); seed 2 fails on both (0 soldiers here, 1 on `main`). Undoing one change at a time on seed 1 (the old time limits; the old pay; the old event pick; no scout's word) gave 3, 3, 7 and 13 soldiers: each change to the world's rolls sends the run elsewhere, none brings it back. Over seeds 1–8 the bar is met on 3 of 8 on `main` (1, 4, 7) and 1 of 8 here (3); mean soldiers at day 100 10.9 and 7.4; losses 40 and 42. The 12-campaign economy above is the steadier measure.
+
+**World events** (`scripts/events-lab.js 90 1,2,3`, the living world for 90 days, a company standing aside). Before → after (kind first, then place):
+
+| | Before | After |
+|---|---|---|
+| Events in 90 days | 38, 38, 36 | 33, 32, 34 |
+| Every 10 days | 4.0–4.2 | 3.6–3.8 |
+| Infestation + militia share | 79%, 55%, 75% | 52%, 38%, 62% |
+| Food shortage, courier, refugees | 8, 17, 9 | 16, 20, 13 |
+| Regions reached (of 10) | 9, 10, 9 | 9, 10, 10 |
+| Places with one; most at one place | 23–25; 3 | 20; 3–4 |
+| Time with none / one / two / three open | 5–11% / 17–35% / 29–42% / 20–41% | 5–12% / 17–29% / 27–38% / 32–39% |
+
+Every region sees an event about every 25–30 days; the cooldowns (12–18 days a kind a region) hold (`happenings-bots`). Refugees stay rare: they need a war or a clash nearby.

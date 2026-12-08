@@ -1,3 +1,13 @@
+## v6.19.0 — Contracts and world events (P12-19) · 2026-12-08
+
+### Changed
+- A contract's time limit now follows the ride it asks for: a short job gives you a day or two, not four or five. A rush job gives less time for more pay.
+- The world shapes the work on the boards: a raid nearby this month makes a hunt urgent and better paid; a war puts a bigger ambush on an escort's road, and pays for it; a delivery may carry what its destination is short of, for more.
+- Each offer says how long the ride is and, if there is a fight, your odds as your company stands ("63%, a fair fight").
+- Hunts pay more for each bandit, and escorts pay by the size of your company, so a big company's escort no longer loses money; deliveries, which risk nothing, pay a little less.
+- The Contracts button says how much is posted, the Journal lists the work on boards you have read, and a scout tells you the best of it as you ride in.
+- World events now vary more: the kind is chosen first, so bandits near a village and calls for militia no longer crowd out the rest.
+
 ## v6.18.0 — Trade, the merchant and the mill (P12-18) · 2026-12-08
 
 ### Changed
