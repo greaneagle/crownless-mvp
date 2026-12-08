@@ -139,6 +139,66 @@
     if (shot !== 1 && p.ranged?.cooldown) p.ranged.cooldown *= shot;
   }
 
+  // ---- P12-15 (D-P12p): the hero's aim, one spread for the shot and its picture ----
+  // An angular spread σ (radians): the weapon's base (its data's accuracy: a crossbow and a fine bow
+  // steadier), narrowed by Archery on the rank contract (steady to rank 20, so each rank counts), widened
+  // by the hero's motion (walking, or the horse's momentum less Riding's share), an early release and a
+  // shot past the effective range. The shot's deviation is a normal on the angle clipped at `clip`·σ, so the
+  // area drawn (clip·σ either side) is everywhere an arrow can go and most fly near its middle.
+  // Provisional; Debug (Tuning: Aim).
+  const AIM = { base: 0.087, quality: 1, walk: 0.035, gallop: 0.12, early: 1, far: 0.6, clip: 2 };
+  for (const [id, label, help, min, max, step] of [
+    ['base', 'Base spread (rad)', "A plain bow's spread at Archery 0, standing, at a full draw.", 0, 0.3, 0.005],
+    ['quality', 'Weapon quality ×', "How much a steadier weapon's accuracy narrows it (per 0.1 over a plain bow's 0.6: this × 10%).", 0, 3, 0.1],
+    ['walk', 'Walking (rad)', 'Added while walking on foot (eases off over a quarter second after you stop).', 0, 0.2, 0.005],
+    ['gallop', 'Gallop (rad)', "Added at a full gallop, by the horse's momentum; Riding takes its share off.", 0, 0.4, 0.01],
+    ['early', 'Early release ×', 'How much wider a shot loosed before a full draw is (× the part not drawn).', 0, 3, 0.1],
+    ['far', 'Past range ×', 'How much wider at the far end than at the effective range.', 0, 3, 0.1],
+    ['clip', 'Clip (σ)', 'The widest an arrow strays, in spreads; the area drawn is this wide.', 1, 3, 0.1],
+  ])
+    CL.tuning?.register(`aim.${id}`, { group: 'Aim', label, help, default: AIM[id], min, max, step, kind: 'number' });
+  const aimTun = (id) => CL.tuning?.get(`aim.${id}`) ?? AIM[id];
+  const AIM_TARGET = 19; // a fighter's half-width to an arrow (js/combat.js ARROW.hitRadius)
+
+  /**
+   * The hero's spread σ (radians) for a shot with `ranged` (the profile's), at distance `d`, moving as
+   * `motion` says: { walk 0–1 on foot, momentum 0–1 in the saddle, draw 0–1 }. @param {any} ranged
+   * @param {{walk?: number, momentum?: number, draw?: number, d?: number, c?: any}} [m]
+   */
+  function aimSpread(ranged, m = {}) {
+    const H = CL.character;
+    const c = m.c ?? CL.campaign;
+    const quality = 1 - aimTun('quality') * ((ranged.accuracy ?? 0.6) - 0.6);
+    let s = aimTun('base') * Math.max(0.3, quality) * (1 - H.effect('archeryAim', c));
+    s *= 1 + aimTun('early') * (1 - Math.min(1, m.draw ?? 1));
+    if (m.d != null && ranged.range && m.d > ranged.range) s *= 1 + aimTun('far') * Math.min(1, (m.d - ranged.range) / Math.max(1, (ranged.maxRange ?? ranged.range * 1.5) - ranged.range));
+    s += aimTun('walk') * Math.min(1, m.walk || 0);
+    s += aimTun('gallop') * Math.min(1, m.momentum || 0) * (1 - H.effect('saddle', c));
+    return s;
+  }
+
+  /** A normal deviation clipped at clip·σ (redrawn past it), from `random` (the battle's seeded stream). */
+  function aimDeviation(sigma, random = Math.random) {
+    const k = aimTun('clip');
+    for (;;) {
+      const z = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+      if (Math.abs(z) <= k) return z * sigma;
+    }
+  }
+
+  // erf (Abramowitz–Stegun 7.1.26), for the chance a clipped normal falls inside ±a.
+  const erf = (x) => {
+    const t = 1 / (1 + 0.3275911 * Math.abs(x));
+    const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return x < 0 ? -y : y;
+  };
+  /** The chance a shot at spread σ strays less than `a` radians either side. */
+  function aimWithin(sigma, a) {
+    const k = aimTun('clip');
+    if (sigma <= 0 || a >= k * sigma) return 1;
+    return erf(a / (sigma * Math.SQRT2)) / erf(k / Math.SQRT2);
+  }
+
   function resolve(source, ctx = {}) {
     /** @type {any} */
     let p;
@@ -180,7 +240,6 @@
       let ranged = null;
       if (part.familyRanged) {
         const fr = { ...part.familyRanged, ...(w.item?.combat?.ranged || {}) };
-        const archery = H.skillAbove('archery', c); // the aim's, until P12-15
         const crossbow = part.family === 'crossbow';
         let draw = fr.draw ?? fr.cooldown;
         draw *= 1 - H.effect(crossbow ? 'crossbowDraw' : 'archeryDraw', c); // P12-09: at most 40% quicker, at the ceiling
@@ -188,8 +247,10 @@
         const limit = w.item?.combat?.armourLimit ?? w.family.armourLimit;
         const body = eq?.body ? CL.content.table('items')[eq.body] : null;
         if (limit != null && (body?.stats.armor || 0) > limit) draw *= 1.25;
-        // The hero aims (assisted, or by hand): truer than a troop's volley, 75% at the least.
-        ranged = { ...fr, draw, maxRange: fr.maxRange ?? fr.range * 1.5, accuracy: Math.min(0.95, Math.max(0.75, fr.accuracy) + 0.03 * archery), crossbow };
+        // P12-15: the hero aims by the spread (aimSpread; `accuracy` stays the weapon's own). `hits` is the
+        // chance a still shot at the effective range strikes a standing foe, for Simulate's odds.
+        ranged = { ...fr, draw, maxRange: fr.maxRange ?? fr.range * 1.5, crossbow };
+        ranged.hits = aimWithin(aimSpread(ranged, { c }), Math.atan(AIM_TARGET / ranged.range));
       }
       p = {
         ...part,
@@ -361,5 +422,5 @@
   /** How close a melee fighter must be to strike: just inside its reach. @param {any} u */
   const strikeRange = (u) => u.reach - 1;
 
-  CL.profile = { TEMPO, tempoOf, heroSpeed, loadOf, capacityOf, encumbrance, armourClass, armourPoise, SWORD, DEFAULT_TIMING, DEFAULT_COOLDOWN, LOOK_FAMILY, UNIT_FIELDS, familyOfLook, troopWeapon, weaponOf, resolve, apply, of, timingOf, phaseOf, attackProgress, cooldownOf, arcOf, targetsOf, strikeRange };
+  CL.profile = { TEMPO, tempoOf, AIM, aimSpread, aimDeviation, aimWithin, heroSpeed, loadOf, capacityOf, encumbrance, armourClass, armourPoise, SWORD, DEFAULT_TIMING, DEFAULT_COOLDOWN, LOOK_FAMILY, UNIT_FIELDS, familyOfLook, troopWeapon, weaponOf, resolve, apply, of, timingOf, phaseOf, attackProgress, cooldownOf, arcOf, targetsOf, strikeRange };
 })(typeof window !== 'undefined' ? window : globalThis);

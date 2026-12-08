@@ -17,6 +17,8 @@
   const FLIGHT = { far: 1.5, farDamage: 0.5, cell: 64 };
   // The hero's bow: walking while drawing, the arc a target is chosen in, how far a shot may lead.
   const BOW = { drawWalk: 0.5, cone: Math.cos(Math.PI / 3), leadMax: 0.9 };
+  const AIM_SETTLE = 0.25; // P12-15: s for the aim to steady after you stop walking
+  const AIM_MIN_PX = 3; // P12-15: the area drawn never smaller than this (very close range)
   // A missed shot (1 - accuracy) is thrown off by 0.12–0.25 rad: enough to miss a standing target.
   const MISS_ANGLE = [0.12, 0.25];
   const SHOT_FLASH = 0.2;
@@ -84,7 +86,7 @@
   // P11-08 (docs/PHASE-11-PLAN.md §10.7): the hero in the saddle. A horse's pace, gallop and turning are
   // its own (data/items.js `mount`); Riding turns and gathers it faster and eases a weapon's or a bow's
   // penalty from the saddle; half of each blow that lands on a mounted hero falls on the horse.
-  const SADDLE = { penalty: 0.2, bowDraw: 1.2, gallopSpread: 0.25, horseShare: 0.5, slowest: 0.25, unhorsed: 0.6, lanceStill: 0.15, reared: 0.5, braceWound: 2 };
+  const SADDLE = { penalty: 0.2, bowDraw: 1.2, horseShare: 0.5, slowest: 0.25, unhorsed: 0.6, lanceStill: 0.15, reared: 0.5, braceWound: 2 };
   const CAVALRY = {
     rampSeconds: 0.8, // from half to full speed while charging straight
     chargeBonus: 1.2, // GDD §6 AttackModifier for a simple cavalry charge (AI only)
@@ -1560,6 +1562,48 @@
     if (v) {
       if (!g.aimTrack || g.aimTrack.id !== v.id || g.t - g.aimTrack.t > 0.25) g.aimTrack = { id: v.id, x: v.x, y: v.y, t: g.t };
     }
+    aimArea(g, h, dt);
+  }
+
+  /** P12-15: how far through the draw (a loaded crossbow at its best). */
+  const drawOf = (h) => (h.ranged.crossbow ? (h.loaded ? 1 : Math.min(1, (h.drawT || 0) / (h.ranged.draw || 1))) : Math.min(1, (h.drawT || 0) / (h.ranged.draw || 1)));
+
+  /** P12-15: the hero's motion for the aim: walking on foot (eased over AIM_SETTLE s after a stop), or the horse's momentum. */
+  function aimMotion(h) {
+    return h.mounted ? { momentum: h.momentum || 0 } : { walk: h.aimSway || 0 };
+  }
+
+  /** P12-15: the hero's spread for a shot at `to` now (js/profile.js aimSpread: the one calculation). */
+  function aimSigma(h, to) {
+    return P.aimSpread(h.ranged, { ...aimMotion(h), draw: drawOf(h), d: to ? dist(h, to) : null });
+  }
+
+  /** The point the shot goes to: the manual aim point, or the assisted target's lead point (null: nothing). */
+  function aimPointOf(h) {
+    const g = game();
+    const point = manualAim(g);
+    const v = point ? null : aimTarget(h);
+    return { point, v, to: point || (v ? lead(h, v) : null) };
+  }
+
+  /**
+   * P12-15: the area the shot may fly to while drawing, for the art: at the aim point, clip·σ either side
+   * (σ eased over a tenth of a second so it doesn't flicker; at the release the shot reads σ itself).
+   */
+  function aimArea(g, h, dt) {
+    const sway = !h.mounted && h.walkFor > 0 ? 1 : 0;
+    h.aimSway = sway ? 1 : Math.max(0, (h.aimSway || 0) - dt / AIM_SETTLE);
+    const k = drawOf(h);
+    const { to } = aimPointOf(h);
+    if (!k || !to) {
+      g.aimArea = null;
+      return;
+    }
+    const sigma = aimSigma(h, to);
+    const was = g.aimArea?.sigma ?? sigma;
+    const shown = was + (sigma - was) * Math.min(1, dt / 0.1);
+    const d = dist(h, to);
+    g.aimArea = { x: to.x, y: to.y, fx: h.x, fy: h.y, d, sigma: shown, actual: sigma, half: Math.max(AIM_MIN_PX, d * Math.tan((CL.tuning?.get('aim.clip') ?? P.AIM.clip) * shown)) };
   }
 
   /** Manual aim: where the pointer (desktop) or the aiming finger (phone, a setting) is, if anywhere. */
@@ -1573,9 +1617,8 @@
     const g = game();
     const r = h.ranged;
     g.looseQueued = false;
-    const point = manualAim(g);
-    const v = point ? null : aimTarget(h);
-    let to = point || (v ? lead(h, v) : null);
+    const { v, to: aimed } = aimPointOf(h);
+    let to = aimed;
     if (!to) {
       // Nothing in the cone in reach: say why (too far, or nothing to shoot at), and shoot ahead.
       const near = CL.settings?.get?.('aimAssist') === false ? null : nearestAlive(h, g.enemies);
@@ -1587,12 +1630,12 @@
       to = { x: h.x + f[0] * 100, y: h.y + f[1] * 100 };
     }
     let [dx, dy] = normalize(to.x - h.x, to.y - h.y);
-    // P11-08: from the saddle a gallop throws the aim (Riding steadies it).
-    const gallop = h.mounted ? SADDLE.gallopSpread * h.momentum * (1 - CL.character.effect('saddle', CL.campaign)) : 0;
-    if (Math.random() > r.accuracy - gallop) {
-      const off = rand(MISS_ANGLE[0], MISS_ANGLE[1]) * (Math.random() < 0.5 ? -1 : 1);
-      [dx, dy] = [dx * Math.cos(off) - dy * Math.sin(off), dx * Math.sin(off) + dy * Math.cos(off)];
-    }
+    // P12-15 (D-P12p): one deviation from the spread the area showed, sampled once; the flight and its
+    // collisions decide what it strikes (no second roll, nothing guaranteed).
+    const off = P.aimDeviation(aimSigma(h, to));
+    g.lastAim = { sigma: aimSigma(h, to), off, line: Math.atan2(dy, dx) };
+    [dx, dy] = [dx * Math.cos(off) - dy * Math.sin(off), dx * Math.sin(off) + dy * Math.cos(off)];
+    g.aimArea = null;
     h.face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
     loose(h, dx, dy, h.damage * (h.moraleMul || 1), v);
     h.shot = SHOT_FLASH;
@@ -1750,6 +1793,10 @@
   CL.combat = {
     CLIMB,
     SADDLE,
+    aimSigma,
+    aimMotion,
+    aimPointOf,
+    AIM_MIN_PX,
     dismount,
     unhorse,
     saddleBlow,

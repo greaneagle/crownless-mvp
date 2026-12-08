@@ -840,6 +840,7 @@
       ctx.stroke();
       ctx.restore();
     }
+    aimArea(ctx, g);
     const v = g.aimTarget;
     if (v?.alive) {
       ctx.save();
@@ -853,6 +854,37 @@
       }
       ctx.restore();
     }
+  }
+
+  /**
+   * P12-15: where the shot may fly, while drawing: a narrow ellipse across the line of the shot at the aim
+   * point, as wide as the spread allows either side (js/combat.js aimArea), with a tick at its middle. A
+   * dark outline under a pale one and a faint fill: readable on grass, road and snow, never colour alone.
+   */
+  function aimArea(ctx, g) {
+    const a = g.aimArea;
+    if (!a) return;
+    const ang = Math.atan2(a.y - a.fy, a.x - a.fx);
+    const depth = Math.min(a.half, 4 + a.half * 0.25);
+    const z = g.camera?.zoom || 1;
+    ctx.save();
+    ctx.translate(a.x, a.y + 5);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, depth, a.half, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,243,214,0.14)';
+    ctx.fill();
+    ctx.lineWidth = 3 / z;
+    ctx.strokeStyle = 'rgba(30,22,14,0.55)';
+    ctx.stroke();
+    ctx.lineWidth = 1.4 / z;
+    ctx.strokeStyle = '#fff3d6';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-depth * 0.6, 0);
+    ctx.lineTo(depth * 0.6, 0);
+    ctx.stroke();
+    ctx.restore();
   }
 
   /** P11-05: the enemy the hero is facing and close to (for the glint). */

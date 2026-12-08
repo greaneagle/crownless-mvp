@@ -1,7 +1,7 @@
 // P11-08: on horseback, by real input at desktop and phone size: a battle ridden (the hero on their
 // horse, steering by the stick), Dismount from the Orders panel, and the walls' rule said before an
 // assault. The rules are in tests/mounted.test.js.
-const { test, expect, open, waitMode, game, press, newGame, toMap, debug } = require('./helpers');
+const { test, expect, open, waitMode, game, press, hold, newGame, toMap, debug } = require('./helpers');
 
 /** Test setup: a rouncey and Riding 1. */
 async function withHorse(page) {
@@ -50,3 +50,46 @@ test('the walls: horses can’t go onto them, and it is said', async ({ page }) 
   expect(await game(page, (CL) => CL.game.hero.mounted)).toBe(false);
   expect(await game(page, (CL) => CL.game.battleMap.mounts)).toBe(false);
 });
+
+test('P12-15: a shortbow from the saddle: the aiming area shows, wider at a gallop than at a halt', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  await withHorse(page);
+  await game(page, (CL) => {
+    const c = CL.campaign;
+    c.inventory.short_bow = 1;
+    CL.character.equip('short_bow', c);
+    c.equipment.offhand = null;
+  });
+  await toMap(page);
+  await debug(page, '[data-cheat="camera"][data-n="30"]');
+  await waitMode(page, 'battle');
+  await game(page, (CL) => {
+    const g = CL.game;
+    const h = g.hero;
+    for (const x of g.enemies) Object.assign(x, { aiTimer: 999, attackCooldown: 999, x: x.x + 2000 });
+    Object.assign(g.enemies[0], { x: h.x + 180, y: h.y, face: 'left' });
+    h.face = 'right';
+    h.heading = 0;
+    g.godMode = true;
+  });
+  expect(await game(page, (CL) => CL.game.hero.mounted)).toBe(true);
+  await hold(page, '#attackBtn', async () => {
+    await page.waitForFunction(() => {
+      const h = window.Crownless.game.hero;
+      return window.Crownless.game.aimArea != null && h.drawT >= h.ranged.draw;
+    });
+    const still = await game(page, (CL) => {
+      CL.game.hero.momentum = 0;
+      return CL.combat.aimSigma(CL.game.hero, CL.game.aimArea);
+    });
+    const gallop = await game(page, (CL) => {
+      CL.game.hero.momentum = 1;
+      return CL.combat.aimSigma(CL.game.hero, CL.game.aimArea);
+    });
+    expect(gallop).toBeGreaterThan(still * 1.5);
+    const px = await game(page, (CL) => CL.game.aimArea.half * (CL.game.camera?.zoom || 1));
+    expect(px).toBeGreaterThan(4);
+  });
+});
+

@@ -229,7 +229,7 @@ test('Archery draws a bow faster and aims truer; Strength loads a crossbow; heav
   const plain = shot('short_bow');
   c.character.skills.archery = 6;
   const skilled = shot('short_bow');
-  assert.ok(skilled.draw < plain.draw && skilled.accuracy > plain.accuracy);
+  assert.ok(skilled.draw < plain.draw && skilled.hits > plain.hits, 'P12-15: a steadier aim (the still shot at the effective range)');
   c.character.attributes.str = 2;
   const weak = shot('light_crossbow');
   c.character.attributes.str = 6;
@@ -262,3 +262,165 @@ test('troops’ shots fly by the same rule: their far end from their range', () 
     assert.equal(a.far, archer.ranged.maxRange ?? archer.ranged.range * CL.combat.FLIGHT.far); // P11-11: the bow's own far end
   }
 });
+
+// ---- P12-15 (D-P12p): the aiming area and its dispersion ----
+
+/** Draw to full and let go; the shot's sampled aim (g.lastAim) and its arrow. */
+function fire(CL, g, h) {
+  g.attackHeld = true;
+  step(CL, (h.ranged.crossbow ? h.ranged.draw : h.ranged.draw) + 0.04);
+  const area = g.aimArea && { ...g.aimArea };
+  g.attackHeld = false;
+  CL.combat.update(0.02);
+  return { area, aim: g.lastAim, arrow: g.arrows.at(-1) };
+}
+
+test('P12-15: the spread narrows with every Archery rank to 20 and widens with walking, a gallop, an early release and range', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  const P = CL.profile;
+  const bow = (weapon = 'short_bow') => P.resolve({ hero: c, equipment: { ...c.equipment, offhand: null, weapon } }).ranged;
+  const r = bow();
+  const at = (rank, m = {}) => {
+    c.character.skills.archery = rank;
+    return P.aimSpread(r, { c, ...m });
+  };
+  const ranks = [1, 2, 5, 8, 10, 12, 15, 18, 20];
+  const s = ranks.map((n) => at(n));
+  for (let i = 1; i < s.length; i++) assert.ok(s[i] < s[i - 1], `rank ${ranks[i]} steadier than ${ranks[i - 1]}`);
+  assert.ok(s.at(-1) > 0 && s[0] < 0.12, `bounded: ${s[0].toFixed(3)} at 1, ${s.at(-1).toFixed(3)} at 20`);
+  assert.ok(s[4] - s.at(-1) > 0.01, 'ranks past 10 still count (no saturation by 10)');
+  // Each widening factor, at rank 10.
+  const base = at(10);
+  assert.ok(at(10, { walk: 1 }) > at(10, { walk: 0.5 }) && at(10, { walk: 0.5 }) > base, 'walking');
+  assert.ok(at(10, { momentum: 1 }) > at(10, { momentum: 0.5 }) && at(10, { momentum: 0.5 }) > base, 'the horse’s momentum');
+  assert.equal(at(10, { momentum: 0 }), base, 'mounted at a halt: as standing');
+  assert.ok(at(10, { draw: 0.5 }) > base, 'an early release');
+  assert.equal(at(10, { d: r.range }), base, 'to the effective range: the spread itself');
+  assert.ok(at(10, { d: r.maxRange }) > at(10, { d: (r.range + r.maxRange) / 2 }) && at(10, { d: (r.range + r.maxRange) / 2 }) > base, 'past it, wider');
+  // Riding takes the saddle's share off.
+  c.character.skills.riding = 1;
+  const green = at(10, { momentum: 1 }) - base;
+  c.character.skills.riding = 20;
+  const rider = at(10, { momentum: 1 }) - base;
+  assert.ok(rider < green * 0.5, `Riding steadies a gallop (${green.toFixed(3)} → ${rider.toFixed(3)})`);
+  // A steadier weapon (its data's accuracy) aims tighter: a crossbow over a plain bow.
+  c.character.skills.archery = 10;
+  c.character.attributes.str = 6;
+  assert.ok(P.aimSpread(bow('light_crossbow'), { c }) < P.aimSpread(r, { c }));
+  // Debug moves it.
+  CL.tuning.set('aim.base', 0.2);
+  assert.ok(P.aimSpread(r, { c }) > base * 2);
+  CL.tuning.reset();
+});
+
+test('P12-15: deviations are a normal clipped at clip·σ, sampled from one function; seeded, the same every time', () => {
+  const { CL } = loadGame();
+  const P = CL.profile;
+  const sigma = 0.06;
+  const k = CL.tuning.get('aim.clip');
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  const xs = Array.from({ length: 5000 }, () => P.aimDeviation(sigma, rnd));
+  assert.ok(xs.every((x) => Math.abs(x) <= k * sigma + 1e-12), 'never past the clip');
+  const sd = Math.sqrt(xs.reduce((t, x) => t + x * x, 0) / xs.length);
+  // A normal clipped at 2σ has a spread of 0.880σ.
+  assert.ok(Math.abs(sd / sigma - 0.88) < 0.03, `spread ${(sd / sigma).toFixed(3)}σ`);
+  const inside = xs.filter((x) => Math.abs(x) < sigma).length / xs.length;
+  assert.ok(Math.abs(inside - P.aimWithin(sigma, sigma)) < 0.02, `within ±σ: ${inside.toFixed(3)} against ${P.aimWithin(sigma, sigma).toFixed(3)}`);
+  seed = 7;
+  assert.deepEqual(Array.from({ length: 50 }, () => P.aimDeviation(sigma, rnd)), xs.slice(0, 50));
+});
+
+test('P12-15: the area drawn and the shot read one spread; the area sits on the lead point or the pointer; no second roll', () => {
+  const { CL, g, h } = range('short_bow', [['looter', 200, 0]], { seed: 3 });
+  g.loadout.ammo[g.loadout.which] = 999;
+  Object.assign(g.enemies[0], { hp: 1e9, maxhp: 1e9 }); // it stands through every shot
+  // Assisted: the area at the target (standing: its lead is itself), as wide as the spread allows.
+  g.attackHeld = true;
+  step(CL, h.ranged.draw + 0.6);
+  const a = g.aimArea;
+  assert.ok(a, 'drawn while drawing');
+  assert.deepEqual([Math.round(a.x), Math.round(a.y)], [300, 300]);
+  assert.equal(a.actual, CL.combat.aimSigma(h, { x: a.x, y: a.y }));
+  assert.ok(Math.abs(a.sigma / a.actual - 1) < 0.02, 'settled: what it shows is the spread');
+  assert.ok(Math.abs(a.half - 200 * Math.tan(CL.tuning.get('aim.clip') * a.sigma)) < 1e-9);
+  g.attackHeld = false;
+  CL.combat.update(0.02);
+  assert.equal(g.lastAim.sigma, a.actual, 'the shot sampled from the same spread');
+  assert.equal(g.aimArea, null, 'gone once loosed');
+  // Every shot's deviation inside the area; many shots spread as it says.
+  const offs = [];
+  for (let i = 0; i < 60; i++) {
+    const { aim, arrow } = fire(CL, g, h);
+    offs.push(aim.off);
+    assert.ok(Math.abs(aim.off) <= CL.tuning.get('aim.clip') * aim.sigma + 1e-12);
+    assert.ok(Math.abs(Math.atan2(arrow.dy, arrow.dx) - aim.line - aim.off) < 1e-9, 'the arrow flies on the sampled line');
+  }
+  assert.ok(new Set(offs.map((x) => x.toFixed(6))).size > 50, 'a fresh deviation each shot');
+  // Manual: the area on the pointer.
+  g.aimPoint = { x: 100, y: 450, touch: false };
+  CL.settings.set('aimMouse', true);
+  g.attackHeld = true;
+  step(CL, h.ranged.draw + 0.1);
+  assert.deepEqual([g.aimArea.x, g.aimArea.y], [100, 450]);
+  g.attackHeld = false;
+  CL.combat.update(0.02);
+  // No second roll: with no spread every shot flies at its mark.
+  g.aimPoint = null;
+  CL.tuning.set('aim.base', 0);
+  CL.tuning.set('aim.walk', 0);
+  for (let i = 0; i < 10; i++) assert.equal(Math.abs(fire(CL, g, h).aim.off), 0);
+});
+
+test('P12-15: walking widens the area, and it steadies a quarter second after you stop; very close, small but never nothing', () => {
+  const { CL, g, h } = range('short_bow', [['looter', 200, 0]]); // inside the effective range: the distance adds nothing
+  g.attackHeld = true;
+  step(CL, h.ranged.draw + 0.2);
+  const still = g.aimArea.actual;
+  g.hold.KeyD = true; // towards the foe (the assisted target stays in front)
+  step(CL, 0.1);
+  const walking = g.aimArea.actual;
+  assert.ok(walking > still + 0.02, `walking ${walking.toFixed(3)} > still ${still.toFixed(3)}`);
+  g.hold.KeyD = false;
+  step(CL, 0.1);
+  assert.ok(g.aimArea.actual > still && g.aimArea.actual < walking, 'steadying');
+  step(CL, 0.3);
+  assert.ok(Math.abs(g.aimArea.actual - still) < 1e-9, 'steady again');
+  // Very close: tiny, never zero.
+  const near = range('short_bow', [['looter', 4, 0]]);
+  near.g.attackHeld = true;
+  step(near.CL, near.h.ranged.draw + 0.1);
+  if (near.g.aimArea) assert.ok(near.g.aimArea.half >= CL.combat.AIM_MIN_PX);
+});
+
+test('P12-15: seeded battles shoot the same; a rank-1 archer still hits a group, a still rank-15 one a single foe', () => {
+  const run = (archery, foes) => {
+    const { CL, g, h } = range('short_bow', foes, { seed: 11, setup: (_L, c) => (c.character.skills.archery = archery) });
+    g.loadout.ammo[g.loadout.which] = 999;
+    const offs = [];
+    let hits = 0;
+    for (let i = 0; i < 40; i++) {
+      g.enemies.forEach((e, j) => {
+        Object.assign(e, { alive: true, hp: 9999, maxhp: 9999, x: 100 + foes[j][1], y: 300 + foes[j][2] });
+      });
+      const before = g.enemies.reduce((t, e) => t + e.hp, 0);
+      offs.push(fire(CL, g, h).aim.off);
+      step(CL, 1.2);
+      if (g.enemies.reduce((t, e) => t + e.hp, 0) < before) hits++;
+    }
+    return { offs, hits };
+  };
+  const single = [['looter', 220, 0]];
+  assert.deepEqual(run(15, single).offs, run(15, single).offs, 'seeded: the same deviations');
+  const skilled = run(15, single).hits;
+  const green = run(1, single).hits;
+  const group = run(1, [['looter', 220, 0], ['looter', 220, 30], ['looter', 220, -30], ['looter', 240, 15], ['looter', 240, -15]]).hits;
+  assert.ok(skilled >= 34, `rank 15, still, at 220: ${skilled}/40`);
+  assert.ok(green < skilled, `rank 1 less sure (${green}/40)`);
+  assert.ok(group >= 36, `rank 1 into a group: ${group}/40`);
+});
+

@@ -14,7 +14,7 @@
     two_handed: { id: 'two_handed', name: 'Two-Handed', effect: 'More damage and a quicker recovery with a greatsword or greataxe' },
     polearm: { id: 'polearm', name: 'Polearm', effect: 'More damage and a quicker recovery with a spear or pike' },
     shield: { id: 'shield', name: 'Shield', effect: 'A shield takes more before its guard breaks, recovers sooner and covers a little wider' },
-    archery: { id: 'archery', name: 'Archery', effect: 'A quicker draw and a steadier aim with a bow; a crossbow’s aim' },
+    archery: { id: 'archery', name: 'Archery', effect: 'A quicker draw with a bow, and a steadier aim with a bow or crossbow: the area your shot may fly to shrinks with every rank' },
     riding: { id: 'riding', name: 'Riding', effect: 'A horse turns and gathers speed faster; less lost to a weapon or bow from the saddle; the better horses need it' },
     leadership: { id: 'leadership', name: 'Leadership', effect: 'More soldiers in your company' },
     tactics: { id: 'tactics', name: 'Tactics', effect: 'Better odds when you simulate a battle' },
@@ -67,6 +67,8 @@
     shieldHold: { of: 'shield', curve: 'easing', max: 0.8, say: 'holds and recovers {p}% better' },
     shieldArc: { of: 'shield', curve: 'easing', max: 20, say: 'covers {n}° wider each side' },
     archeryDraw: { of: 'archery', curve: 'easing', max: 0.4, say: 'a bow draws {p}% quicker' },
+    // P12-15 (D-P12p): the aim's spread narrows with every rank to 20 (js/profile.js aimSpread).
+    archeryAim: { of: 'archery', curve: 'steady', max: 0.75, say: 'aim {p}% steadier' },
     ridingTurn: { of: 'riding', curve: 'easing', max: 0.8, say: 'a horse turns {p}% faster' },
     ridingGather: { of: 'riding', curve: 'easing', max: 0.5, say: 'gathers speed {p}% faster' },
     saddle: { of: 'riding', curve: 'easing', max: 0.8, say: '{p}% less lost in the saddle' },

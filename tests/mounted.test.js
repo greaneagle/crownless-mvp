@@ -178,3 +178,20 @@ test('the horses differ: the courser fastest and frailest, the destrier heaviest
   assert.ok(m('destrier').turn < m('rouncey').turn && m('destrier').charge > m('courser').charge);
   assert.deepEqual(JSON.parse(JSON.stringify(CL.content.validate())), []);
 });
+
+test('P12-15: from the saddle the aim widens with the horse’s momentum; Riding takes most of it off; at a halt, as on foot', () => {
+  const sigma = (riding, momentum) => {
+    const { CL, h } = ride({ weapon: 'short_bow', riding, setup: (_L, c) => (c.equipment.offhand = null) });
+    Object.assign(h, { momentum, drawT: h.ranged.draw }); // at a full draw
+    return CL.combat.aimSigma(h, { x: h.x + 200, y: h.y });
+  };
+  const halt = sigma(13, 0);
+  const { CL } = loadGame();
+  CL.campaign.character.skills.riding = 13;
+  const foot = CL.profile.aimSpread(CL.profile.resolve({ hero: CL.campaign, equipment: { ...CL.campaign.equipment, weapon: 'short_bow', offhand: null } }).ranged, { c: CL.campaign });
+  assert.ok(Math.abs(halt - foot) < 1e-9, 'mounted at a halt: the standing spread');
+  assert.ok(sigma(13, 0.5) > halt && sigma(13, 1) > sigma(13, 0.5), 'more with the gallop');
+  const green = sigma(4, 1) - sigma(4, 0); // the rouncey's least
+  const rider = sigma(20, 1) - sigma(20, 0);
+  assert.ok(green > 0.07 && rider < green * 0.4, `the gallop's share: Riding 4 ${green.toFixed(3)}, 20 ${rider.toFixed(3)}`);
+});
