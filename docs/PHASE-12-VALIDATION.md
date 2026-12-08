@@ -355,3 +355,21 @@ First contact unchanged; the decisive moment 1–7 s later. Even battles last a 
 **Golden battles** re-recorded (`node tests/helpers/golden.js --write`): the parity fights end later (lone hero 14.2 → 18.6 s; outnumbered now a loss, as parity says); the tournament bout unchanged.
 
 `npm test`: 1,195 passed; lint: the 2 old warnings. Browser: `battle` (a miss's mark and words), `tourney`, `mounted`, `archery`, `battle-size`, `battle-share`, `divisions`, `assault`, `controls`, `training` pass, desktop and phone (`battle-size`'s benchmark failed once under the batch's load and passes alone). Slow: `campaign-bots` and `origins` pass.
+
+## P12-14 (6.14.0): battle tempo, morale and durations
+
+| Battle (10 seeds, active hero) | 6.13.0 end | Branch end | Plan §11 |
+|---|---|---|---|
+| 10 v 10 | 23.0 s | 31.4 s (contact to decisive 16.2 s) | 30–60 s |
+| 25 v 25 | 40.2 s | 43.2 s | 45–90 s |
+| 50 v 50 | 47.0 s | 46.6 s | 1–2 min |
+| 100 v 100 | 38.2 s | 80.3 s (won 60%, hero down 8 of 10) | 2–4 min |
+
+- Each experiment alone (health, cooldown, damage, morale 15 → 8, nearby routs, conceded) moved the ends 1–3 s; the passive hero's 45 s idle tail at 100 v 100 led to `lineGone`. Archers' shots left at full pace made them dominant (close ×8 at 100 won 100%, not 25%): hence the shot ×1.5.
+- The hero's weight, two tries. 0.3: parity (40 seeds, odds → fought, points over) lone hero 46 → 48 (+1; 6.13.0 −21), small +16, close +21, veterans +2, outnumbered −41; but a new lone hero's small fights were quoted far under how they go (20 seeds: one reaver 54% → won 100%, two looters 66% → 95%), and the campaign bot, which fights at 55%, never got going: `economy` 6 × 30 days, 2.5 wins (6.13.0 23.8), renown 7 (123), no soldiers. 0.6 (shipped): lone hero 78 → 48 (−30), small 88 → 100 (+12), close 74 → 90 (+16), veterans 82 → 83 (0), outnumbered 52 → 3 (−49); big: close ×8 at 40 +16, veterans ×6 at 40 +10, close ×8 at 100 −74 (fought 3%), veterans ×6 at 100 +10. The quote falls away far more slowly than the fought result as a lone hero's foes grow (one to four looters: fought 100, 95, 60, 0; quoted at 0.6 90, 89, 78, 66), so no single weight fits small and big fights; no weight with any company weight and exponent fits outnumbered and close together.
+- Economy (`npm run economy`, 12 × 60 days), 6.13.0 → branch at 0.6: wins 53.8 → 41.8, losses 11.3 → 9.3, soldiers fallen 34.3 → 29.1; money at day 60 401 → 273; renown 250 → 254; level 10 → 10; soldiers 21 → 15; spoils 55.9 → 40.1 and contracts 44.5 → 33.3 a day. Slower, not stalled.
+- Early game (`early-game.js 7 5`, 150 starts): the careful pilot forced in week 1: 6.13.0 2%; with the hero at 0.3 and the chase at 1.3 16%, 2 14.7%, 3 5.3%; with the hero at 0.6 the chase at 3 2% (shipped), at 2 7.3%. The casual pilot's week-1 defeats 4.7 → 5.3.
+- Siege (`parity.js --siege`): a fought attack 0% on 6.13.0 and the branch (as before); a fought defence 80% → 0% with the ram at 25 s, 15% at 37 s, 35% at 50 s (shipped, 20 seeds); the courtyard hold had no effect.
+- Duels (`duel-lab.js`): the masher against the huscarl 65% → 48%; the timer still wins everything; longer (the footman, timer 10.9 → 36.0 s).
+- Tactics lab, 20 seeds (won): open country, active, line plan 100% → 60% (lost 29% → 40%); passive auto 100 → 90; hills passive auto 100 → 85; hills active line 95 → 80; a charge 100 → 100. Brace +11 → +6 (the hit 1.6 gave −28, 2.4 −9, 3.2 +6).
+- Bench at 200 (`npm run bench -- 200`, frame ms): mean 5.68, p95 8.84, max 20.3, 2 frames over 16.7 (6.13.0: 5.11, 9.02, 18.7, 6); battles run longer (9345 frames, 7521); at 150 3.60 mean (3.46). Within budget.

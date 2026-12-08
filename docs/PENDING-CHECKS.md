@@ -22,6 +22,11 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.14.0 (owner play, deferred):**
+
+- `battle-parity` and `battle-extras` (the slow parity and extras suites) on the new tempo: asked for at P12-14, not run. Look for which scenarios leave B-01's band beyond those above.
+- The owner's M5 view (with P12-15): whether battles feel long enough, the line plan's weakness, siege defence.
+
 **For 6.13.0 (owner play, deferred):**
 
 | Run | What to look for |

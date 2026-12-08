@@ -1,3 +1,12 @@
+## v6.14.0 — Battle tempo, morale and durations (P12-14) · 2026-12-08
+
+### Changed
+- Battles last longer. Soldiers on both sides can take half as many blows again, and take a little longer between blows and between shots, so after the lines meet there is time to look, give orders and rally. Your own pace is unchanged.
+- Lines give way more slowly: a shaken group loses heart at about half the old speed.
+- An enemy that waits behind its foot line comes on with its archers and horse once that line is gone, instead of standing off until the battle is called.
+- Simulate's odds are re-anchored to the new fighting: better soldiers count for their surer blows, and you alone count for less than before, as one blow now strikes one foe.
+- Debug has the new numbers: Tempo (soldiers' health, damage, time between blows and shots), Morale (how fast cohesion falls, nearby routs, a routed field given up) and Odds (the hero's and the company's weight, how much numbers count).
+
 ## v6.13.0 — Melee targets and accuracy (P12-13) · 2026-12-07
 
 ### Changed

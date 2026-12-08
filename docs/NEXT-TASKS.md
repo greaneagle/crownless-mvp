@@ -6639,7 +6639,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-14 · Battle tempo, morale and durations (L) — 6.14.0, Specified
+### P12-14 · Battle tempo, morale and durations (L) — ✅ Done in 6.14.0
 
 **Now.** After P12-02 and P12-13: an honest cap, fewer cleaves, melee accuracy. Cooldowns 0.68 to 1.04 s; troop HP and damage in `data/troops.js`; `RATE.down 15`; `routNearbyMax 24`; the concession after 2 s of a fully routed field; P12-00's timing baseline and the owner's notes.
 
