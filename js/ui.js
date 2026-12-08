@@ -1529,6 +1529,7 @@
         'div',
         { className: 'contractCard' },
         mk('h3', { textContent: `${d.captainName}’s patrol · ${d.status === 'out' ? 'out' : 'coming back'}` }),
+        mk('p', { className: 'patrolCaptain', textContent: patrolCaptainLine(d) }), // P12-20
         mk('p', { textContent: `${what}, back by day ${day(o.until)}. ${d.soldiers.length} soldiers (${fit} fit), ${d.food} rations, ${d.purse} crowns. Won ${d.tally.won}, lost ${d.tally.lost}${d.tally.fallen.length ? `, ${d.tally.fallen.length} fell` : ''}.` }),
         d.log.length ? mk('ul', { className: 'soldierNotes' }, ...d.log.slice(-5).reverse().map((e) => mk('li', { textContent: `Day ${day(e.day)}: ${e.text}` }))) : null,
         mk(
@@ -1552,7 +1553,8 @@
     draft.soldiers = draft.soldiers.filter((id) => c.roster.some((s) => s.id === id && s.woundedUntil === null));
     let form;
     if (!caps.length) {
-      form = mk('div', { className: 'contractCard' }, mk('h3', { textContent: 'Send a patrol' }), mk('p', { textContent: `A patrol needs a captain: a veteran of tier 3 with ${D.CAPTAIN.battles} battles behind them, or your companion. You have none fit to lead.` }));
+      const near = nearestCaptain(c); // P12-20: who is closest, and what they lack
+      form = mk('div', { className: 'contractCard' }, mk('h3', { textContent: 'Send a patrol' }), mk('p', { textContent: `A patrol needs a captain: a veteran of tier 3 with ${D.CAPTAIN.battles} battles behind them, or your companion. You have none fit to lead.` }), near ? mk('p', { className: 'muted nearestCaptain', textContent: `Closest: ${near.name}, ${CL.content.troop(near.troop).name}, ${near.record.battles} battles. ${CL.soldiers.captaincy(near).text}` }) : null);
     } else {
       const near = Object.values(CL.content.table('settlements'))
         .map((s) => ({ s, d: CL.world.mapDist(c.world.x, c.world.y, s.mapX, s.mapY) }))
@@ -1560,10 +1562,10 @@
         .slice(0, 2)
         .map((x) => x.s);
       const road = near.length === 2 ? [near[0].id, near[1].id] : null;
-      const pick = (k) => btn(k.name, () => (draft.captain = { kind: k.kind, id: k.id }), false, { className: draft.captain?.kind === k.kind && draft.captain?.id === k.id ? 'active' : '' });
+      const pick = (k) => btn(captainLabel(c, k), () => (draft.captain = { kind: k.kind, id: k.id }), false, { className: draft.captain?.kind === k.kind && draft.captain?.id === k.id ? 'active' : '' }); // P12-20: their standing
       const fitSoldiers = c.roster.filter((s) => s.woundedUntil === null && !(draft.captain?.kind === 'soldier' && s.id === draft.captain.id));
       const toggle = (s) =>
-        btn(`${s.name} (${CL.content.troop(s.troop).name})`, () => (draft.soldiers = draft.soldiers.includes(s.id) ? draft.soldiers.filter((x) => x !== s.id) : [...draft.soldiers, s.id]), false, { className: draft.soldiers.includes(s.id) ? 'active' : '' });
+        btn(`${CL.soldiers.isVeteran(s) ? '★ ' : ''}${s.name} (${CL.content.troop(s.troop).name})`, () => (draft.soldiers = draft.soldiers.includes(s.id) ? draft.soldiers.filter((x) => x !== s.id) : [...draft.soldiers, s.id]), false, { className: draft.soldiers.includes(s.id) ? 'active' : '' });
       const going = c.roster.filter((s) => draft.soldiers.includes(s.id) || (draft.captain?.kind === 'soldier' && s.id === draft.captain.id));
       const need = D.needs(going, draft.days);
       const retreatText = { 0.5: 'below half', 0.34: 'below a third', 0: 'never' }[draft.retreatBelow];
@@ -1602,6 +1604,31 @@
       );
     }
     $('#detachScreen').replaceChildren(...out, form, back.length ? mk('div', { className: 'contractCard' }, mk('h3', { textContent: 'Back from patrol' }), ...back) : null);
+  }
+
+  /** P12-20: a captain choice with their standing: "Tam Owl · Sergeant · 12 battles · Steadfast", or "Mara · companion". */
+  function captainLabel(c, k) {
+    if (k.kind !== 'soldier') return `${k.name} · companion`;
+    const s = c.roster.find((x) => x.id === k.id);
+    if (!s) return k.name;
+    const t = CL.traits.def(s.trait);
+    return `${s.name} · ${CL.content.troop(s.troop).name} · ${s.record.battles} battles${t ? ` · ${t.name}` : ''}`;
+  }
+
+  /** P12-20: who leads a patrol out, in a line: their troop, battles and trait, or that they are a companion. */
+  function patrolCaptainLine(d) {
+    if (d.captain.kind !== 'soldier') return `Led by ${d.captainName}, your companion.`;
+    const s = d.soldiers.find((x) => x.id === d.captain.id);
+    if (!s) return `Led by ${d.captainName}.`;
+    const t = CL.traits.def(s.trait);
+    return `Led by ${s.name}, ${CL.content.troop(s.troop).name}, a veteran of ${s.record.battles} battles${t ? `, ${t.name}` : ''}.`;
+  }
+
+  /** P12-20: the soldier closest to captaining: tier 3 first (fewest battles short), then the most battles. */
+  function nearestCaptain(c) {
+    const tier = CL.detachments.CAPTAIN.tier;
+    const fit = c.roster.filter((s) => s.woundedUntil === null);
+    return fit.sort((a, b) => Number(CL.content.troop(b.troop).tier === tier) - Number(CL.content.troop(a.troop).tier === tier) || b.record.battles - a.record.battles)[0] || null;
   }
 
   // ---- Battle preparation (V2-07; js/prep.js) ----
@@ -2662,7 +2689,7 @@
     return need && CL.party.upgradeOptions(s.troop).length ? `XP ${s.xp}/${need}` : `XP ${s.xp} · max tier`;
   }
 
-  const FILTER_LABELS = { all: 'Everyone', fit: 'Fit', wounded: 'Wounded', ready: 'Ready to upgrade', infantry: 'Infantry', archer: 'Archers', cavalry: 'Cavalry' };
+  const FILTER_LABELS = { all: 'Everyone', fit: 'Fit', wounded: 'Wounded', ready: 'Ready to upgrade', veteran: 'Veterans', infantry: 'Infantry', archer: 'Archers', cavalry: 'Cavalry' };
 
   /**
    * The company (V2-03): the soldiers as people (a list with a filter, then a profile card), or the
@@ -2730,7 +2757,7 @@
         'button',
         {
           type: 'button',
-          className: 'soldierRow',
+          className: `soldierRow${CL.soldiers.isVeteran(s) ? ' veteran' : ''}`, // P12-20
           onclick: () => {
             g.soldierProfile = s.id;
             renderTroops();
@@ -2739,14 +2766,33 @@
         portraitImg(s, 'portrait small'), // P10-09
         el('b', { textContent: s.name }),
         el('span', { textContent: `${t.name} · ${t.tier} ${t.role}${CL.traits.def(s.trait) ? ` · ${CL.traits.def(s.trait).name}` : ''} · ${xpText(s)}${status}${ready}` }),
+        CL.soldiers.isVeteran(s) ? el('span', { className: 'veteranMark', textContent: `★ ${CL.soldiers.veteranText(s)}` }) : null, // P12-20
       );
     });
     $('#sheetTroops').replaceChildren(
       tabs,
       upgradeAllBlock(),
+      officersBlock(c), // P12-20
       el('label', { className: 'soldierFilter' }, 'Show ', select),
       ...(rows.length ? (shown.length > GROUP_FROM ? soldierGroups(shown, rows) : rows) : [el('p', { textContent: 'Nobody matches.' })]),
     );
+  }
+
+  /**
+   * P12-20: the company's officers and those who could be, folded under one line ("Officers and
+   * veterans · 3 veterans"), open while the screen is. @param {any} c
+   */
+  function officersBlock(c) {
+    const lines = CL.soldiers.officers(c);
+    const vets = c.roster.filter(CL.soldiers.isVeteran).length;
+    if (!lines.length && !vets) return null;
+    const g = CL.game;
+    const box = el('details', { className: 'officers', open: Boolean(g.officersOpen) });
+    box.ontoggle = () => {
+      g.officersOpen = box.open;
+    };
+    box.append(el('summary', { textContent: `Officers and veterans${vets ? ` · ${vets} veteran${vets === 1 ? '' : 's'}` : ''}` }), ...lines.map((t) => el('p', { textContent: t })));
+    return box;
   }
 
   const GROUP_FROM = 20; // P9-B3: a longer list is grouped by troop, each group opened by a tap
@@ -2773,7 +2819,8 @@
       box.ontoggle = () => {
         g.soldierOpen[id] = box.open;
       };
-      box.append(el('summary', { textContent: `${t.name} ×${list.length} · ${t.tier} ${t.role}${hurt ? ` · ${hurt} wounded` : ''}${ready ? ` · ${ready} ready to upgrade` : ''}` }), ...list.map(([, row]) => row));
+      const vets = list.filter(([s]) => CL.soldiers.isVeteran(s)).length; // P12-20
+      box.append(el('summary', { textContent: `${t.name} ×${list.length} · ${t.tier} ${t.role}${vets ? ` · ${vets} veteran${vets === 1 ? '' : 's'}` : ''}${hurt ? ` · ${hurt} wounded` : ''}${ready ? ` · ${ready} ready to upgrade` : ''}` }), ...list.map(([, row]) => row));
       return box;
     });
   }
@@ -2902,12 +2949,27 @@
         stat('captures', r.captures),
         stat('crowns paid', r.wagesPaid),
       ),
+      deedsBlock(c, s), // P12-20
       ...regionalGear(t),
       traitLine(s),
       divisionLine(s),
       el('ul', { className: 'soldierNotes' }, ...s.notes.map((n) => el('li', { textContent: `Day ${P.dayNumber(n.day)}: ${CL.soldiers.noteText(n)}` }))),
       upgrades.length ? el('div', { className: 'soldierUpgrades' }, ...upgrades) : el('p', { className: 'muted', textContent: `${t.name} is at max tier; experience still counts toward the record.` }),
       retireButton(s),
+    );
+  }
+
+  /** P12-20: a soldier's notable deeds and whether they can captain, on their card. */
+  function deedsBlock(c, s) {
+    const list = CL.soldiers.deeds(c, s);
+    const cap = CL.soldiers.captaincy(s);
+    const vet = CL.soldiers.isVeteran(s);
+    return el(
+      'div',
+      { className: `soldierDeeds${vet ? ' veteran' : ''}` },
+      vet ? el('p', { className: 'veteranMark', textContent: `★ A veteran of ${s.record.battles} battles` }) : null,
+      list.length ? el('ul', {}, ...list.map((d) => el('li', { textContent: d }))) : el('p', { className: 'muted', textContent: 'No deeds of note yet.' }),
+      vet || cap.can || CL.content.troop(s.troop).tier === (CL.detachments.CAPTAIN?.tier || 'T3') ? el('p', { className: cap.can ? 'soldierCaptain' : 'soldierCaptain muted', textContent: cap.text }) : null,
     );
   }
 

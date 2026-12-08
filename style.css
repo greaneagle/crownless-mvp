@@ -284,6 +284,17 @@
 .soldierStats b{color:#ecd6a4}
 .soldierNotes{margin:6px 0;padding-left:calc(18px * var(--ui-scale));font-size:calc(13px * var(--ui-scale));color:#d9c8a2}
 .soldierTrait{margin:6px 0 0;color:#ecd6a4}
+.soldierRow.veteran{border-left:3px solid #c9a24a}
+.soldierRow .veteranMark,.soldierDeeds .veteranMark{color:#e8c46a;font-weight:bold}
+.soldierDeeds{margin:6px 0 0;padding:calc(4px * var(--ui-scale)) calc(8px * var(--ui-scale));border-left:3px solid #8a6d3b;background:#ffffff0a}
+.soldierDeeds.veteran{border-left-color:#c9a24a}
+.soldierDeeds ul{margin:2px 0;padding-left:1.2em}
+.soldierDeeds p{margin:2px 0}
+.soldierCaptain{color:#ecd6a4}
+.reportPeople{color:#e8c46a}
+details.officers{margin:6px 0;padding:calc(4px * var(--ui-scale)) calc(8px * var(--ui-scale));border-left:3px solid #8a6d3b;background:#ffffff0a}
+details.officers summary{min-height:calc(36px * var(--ui-grow));line-height:calc(36px * var(--ui-grow));cursor:pointer;color:#ecd6a4}
+details.officers p{margin:2px 0;font-size:calc(13px * var(--ui-scale));color:#d9c8a2}
 .soldierUpgrades{display:flex;flex-wrap:wrap;gap:6px}
 .soldierUpgrades button{min-height:calc(40px * var(--ui-grow));font-size:calc(12px * var(--ui-scale))}
 .muted{color:#a8977a}

@@ -19,6 +19,8 @@ test('Detachments: choose a captain and soldiers, send them, send a courier afte
   await press(page, '#detachBtn');
   await waitMode(page, 'detachments');
   const screen = page.locator('#detachScreen');
+  // P12-20: the captain's standing on the choice.
+  await expect(screen.locator('button', { hasText: vet }).first()).toHaveText(`${vet} · Guard · 12 battles`);
   await press(page, screen.locator('button', { hasText: vet }).first());
   await press(page, screen.locator('button', { hasText: 'Half the company' }));
   await expect(screen).toContainText('Soldiers going (3)');
@@ -26,6 +28,7 @@ test('Detachments: choose a captain and soldiers, send them, send a courier afte
   const sent = await game(page, (CL) => ({ out: CL.detachments.active(CL.campaign).length, roster: CL.campaign.roster.length }));
   expect(sent).toEqual({ out: 1, roster: 3 });
   await expect(screen).toContainText(`${vet}’s patrol · out`);
+  await expect(screen.locator('.patrolCaptain')).toHaveText(`Led by ${vet}, Guard, a veteran of 12 battles.`); // P12-20
   await press(page, screen.locator('button', { hasText: 'Send a courier' }));
   await expect(screen.locator('button', { hasText: 'Courier on the way' })).toBeDisabled();
   for (const b of await screen.locator('button').all()) {
@@ -35,4 +38,21 @@ test('Detachments: choose a captain and soldiers, send them, send a courier afte
   }
   await press(page, '#primaryBtn'); // Back
   await waitMode(page, 'settlement');
+});
+
+test('P12-20: with nobody fit to captain, the screen names who is closest and what they lack', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  const name = await game(page, (CL) => {
+    const c = CL.campaign;
+    c.roster = [];
+    for (const t of ['footman', 'guard', 'levy']) CL.save.addSoldier(c, t);
+    const g = c.roster.find((s) => s.troop === 'guard');
+    g.record.battles = 7;
+    CL.ui.refreshRoster();
+    return g.name;
+  });
+  await press(page, '#detachBtn');
+  await waitMode(page, 'detachments');
+  await expect(page.locator('#detachScreen .nearestCaptain')).toHaveText(`Closest: ${name}, Guard, 7 battles. Can captain a patrol after 3 more battles.`);
 });

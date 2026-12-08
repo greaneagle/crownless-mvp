@@ -64,3 +64,39 @@ test('Detachments with a big company: soldiers chosen by troop, five at a time',
   await press(page, screen.locator('.detachByTroop button', { hasText: 'Hunter +5' }));
   await expect(screen).toContainText('Soldiers going (10)');
 });
+
+test('P12-20: veterans marked in the list, the officers folded on top, a soldier’s deeds on their card', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  const vet = await game(page, (CL) => {
+    const c = CL.campaign;
+    c.roster = [];
+    for (const t of ['guard', 'footman', 'levy']) CL.save.addSoldier(c, t);
+    const g = c.roster[0];
+    Object.assign(g.record, { battles: 12, kills: 9, wounds: 2 });
+    CL.soldiers.note(g, { day: c.day, kind: 'notable', kills: 4, foe: 'Wolf Bandits' });
+    CL.ui.refreshRoster();
+    return g.name;
+  });
+  await toMap(page);
+  await press(page, '#partyBtn');
+  await waitMode(page, 'character');
+  const sheet = page.locator('#sheetTroops');
+  const row = sheet.locator('.soldierRow.veteran');
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.veteranMark')).toHaveText('★ Veteran · 12 battles, 9 felled');
+  const officers = sheet.locator('details.officers');
+  await expect(officers.locator('summary')).toHaveText('Officers and veterans · 1 veteran');
+  await press(page, officers.locator('summary'));
+  await expect(officers).toContainText(`Fit to captain: ${vet}.`);
+  await press(page, row);
+  const deeds = sheet.locator('.soldierDeeds');
+  await expect(deeds.locator('.veteranMark')).toHaveText('★ A veteran of 12 battles');
+  await expect(deeds).toContainText("The company's best fighter: 9 felled.");
+  await expect(deeds).toContainText('Best fight: felled 4 fighting Wolf Bandits');
+  await expect(deeds).toContainText('Wounded twice, and came back each time.');
+  await expect(deeds.locator('.soldierCaptain')).toHaveText('Fit to captain a patrol or a division.');
+  const vp = page.viewportSize();
+  const box = await deeds.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1);
+});

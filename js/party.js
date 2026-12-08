@@ -547,6 +547,7 @@
       soldierAssists: Object.fromEntries(deployed.map((a) => [a.soldierId, a.assists || 0])),
     };
     const names = rosterNames(CL.campaign); // before the fallen leave the roster
+    const before = CL.chronicle.snapshot(CL.campaign); // P12-20: what the battle makes of them
     const joined = CL.reinforce.outcome(g); // parties that rode in (V2-09)
     // The band and every party that rode in stay put while the battle's hours pass on the map (§9.5).
     CL.reinforce.lock(g, [g.partyId, ...joined.filter((j) => j.arrived).map((j) => j.id)]);
@@ -577,7 +578,8 @@
       routed: g.routed || 0,
       fled: g.allyRouted || 0,
       helped: g.helpKills || 0,
-      standouts: CL.chronicle.standouts(g, names),
+      standouts: CL.chronicle.standouts(g, names, before),
+      people: r ? CL.chronicle.milestones(CL.campaign, before, killed, names) : [], // P12-20
       killed,
       wounded,
       saved,
@@ -694,11 +696,12 @@
    * Result screen text for a fought or auto-resolved battle. Only numbers and data names are interpolated.
    * @param {{ win: boolean, r: BattleResult | null, kills: number, routed?: number, fled?: number, helped?: number, standouts?: string[], killed: number[], wounded: number[], saved?: number[], medicineUsed?: number,
    *   survivors: number, waves?: string, auto?: { pp: number, pe: number, odds?: number, reasons?: string[] }, names?: Record<number, string>, wagon?: 'saved' | 'lost' | null,
-   *   report?: { summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning?: string | null } | null }} info
+   *   report?: { summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning?: string | null } | null, people?: string[] }} info
    *   names: soldier names by ID, taken before the battle (soldiers can be renamed, so they are escaped)
    *   report: a fought battle's report (P11-15): its summary line on top, and the rest under "More"
+   *   people: what the battle made of the company's people (P12-20), shown on top"
    */
-  function resultHtml({ win, r, kills, routed = 0, fled = 0, helped = 0, standouts = [], killed, wounded, saved = [], medicineUsed = 0, survivors, waves, auto, names, wagon = null, report = null }) {
+  function resultHtml({ win, r, kills, routed = 0, fled = 0, helped = 0, standouts = [], killed, wounded, saved = [], medicineUsed = 0, survivors, waves, auto, names, wagon = null, report = null, people = [] }) {
     const recoverDay = dayNumber(CL.campaign.day + CL.surgeon.woundDays(CL.campaign));
     const lines = [
       `<strong>${win ? `+${r.gold} crowns · +${r.renown} renown` : `${-r.gold} crowns lost (20%)`}</strong>`,
@@ -729,6 +732,8 @@
     const doc = CL.surgeon.get(CL.campaign);
     if (doc && saved.length) more.push(`Surgeon ${escapeHtml(doc.name)} saved ${who(saved) || `${saved.length}`}${medicineUsed ? ` (${medicineUsed} medicine used, ${CL.campaign.medicine} left)` : ' (no medicine left)'}`);
     more.push(`Survivors: ${survivors}${waves ? ` · Battle waves reached: ${waves}` : ''}`);
+    // P12-20: what the battle made of the company's people (veterans fallen, traits, new veterans).
+    for (const p of people) lines.push(`<span class="reportPeople">${escapeHtml(p)}</span>`);
     // P7-11: the escort's wagon.
     if (wagon === 'saved') lines.push('<strong>The wagon came through.</strong> The caravan rolls on');
     else if (wagon === 'lost') lines.push('<strong>The wagon is lost,</strong> and your escort contract with it');
