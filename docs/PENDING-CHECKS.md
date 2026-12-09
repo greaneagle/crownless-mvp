@@ -26,6 +26,13 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 - Prototype G in full: `node scripts/prototype-g.js 60 6` (stopped after 14 minutes with nothing printed on the branch). Look for forced screens a 10 days no higher than on 6.20.0, and for the landed style's warnings once it holds land.
 
+**For 6.22.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12 M6: a tournament of each kind at a low and a mid level | Is each worth entering? Does the field feel fair at your level, and the prize worth the fee? |
+| P12 M6: return to a saved game after a break | Does the Journal's "Where you stand" tell you in a minute where you are and what is pending? |
+
 **For 6.21.0 (owner play, deferred):**
 
 | Run | What to look for |

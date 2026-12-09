@@ -517,3 +517,21 @@ One rule changed: on the normal tax a holding's prosperity mends 1 a week up to 
 | Prototype G, `node scripts/prototype-g.js 30 2 landed`, 6.20.0 against 6.21.0 | Forced screens 0.00 against 0.00 a 10 days; extra screens 15 against 14; warnings 7 against 6. The landed bot held no land in 30 days on either. The full run is on the night run |
 
 Slow suites: `phase8-exit`, `phase9-exit`, `landed`, `world-sim` pass; `prototype-d` and `prototype-f` fail as before (`docs/PENDING-CHECKS.md`). Tests: `nobles` 2 new, `houses` 1, `fiefs` 3 new and 2 updated, `realm` 2; browser `nobles`, `realm`, `fiefs` extended, desktop and phone.
+
+## P12-22 (6.22.0): tournaments, the Journal and coming back
+
+The field and the stakes follow the hero's level (`data/tournaments.js` `field`, `stakes`): from level 1 to 50 the fighters grow to 1.7 times their health and 1.35 times their blows, the archery contest's scores to 1.2 times; the mounted riders 1.25 and 1.15. Prizes grow to 5 times their crowns and twice their renown at level 99 (150 crowns at level 1, 389 at 40, 750 at 99; the fee stays 20–150 by renown). Heavy weapons' fighters 1.3–1.6 health, the mounted riders 2.0–2.6; archery scores 22/28/35 (24/31/38).
+
+Champion %, `node scripts/duel-lab.js 24 --tourney --town-wins 0 --pilots masher --level 1,10,25,50,99` (`--level` new), by level 1 / 10 / 25 / 50 / 99:
+
+| Format (pilot) | 6.21.0 (12–16 seeds) | 6.22.0 (24 seeds) |
+|---|---|---|
+| Standard lists (masher) | 8 / 83 / 100 / 100 / 100 | 17 / 58 / 42 / 17 / 29 |
+| Own arms (masher) | 25 / 75 / 100 / 100 / 100 | 29 / 88 / 63 / 33 / 46 |
+| Heavy weapons (masher) | 100 at every level | 63 / 54 / 63 / 50 / 38 |
+| Archery (archer) | 0 / 25 / 92 / 92 / 92 | 0 / 21 / 96 / 67 / 67 |
+| Mounted lists (rider) | 100 at every level | 75 / 79 / 63 / 79 / 79 |
+
+The timer and turtle pilots still win nearly always. Tuning: the field's growth two tries (hp 1.2, damage 0.6, score 0.5 to level 60 left the masher 0–8% from 50); the archery base scores two; the mounted riders two, then their own field growth.
+
+Notifications: 9 bot campaigns (3 styles × 3 seeds, 30 days) saw 1,668 messages, 865 of them the bot's own taps on the map; the rest about 3 a day, mostly in battle. The trait message was the one duplicate (the result screen says it). The chronicle keeps up to 40 milestones of its 80 lines.

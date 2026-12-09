@@ -1,3 +1,14 @@
+## v6.22.0 — Tournaments, the Journal and coming back (P12-22) · 2026-12-09
+
+### Added
+- The Journal opens with where you stand: the day and place, your company and its morale, money and the next wages, food, your contract and its deadline, the story's next step, a tournament, your oath, a summons or petition, your fiefs and the mill. A line marked ! needs you soon.
+- The chronicle keeps the campaign's milestones for good: quests, holdings, oaths, the mill, tournaments won. Open Milestones under the chronicle to see them all.
+
+### Changed
+- Tournaments are drawn to your level: as you grow, so do the fighters and the scores to beat (up to level 50). The prizes grow with your level too, up to five times a beginner's at level 99.
+- Heavy weapons and the mounted lists are harder: their fighters are sturdier and strike harder. The archery contest's scores to beat are a little lower.
+- A soldier's new trait no longer has its own message: the battle's result screen says it.
+
 ## v6.21.0 — Politics, fiefs and delegation made clear (P12-21) · 2026-12-09
 
 ### Added

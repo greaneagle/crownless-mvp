@@ -7040,7 +7040,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-22 · Tournaments, the Journal and coming back (M) — 6.22.0, Specified
+### P12-22 · Tournaments, the Journal and coming back (M) — ✅ Done in 6.22.0
 
 **Now.** P11-19's formats (standard, own arms, heavy weapons, archery contest, mounted lists), fees, prizes, renown, rivals (`js/tourney.js`, `data/tournaments.js`); the Journal, notifications, the chronicle (80 lines), regional news; autosave; the world never advances while away.
 
