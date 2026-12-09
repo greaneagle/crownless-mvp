@@ -505,3 +505,15 @@ Every region sees an event about every 25–30 days; the cooldowns (12–18 days
 ## P12-20 (6.20.0): the company's people shown
 
 Presentation only: no rule, timing, roll or save changed. A veteran is 8 battles with the company (the Steadfast milestone); a captain is as before (tier 3, 10 battles; `js/detachments.js`). The result screen's milestones are at most 5 lines; the rest are counted ("And 12 more: see the Party screen."). Tests: `tests/soldiers.test.js` 3 new, `tests/chronicle.test.js` 2 new, `tests/report.test.js` 2 new; browser `company.spec.js` 1 new, `detachments.spec.js` 1 new and 1 extended, desktop and phone.
+
+## P12-21 (6.21.0): politics, fiefs and delegation made clear
+
+One rule changed: on the normal tax a holding's prosperity mends 1 a week up to its starting level (`fiefs.RULES.mend`), for every holding, the lords' too. Before, raids and foraging took prosperity away and nothing gave it back on the normal tax. `landed` and `world-sim` pass with it. The Ask card's forecast uses `nobles.consider`, the same model as the answer.
+
+| Measured | Result |
+|---|---|
+| Hands-off fiefs on the defaults, 26 weeks (Greywall Fort, Highmere, Ulfstead Hold, Birkholm) | A fort +9 to +10 a week with its garrison full, a village +22; no alerts, no unpaid wages, unrest 20 |
+| A raided, emptied fort (Greywall) | Before: prosperity 10, garrison 11 of 66 for 26 weeks. After: from prosperity 20, walls 30, 10 men, back to 50 and walls 100, garrison full in 34 weeks |
+| Prototype G, `node scripts/prototype-g.js 30 2 landed`, 6.20.0 against 6.21.0 | Forced screens 0.00 against 0.00 a 10 days; extra screens 15 against 14; warnings 7 against 6. The landed bot held no land in 30 days on either. The full run is on the night run |
+
+Slow suites: `phase8-exit`, `phase9-exit`, `landed`, `world-sim` pass; `prototype-d` and `prototype-f` fail as before (`docs/PENDING-CHECKS.md`). Tests: `nobles` 2 new, `houses` 1, `fiefs` 3 new and 2 updated, `realm` 2; browser `nobles`, `realm`, `fiefs` extended, desktop and phone.

@@ -6997,7 +6997,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-21 · Politics, fiefs and delegation made clear (M–L) — 6.21.0, Specified
+### P12-21 · Politics, fiefs and delegation made clear (M–L) — ✅ Done in 6.21.0
 
 **Now.** Allegiance, holdings, nobles' needs and opinions with reasons, petitions, grants, claims, houses and marriage, diplomacy, factions, rebellion, founding, deposition; fief administration, castellans, policies, treasuries, offices, laws (Phases 8 and 9); the Realm screen; P12-16's links map.
 

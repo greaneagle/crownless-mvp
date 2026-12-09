@@ -1,3 +1,14 @@
+## v6.21.0 — Politics, fiefs and delegation made clear (P12-21) · 2026-12-09
+
+### Added
+- Before you ask a lord for something, the Ask card shows how they would answer each request and the reasons that weigh most. It does the same for a marriage proposal, and names the favour that would win them.
+- The Allegiance tab lists your paths to influence without conquest, and where you stand on each: service, fealty and what it still needs, land, the lords' view of you, marriage, your claims and your standing.
+
+### Changed
+- A fief's card shows the week in one line, with the full accounts folded below it. It then names only what needs you, each with what helps: men unpaid or deserting, unrest, a siege, a treasury running dry, a thin garrison, walls down. Otherwise it says "All well."
+- The weekly message about your fiefs is one line. It names problems only when there are any.
+- A raided or poor fief now recovers on the normal tax, a point of prosperity a week, up to its usual level.
+
 ## v6.20.0 — The company's people shown (P12-20) · 2026-12-09
 
 ### Added

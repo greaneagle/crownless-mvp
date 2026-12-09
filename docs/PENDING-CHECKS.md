@@ -22,6 +22,17 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Long-world observation | Watch the Realm screen over a longer sandbox. If one realm takes most holdings, note the day, realm and whether it feels like a problem. The automated 30-year runs still snowball; Phase 12 owns the retune. |
 | P12 M0: desktop and phone baseline | On 6.0.0, play a contract battle, lair, big battle, siege, tournament and a week of travel. Note combat and travel pace, sight, night, map scale, clock, progression, command versus personal fighting, recovery after losses, and anything missed. This is deferred; the P12-00 measurements are not a substitute. |
 
+**For 6.21.0 (night run; asks the owner first):**
+
+- Prototype G in full: `node scripts/prototype-g.js 60 6` (stopped after 14 minutes with nothing printed on the branch). Look for forced screens a 10 days no higher than on 6.20.0, and for the landed style's warnings once it holds land.
+
+**For 6.21.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12 M6: a session as a courtier | Read the Ask card's forecasts and the paths to influence; rise without conquest. Are the reasons clear and the paths honest? |
+| P12 M6: a fief held while adventuring | Leave a fief on the defaults for some weeks. Does it pay its way, and do the alerts name only real problems? |
+
 **For 6.16.0 (night run; asks the owner first):**
 
 - The 30-year `long-run.js` on seeds 1–3 side by side (about 80 min; the night run): whether any realm passes half the land on the slower world with wars back at 19–41% of days. If one does, P12-16's levers (the overstretch's start and its gather factor, `js/sieges.js`) are the next try; if none does, `docs/PENDING-CHECKS.md`'s inherited item moves to Done.
@@ -133,6 +144,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | `battle-parity` | **close: fought 100% against Simulate 73%** (a gap of 27 against the band's 25). The auto-resolve doesn't read Phase 11's profiles yet: reading them moves every scenario's odds, so it needs the whole parity, not a cheap fix (P11-09 looked) | P11-20 |
 | `phase7-exit` seed 2 | **The bot's company earns less** (565 crowns at day 100 against 1,079 on 5.5.0, no merchant hired) as it loses more battles than in 5.5.0 (20 against 14). **5.10.0 (P11-10):** seed 2 now falls into a spiral (15 won, 81 lost, 1 soldier at day 100): one 4-against-11 loss on day 3, then failed retreats from bands of 11 and 12, the gear lost with each, until the hero loses to three looters with nothing in hand. Not this task's alone: 5.9.0 spirals the same way on seed 4 (10 won, 45 lost), and over seeds 1, 3, 4 and 5 5.10.0 does better (111–8, 98–8, 105–1, 111–2 against 86–17, 93–5, 10–45, 94–15). The enemy's foot styles tip seed 2 (their openings off: 91–1). For P11-20: the bot (and a player) caught again and again with nothing; the failed retreat's odds | P11-20 (economy and the bots) |
 | `phase7-exit` seed 1 (6.19.0, P12-19) | Passed on 6.18.0; fails on 6.19.0 (13 soldiers, 10 hardship warnings, 189 crowns). Undoing P12-19's changes one at a time does not bring it back: the expert bot's 100 days swing on any change to the world's rolls. Seeds 1–8 meet the bar on 3 of 8 on 6.18.0 and 1 of 8 on 6.19.0; the 12-campaign economy is better on 6.19.0 (contracts 32 → 43.5 a day, money at day 60 250 → 372) | Judge the exit on many seeds, not two; or steady the expert bot |
+| `prototype-f` (found on P12-21, 2026-12-09) | Expects "Castra Nova is 2 days from his lands"; the ride is 3 days since P12-11 gave lords their template's riding speed. `prototype-d` still stops with "Aurelian is not at war with Valedorn" on 6.21.0 (row above) | Update the expected text |
 | `gear.spec.js` "a requirement on the sheet…" (found on P12-20, 2026-12-09) | Fails the same on 6.19.0: the spec expects the One-Handed help line without the accuracy part P12-13 added ("+8.6% blows land") | Update the spec's expected text |
 | `campaign-bots` stall test (P12-17, 2026-12-08) | **One unlucky seed in eight:** a bot loses its first men, goes broke and never wins in 15 days (seed 6 on 6.16.0, seed 3 on 6.17.0; over 16 seeds 2–3 such seeds either way). The test asks all eight to win | The bots and the early economy (P12-23), or the test's bar |
 | `long-run` (30 years, seeds 1–3) and `long-run.test.js` | **A realm past half the land** (seed 1: Aurelian 55% from day 2,467, 69% at most; seed 2: Hrothmark 62%; seed 3: Valedorn 55%). **Not Phase 11's:** the 10-year test fails identically on 5.0.0 (1,184 problems from the same day). Every other invariant held every day on all three; saves under 200 KB | Phase 12: P12-16, world balance (PHASE-11-PLAN §15.5: inherited political tuning) |
