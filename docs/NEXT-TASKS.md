@@ -7193,3 +7193,26 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Play:** M7.
 - **Explain:** How to Play reviewed whole once.
 - **Not here:** Phase 13.
+
+**Done so far (2026-12-09; waiting on the owner's night run and M7).** Built in the Brief's order up to the night run. The decisions table: all twenty met, none changed, none yet confirmed by play. The open numbers are listed in `docs/changes/p12-t.md`, to go into `docs/PHASE-12-VALIDATION.md` at merge.
+
+The integrated measurements against P12-00's baseline: travel, sight, the economy, parity, durations, kingdom balance, XP by career and saves. Every run was under 20 minutes.
+
+`tests/helpers/campaign-bot.js` has three new styles, which `scripts/prototype-g.js` runs and reports XP by source for:
+- `merchant`: never fights, trades market to market with a guard of 10;
+- `fighter`: the expert without trade;
+- `noble`: auto-resolves, serves and swears, delegates.
+
+The findings:
+- **Every career levels by its own activity:** the merchant reaches level 9 by day 180 on trade alone, the noble 20–21.
+- **The in-person bots stall** on one or two seeds in three (presets, expert, fighter), against 6.0.0's healthy medians.
+- **Parity's lone hero** is 30 points under the odds, and outnumbered 49 under. These are the owner's call at M7.
+- **No pilot was caught and beaten in week 1.**
+
+The rest:
+- The scenario matrix SC-74 to SC-96.
+- How to Play read whole: one line added, on the men each place offers.
+- README's phase line and progression bullet.
+- The sample pack's range raised to `<8.0.0`.
+
+Next: the night run (asked), the owner's M7, then 7.0.0 at merge.

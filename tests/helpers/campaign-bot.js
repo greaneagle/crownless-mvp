@@ -11,6 +11,14 @@
 //                soldiers, and keeps a quartermaster and a merchant; from 2.23.0 (P7-T) also a surgeon, a
 //                scout and a blacksmith, sends a detachment out hunting when the company is big enough,
 //                buys a mill where one would pay, and takes part in the world's events
+//   'merchant'   (P12-T) never fights by choice: it takes no contract and no lair, pays tolls or retreats,
+//                keeps a small escort for the wagons, and trades goods from market to market (a battle it
+//                can't escape is auto-resolved)
+//   'fighter'    (P12-T) fights in person as the expert does and keeps its surgeon, scout, smith and
+//                quartermaster, but never trades: no merchant, no mill, no cargo
+//   'noble'      (P12-T) a delegating noble: auto-resolves, serves a crown and swears as 'landed' does,
+//                takes the land, and hands the rest to its people: a quartermaster, a merchant, a mill,
+//                a detachment out hunting
 // The in-person fights use a simple hero (walk at the nearest enemy, swing); a real player does better.
 //
 // roam (W-08): tour the realm, walking to every contract board in turn instead of the nearest other
@@ -19,9 +27,15 @@
 
 const LAIR_REACH = 30; // map units: about a day's ride; further lairs aren't worth the trip
 const ROAM_REACH = 60;
+const MERCHANT_ESCORT = 10; // P12-T: the merchant's guards (each carries 10 more)
+const MERCHANT_REACH = 45; // P12-T: the markets it would carry a load to
 
 function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {}) {
-  const auto = style === 'hands-off' || style === 'ruler'; // P9-T: the ruler auto-resolves too
+  const auto = style === 'hands-off' || style === 'ruler' || style === 'merchant' || style === 'noble'; // P9-T: the ruler auto-resolves too; P12-T the merchant and the noble
+  const serves = style === 'landed' || style === 'noble'; // P12-T: the noble serves a crown as the landed style does
+  const staffed = style === 'expert' || style === 'fighter' || style === 'noble'; // who keeps followers
+  const fightsWell = style === 'expert' || style === 'fighter'; // the expert's setups and rallies
+  let route = null; // the merchant's: { good, to } — where the cargo it carries is to be sold
   const recentBoards = []; // roam: the boards visited lately, so it moves on round the realm
   const c = () => CL.campaign;
   const g = CL.game;
@@ -50,6 +64,8 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     detachmentsSent: 0,
     millsBought: 0,
     eventsJoined: 0,
+    trades: 0, // P12-T: the merchant's sales, and what they made over cost
+    tradeProfit: 0,
   };
   const U = () => CL.upkeep;
   const odds = (e) => CL.autoresolve.winChance(CL.autoresolve.playerPower(c()), CL.autoresolve.troopsPower(e.troops));
@@ -81,7 +97,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
       const sid = CL.realm.fiefsOf('player', camp).find((x) => CL.rights.may(camp, 'player', 'declare', x).ok);
       if (sid && CL.founding.declare(camp, 'player', sid)) stats.founded = Math.floor(camp.day);
     }
-    if (style === 'landed') {
+    if (serves) {
       const f = CL.realm.owner(sid, camp);
       const AL = CL.allegiance;
       if (CL.realm.isRealm(f) && CL.realm.capitalOf(f) === sid) {
@@ -91,8 +107,9 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
       }
     }
     const s = CL.party.currentSettlement();
+    if (style === 'merchant') tradeTurn(camp, sid);
     if (s.services.includes('trade')) {
-      const want = Math.ceil(U().dailyRations(camp) * 6 - camp.food);
+      const want = Math.ceil(U().dailyRations(camp) * (style === 'merchant' ? 2 : 6) - camp.food); // P12-T: the merchant buys food by the trip
       const afford = Math.floor(camp.gold / U().rationPrice(camp)) - 2;
       const n = Math.min(want, afford);
       if (n > 0 && U().buyFood(camp, n)) stats.foodBought += n;
@@ -120,7 +137,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
         stats.upgraded += CL.party.upgrade(t, o.to, Math.floor((camp.gold - 60) / o.cost));
       }
     }
-    if (style === 'expert') followers(camp); // P7-T: the company's roles come before more recruits
+    if (staffed) followers(camp); // P7-T: the company's roles come before more recruits
     const recruits = CL.party.recruitsHere();
     // P9-B3: with room for 200, a company is held back by its pay, not its limit. Like a careful
     // captain, past 20 soldiers the bot hires only while it keeps three weeks of wages in hand, the
@@ -128,14 +145,14 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     // mill) before it grows past 20.
     const big = camp.roster.length >= 20;
     const reserve = (id) => (big ? 3 * (U().weeklyWages(camp) + CL.content.troop(id).wage) : U().weeklyWages(camp)) + 8 * U().dailyRations(camp) + 20;
-    const saving = big && style === 'expert' && !CL.business.get(camp);
+    const saving = big && (style === 'expert' || style === 'noble') && !CL.business.get(camp);
     for (let i = 0; i < (saving ? 0 : 20); i++) {
       const id = recruits[i % Math.max(1, recruits.length)];
-      if (!id) break;
+      if (!id || (style === 'merchant' && camp.roster.length >= MERCHANT_ESCORT)) break; // P12-T: an escort, not an army
       if (camp.gold < CL.content.troop(id).recruitCost + reserve(id) || !CL.party.recruit(id)) break;
       stats.hired++;
     }
-    if (!camp.contract && CL.contracts.offersContracts(sid)) {
+    if (style !== 'merchant' && !camp.contract && CL.contracts.offersContracts(sid)) {
       const o = CL.contracts.offerAt(camp, sid);
       if (o && CL.autoresolve.winChance(CL.autoresolve.playerPower(camp), CL.autoresolve.troopsPower(o.troops)) >= 0.5 && CL.contracts.accept(camp, sid).ok) {
         stats.contractsTaken++;
@@ -175,6 +192,16 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
       if (g.waiting) CL.world.toggleWait();
       if (p && at) return CL.world.travelTo(at.live ? { type: 'party', id: p.id, x: p.x, y: p.y } : { type: 'point', id: null, x: at.x, y: at.y });
       if (p) return CL.world.travelTo({ type: 'party', id: p.id, x: p.x, y: p.y });
+    }
+    // P12-T: the merchant carries its goods to where they sell, or rides to the next market.
+    if (style === 'merchant') {
+      if (route && Object.keys(camp.cargo).length) return CL.world.travelTo(town(route.to));
+      const here = CL.world.nearestSettlement(camp.world.x, camp.world.y);
+      const far = (m) => CL.world.mapDist(camp.world.x, camp.world.y, m.mapX, m.mapY);
+      const next = markets()
+        .filter((m) => m.id !== here.id)
+        .sort((x, y) => far(x) - far(y))[0];
+      return CL.world.travelTo(town(next.id));
     }
     // Otherwise: clear a lair we can beat (the nearest first: W-05b's world is big), or go look for work.
     const near = (a, b) => CL.world.mapDist(camp.world.x, camp.world.y, a.mapX, a.mapY) - CL.world.mapDist(camp.world.x, camp.world.y, b.mapX, b.mapY);
@@ -217,6 +244,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     if (!e.hostile) return CL.ui.changeMode('map');
     const p = odds(e);
     const n = CL.parties.negotiation(camp, e);
+    if (style === 'merchant') return avoid(camp, e, n, p); // P12-T: it never chooses a fight
     // A lair it chose to ride to is fought (its own threshold already passed).
     if (p >= nerve(camp) || n?.kind === 'intimidate' || (e.kind === 'site' && p >= lairNerve(camp))) {
       if (n?.kind === 'intimidate' && !e.party?.contractId) {
@@ -245,6 +273,72 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     CL.ui.changeMode('map'); // a site we can't take yet
   }
 
+  /** P12-T, the merchant: a toll if it can pay, else away; a fight only when it can't get away. */
+  function avoid(camp, e, n, p) {
+    if (n?.kind === 'toll' && camp.gold >= n.cost && !e.party?.contractId) {
+      stats.tolls++;
+      CL.parties.negotiate();
+      return;
+    }
+    if (e.kind === 'party') {
+      stats.retreats++;
+      if (!CL.parties.retreat()) {
+        CL.debugTools.endBattleNow(CL.autoresolve.next(camp) < p);
+        tally();
+      }
+      return;
+    }
+    CL.ui.changeMode('map');
+  }
+
+  const markets = () => Object.values(CL.content.table('settlements')).filter((x) => CL.trade.hasMarket(x.id));
+
+  /**
+   * P12-T, the merchant at a market: sell what it carries where it planned to (or wherever it now pays
+   * a tenth over cost), then buy the load with the best margin a ride to another market within reach
+   * would give, as many as the wagons and the purse (less a reserve) allow.
+   */
+  function tradeTurn(camp, sid) {
+    const T = CL.trade;
+    if (!T.hasMarket(sid)) return;
+    for (const [good, n] of Object.entries({ ...camp.cargo })) {
+      const paid = (camp.cargoPaid?.[good] || 0) * n;
+      const q = T.quote(camp, sid, good, n, 'sell').total;
+      if (route?.to !== sid && q < paid * 1.1) continue;
+      if (T.sell(camp, sid, good, n).ok) {
+        stats.trades++;
+        stats.tradeProfit += q - paid;
+      }
+    }
+    if (Object.keys(camp.cargo).length) return;
+    route = null;
+    const reserve = U().weeklyWages(camp) + 2 * U().dailyRations(camp) * U().rationPrice(camp) + 5; // a week's pay and two days' food
+    const here = CL.content.get('settlements', sid);
+    let best = null;
+    for (const good of T.goods()) {
+      if (!(good.id in (here.market || {}))) continue;
+      const buyAt = T.unitBuyPrice(camp, sid, good.id);
+      const room = Math.floor((T.capacity(camp) - T.cargoWeight(camp)) / good.weight);
+      const qty = Math.min(room, Math.floor((camp.gold - reserve) / (buyAt * 1.1)));
+      if (qty < 1) continue;
+      for (const m of markets()) {
+        const d = CL.world.mapDist(here.mapX, here.mapY, m.mapX, m.mapY);
+        if (m.id === sid || d > MERCHANT_REACH) continue;
+        const margin = T.quote(camp, m.id, good.id, qty, 'sell').total - T.quote(camp, sid, good.id, qty, 'buy').total;
+        const score = margin / (d + 10);
+        if (margin > 0 && (!best || score > best.score)) best = { good: good.id, to: m.id, qty, score };
+      }
+    }
+    if (!best) return;
+    for (let q = best.qty; q >= 1; q = Math.floor(q * 0.8)) {
+      if (T.quote(camp, sid, best.good, q, 'buy').total > camp.gold - reserve) continue;
+      if (T.buy(camp, sid, best.good, q).ok) {
+        route = { good: best.good, to: best.to };
+        return;
+      }
+    }
+  }
+
   function resolve() {
     if (auto) CL.parties.autoResolve();
     else fightInPerson();
@@ -268,6 +362,10 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     const spare = () => camp.gold - U().weeklyWages(camp) - 40;
     for (const [who, F] of [['surgeon', CL.surgeon], ['scout', CL.scout], ['blacksmith', CL.blacksmith]]) {
       if (!F.get(camp) && F.canHire(camp) && camp.roster.length >= 6 && spare() >= F.HIRE + 2 * F.WAGE && F.hire(camp)) took(who);
+    }
+    if (style === 'fighter') {
+      sendDetachment(camp);
+      return; // P12-T: the fighter keeps no merchant and no mill
     }
     if (!CL.merchant.get(camp) && CL.merchant.canHire(camp) && camp.gold >= 400) {
       CL.merchant.hire(camp);
@@ -332,7 +430,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
         g.joystick = L > 45 || !CL.units.inArc(h, foe, CL.units.ARC.attack) ? { x: dx / L, y: dy / L } : { x: 0, y: 0 };
         g.attackHeld = L < 70;
       }
-      if (style === 'expert' && h.alive && !CL.morale.rallyIn(g) && g.allies.some((a) => a.alive && a.routing) && CL.morale.rally(g)) stats.rallies++;
+      if (fightsWell && h.alive && !CL.morale.rallyIn(g) && g.allies.some((a) => a.alive && a.routing) && CL.morale.rally(g)) stats.rallies++;
       CL.combat.update(0.02);
     }
     if (g.mode === 'battle') CL.debugTools.endBattleNow(true); // never: battles end (V2-T2); just in case

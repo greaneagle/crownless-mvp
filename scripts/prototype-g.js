@@ -5,7 +5,9 @@
 // mill, and the world's events, which run in every style), and (d, from 3.0.0, P8-T) a landed player who
 // serves a crown, swears fealty and takes the land it is granted, leaving the steward and the defaults, and (e, from
 // 4.0.0, P9-T) a ruler who founds a realm at a fort of its own and leaves it to its officers. Each run also saves at the halfway mark, reloads from that save and plays on (resuming after
-// time away). Reports outcomes, forced screens and warnings per style.
+// time away). Reports outcomes, forced screens and warnings per style. From 7.0.0 (P12-T) also (f) a merchant
+// who never fights, (g) a fighter who never trades and (h) a delegating noble, and the XP each career
+// earned by source (P12-23's tags).
 //   node scripts/prototype-g.js [days=30] [seeds=6] [style…]
 const path = require('node:path');
 const ROOT = process.env.CL_ROOT || path.join(__dirname, '..');
@@ -52,14 +54,18 @@ function ruleSetup(CL, c) {
 function run(seed, style, days, { world, tweak } = {}) {
   const storage = memoryStorage();
   const messages = [];
+  const xp = {}; // P12-T: XP by source, over both halves
   const boot = (fresh) => {
     const env = loadGame({ party: false, worldEvents: true, random: mulberry(seed * 7919), seed, storage, world });
     const { CL } = env;
     CL.ui = headlessUi(CL, messages);
+    CL.character.onXp?.((src, n) => {
+      xp[src] = (xp[src] || 0) + n;
+    });
     tweak?.(CL); // a measuring switch (P11-10: CL.styles.USE), on every boot
     if (fresh) {
       CL.game.newGame = true;
-      CL.character.begin({ name: `G${seed}`, origin: 'farmhand', plain: true });
+      CL.character.begin({ name: `G${seed}`, origin: style === 'merchant' ? 'peddler' : 'farmhand', plain: true }); // P12-T: the merchant a peddler
       const c = CL.campaign;
       c.rngSeed = seed;
       c.rng = CL.autoresolve.streamSeeds(seed); // P8-T: the dice streams too (a new game seeds them from the clock)
@@ -120,10 +126,26 @@ function run(seed, style, days, { world, tweak } = {}) {
     foundedDay: first.founded ?? second.founded ?? null,
     vassals: CL.founding.vassals(c).length,
     treasury: CL.founding.mine(c) ? Math.round(CL.crowns.treasury(c, CL.founding.mine(c))) : null,
+    xp,
+    trades: add('trades'),
+    tradeProfit: add('tradeProfit'),
     invariants: [...(first.invariants || []), ...(second.invariants || [])].length,
     resumed,
     day: c.day,
   };
+}
+
+/** The share of XP each source gave, over all the runs (the largest first; under 1% left out). */
+function xpShares(all) {
+  const by = {};
+  for (const r of all) for (const [k, v] of Object.entries(r.xp)) by[k] = (by[k] || 0) + v;
+  const total = Object.values(by).reduce((a, b) => a + b, 0) || 1;
+  return Object.entries(by)
+    .map(([k, v]) => [k, Math.round((100 * v) / total)])
+    .filter(([, v]) => v >= 1)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${k} ${v}`)
+    .join(', ');
 }
 
 function main() {
@@ -133,7 +155,7 @@ function main() {
   const w = process.argv.indexOf('--world');
   const world = w > 0 ? process.argv[w + 1] : undefined;
   const only = process.argv.slice(4).filter((a, i, all) => a !== '--world' && all[i - 1] !== '--world'); // optional: the styles to run (default all four)
-  for (const style of only.length ? only : ['hands-off', 'presets', 'expert', 'landed']) {
+  for (const style of only.length ? only : ['hands-off', 'presets', 'expert', 'landed', 'merchant', 'fighter', 'noble']) {
     const all = [];
     for (let seed = 1; seed <= seeds; seed++) all.push(run(seed, style, days, { world }));
     const sum = (k) => all.reduce((n, r) => n + r[k], 0);
@@ -164,6 +186,9 @@ function main() {
       'forced /10 days': (sum('decisions') / (seeds * days / 10)).toFixed(2),
       invariants: sum('invariants'),
       ruled: all.filter((r) => r.ruled).length, // P9-T
+      // P12-T: the merchant's sales and their profit over cost; the XP by source over every seed.
+      'sales/profit': `${sum('trades')}/${Math.round(sum('tradeProfit'))}`,
+      'XP by source': xpShares(all),
     });
   }
   console.log(`Prototype G: ${seeds} campaigns × ${days} days, each style on the same seeds`);
