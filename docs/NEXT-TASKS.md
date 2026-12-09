@@ -7142,6 +7142,22 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Explain:** `data/help.js` experience.
 - **Not here:** new skills or systems.
 
+**Done (2026-12-09).** Built in the Brief's order; the rules are data (`data/character.js` `experience`), all provisional (Q-17).
+- **One award:** `CL.character.award(source, amount)`, used by every source. It applies Intelligence once, a Debug weight per source and the overall multiplier, and a daily cap for the farmable sources (battle 2×, trade 1× the next level's cost). P12-08's growth by level is gone.
+- **Battle:** a win gives 20 × the troop power beaten × a difficulty, the square root of their power against your side's (0.2 to 1.5), × 1.25 when a lord leads them; a loss gives a quarter, for those your side felled. On top comes 8 × the power of each foe the hero felled (fought battles only). The same lair cleared within two of its respawns gives half, then a quarter. The report says "+47 XP (31 for the victory, 16 for your blows)", where the old flat rule gave 49.
+- **Other sources:**
+  - trade: 10 × the square root of a sale's profit over what the cargo cost (`c.cargoPaid`, an average per unit); your merchant at half that;
+  - the mill: 20 × the square root of a profitable week;
+  - conquest, by kind (village 2,000 to capital 40,000); nothing for a holding retaken within 7 days of losing it;
+  - holdings each week (village 800 to capital 12,000);
+  - ruling each week: 5,000 + 1,000 × the realm's holdings + 800 × their square;
+  - tournament rounds × the field's strength;
+  - contracts and quests as set.
+- **The curve:** `S` 5 (from 11), and from level 10 never below the GDD's own cost (the two cross near 36), so levels 1–35 cost what they did.
+- **Measured:** bots `progression.js 180 2` for 5 styles; a committed career with `scripts/xp-estimate.js` (new). See the change note.
+- Tests: `tests/progression.test.js` (7 new, 3 updated), `tests/sieges.test.js` (1 new), `tests/tourney.test.js` (2 setups: tournament XP held at 0 for the crowns tests); content and packs know the new table.
+- Open: every weight (Q-17). Ruling is 60% of a committed monarch's whole career. A merchant career levels slowly by design (the square root). The bots don't grow their companies, so the middle levels for a real player are between their pace and the estimate's.
+
 ---
 
 ### P12-T · Integrated validation and acceptance (M–L) — 7.0.0, Specified — **Milestone M7**

@@ -9,7 +9,7 @@
   const UPGRADE_XP = { T1: 40, T2: 100 };
   // Battle XP. Hero: per battle + per enemy defeated. Soldiers: per battle they fought in (half if
   // wounded) + per enemy they personally felled in a real battle.
-  const XP = { heroWin: 25, heroLoss: 5, heroPerKill: 8, heroPerKillLoss: 4, troopWin: 20, troopLoss: 8, troopPerKill: 5 };
+  const XP = { troopWin: 20, troopLoss: 8, troopPerKill: 5 }; // P12-23: the hero's battle XP is in data/character.js `experience.battle`
   const DEFEAT_GOLD_KEPT = 0.8; // GDD §6: lose ~20% of carried crowns
 
   const c = () => CL.campaign;
@@ -325,12 +325,49 @@
   }
 
   /**
-   * Award battle XP to the hero and to the soldiers who took part.
-   * @param {Campaign} camp @param {BattleOutcome} outcome @returns {XpAward}
+   * P12-23: what a fought battle's XP reads: the troop power beaten (all the enemies on a win, those
+   * felled on a loss), your side's power (the company's and those who rode in for you), what the hero
+   * felled, and whether a lord led them. @param {any} g @param {boolean} win
    */
-  function awardXp(camp, { win, kills, wounded, participants = [], soldierKills = {} }) {
-    const heroXp = win ? XP.heroWin + XP.heroPerKill * kills : XP.heroLoss + XP.heroPerKillLoss * kills;
-    const levels = CL.character.gainXp(heroXp, camp);
+  function battleXpFacts(g, win) {
+    const P = (u) => CL.autoresolve.troopPower(u.troop);
+    const foes = (g.enemies || []).filter((u) => u.troop && !u.wagon && !u.contestTarget);
+    const enemyPower = foes.filter((u) => win || !u.alive).reduce((n, u) => n + P(u), 0);
+    const helpers = (g.allies || []).filter((u) => u.outside && u.troop).reduce((n, u) => n + P(u), 0);
+    const party = g.partyId != null ? CL.parties.find(CL.campaign, g.partyId) : null;
+    return { enemyPower, ownPower: CL.autoresolve.playerPower(CL.campaign) + helpers, heroFelled: g.heroFelled || 0, lord: Boolean(party?.lordId), siteId: g.siteId ?? null };
+  }
+
+  /**
+   * P12-23 (D-P12t): the hero's XP for a battle, by the strength beaten. A win: `victory` × the enemy's
+   * power × the difficulty (the square root of their power against your side's, between `floor` and
+   * `ceiling`), × `lord` when a lord led them; a loss gives `loss` of that for those your side felled.
+   * The same lair cleared again soon gives a falling share. Personal: `personal` × the power of the foes
+   * the hero felled (a fought battle only). Without the facts (an older caller), the enemies defeated
+   * count one each. @param {Campaign} camp @param {any} o
+   */
+  function battleXp(camp, o) {
+    const R = CL.character.XP_RULES().battle;
+    const f = o.xpBattle || { enemyPower: o.kills || 0, ownPower: Math.max(1, CL.autoresolve.playerPower(camp)), heroFelled: 0, lord: false, siteId: null };
+    const ratio = f.enemyPower / Math.max(1, f.ownPower);
+    const hard = Math.min(R.ceiling, Math.max(R.floor, Math.sqrt(ratio)));
+    let victory = R.victory * f.enemyPower * hard * (f.lord ? R.lord : 1) * (o.win ? 1 : R.loss);
+    if (o.win && f.siteId) victory *= CL.character.repeatShare(camp, f.siteId);
+    const personal = R.personal * (f.heroFelled || 0);
+    return { victory: Math.round(victory), personal: Math.round(personal), ratio };
+  }
+
+  /**
+   * Award battle XP to the hero (P12-23: by the strength beaten, and their own blows) and to the
+   * soldiers who took part. @param {Campaign} camp @param {BattleOutcome} outcome @returns {XpAward}
+   */
+  function awardXp(camp, outcome) {
+    const { win, wounded, participants = [], soldierKills = {} } = outcome;
+    const b = battleXp(camp, outcome);
+    const v = CL.character.award('battle', b.victory, camp);
+    const p = CL.character.award('personal', b.personal, camp);
+    const heroXp = v.xp + p.xp;
+    const levels = v.levels + p.levels;
     let troopXp = 0;
     for (const s of camp.roster) {
       if (!participants.includes(s.id)) continue;
@@ -340,7 +377,7 @@
       s.xp += xp;
       troopXp += xp;
     }
-    return { heroXp, levels, troopXp, ready: camp.roster.filter(readyFor).length };
+    return { heroXp, victoryXp: v.xp, personalXp: p.xp, levels, troopXp, ready: camp.roster.filter(readyFor).length };
   }
 
   function recruit(troopId, { write = true } = {}) {
@@ -545,6 +582,7 @@
       participants: deployed.map((a) => a.soldierId),
       soldierKills: Object.fromEntries(deployed.map((a) => [a.soldierId, a.kills || 0])),
       soldierAssists: Object.fromEntries(deployed.map((a) => [a.soldierId, a.assists || 0])),
+      xpBattle: battleXpFacts(g, win), // P12-23
     };
     const names = rosterNames(CL.campaign); // before the fallen leave the roster
     const before = CL.chronicle.snapshot(CL.campaign); // P12-20: what the battle makes of them
@@ -743,7 +781,8 @@
       const unlock = un.length ? ` (your points would unlock ${escapeHtml(un.map((x) => CL.content.item(x.item).name).join(', '))})` : '';
       const lv = r.xp.levels ? ` · <strong>Level up! Now level ${CL.campaign.character.level}</strong>${unlock}` : '';
       const ready = r.xp.ready ? ` · ${r.xp.ready} soldier${r.xp.ready === 1 ? '' : 's'} ready to upgrade` : '';
-      lines.push(`+${r.xp.heroXp} XP${lv}${r.xp.troopXp ? ` · troops +${r.xp.troopXp} XP` : ''}${ready}`);
+      const how = r.xp.personalXp ? ` (${r.xp.victoryXp} for the ${win ? 'victory' : 'fight'}, ${r.xp.personalXp} for your blows)` : ''; // P12-23
+      lines.push(`+${r.xp.heroXp} XP${how}${lv}${r.xp.troopXp ? ` · troops +${r.xp.troopXp} XP` : ''}${ready}`);
     }
     if (win) lines.push(`Loot: ${describeItems(r.loot) || 'nothing of value'}`);
     else if (r.lostItem) lines.push(`Taken by your captors: ${CL.content.item(r.lostItem).name}`);
@@ -780,6 +819,7 @@
     upgradeAllPlan,
     upgradeAll,
     awardXp,
+    battleXp,
     resultHtml,
     rosterNames,
     currentSettlement,

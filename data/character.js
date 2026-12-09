@@ -30,6 +30,38 @@
   // P12-08: the cap 99; an advanced piece is measured against level 25 (the end of "developing") and an
   // elite one against 50 (within "experienced"): provisional (docs/PHASE-12-ROADMAP.md, the pacing bands).
   C.budget = { cap: 99, middle: 25, late: 50 };
+  // P12-23 (D-P12t): XP grows with your deeds, as in RuneScape. Every award goes through one
+  // `CL.character.award(source, amount)`, with Intelligence once and a Debug weight per source.
+  // All numbers provisional (Q-17); docs/PHASE-12-VALIDATION.md has the measured pace.
+  //   battle     a win: `victory` × the enemy's troop power beaten × a difficulty from their power
+  //              against your side's (its square root, between `floor` and `ceiling`), a lord leading
+  //              them × `lord`; a loss: `loss` of that for those your side felled. On top, in a fought
+  //              battle, `personal` × the troop power of each foe the hero felled.
+  //   trade      a sale's realised profit over what the goods cost you: `perRoot` × its square root;
+  //              your merchant's at `merchant` of that. Nothing for a loss.
+  //   business   the mill's week: `perRoot` × the square root of its profit, if any.
+  //   conquest   a holding taken by siege or storm, by its kind, once per change of hands; a holding
+  //              taken back within `heldDays` of losing it gives nothing.
+  //   holdings   each fief you hold, each week, by its kind; ruling: a monarch's week, `base`, `perHolding`
+  //              for each holding of the realm and `squared` × the holdings squared (a great realm is
+  //              the late game's deed: the curve doubles every 7 levels, and the company stops growing).
+  //   tourney    a round won, by the round, times the field's strength (P12-22); the title on top.
+  //   repeat     the same lair cleared again within `respawns` of its respawn time (else `days`): each
+  //              clear gives `share` of the last.
+  //   dailyCap   at most this many times the next level's cost from one farmable source in a day
+  //              (battle, trade).
+  C.experience = {
+    battle: { victory: 20, personal: 8, loss: 0.25, floor: 0.2, ceiling: 1.5, lord: 1.25 },
+    trade: { perRoot: 10, merchant: 0.5 },
+    business: { perRoot: 20 },
+    conquest: { village: 2000, fort: 6000, town: 16000, capital: 40000, heldDays: 7 },
+    holdings: { village: 800, fort: 2000, town: 5000, capital: 12000 },
+    ruling: { base: 5000, perHolding: 1000, squared: 800 },
+    tourney: { round: [30, 60, 120], champion: 150 },
+    repeat: { respawns: 2, days: 6, share: 0.5 },
+    dailyCap: { battle: 2, trade: 1 },
+    sources: ['battle', 'personal', 'trade', 'business', 'conquest', 'holdings', 'ruling', 'contract', 'quest', 'tourney']
+  };
   // P12-08 (D-P12m): the rank contract. Every rank-dependent effect is `max × curve(rank)`, the curve one
   // of these: `from` is rank 1's share (a functional beginner); `linear` grows evenly, `concave` (`k`)
   // faster early, easing off. Effective rank (base plus companions, retinue, gear, training) may pass 20

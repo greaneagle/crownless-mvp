@@ -266,6 +266,23 @@
 
   // ---- Taking the fort ----
 
+  /** Is the company at this siege (within the camp's reach of the fort)? */
+  function there(c, sid) {
+    const p = place(sid);
+    return Boolean(p && CL.world.mapDist(c.world.x, c.world.y, p.mapX, p.mapY) <= RULES.camp * 4);
+  }
+  /**
+   * P12-23: XP for a holding taken by a siege or storm you were part of, by its kind (a realm's capital
+   * the most); nothing if you took it back within `heldDays` of losing it.
+   */
+  function conquestXp(c, sid, h) {
+    const X = CL.character.XP_RULES().conquest;
+    const lost = CL.character.xpLog(c).lost[sid];
+    if (lost != null && c.day - lost < X.heldDays) return 0;
+    const capital = Object.keys(c.rulers || {}).some((f) => R().capitalOf?.(f, c) === sid);
+    return CL.character.award('conquest', X[capital ? 'capital' : h.kind] || 0, c).xp;
+  }
+
   /** The fort falls (stormed or surrendered): control passes, and everything that follows from it. */
   function take(c, s, how) {
     const h = R().holding(s.sid, c);
@@ -280,6 +297,7 @@
       h.castellanLeaving = false;
     }
     if (taker) R().transfer(c, s.sid, { controller: taker, sovereign: taker, by: commander, reason: how === 'stormed' ? 'stormed' : 'surrendered', capital: s.army != null });
+    if (taker && (s.by === PLAYER || there(c, s.sid))) conquestXp(c, s.sid, h); // P12-23
     // Weak and restless for a month; the walls broken.
     h.walls = Math.max(0, (h.walls ?? 100) - (how === 'stormed' ? RULES.wallsLost : RULES.wallsLost / 2));
     if (h.garrison) {

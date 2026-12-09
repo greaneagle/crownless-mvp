@@ -249,6 +249,23 @@
   }
 
   /** The payday (js/upkeep.js): every holding's week, and your fiefs' one line. */
+  /**
+   * P12-23: the week's XP for the land you hold (each fief by its kind; your realm's capital as a
+   * capital) and, for a monarch, for ruling (more with each holding of the realm). On the campaign clock
+   * only: payday runs as days pass. @param {Campaign} c @param {string[]} held
+   */
+  function weeklyXp(c, held) {
+    const X = CL.character.XP_RULES();
+    const realm = R().rules(PLAYER, c);
+    const capital = realm ? R().capitalOf?.(realm, c) : null;
+    const land = held.reduce((n, sid) => n + (X.holdings?.[sid === capital ? 'capital' : R().holding(sid, c)?.kind] || 0), 0);
+    if (land) CL.character.award('holdings', land, c);
+    if (realm && X.ruling) {
+      const size = Object.values(c.holdings || {}).filter((h) => h.sovereign === realm).length;
+      CL.character.award('ruling', X.ruling.base + X.ruling.perHolding * size + (X.ruling.squared || 0) * size * size, c);
+    }
+  }
+
   function payday(c, day = c.day) {
     ensureAll(c);
     CL.founding?.stewardWeek(c); // P9-03: your steward's policy sets the tax on your own land
@@ -263,6 +280,7 @@
     CL.armies?.weekly(c); // the armies' upkeep from the treasuries (P9-05)
     CL.houses?.weekly(c); // houses: yours founded, a match sought, petitions, your spouse (P9-06)
     weeklyGrants(c, day);
+    weeklyXp(c, mineNow);
     if (mineNow.length) {
       const parts = mineNow.map((sid) => {
         const r = R().holding(sid, c).report;
@@ -679,5 +697,5 @@
     for (const [f, n] of Object.entries(d?.influence || {})) if (R().isRealm(f) && num(n)) s.influence[f] = clamp(Math.round(n), 0, FULL);
   }
 
-  CL.fiefs = { alerts, essentials, net, RULES, garrisonTarget, garrisonScale, STANCES, GARRISONS, CHOICES, keptPolicies, account, accountOf, cash, bookFor, label, policies, ensure, adminName, week, payday, tick, appoint, dismiss, returnCastellan, setPolicy, fund, givable, offer, weeklyGrants, candidates, decideGrants, give, grantDue, grantLines, answer, conquered, sanitize, count };
+  CL.fiefs = { weeklyXp, alerts, essentials, net, RULES, garrisonTarget, garrisonScale, STANCES, GARRISONS, CHOICES, keptPolicies, account, accountOf, cash, bookFor, label, policies, ensure, adminName, week, payday, tick, appoint, dismiss, returnCastellan, setPolicy, fund, givable, offer, weeklyGrants, candidates, decideGrants, give, grantDue, grantLines, answer, conquered, sanitize, count };
 })(typeof window !== 'undefined' ? window : globalThis);

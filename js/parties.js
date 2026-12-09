@@ -886,7 +886,10 @@
     });
     const kills = enemyFallen.length + joined.filter((j) => j.side === 'enemy').reduce((n, j) => n + j.fallen.length, 0);
     g.battleId = c.battles + 1;
-    const outcome = { battleId: g.battleId, encounter: e.def, win, kills, killed, wounded, saved, medicineUsed, participants: healthy, reinforced: help.list.some((j) => j.side === 'ally') };
+    // P12-23: what its XP reads: the power beaten (all on a win; those felled on a loss), your side's, a lord leading them.
+    const felled = [...enemyFallen, ...joined.filter((j) => j.side === 'enemy').flatMap((j) => j.fallen)];
+    const xpBattle = { enemyPower: win ? pe : felled.reduce((n, id) => n + A().troopPower(id), 0), ownPower: pp, heroFelled: 0, lord: Boolean(e.party?.lordId), siteId: g.siteId ?? null };
+    const outcome = { battleId: g.battleId, encounter: e.def, win, kills, killed, wounded, saved, medicineUsed, participants: healthy, reinforced: help.list.some((j) => j.side === 'ally'), xpBattle };
     const names = CL.party.rosterNames(c); // before the fallen leave the roster
     const before = CL.chronicle.snapshot(c); // P12-20
     // The one commit path (V2-02): result, companion, map, band, events and the save, exactly once.

@@ -166,6 +166,10 @@ declare global {
   interface Campaign {
     /** Save schema version (3 from build 1.2.0). */
     version: number;
+    /** P12-23: the XP guards' record: today's XP by farmable source, lairs cleared lately, holdings lost. */
+    xpLog?: { day: number; by: Record<string, number>; sites: Record<string, number[]>; lost: Record<string, number> };
+    /** P12-23: what a unit of your cargo cost you, on average, by good (for a sale's realised profit). */
+    cargoPaid?: Record<string, number>;
     /** P9-B4: the company's division choices (optional): names, a troop type's division, a soldier's. */
     divisions?: { names: Record<string, string>; troops: Record<string, string>; soldiers: Record<string, string> };
     /** The world (content package) this campaign belongs to, e.g. "border_march". */
@@ -610,6 +614,8 @@ declare global {
   /** What a finished battle hands to CL.party.applyBattleResult. */
   interface BattleOutcome {
     battleId: number;
+    /** P12-23: what its XP reads: the power beaten, your side's, the hero's own felled, a lord leading, the lair. */
+    xpBattle?: { enemyPower: number; ownPower: number; heroFelled: number; lord: boolean; siteId: string | null };
     encounterId?: ContentId;
     encounter?: any;
     win: boolean;
@@ -633,6 +639,9 @@ declare global {
 
   interface XpAward {
     heroXp: number;
+    /** P12-23: for the victory (or the fight lost), and for the hero's own blows. */
+    victoryXp?: number;
+    personalXp?: number;
     levels: number;
     troopXp: number;
     ready: number;
@@ -790,6 +799,8 @@ declare global {
     upgradeAllPlan(camp?: Campaign): { items: Array<{ soldierId: number; from: ContentId; to: ContentId; cost: number }>; total: number; wounded: number; unaffordable: number };
     upgradeAll(camp?: Campaign): { done: number; cost: number };
     awardXp(camp: Campaign, outcome: BattleOutcome): XpAward;
+    /** P12-23: a battle's XP by the strength beaten, and the hero's own blows. */
+    battleXp(camp: Campaign, outcome: any): { victory: number; personal: number; ratio: number };
     resultHtml(info: Record<string, any>): string;
     rosterNames(camp: Campaign): Record<number, string>;
     currentSettlement(camp?: Campaign): any;

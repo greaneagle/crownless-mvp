@@ -451,16 +451,22 @@
       const how = o.style ? CL.content.table('fighting_styles')[o.style]?.words : null;
       lines.unshift(`${o.name} beats you in the ${o.round}.${how ? ` Their style: ${how}.` : ''}`);
       lines.push(finish(c, b.round === 2 ? 'final' : 'out', o));
-    } else if (b.round === 2) {
+    }
+    // P12-23: XP for a round won, by the round and the field's strength at your level; the title on top
+    // (after the prizes, so they are the level you entered at).
+    const X = CL.character.XP_RULES().tourney;
+    const xp = win ? ((X.round?.[b.round] || 0) + (b.round === 2 ? X.champion || 0 : 0)) * field(c, formatOf(b.format)).hp : 0;
+    if (win && b.round === 2) {
       lines.unshift(`You beat ${o.name} in the final!`);
       lines.push(finish(c, 'champion', o));
-    } else {
+    } else if (win) {
       lines.unshift(`You beat ${o.name} in the ${o.round}.`);
       b.round += 1;
       CL.training?.report(c, 'challenge', { host: b.host, round: b.round + 1 });
       const n = boutFighter(c, b);
       lines.push(`Next, the ${n.round}: ${n.name}${n.rival ? ', your rival' : ''}.`);
     }
+    if (xp) CL.character.award('tourney', xp, c);
     CL.diag.log('info', 'Tournament bout', { host: b.host, round: o.round, win, foe: o.name });
     return lines.filter(Boolean).join(' ');
   }

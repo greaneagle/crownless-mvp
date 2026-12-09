@@ -202,6 +202,11 @@
       }
       if (m.stock[g] && !sold[g]) skipped[g] = 'keeping it for a better price';
     }
+    // P12-23: your merchant's realised profit here counts for your XP, at a reduced share.
+    if (profit > 0) {
+      const R = CL.character.XP_RULES().trade;
+      CL.character.award('trade', R.perRoot * R.merchant * Math.sqrt(profit), c);
+    }
     // 2. Buy what should sell better elsewhere.
     for (const good of T().goods().map((x) => x.id)) {
       if (sold[good]) continue; // never buy back what was just sold here

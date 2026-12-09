@@ -294,3 +294,23 @@ test('P10-00: overstretched past a quarter of the land, a realm needs more to be
   assert.ok(c.holdings[s.sid].food > 0, 'food left');
   assert.equal(fell.includes('surrendered'), false, `no surrender for hopeless odds (${fell.join(', ') || 'held'})`);
 });
+
+test('P12-23: a fort taken by your siege gives conquest XP by its kind, once; taken back soon after losing it, none', () => {
+  const { CL, c, S, R } = war();
+  CL.tuning.set('ranks.learning', 0);
+  const got = [];
+  CL.character.onXp((src, xp) => got.push([src, xp]));
+  Object.assign(c.allegiance, { kind: 'vassal', realm: 'valedorn', since: c.day, window: { start: c.day, days: 10 } });
+  const fort = CL.content.get('settlements', 'castra_nova');
+  Object.assign(c.world, { x: fort.mapX, y: fort.mapY, location: 'castra_nova' });
+  const X = CL.character.XP_RULES().conquest;
+  const s = S.begin(c, 'castra_nova');
+  S.take(c, s, 'stormed');
+  assert.equal(R.owner('castra_nova', c), 'valedorn');
+  assert.deepEqual(got.filter((g) => g[0] === 'conquest'), [['conquest', X.fort]]);
+  // Lost a day ago and taken again: nothing.
+  c.xpLog.lost.castra_nova = c.day - 1;
+  const s2 = { ...s, sid: 'castra_nova' };
+  S.take(c, s2, 'stormed');
+  assert.equal(got.filter((g) => g[0] === 'conquest').length, 1);
+});

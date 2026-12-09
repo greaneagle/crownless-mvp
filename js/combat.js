@@ -222,6 +222,7 @@
     g.t = 0;
     g.wave = 0;
     g.kills = 0;
+    g.heroFelled = 0; // P12-23: the troop power of the foes the hero felled (their personal XP)
     g.lastBlowAt = 0;
     g.heroDownNote = false;
     g.helpKills = 0; // enemies cut down by parties that rode in to help (V2-09): theirs, not yours
@@ -795,6 +796,7 @@
     if (target.join != null) CL.reinforce.onDown(g, target);
     if (g.practice && g.practice.firstDown == null) g.practice.firstDown = g.t; // camera test: time to first blood
     if (source) source.kills = (source.kills || 0) + 1; // soldier XP for their own kills
+    if (source && source === g.hero && target.team === 'enemy') g.heroFelled = (g.heroFelled || 0) + CL.autoresolve.troopPower(target.troop); // P12-23
     // Everyone else who wounded it earns an assist (soldiers' service records, V2-03).
     for (const u of target.hitBy || []) if (u !== source) u.assists = (u.assists || 0) + 1;
     target.hitBy = null;
