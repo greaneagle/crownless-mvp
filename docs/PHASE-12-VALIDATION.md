@@ -501,3 +501,7 @@ The bands: a fight a careful player takes is won 56–90% of the time; no kind l
 | Time with none / one / two / three open | 5–11% / 17–35% / 29–42% / 20–41% | 5–12% / 17–29% / 27–38% / 32–39% |
 
 Every region sees an event about every 25–30 days; the cooldowns (12–18 days a kind a region) hold (`happenings-bots`). Refugees stay rare: they need a war or a clash nearby.
+
+## P12-20 (6.20.0): the company's people shown
+
+Presentation only: no rule, timing, roll or save changed. A veteran is 8 battles with the company (the Steadfast milestone); a captain is as before (tier 3, 10 battles; `js/detachments.js`). The result screen's milestones are at most 5 lines; the rest are counted ("And 12 more: see the Party screen."). Tests: `tests/soldiers.test.js` 3 new, `tests/chronicle.test.js` 2 new, `tests/report.test.js` 2 new; browser `company.spec.js` 1 new, `detachments.spec.js` 1 new and 1 extended, desktop and phone.

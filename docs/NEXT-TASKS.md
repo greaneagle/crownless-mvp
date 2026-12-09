@@ -6954,7 +6954,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-20 · The company's people shown (M) — 6.20.0, Specified
+### P12-20 · The company's people shown (M) — ✅ Done in 6.20.0
 
 **Now.** Named soldiers with service records, traits, the roll of honour, the chronicle, companions, officers and detachments (`js/soldiers.js`, `js/traits.js`, `js/chronicle.js`, `js/companion.js`, `js/retinue.js`, `js/detachments.js`); veterans by tier and style.
 

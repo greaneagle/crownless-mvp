@@ -1,3 +1,15 @@
+## v6.20.0 — The company's people shown (P12-20) · 2026-12-09
+
+### Added
+- A soldier's card lists their notable deeds: the company's records they hold (most felled, most battles, longest served), their best fight, the wounds they came back from and their promotions. It says whether they can captain a patrol, and if not, what they still need.
+- Veterans (8 battles or more) carry a ★ in the company list and are counted in each troop group; a new Veterans filter shows only them.
+- "Officers and veterans" on the Party screen: your companions, surgeon, quartermaster, merchant, castellans, patrol captains, and the soldiers fit to captain, in one folded list.
+- After a battle, the result screen tells what it made of your people: a veteran who fell, a trait earned, a soldier who became a veteran or can now captain a patrol. Veterans are marked among those who stood out.
+
+### Changed
+- The Detachments screen shows each captain's troop, battles and trait. When nobody can lead a patrol, it names the soldier closest to it and what they lack.
+- The roll of honour marks the veterans among the fallen and retired.
+
 ## v6.19.0 — Contracts and world events (P12-19) · 2026-12-08
 
 ### Changed
