@@ -323,3 +323,67 @@ test('a damaged soldier entry is repaired, not lost: a missing name is drawn, ba
   assert.deepEqual(plain(s.record), { battles: 0, victories: 0, kills: 0, assists: 0, wounds: 0, captures: 0, wagesPaid: 12 });
   assert.deepEqual(plain(s.notes), [{ day: 3, kind: 'captured' }]);
 });
+
+// ---- P12-20: the company's people shown ----
+
+test('P12-20: a soldier’s notable deeds come from their record and notes: company records, best fight, wounds, promotions', () => {
+  const { CL, c } = at('stonebridge');
+  const a = hire(CL, 'levy');
+  const b = hire(CL, 'levy');
+  c.day = 30;
+  Object.assign(a.record, { kills: 11, battles: 9, wounds: 3 });
+  Object.assign(b.record, { kills: 2, battles: 12 });
+  a.joined = 0;
+  b.joined = 5;
+  CL.soldiers.note(a, { day: 4, kind: 'notable', kills: 3, foe: 'Looters' });
+  CL.soldiers.note(a, { day: 9, kind: 'notable', kills: 5, foe: 'Wolf Bandits' });
+  CL.soldiers.note(a, { day: 10, kind: 'promoted', to: 'footman' });
+  a.troop = 'footman';
+  const d = CL.soldiers.deeds(c, a);
+  assert.deepEqual(plain(d), [
+    "The company's best fighter: 11 felled.",
+    'The longest in the company: 30 days.',
+    `Best fight: felled 5 fighting Wolf Bandits on day ${CL.party.dayNumber(9)}.`,
+    'Wounded 3 times, and came back each time.',
+  ]);
+  assert.ok(d.length <= CL.soldiers.DEEDS_MAX);
+  assert.deepEqual(plain(CL.soldiers.deeds(c, b)), ['More battles than anyone in the company: 12.']);
+  const fresh = hire(CL, 'levy');
+  assert.deepEqual(plain(CL.soldiers.deeds(c, fresh)), [], 'a new recruit has none yet');
+  // Nothing is stored: the soldier's saved fields are as they were.
+  assert.equal(Object.hasOwn(a, 'deeds'), false);
+});
+
+test('P12-20: veterans (8 battles) are marked and filtered; captaincy says what a soldier lacks', () => {
+  const { CL, c } = at('stonebridge');
+  const a = hire(CL, 'levy');
+  const g = hire(CL, 'levy');
+  g.troop = 'guard';
+  assert.equal(CL.soldiers.isVeteran(a), false);
+  a.record.battles = CL.soldiers.VETERAN;
+  a.record.kills = 4;
+  assert.equal(CL.soldiers.isVeteran(a), true);
+  assert.equal(CL.soldiers.veteranText(a), 'Veteran · 8 battles, 4 felled');
+  assert.deepEqual(plain(CL.soldiers.list(c, 'veteran').map((s) => s.id)), [a.id]);
+  assert.equal(CL.soldiers.captaincy(a).text, 'Can captain a patrol after training to tier 3 and 2 more battles.');
+  g.record.battles = 9;
+  assert.deepEqual(plain(CL.soldiers.captaincy(g)), { can: false, text: 'Can captain a patrol after 1 more battle.' });
+  g.record.battles = 10;
+  assert.equal(CL.soldiers.captaincy(g).can, true);
+  // The same rule as the detachments' captains.
+  assert.deepEqual(plain(CL.detachments.captains(c).filter((k) => k.kind === 'soldier').map((k) => k.id)), [g.id]);
+});
+
+test('P12-20: the officers: followers, castellans and those fit to captain, in plain lines', () => {
+  const { CL, c } = at('stonebridge');
+  const g = hire(CL, 'levy');
+  g.troop = 'guard';
+  g.record.battles = 10;
+  c.followers = { ...(c.followers || {}), surgeon: { name: 'Hild the Leech' } };
+  const lines = CL.soldiers.officers(c);
+  assert.ok(lines.includes('Hild the Leech: your surgeon.'), lines.join(' | '));
+  assert.ok(lines.includes(`Fit to captain: ${g.name}.`), lines.join(' | '));
+  c.followers.surgeon = null;
+  g.record.battles = 3;
+  assert.deepEqual(plain(CL.soldiers.officers(c)).filter((l) => !/companion/.test(l)), []);
+});

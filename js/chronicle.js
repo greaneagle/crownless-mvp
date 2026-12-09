@@ -33,6 +33,7 @@
   const HONOUR_MAX = 60;
   const NOTABLE_KILLS = 8;
   const NAMES_MAX = 6; // names kept on one entry
+  const MILESTONES_MAX = 5; // P12-20: lines about the company's people on a result screen
   const KINDS = ['founded', 'begun', 'recruited', 'promoted', 'battle', 'deserted', 'retired', 'quest', 'happening', 'tourney', 'practice', 'business', 'holding', 'allegiance'];
   const HOW = ['fell', 'deserted', 'retired'];
 
@@ -229,7 +230,8 @@
     const served = h.joined === null ? 'served before the records' : `served ${Math.max(0, Math.round(h.left - h.joined))} days`;
     const stats = [`${h.battles} battle${h.battles === 1 ? '' : 's'}`, `${h.kills} kill${h.kills === 1 ? '' : 's'}`, `${h.wounds} wound${h.wounds === 1 ? '' : 's'}`, `${h.wagesPaid} crowns paid`].join(' · ');
     const trait = CL.traits?.def(h.trait);
-    return { title: `${h.name}${from}, ${troopName(h.troop)}${trait ? ` · ${trait.name}` : ''}`, line: `${how} on day ${P.dayNumber(h.left)} · ${served} · ${stats}` };
+    const vet = h.battles >= (CL.soldiers.VETERAN || 8) ? ' · veteran' : ''; // P12-20
+    return { title: `${h.name}${from}, ${troopName(h.troop)}${trait ? ` · ${trait.name}` : ''}${vet}`, line: `${how} on day ${P.dayNumber(h.left)} · ${served} · ${stats}` };
   }
 
   // ---- Who did what (the result screen) ----
@@ -238,7 +240,7 @@
    * The battle's standouts, for the result screen: the hero's tally and up to three soldiers by kills,
    * then assists. Plain text lines. @param {any} g @param {Record<number, string>} names
    */
-  function standouts(g, names) {
+  function standouts(g, names, before = null) {
     const out = [];
     if (g.hero?.kills) out.push(`You felled ${g.hero.kills}`);
     const mine = g.allies
@@ -249,11 +251,46 @@
       const bits = [];
       if (u.kills) bits.push(`${u.kills} felled`);
       if (u.assists) bits.push(`${u.assists} helped down`);
-      out.push(`${names[u.soldierId] || 'A soldier'} ${bits.join(', ')}`);
+      const vet = (before?.[u.soldierId]?.battles || 0) >= (CL.soldiers.VETERAN || 8) ? ' (veteran)' : ''; // P12-20
+      out.push(`${names[u.soldierId] || 'A soldier'}${vet} ${bits.join(', ')}`);
     }
     const mara = g.allies.find((u) => u.companion && (u.kills || 0) > 0);
     if (mara) out.push(`${CL.companion.def(mara.companion)?.name || 'Your companion'} ${mara.kills} felled`);
     return out;
+  }
+
+  // ---- The people in a battle (P12-20) ----
+
+  /**
+   * Each soldier's standing before a battle, to tell afterwards what it made of them.
+   * @param {Campaign} c @returns {Record<number, { battles: number, trait: string | null, captain: boolean }>}
+   */
+  function snapshot(c) {
+    return Object.fromEntries(c.roster.map((s) => [s.id, { battles: s.record.battles, trait: s.trait || null, captain: CL.soldiers.captaincy(s).can }]));
+  }
+
+  /**
+   * What the battle made of the company's people, in words: veterans who fell, traits earned, new
+   * veterans, and those now fit to captain. At most MILESTONES_MAX lines; the rest are counted.
+   * @param {Campaign} c @param {ReturnType<typeof snapshot>} before @param {number[]} killed @param {Record<number, string>} names
+   */
+  function milestones(c, before, killed, names) {
+    const V = CL.soldiers.VETERAN;
+    const out = [];
+    for (const id of killed) {
+      const b = before[id];
+      if (b && b.battles + 1 >= V) out.push(`${names[id] || 'A soldier'} fell, a veteran of ${b.battles + 1} battles.`);
+    }
+    for (const s of c.roster) {
+      const b = before[s.id];
+      if (!b) continue;
+      const t = !b.trait && CL.traits?.def(s.trait);
+      if (t) out.push(`${s.name} became ${t.name}.`);
+      if (b.battles < V && s.record.battles >= V) out.push(`${s.name} is now a veteran of ${s.record.battles} battles.`);
+      if (!b.captain && CL.soldiers.captaincy(s).can) out.push(`${s.name} can now captain a patrol.`);
+    }
+    if (out.length <= MILESTONES_MAX) return out;
+    return [...out.slice(0, MILESTONES_MAX - 1), `And ${out.length - MILESTONES_MAX + 1} more: see the Party screen.`];
   }
 
   // ---- Saves ----
@@ -342,5 +379,5 @@
   /** Save migration 6 → 7 (pure): an empty roll of honour, and a chronicle that begins now. @param {Record<string, any>} d */
   const migrate = (d) => ({ ...d, version: 7, chronicle: [{ day: Number.isFinite(d.day) && d.day >= 0 ? d.day : 0, kind: 'begun' }], honour: blankHonour() });
 
-  CL.chronicle = { CHRONICLE_MAX, HONOUR_MAX, NOTABLE_KILLS, KINDS, HOW, blank, blankHonour, add, honour, quest, text, recent, honourText, standouts, sanitize, migrate };
+  CL.chronicle = { CHRONICLE_MAX, HONOUR_MAX, NOTABLE_KILLS, MILESTONES_MAX, snapshot, milestones, KINDS, HOW, blank, blankHonour, add, honour, quest, text, recent, honourText, standouts, sanitize, migrate };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -90,3 +90,23 @@ test('auto-resolve keeps its result screen as it was (no report, nothing folded 
   assert.doesNotMatch(html, /details/);
   assert.match(html, /Enemies defeated: 3/);
 });
+
+test('P12-20: the result screen tells what the battle made of the company’s people, on top and escaped', () => {
+  const { CL } = battle();
+  const html = CL.party.resultHtml({ win: true, r: { gold: 5, renown: 1, loot: {}, xp: null }, kills: 3, killed: [], wounded: [], survivors: 5, names: {}, people: ['Tam <Owl> became Steadfast.'] });
+  assert.match(html, /<span class="reportPeople">Tam &#60;Owl&#62; became Steadfast\.<\/span>/);
+  const none = CL.party.resultHtml({ win: true, r: { gold: 5, renown: 1, loot: {}, xp: null }, kills: 3, killed: [], wounded: [], survivors: 5, names: {} });
+  assert.doesNotMatch(none, /reportPeople/);
+});
+
+test('P12-20: a fought battle’s result names a soldier’s trait earned in it', () => {
+  const { CL, c, g } = battle([{ looter: 1 }], ['footman', 'footman']);
+  const s = c.roster[0];
+  s.record.battles = 7;
+  for (const e of g.enemies) e.alive = false;
+  g.kills = 1;
+  CL.combat.update(0.05);
+  assert.equal(s.trait, 'steadfast');
+  assert.match(g.result.html, new RegExp(`${s.name} became Steadfast\\.`));
+  assert.match(g.result.html, new RegExp(`${s.name} is now a veteran of 8 battles\\.`));
+});

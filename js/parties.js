@@ -888,6 +888,7 @@
     g.battleId = c.battles + 1;
     const outcome = { battleId: g.battleId, encounter: e.def, win, kills, killed, wounded, saved, medicineUsed, participants: healthy, reinforced: help.list.some((j) => j.side === 'ally') };
     const names = CL.party.rosterNames(c); // before the fallen leave the roster
+    const before = CL.chronicle.snapshot(c); // P12-20
     // The one commit path (V2-02): result, companion, map, band, events and the save, exactly once.
     CL.reinforce.lock(g, [e.party?.id, ...joined.map((j) => j.id)]); // they wait while the hours pass (§9.5)
     let r;
@@ -902,7 +903,7 @@
       win,
       auto: true, // drawn over the world map, not a battlefield
       ...r,
-      html: CL.party.resultHtml({ win, r, kills, killed, wounded, saved, medicineUsed, survivors: healthy.length - fallen.length, auto: { pp, pe, odds: assessed.odds, reasons }, names, wagon: e.def.objective === 'wagon' ? (win ? 'saved' : 'lost') : null }),
+      html: CL.party.resultHtml({ win, r, kills, killed, wounded, saved, medicineUsed, survivors: healthy.length - fallen.length, auto: { pp, pe, odds: assessed.odds, reasons }, names, wagon: e.def.objective === 'wagon' ? (win ? 'saved' : 'lost') : null, people: CL.chronicle.milestones(c, before, killed, names) }),
     };
     CL.diag.log('info', 'Auto-resolved', { ...outcome, encounter: e.def.id, pp, pe });
     CL.ui.changeMode('result');

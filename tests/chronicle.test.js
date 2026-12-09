@@ -174,3 +174,49 @@ test('who did what: the result screen names the hero’s tally and the soldiers 
   CL.combat.update(0.05);
   assert.match(g.result.html, /Who did what: You felled 2 · /);
 });
+
+test('P12-20: a battle’s milestones: a veteran fallen, a trait earned, a new veteran, a new captain', () => {
+  const { CL, c } = company();
+  for (const t of ['levy', 'levy', 'guard', 'levy']) CL.save.addSoldier(c, t);
+  const [old, steady, cap, plain1] = c.roster;
+  old.record.battles = 9;
+  steady.record.battles = 7;
+  cap.record.battles = 9;
+  plain1.record.battles = 1;
+  const names = Object.fromEntries(c.roster.map((s) => [s.id, s.name]));
+  const before = CL.chronicle.snapshot(c);
+  battle(CL, c, { killed: [old.id] });
+  const lines = CL.chronicle.milestones(c, before, [old.id], names);
+  assert.deepEqual(plain(lines), [
+    `${names[old.id]} fell, a veteran of 10 battles.`,
+    `${steady.name} became Steadfast.`,
+    `${steady.name} is now a veteran of 8 battles.`,
+    `${cap.name} became Steadfast.`,
+    `${cap.name} can now captain a patrol.`,
+  ]);
+  // An ordinary battle says nothing.
+  const again = CL.chronicle.snapshot(c);
+  battle(CL, c, {});
+  assert.deepEqual(plain(CL.chronicle.milestones(c, again, [], names)), []);
+});
+
+test('P12-20: many milestones are capped, the rest counted; veterans are marked among the standouts and on the roll', () => {
+  const { CL, c } = company();
+  for (let i = 0; i < 8; i++) CL.save.addSoldier(c, 'levy');
+  for (const s of c.roster) s.record.battles = 7;
+  const names = Object.fromEntries(c.roster.map((s) => [s.id, s.name]));
+  const before = CL.chronicle.snapshot(c);
+  battle(CL, c, {});
+  const lines = CL.chronicle.milestones(c, before, [], names);
+  assert.equal(lines.length, CL.chronicle.MILESTONES_MAX);
+  assert.match(lines.at(-1), /^And 12 more: see the Party screen\.$/);
+  // Standouts: a veteran before the battle is marked.
+  CL.combat.startBattle({ id: 't', name: 't', map: 'grass_field', waves: [{ looter: 2 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 } });
+  const g = CL.game;
+  Object.assign(g.allies[0], { kills: 2 });
+  const out = CL.chronicle.standouts(g, names, CL.chronicle.snapshot(c));
+  assert.equal(out[0], `${names[g.allies[0].soldierId]} (veteran) 2 felled`);
+  // The roll of honour says veteran for one who served 8 battles or more.
+  const e = CL.chronicle.honour(c, c.roster[0], 'retired');
+  assert.match(CL.chronicle.honourText(e).title, / · veteran$/);
+});

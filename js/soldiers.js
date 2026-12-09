@@ -28,7 +28,7 @@
   const NOTABLE_KILLS = 3; // felling this many in one battle earns a note
   const RECORD_KEYS = ['battles', 'victories', 'kills', 'assists', 'wounds', 'captures', 'wagesPaid'];
   const NOTE_KINDS = ['joined', 'veteran', 'wounded', 'promoted', 'captured', 'notable', 'feted', 'trait'];
-  const FILTERS = ['all', 'fit', 'wounded', 'ready', 'infantry', 'archer', 'cavalry'];
+  const FILTERS = ['all', 'fit', 'wounded', 'ready', 'veteran', 'infantry', 'archer', 'cavalry'];
   const ROMAN = ['', '', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X'];
 
   /** @returns {SoldierRecord} */
@@ -270,6 +270,7 @@
       fit: (s) => s.woundedUntil === null,
       wounded: (s) => s.woundedUntil !== null,
       ready: (s) => CL.party.readyFor(s) && CL.party.upgradeOptions(s.troop).length > 0,
+      veteran: (s) => isVeteran(s), // P12-20
       infantry: (s) => role(s) === 'infantry',
       archer: (s) => role(s) === 'archer',
       cavalry: (s) => role(s) === 'cavalry',
@@ -279,6 +280,99 @@
 
   /** Where they joined, or how they came. @param {Soldier} s */
   const originText = (s) => (s.origin ? placeName(s.origin) : s.joined === null ? 'before the records' : 'on the road');
+
+  // ---- P12-20: the company's people shown (derived from the records; nothing new is saved) ----
+
+  /** A veteran: this many battles with the company (the Steadfast milestone). */
+  const VETERAN = 8;
+  const DEEDS_MAX = 4;
+  /** @param {Soldier | null | undefined} s */
+  const isVeteran = (s) => (s?.record?.battles || 0) >= VETERAN;
+  const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+
+  /**
+   * Who leads the company's records: the soldier with the most kills, the most battles, and the
+   * longest service (each only when someone has any; the first in the roster wins a tie).
+   * @param {Campaign} c @returns {{ kills: number | null, battles: number | null, served: number | null }}
+   */
+  function firsts(c) {
+    /** @param {(s: Soldier) => number} f */
+    const top = (f) => {
+      let best = null;
+      let most = 0;
+      for (const s of c.roster) {
+        const v = f(s);
+        if (v > most) [best, most] = [s.id, v];
+      }
+      return best;
+    };
+    return {
+      kills: top((s) => s.record.kills),
+      battles: top((s) => s.record.battles),
+      served: top((s) => (s.joined === null ? 0 : c.day - s.joined)),
+    };
+  }
+
+  /**
+   * A soldier's notable deeds, in words (at most DEEDS_MAX): the company's records they hold, their best
+   * fight still in their notes, the wounds they came back from, and their promotions.
+   * @param {Campaign} c @param {Soldier} s @returns {string[]}
+   */
+  function deeds(c, s) {
+    const out = [];
+    const f = firsts(c);
+    if (f.kills === s.id) out.push(`The company's best fighter: ${s.record.kills} felled.`);
+    if (f.battles === s.id) out.push(`More battles than anyone in the company: ${s.record.battles}.`);
+    if (f.served === s.id && c.day - (s.joined ?? c.day) >= 1) out.push(`The longest in the company: ${Math.floor(c.day - (s.joined ?? c.day))} days.`);
+    const best = s.notes.filter((n) => n.kind === 'notable').sort((a, b) => (b.kills || 0) - (a.kills || 0) || a.day - b.day)[0];
+    if (best) out.push(`Best fight: felled ${best.kills}${best.foe ? ` fighting ${best.foe}` : ''} on day ${CL.party.dayNumber(best.day)}.`);
+    if (s.record.wounds >= 2) out.push(`Wounded ${times(s.record.wounds)}, and came back each time.`);
+    const promoted = s.notes.filter((n) => n.kind === 'promoted').length;
+    if (promoted) out.push(`Promoted ${times(promoted)}, now ${CL.content.troop(s.troop).name}.`);
+    return out.slice(0, DEEDS_MAX);
+  }
+
+  /** The short line beside a veteran's name in a list: "Veteran · 12 battles, 9 felled". @param {Soldier} s */
+  const veteranText = (s) => (isVeteran(s) ? `Veteran · ${s.record.battles} battles${s.record.kills ? `, ${s.record.kills} felled` : ''}` : '');
+
+  /**
+   * Can they lead a patrol or a division (js/detachments.js's captains), and if not, what they lack.
+   * @param {Soldier} s @returns {{ can: boolean, text: string }}
+   */
+  function captaincy(s) {
+    const need = CL.detachments?.CAPTAIN || { tier: 'T3', battles: 10 };
+    const tier = CL.content.troop(s.troop).tier === need.tier;
+    const more = Math.max(0, need.battles - s.record.battles);
+    if (tier && !more) return { can: true, text: 'Fit to captain a patrol or a division.' };
+    const lack = [tier ? '' : `training to tier ${need.tier.slice(1)}`, more ? `${more} more battle${more === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
+    return { can: false, text: `Can captain a patrol after ${lack}.` };
+  }
+
+  /**
+   * The company's officers and those who could be: companions, followers, castellans, patrol captains,
+   * and the veterans fit to captain. Plain lines, in that order. @param {Campaign} c @returns {string[]}
+   */
+  function officers(c) {
+    const out = [];
+    const m = c.companion;
+    if (m) {
+      const away = m.detached ? ', leading a patrol' : m.woundedUntil !== null ? ', wounded' : m.away ? ', away' : '';
+      out.push(`${CL.companion.def(m.id)?.name || 'Your companion'}: your companion${away}.`);
+    }
+    for (const r of c.retinue || []) out.push(`${CL.retinue.name(r)}: with the company${r.detached ? ', leading a patrol' : r.woundedUntil !== null ? ', wounded' : ''}.`);
+    const f = /** @type {any} */ (c.followers || {});
+    if (f.surgeon) out.push(`${f.surgeon.name}: your surgeon.`);
+    if (f.quartermaster) out.push(`${f.quartermaster.name}: your quartermaster.`);
+    if (f.merchant) out.push(`${f.merchant.name}: your merchant.`);
+    for (const sid of Object.keys(c.holdings || {})) {
+      const k = c.holdings[sid]?.castellan;
+      if (k?.name) out.push(`${k.name}: castellan of ${placeName(sid)}.`);
+    }
+    for (const d of CL.detachments?.active(c) || []) if (d.captain.kind === 'soldier') out.push(`${CL.detachments.captainName(c, d)}: captain of a patrol, ${d.soldiers.length} soldiers.`);
+    const fit = c.roster.filter((s) => captaincy(s).can);
+    if (fit.length) out.push(`Fit to captain: ${fit.slice(0, 4).map((s) => s.name).join(', ')}${fit.length > 4 ? ` and ${fit.length - 4} more` : ''}.`);
+    return out;
+  }
 
   /** Give a soldier a new name. Returns the cleaned name, or null if it was empty. @param {Campaign} c @param {number} id @param {string} name */
   function rename(c, id, name) {
@@ -386,6 +480,14 @@
     wageShares,
     list,
     originText,
+    VETERAN,
+    DEEDS_MAX,
+    isVeteran,
+    firsts,
+    deeds,
+    veteranText,
+    captaincy,
+    officers,
     placeName,
     rename,
     cleanName,
