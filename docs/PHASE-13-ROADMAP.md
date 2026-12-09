@@ -2,6 +2,8 @@
 
 _Written 2026-11-28 at build 5.19.0, from the owner's Phase 12 assignment (decision D-P12b). Updated 2026-12-09 at build 6.22.0 to record the owner's direction for the guided opening. This is a preliminary roadmap. Detailed task planning starts after Phase 12 (7.0.0), when the owner authorises it._
 
+_A draft of the opening's tasks and the decisions they need: `docs/PHASE-13-PLAN.md` (2026-12-09, for the owner's review)._
+
 ## 1. Why a separate phase
 
 The owner agrees that Crownless would gain from richer authored personalities, individual characters, companion dialogue, regional lore and history, warmth and humour, and decided (2026-11-28) that this belongs **after** Phase 12:
