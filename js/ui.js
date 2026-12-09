@@ -1031,7 +1031,23 @@
       const men = h.kind === 'fort' ? `Garrison ${F.count(h.garrison)} (target ${F.garrisonTarget(h)})${h.walls < 100 ? ` · walls ${h.walls}%` : ''}` : `Militia ${h.militia}`;
       card.append(el('p', '', `${men} · prosperity ${h.prosperity} · unrest ${h.unrest}${h.unrest > F.RULES.unrest.stop ? ' (pays and recruits nothing)' : ''} · treasury ${F.cash(c, sid)} crowns`));
       const r = h.report;
-      card.append(el('p', 'fiefReport', r ? `Last week: tax ${r.tax}, due ${r.due}, wages ${r.wages}${r.unpaid ? ` (${r.unpaid} unpaid)` : ''}${r.steward ? `, steward ${r.steward}` : ''}${r.repairs ? `, repairs ${r.repairs}` : ''}${r.refill ? `, recruits ${r.refill}` : ''}.` : 'No week run yet: the first report comes on payday.'));
+      // P12-21: the week's essentials; what needs you, or all well; the accounts folded away.
+      card.append(el('p', 'fiefReport', F.essentials(c, sid)));
+      const warn = F.alerts(c, sid);
+      if (warn.length) {
+        const ul = el('ul', 'fiefAlerts');
+        for (const a of warn) {
+          const li = el('li', '', `${a.text.charAt(0).toUpperCase()}${a.text.slice(1)}`);
+          li.dataset.alert = a.kind;
+          ul.append(li);
+        }
+        card.append(ul);
+      } else if (r) card.append(el('p', 'fiefWell', 'All well.'));
+      if (r) {
+        const acc = el('details', 'fiefAccounts');
+        acc.append(el('summary', '', 'The week’s accounts'), el('p', '', `Tax ${r.tax}, due ${r.due}, wages ${r.wages}${r.unpaid ? ` (${r.unpaid} unpaid)` : ''}${r.steward ? `, steward ${r.steward}` : ''}${r.repairs ? `, repairs ${r.repairs}` : ''}${r.refill ? `, recruits ${r.refill}` : ''}.`));
+        card.append(acc);
+      }
       const pol = el('div', 'row');
       if (h.kind === 'fort') pol.append(btn(`Garrison: ${h.policies.garrison}`, () => F.setPolicy(c, sid, 'garrison', next(F.GARRISONS, h.policies.garrison))));
       pol.append(btn(`Tax: ${h.policies.tax}`, () => F.setPolicy(c, sid, 'tax', next(F.STANCES, h.policies.tax))));
@@ -3788,7 +3804,19 @@
         leave.push(allegianceCard(c, 'release', a.realm, 'Ask for release', 'Ask for release', redo));
         leave.push(allegianceCard(c, 'defect', a.realm, 'Break your oath', 'Defect', redo));
       }
-      $('#realmScreen').replaceChildren(tabs, me, ...leave, ...armyCards(c, redo), ...risingCards(c, redo));
+      // P12-21: the ways to rise without conquest, with where you stand on each.
+      const ways = CL.allegiance.paths(c);
+      const pathsCard = el('div', 'contractCard realmCard pathsCard');
+      if (ways.length) {
+        const ul = el('ul', 'realmList');
+        for (const w of ways) {
+          const li = el('li', '', w.text);
+          li.dataset.path = w.path;
+          ul.append(li);
+        }
+        pathsCard.append(el('h3', '', 'Paths to influence'), ul);
+      }
+      $('#realmScreen').replaceChildren(tabs, me, ...(ways.length ? [pathsCard] : []), ...leave, ...armyCards(c, redo), ...risingCards(c, redo));
       return;
     }
     for (const f of R.realms()) {
@@ -3935,7 +3963,10 @@
     const card = el('div', 'contractCard lordAskCard');
     card.dataset.person = pid;
     card.append(el('h3', '', `Ask ${R.titled(pid, c)}`), ...N.lordLines(c, pid).slice(1).map((l) => el('p', '', l)));
+    const wish = N.wants(c, pid); // P12-21: the favour that would win them
+    if (wish) card.append(el('p', 'lordWants', wish));
     const can = N.askable(c, pid);
+    const ahead = N.outlook(c, pid); // P12-21: each answer before you ask, with its weightiest reasons
     const labels = { siege: 'Join my siege', relief: 'Relieve my fort', ride: 'Ride with me', back: 'Back my claim' };
     const row = el('div', 'row');
     for (const kind of ['siege', 'relief', 'ride', 'back']) {
@@ -3954,6 +3985,18 @@
       row.append(b);
     }
     card.append(row);
+    const outlookList = (kinds) => {
+      const ul = el('ul', 'lordOutlook');
+      for (const kind of kinds.filter((k) => ahead[k])) {
+        const li = el('li', '', '');
+        li.dataset.outlook = kind;
+        li.dataset.answer = ahead[kind].answer;
+        li.append(el('b', '', `${{ ...labels, marriage: 'Marriage' }[kind]}: `), document.createTextNode(ahead[kind].line));
+        ul.append(li);
+      }
+      return ul.children.length ? [ul] : [];
+    };
+    card.append(...outlookList(['siege', 'relief', 'ride', 'back']));
     // P9-06: a marriage, proposed by you (with a dowry, if you will); answered by the same model.
     if (CL.houses) {
       const may = CL.houses.canMarry(c, 'player', pid);
@@ -3973,7 +4016,7 @@
         b.dataset.ask = dowry ? 'marryDowry' : 'marry';
         wed.append(b);
       }
-      card.append(wed);
+      card.append(wed, ...outlookList(['marriage']));
     }
     const why = Object.values(can).find((k) => !k.ok && k.why)?.why;
     if (why && !Object.values(can).some((k) => k.ok)) card.append(el('p', 'lordWhyNot', `${why}.`));

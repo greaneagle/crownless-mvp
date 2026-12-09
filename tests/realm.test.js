@@ -187,3 +187,40 @@ test('captured heroes are released at a settlement that will have them', () => {
   CL.world.onBattleResolved(false, null);
   assert.equal(CL.realm.owner(CL.game.releasedAt, c), 'aurelian');
 });
+
+test('P12-21: the paths to influence without conquest, each with where you stand on it', () => {
+  const { CL } = loadGame({ party: true });
+  const c = CL.campaign;
+  const AL = CL.allegiance;
+  const keys = () => AL.paths(c).map((p) => p.path).join(',');
+  assert.equal(keys(), 'serve,swear,lords,marriage,standing', 'independent: service, fealty, the lords, marriage, standing');
+  const swear = AL.paths(c).find((p) => p.path === 'swear').text;
+  assert.match(swear, /^Swear fealty to the .+: you need their friendship \(you are Neutral\), 150 renown \(you have \d+\), 20 days as their mercenary \(you have 0\)\.$/);
+  assert.match(AL.paths(c).find((p) => p.path === 'lords').text, /^The lords: 0 are your friends, 0 think well of you, 0 think ill\./);
+  // Sworn and landless: the road to land, with your service so far.
+  Object.assign(c.allegiance, { kind: 'vassal', realm: 'valedorn', since: c.day, serviceDays: 12, window: { start: c.day, days: 0 } });
+  assert.equal(keys(), 'land,lords,marriage,standing');
+  assert.match(AL.paths(c)[0].text, /after 30 days of service \(you have 12\)/);
+  // Ruling: nothing to list.
+  c.rulers.valedorn = 'player';
+  assert.equal(AL.paths(c).length, 0);
+});
+
+test('P12-21: recovery after losing land: defected, the fief is lost but the claim kept, and the ways back are listed', () => {
+  const { CL } = loadGame({ party: true });
+  const c = CL.campaign;
+  Object.assign(c, { gold: 500, renown: 200 });
+  Object.assign(c.allegiance, { kind: 'vassal', realm: 'valedorn', since: c.day - 40, serviceDays: 40, window: { start: c.day, days: 10 } });
+  CL.realm.transfer(c, 'westholt_castle', { holder: 'player', willing: true, reason: 'test' });
+  const men = c.roster.length;
+  assert.equal(CL.allegiance.act(c, 'defect', 'valedorn').ok, true);
+  assert.equal(CL.realm.fiefsOf('player', c).length, 0, 'the fief is lost');
+  assert.equal(c.allegiance.kind, 'independent');
+  assert.equal(c.roster.length, men, 'the company is yours');
+  assert.equal(c.gold, 500, 'and its money');
+  const ways = CL.allegiance.paths(c);
+  assert.match(ways.find((p) => p.path === 'claims').text, /^Your claims: Westholt Castle\. Ask your liege to press them, buy them back, or serve for them \(the Fief tab\)\.$/);
+  assert.ok(ways.some((p) => p.path === 'serve'), 'service elsewhere');
+  const k = CL.claims.card(c, 'westholt_castle');
+  assert.ok(k.lines.some((l) => /^Retake it by siege/.test(l)), 'and the claim card says how it could be pressed');
+});

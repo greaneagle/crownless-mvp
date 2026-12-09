@@ -587,3 +587,34 @@ test('a ransom petition accepted frees the kin (P8-07’s path, fixed in 3.6.0)'
   assert.equal(L.prisonerOf(c, id('hawise_greymantle')), null);
   assert.equal(c.people[id('hawise_greymantle')].status, 'free');
 });
+
+test('P12-21: the answer before you ask: the same answer as asking, its weightiest reasons, and nothing changed', () => {
+  const { c, N, id } = world();
+  vassal(c);
+  const tancred = id('tancred_greymantle');
+  const before = JSON.stringify(c);
+  const ahead = N.outlook(c, tancred);
+  assert.equal(JSON.stringify(c), before, 'looking ahead changes nothing');
+  assert.deepEqual(Object.keys(ahead), ['ride'], 'only what you may ask: no siege, relief or claim of yours');
+  assert.match(ahead.ride.line, /^Would ask \d+ crowns: .+ \([+−]\)\.( .+ \([+−]\)\.)?$/);
+  const r = N.ask(c, tancred, 'ride');
+  assert.equal(ahead.ride.answer, r.answer, 'the answer it foretold');
+  assert.ok(ahead.ride.line.includes(`Would ask ${r.price} crowns`), 'and its price');
+  // The weightiest reasons are the heaviest of the answer's own.
+  const top = N.weightiest(N.consider(c, tancred, { by: 'player', kind: 'ride' }));
+  assert.equal(top.length, 2);
+  assert.ok(Math.abs(top[0].pts) >= Math.abs(top[1].pts));
+  // A refusal leads with what is against it.
+  const no = N.weightiest({ answer: 'refuse', reasons: [{ text: 'a', sign: '+', pts: 30 }, { text: 'b', sign: '−', pts: -10 }, { text: 'c', sign: '−', pts: -50 }] });
+  assert.deepEqual(no.map((x) => x.text).join(), 'c,b');
+  // Asked, the cooldown hides the forecast: the button says why.
+  assert.equal(Object.keys(N.outlook(c, tancred)).length, 0);
+});
+
+test('P12-21: what would win a lord: the favour they would ask, in words', () => {
+  const { c, N, L, id } = world();
+  const hamon = id('hamon_greymantle');
+  assert.equal(N.wants(c, hamon), '', 'content: nothing to ask');
+  L.beaten(c, L.partyOf(c, id('hawise_greymantle')), 'aurelian'); // his sister taken
+  assert.match(N.wants(c, hamon), /^He would welcome your help: pay the \d+-crown ransom of Lady Hawise Greymantle\.$/);
+});

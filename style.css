@@ -173,6 +173,15 @@
 #realmScreen .lordAnswer[data-answer="obey"] b{color:#9fd18b}
 #realmScreen .lordAnswer[data-answer="refuse"] b{color:#e08a7a}
 #realmScreen .lordWhyNot,#realmScreen .petitionNote{opacity:.8;font-style:italic}
+#realmScreen .lordOutlook{margin:6px 0 0;padding-left:18px;line-height:1.4;font-size:calc(clamp(13px,1.35vw,17px) * var(--ui-scale))}
+#realmScreen .lordOutlook li{margin:2px 0}
+#realmScreen .lordOutlook li[data-answer="obey"] b{color:#9fd18b}
+#realmScreen .lordOutlook li[data-answer="refuse"] b{color:#e08a7a}
+#realmScreen .lordWants{font-style:italic}
+#realmScreen .pathsCard li{margin:3px 0}
+#realmScreen .fiefAlerts{margin:4px 0;padding-left:18px;color:#f0b48a;line-height:1.4;font-size:calc(clamp(13px,1.35vw,17px) * var(--ui-scale))}
+#realmScreen .fiefWell{color:#9fd18b;margin:2px 0}
+#realmScreen .fiefAccounts summary{cursor:pointer;opacity:.85;font-size:calc(clamp(13px,1.35vw,17px) * var(--ui-scale))}
 #realmScreen .claimWhy,#realmScreen .handBackNote{opacity:.8;font-style:italic;margin:4px 0}
 #realmScreen .claimsHead{margin:12px 0 0;color:#ecd6a4}
 #realmScreen .claimCard .row button,#realmScreen .handBackRow button{min-height:44px}

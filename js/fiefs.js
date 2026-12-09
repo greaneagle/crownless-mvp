@@ -50,6 +50,7 @@
     drift: { light: { prosperity: 1, unrest: -3 }, normal: { prosperity: 0, unrest: -1 }, heavy: { prosperity: -1, unrest: 5 } },
     unrest: { start: 20, warn: 60, stop: 80, unpaid: 10, rest: 20 },
     prosperity: { village: 50, fort: 50, town: 60 }, // P8-T: forts from 40
+    mend: 1, // P12-21: a week on the normal tax mends prosperity this much, back up to the level above (raids and foraging only took it away)
     warnings: 2,
     grantDays: [2, 4],
     heldDays: 30, // a lord held unransomed this long loses their land to the crown
@@ -208,15 +209,14 @@
       h.unpaid++;
       h.unrest = clamp(h.unrest + RULES.unrest.unpaid, 0, FULL);
       if (h.unpaid > RULES.warnings) h.deserting = true;
-      if (mine(c, sid)) CL.ui.message(h.deserting ? `${placeName(sid)}: the garrison is unpaid and deserting. Put crowns in at the fort.` : `${placeName(sid)}: the garrison is owed ${r.unpaid} crowns (warning ${h.unpaid} of ${RULES.warnings}).`);
     } else {
       h.unpaid = 0;
       h.deserting = false;
     }
     const d = RULES.drift[p.tax];
     h.prosperity = clamp(h.prosperity + d.prosperity, 0, FULL);
+    if (p.tax === 'normal' && h.prosperity < RULES.prosperity[h.kind]) h.prosperity = Math.min(RULES.prosperity[h.kind], h.prosperity + RULES.mend); // P12-21: a hands-off fief recovers
     h.unrest = clamp(h.unrest + d.unrest, p.tax === 'normal' ? Math.min(h.unrest, RULES.unrest.rest) : 0, FULL);
-    if (mine(c, sid) && h.unrest > RULES.unrest.warn && !stop) CL.ui.message(`${placeName(sid)} is restless (${h.unrest}): over ${RULES.unrest.stop} it pays and recruits nothing.`);
     r.cash = cash(c, sid);
     h.report = r;
     h.reports = [...(h.reports || []), r].slice(-RULES.reportsMax);
@@ -266,14 +266,61 @@
     if (mineNow.length) {
       const parts = mineNow.map((sid) => {
         const r = R().holding(sid, c).report;
-        const net = r.tax - r.due - r.wages - r.steward - r.repairs - r.refill;
-        return `${placeName(sid)} ${net >= 0 ? '+' : '−'}${Math.abs(net)} (${r.cash} in hand)`;
+        return `${placeName(sid)} ${signed(net(r))} (${r.cash} in hand)`;
       });
-      const line = `Your fiefs this week: ${parts.join(' · ')}.`;
+      // P12-21: one line a week; a fief's alerts only when something needs you.
+      const alerting = mineNow.flatMap((sid) => alerts(c, sid).map((a) => `${placeName(sid)}: ${a.text}`));
+      const line = `Your fiefs this week: ${parts.join(' · ')}.${alerting.length ? ` ${alerting.join(' ')}` : ''}`;
       CL.ui.message(line);
       return line;
     }
     return null;
+  }
+
+  // ---- P12-21: the week's essentials and real alerts ----
+
+  const signed = (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+  /** A report's net: what came in, less what went out. */
+  const net = (r) => r.tax - r.due - r.wages - r.steward - r.repairs - r.refill;
+  const DRY_WEEKS = 3; // a treasury that runs dry sooner than this, at the week's rate, is an alert
+
+  /**
+   * What needs you at a holding, from its state, never stored: [{ kind, text }], the worst first. Only
+   * real problems: men unpaid or deserting, unrest near or over the line, a siege, a treasury running
+   * dry, a garrison under half its target, walls down with repairs off. Each says what helps.
+   */
+  function alerts(c, sid) {
+    const h = R().holding(sid, c);
+    if (!h?.policies) return [];
+    const out = [];
+    const add = (kind, text) => out.push({ kind, text });
+    const men = h.kind === 'fort' ? 'the garrison' : 'the militia';
+    const siege = CL.sieges?.at(c, sid);
+    if (siege && siege.by !== PLAYER) add('siege', 'besieged. Ask a lord to relieve it (the Lords tab), or ride to it.');
+    if (h.deserting) add('deserting', `${men} is unpaid and deserting. Put crowns in at the ${h.kind}.`);
+    else if (h.unpaid > 0) add('unpaid', `${men} is owed wages (warning ${h.unpaid} of ${RULES.warnings}). Put crowns in at the ${h.kind}.`);
+    if (h.unrest > RULES.unrest.stop) add('revolt', `unrest ${h.unrest}: it pays and recruits nothing. A light tax calms it.`);
+    else if (h.unrest > RULES.unrest.warn) add('restless', `restless (${h.unrest}); over ${RULES.unrest.stop} it pays and recruits nothing. A lighter tax calms it.`);
+    const r = h.report;
+    // Running costs only: recruits and repairs wait for what is left, so they never run a treasury dry.
+    const running = r ? r.tax - r.due - r.wages - r.unpaid - r.steward : 0;
+    if (r && !h.unpaid && running < 0 && cash(c, sid) < -running * DRY_WEEKS) {
+      const n = Math.max(1, Math.floor(cash(c, sid) / -running));
+      add('dry', `its treasury (${cash(c, sid)}) pays the wages for ${n} more week${n > 1 ? 's' : ''} at this rate. Put crowns in, or set a lighter garrison.`);
+    }
+    if (h.kind === 'fort' && count(h.garrison) < garrisonTarget(h) / 2) add('thin', `${men} is ${count(h.garrison)} of ${garrisonTarget(h)}; it refills as the treasury allows.`);
+    if (h.kind === 'fort' && h.walls < 50 && !h.policies.repairs) add('walls', `the walls are at ${h.walls}% and repairs are off.`);
+    return out;
+  }
+
+  /** "This week +14 (tax 30, costs 16) · over 4 weeks +52": the week's essentials, from the reports. */
+  function essentials(c, sid) {
+    const h = R().holding(sid, c);
+    const r = h?.report;
+    if (!r) return 'No week run yet: the first report comes on payday.';
+    const rs = h.reports?.length ? h.reports : [r];
+    const total = rs.reduce((n, x) => n + net(x), 0);
+    return `This week ${signed(net(r))} (tax ${r.tax}, costs ${r.tax - net(r)})${rs.length > 1 ? ` · over ${rs.length} weeks ${signed(total)}` : ''}.`;
   }
 
   /** Day by day: deserters, castellans home, grants due. */
@@ -632,5 +679,5 @@
     for (const [f, n] of Object.entries(d?.influence || {})) if (R().isRealm(f) && num(n)) s.influence[f] = clamp(Math.round(n), 0, FULL);
   }
 
-  CL.fiefs = { RULES, garrisonTarget, garrisonScale, STANCES, GARRISONS, CHOICES, keptPolicies, account, accountOf, cash, bookFor, label, policies, ensure, adminName, week, payday, tick, appoint, dismiss, returnCastellan, setPolicy, fund, givable, offer, weeklyGrants, candidates, decideGrants, give, grantDue, grantLines, answer, conquered, sanitize, count };
+  CL.fiefs = { alerts, essentials, net, RULES, garrisonTarget, garrisonScale, STANCES, GARRISONS, CHOICES, keptPolicies, account, accountOf, cash, bookFor, label, policies, ensure, adminName, week, payday, tick, appoint, dismiss, returnCastellan, setPolicy, fund, givable, offer, weeklyGrants, candidates, decideGrants, give, grantDue, grantLines, answer, conquered, sanitize, count };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -366,7 +366,7 @@
     let block = false; // a reason no price moves
     let temporary = false; // a reason time will mend
     const say = (text, pts) => {
-      reasons.push({ text, sign: pts > 0 ? '+' : pts < 0 ? '−' : '' });
+      reasons.push({ text, sign: pts > 0 ? '+' : pts < 0 ? '−' : '', pts });
       score += pts;
     };
     const H = cap(he(c, pid));
@@ -514,6 +514,56 @@
   }
   /** The reasons in one line: "He's sworn to the same crown (+). Ashgate is two days from his lands (−)." */
   const reasonLine = (r) => r.reasons.map((x) => `${x.text}${x.sign ? ` (${x.sign})` : ''}.`).join(' ');
+
+  // ---- P12-21: the answer before you ask ----
+
+  const OUTLOOK_REASONS = 2;
+  /**
+   * The reasons that weigh most: those on the answer's side first (against, for a refusal or a delay; for,
+   * for an agreement), heaviest first; a reason of no weight only when there is nothing else.
+   */
+  function weightiest(r, n = OUTLOOK_REASONS) {
+    const weighed = r.reasons.filter((x) => x.pts);
+    const side = r.answer === 'obey' ? 1 : r.answer === 'refuse' || r.answer === 'delay' ? -1 : 0;
+    const agrees = (x) => (side && Math.sign(x.pts || 0) === side ? 0 : 1);
+    return (weighed.length ? weighed : r.reasons).slice().sort((a, b) => agrees(a) - agrees(b) || Math.abs(b.pts || 0) - Math.abs(a.pts || 0)).slice(0, n);
+  }
+  /** "Would agree" / "Would ask 120 crowns" / "Not before day 14" / "Would refuse": an answer, unasked. */
+  function outlookWords(r) {
+    if (r.answer === 'obey') return 'Would agree';
+    if (r.answer === 'negotiate') return r.dowry ? `Would want a dowry of ${r.dowry} crowns` : r.price ? `Would ask ${r.price} crowns` : `Would ask a favour of you first`;
+    if (r.answer === 'delay') return `Would come, but not before day ${CL.party.dayNumber(r.day)}`;
+    return 'Would refuse';
+  }
+  /** One line: "Would agree: He is sworn to the same crown (+). Ashgate is close to his lands (+)." */
+  const outlookLine = (r) => `${outlookWords(r)}: ${weightiest(r).map((x) => `${x.text}${x.sign ? ` (${x.sign})` : ''}.`).join(' ')}`;
+
+  /**
+   * P12-21: how a lord would answer each request you may make now, before you ask, by the same model
+   * (`consider`) and so the same reasons: { kind: { answer, line } }, the requests you may not make left
+   * out (their buttons say why). Asks nothing and changes nothing.
+   */
+  function outlook(c, pid) {
+    const can = askable(c, pid);
+    /** @type {Record<string, {answer: string, line: string}>} */
+    const out = {};
+    for (const kind of ['siege', 'relief', 'ride', 'back']) {
+      if (!can[kind].ok) continue;
+      const r = consider(c, pid, { by: PLAYER, kind, sid: can[kind].sid, grant: can[kind].grant });
+      out[kind] = { answer: r.answer, line: outlookLine(r) };
+    }
+    if (CL.houses?.canMarry(c, PLAYER, pid).ok) {
+      const r = CL.houses.answer(c, PLAYER, pid);
+      out.marriage = { answer: r.answer, line: outlookLine(r) };
+    }
+    return out;
+  }
+
+  /** P12-21: what would win a lord over: the favour they would ask of you, if any, in words. */
+  function wants(c, pid) {
+    const p = petitionFor(c, pid);
+    return p ? `${cap(he(c, pid))} would welcome your help: ${petitionText(c, { ...p, lord: pid })}.` : '';
+  }
 
   // ---- The player's requests ----
 
@@ -1271,6 +1321,10 @@
     consider,
     answerWords,
     reasonLine,
+    outlook,
+    outlookLine,
+    weightiest,
+    wants,
     askable,
     ask,
     pay,

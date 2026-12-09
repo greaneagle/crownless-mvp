@@ -166,3 +166,23 @@ test('P9-T: the Your realm tab: offer a treaty to a realm, answered at once by i
   await page.locator(broken).scrollIntoViewIfNeeded();
   await expectLayoutSound(page, [broken, '#primaryBtn']);
 });
+
+test('P12-21: the Allegiance tab lists the paths to influence, with where you stand on each', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  await toMap(page);
+  await press(page, '#journalBtn');
+  await waitMode(page, 'journal');
+  await press(page, '#journalRealmBtn');
+  await waitMode(page, 'realm');
+  await press(page, '#realmScreen [data-tab="allegiance"]');
+  const card = page.locator('#realmScreen .pathsCard');
+  await expect(card.locator('h3')).toHaveText('Paths to influence');
+  await expect(card.locator('li')).toHaveCount(5);
+  await expect(card.locator('li[data-path="serve"]')).toContainText(/^Sell your sword: a crown hires your company for 30 days at about \d+ crowns a week/);
+  await expect(card.locator('li[data-path="swear"]')).toContainText('150 renown (you have');
+  await expect(card.locator('li[data-path="lords"]')).toContainText('The lords: 0 are your friends');
+  const vp = page.viewportSize();
+  const box = await card.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1);
+});
