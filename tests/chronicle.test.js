@@ -220,3 +220,34 @@ test('P12-20: many milestones are capped, the rest counted; veterans are marked 
   const e = CL.chronicle.honour(c, c.roster[0], 'retired');
   assert.match(CL.chronicle.honourText(e).title, / · veteran$/);
 });
+
+test('P12-22: milestones are kept for the campaign; routine lines fold first; the save stays bounded', () => {
+  const { CL, c } = company();
+  const Ch = CL.chronicle;
+  // A long campaign: a milestone (a tournament won) every tenth line, the rest routine.
+  for (let i = 0; i < 300; i++) {
+    if (i % 10 === 0) Ch.add(c, { day: i, kind: 'tourney', place: 'stonebridge', result: 'champion', foe: `F${i}`, round: 2, format: 'lists' });
+    else Ch.add(c, { day: i, kind: 'deserted', id: i, name: `N${i}` });
+  }
+  assert.equal(c.chronicle.length, Ch.CHRONICLE_MAX, 'bounded');
+  assert.equal(c.chronicle[0].kind, 'founded', 'the first line stays');
+  const marks = Ch.milestoneList(c);
+  assert.equal(marks.filter((e) => e.kind === 'tourney').length, 30, 'all 30 tournaments won are kept');
+  assert.equal(marks[0].foe, 'F290', 'newest first');
+  assert.equal(marks.at(-1).kind, 'founded');
+  assert.equal(c.chronicle.at(-1).name, 'N299', 'the newest routine line is there');
+  assert.equal(Ch.isMilestone({ kind: 'tourney', result: 'out' }), false, 'going out early is routine');
+  assert.equal(Ch.isMilestone({ kind: 'holding' }), true);
+  // Past MILESTONES_KEEP, the oldest milestone goes.
+  for (let i = 0; i < Ch.MILESTONES_KEEP; i++) Ch.add(c, { day: 400 + i, kind: 'tourney', place: 'stonebridge', result: 'champion', foe: `G${i}`, round: 2 });
+  const kept = Ch.milestoneList(c).filter((e) => e.kind === 'tourney');
+  assert.equal(kept.length, Ch.MILESTONES_KEEP);
+  assert.equal(c.chronicle.length, Ch.CHRONICLE_MAX);
+  assert.equal(c.chronicle[0].kind, 'founded');
+  // A round trip keeps them, and a tournament's format (so its round's name reads right).
+  Ch.add(c, { day: 500, kind: 'tourney', place: 'harrowgate', result: 'out', foe: 'Hal', round: 1, format: 'archery' });
+  const back = CL.save.fromRaw(plain(c)).campaign;
+  assert.equal(back.chronicle.at(-1).format, 'archery');
+  assert.equal(Ch.text(back.chronicle.at(-1)), 'Fell in the semi-final of the tournament at Harrowgate to Hal.');
+  assert.equal(Ch.milestoneList(back).length, Ch.milestoneList(c).length);
+});

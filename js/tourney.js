@@ -164,13 +164,37 @@
     return Math.max(r.floor, r.factor ** (state(c).hosts[sid]?.won?.[format] || 0));
   }
 
+  // ---- P12-22: the field and the stakes by the hero's level ----
+
+  /** How far a level is along a span from 1 to `full`, 0 to 1. @param {Campaign} c @param {number} full */
+  function along(c, full) {
+    const level = c.character?.level || 1;
+    return full > 1 ? clamp((level - 1) / (full - 1), 0, 1) : 0;
+  }
+  /** The field's strength at the hero's level: multipliers on health, blows and the contest's scores (a format may set its own growth). @param {Campaign} c @param {any} [F] */
+  function field(c, F) {
+    const base = rules().field;
+    if (!base) return { hp: 1, damage: 1, score: 1 };
+    const f = { ...base, ...(F?.field || {}) };
+    const g = along(c, f.full);
+    return { hp: 1 + (f.hp || 0) * g, damage: 1 + (f.damage || 0) * g, score: 1 + (f.score || 0) * g };
+  }
+  /** The stakes at the hero's level: multipliers on the prizes' crowns and renown. @param {Campaign} c */
+  function stakes(c) {
+    const s = rules().stakes;
+    if (!s) return { gold: 1, renown: 1 };
+    const g = along(c, s.full);
+    return { gold: 1 + (s.gold || 0) * g, renown: 1 + (s.renown || 0) * g };
+  }
+
   /** The prizes on offer in this town now. */
   function prizes(c, sid, format = formatAt(c, sid).id) {
     const p = rules().prize;
     const f = prizeFactor(c, sid, format);
+    const s = stakes(c);
     return {
-      champion: { gold: Math.round(p.champion * f), renown: Math.max(1, Math.round(p.renown.champion * f)), rep: p.rep.champion },
-      finalist: { gold: Math.round(p.finalist * f), renown: Math.max(0, Math.round(p.renown.finalist * f)), rep: p.rep.finalist },
+      champion: { gold: Math.round(p.champion * f * s.gold), renown: Math.max(1, Math.round(p.renown.champion * f * s.renown)), rep: p.rep.champion },
+      finalist: { gold: Math.round(p.finalist * f * s.gold), renown: Math.max(0, Math.round(p.renown.finalist * f * s.renown)), rep: p.rep.finalist },
     };
   }
 
@@ -276,9 +300,10 @@
     const f = fighterAt(b, slot);
     const town = 1 + R.townWins * (state(c).hosts[b.host]?.wins || 0);
     const sk = f?.skill ?? 1;
+    const fl = field(c, F); // P12-22: the field at your level
     if (F.bouts === 'targets') {
       // P11-19: the archery contest: the entrant's score to beat, from their skill and a roll of the day.
-      const score = Math.round(r.score * town * sk * (0.85 + 0.3 * roll(c, b.start, 300 + round * 10 + (slot || 0))));
+      const score = Math.round(r.score * town * sk * fl.score * (0.85 + 0.3 * roll(c, b.start, 300 + round * 10 + (slot || 0))));
       return { name: f?.name || 'an archer', rival: Boolean(f?.rival), troop: null, round: r.name, score, style: null };
     }
     const t = CL.content.troop(r.troop);
@@ -287,8 +312,8 @@
       rival: Boolean(f?.rival),
       troop: r.troop,
       round: r.name,
-      hp: Math.round(t.hp * r.hp * town * sk),
-      damage: Number((t.damage * r.damage * town * (0.5 + 0.5 * sk)).toFixed(2)),
+      hp: Math.round(t.hp * r.hp * town * sk * fl.hp),
+      damage: Number((t.damage * r.damage * town * (0.5 + 0.5 * sk) * fl.damage).toFixed(2)),
       armor: t.armor + r.armor,
       style: f?.rival ? rivalStyle(f.name) : r.style || null, // P11-10: by round; a rival keeps theirs
     };
@@ -542,6 +567,7 @@
       lines: [
         F.words,
         kitLine(c, F),
+        'The field is drawn to your level.', // P12-22
         why ? `You can't enter: ${why}` : '',
         `Champion: ${p.champion.gold} crowns and ${p.champion.renown} renown; finalist: ${p.finalist.gold} crowns. Falling in the first ${F.bouts === 'targets' ? 'round' : 'bout'} costs a little renown.`,
         ...(rival ? [`Your rival ${rival.name} is in the draw.`] : []),
@@ -669,6 +695,8 @@
     fee,
     prizeFactor,
     prizes,
+    field,
+    stakes,
     blocked,
     enter,
     boutFighter,

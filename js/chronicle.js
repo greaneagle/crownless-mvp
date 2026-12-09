@@ -17,6 +17,12 @@
  *   holding    a holding you were granted, lost or claimed changed hands (P8-02)
  *   allegiance a contract or an oath ended, and how (P8-04)
  *
+ * P12-22: milestones. The campaign's turning points (its start, a quest done or failed, a holding gained,
+ * lost or changed, an oath ended, the mill bought, sold or seized, a tournament won) are kept for the
+ * whole campaign, up to MILESTONES_KEEP of them; once the chronicle is full the oldest routine line goes
+ * first (recruits, promotions, battles, practice, events). So the save stays bounded (CHRONICLE_MAX) and
+ * the Journal can list the milestones however long the campaign.
+ *
  * The roll of honour (c.honour, saved) remembers soldiers who left the company: who they were, where
  * they came from, how long they served and their record, and how they left (fell, deserted, retired).
  * It keeps the newest HONOUR_MAX in full; older ones are only counted (`earlier`), so a long campaign
@@ -34,6 +40,7 @@
   const NOTABLE_KILLS = 8;
   const NAMES_MAX = 6; // names kept on one entry
   const MILESTONES_MAX = 5; // P12-20: lines about the company's people on a result screen
+  const MILESTONES_KEEP = 40; // P12-22: the campaign's milestones kept in the chronicle (of CHRONICLE_MAX)
   const KINDS = ['founded', 'begun', 'recruited', 'promoted', 'battle', 'deserted', 'retired', 'quest', 'happening', 'tourney', 'practice', 'business', 'holding', 'allegiance'];
   const HOW = ['fell', 'deserted', 'retired'];
 
@@ -42,13 +49,30 @@
   /** A new campaign's chronicle. @returns {ChronicleEntry[]} */
   const blank = () => [{ day: 0, kind: 'founded' }];
 
-  /** Add an entry; the oldest go first once the chronicle is full (the first entry stays). @param {Campaign} c @param {ChronicleEntry} e */
+  /** P12-22: is this entry one of the campaign's milestones (kept), or a routine line (folds first)? @param {ChronicleEntry} e */
+  const isMilestone = (e) => ['founded', 'begun', 'quest', 'holding', 'allegiance', 'business'].includes(e.kind) || (e.kind === 'tourney' && e.result === 'champion');
+
+  /**
+   * Add an entry. Once the chronicle is full, the oldest routine line goes; past MILESTONES_KEEP
+   * milestones, the oldest milestone goes (the first entry always stays). @param {Campaign} c @param {ChronicleEntry} e
+   */
   function add(c, e) {
     if (!Array.isArray(c.chronicle)) c.chronicle = [];
     c.chronicle.push(e);
-    while (c.chronicle.length > CHRONICLE_MAX) c.chronicle.splice(1, 1);
+    trim(c.chronicle);
     return e;
   }
+  /** Bring a chronicle within its bounds (P12-22): routine lines fold before milestones. @param {ChronicleEntry[]} list */
+  function trim(list) {
+    const oldest = (milestone) => list.findIndex((x, i) => i > 0 && isMilestone(x) === milestone);
+    while (list.filter((x, i) => i > 0 && isMilestone(x)).length > MILESTONES_KEEP) list.splice(oldest(true), 1);
+    while (list.length > CHRONICLE_MAX) {
+      const i = oldest(false);
+      list.splice(i > 0 ? i : 1, 1);
+    }
+  }
+  /** P12-22: the campaign's milestones, newest first. @param {Campaign} c */
+  const milestoneList = (c) => (c.chronicle || []).filter(isMilestone).reverse();
 
   const troopName = (id) => CL.content.table('troops')[id]?.name || 'soldier';
   const place = (id) => CL.soldiers.placeName(id);
@@ -327,6 +351,7 @@
       if (e.kind === 'tourney') {
         if (!settlements[e.place] || !['champion', 'final', 'out'].includes(e.result)) continue;
         Object.assign(out, { place: e.place, result: e.result, foe: str(e.foe) || 'a fighter', round: Math.min(2, count(e.round)) });
+        if (CL.tourney?.formats()[e.format]) out.format = e.format; // P12-22: kept, so the round's name reads right after a reload
       }
       if (e.kind === 'business') {
         if (!settlements[e.place] || !['bought', 'sold', 'seized'].includes(e.event)) continue;
@@ -379,5 +404,5 @@
   /** Save migration 6 → 7 (pure): an empty roll of honour, and a chronicle that begins now. @param {Record<string, any>} d */
   const migrate = (d) => ({ ...d, version: 7, chronicle: [{ day: Number.isFinite(d.day) && d.day >= 0 ? d.day : 0, kind: 'begun' }], honour: blankHonour() });
 
-  CL.chronicle = { CHRONICLE_MAX, HONOUR_MAX, NOTABLE_KILLS, MILESTONES_MAX, snapshot, milestones, KINDS, HOW, blank, blankHonour, add, honour, quest, text, recent, honourText, standouts, sanitize, migrate };
+  CL.chronicle = { CHRONICLE_MAX, HONOUR_MAX, NOTABLE_KILLS, MILESTONES_MAX, MILESTONES_KEEP, isMilestone, milestoneList, trim, snapshot, milestones, KINDS, HOW, blank, blankHonour, add, honour, quest, text, recent, honourText, standouts, sanitize, migrate };
 })(typeof window !== 'undefined' ? window : globalThis);

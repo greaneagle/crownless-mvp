@@ -30,17 +30,16 @@
   const of = (x) => def(x?.trait);
 
   /**
-   * Has this soldier reached a milestone? Gives the trait once, with a note and a message. Returns the
-   * trait given, or null. @param {Campaign} c @param {Soldier} s
+   * Has this soldier reached a milestone? Gives the trait once, with a note. Returns the trait given, or
+   * null. P12-22: no message of its own: traits come only from a battle's record, and its result screen
+   * says them (js/chronicle.js milestones, P12-20). @param {Campaign} c @param {Soldier} s
    */
   function check(c, s) {
     if (!s || s.trait) return null;
     const id = ORDER.find((k) => (s.record?.[TRAITS[k].record] || 0) >= TRAITS[k].at);
     if (!id) return null;
-    const t = TRAITS[id];
     s.trait = id;
     CL.soldiers.note(s, { day: c.day, kind: 'trait', trait: id });
-    CL.ui.message(`${s.name} has become ${t.name} ${t.why}.`);
     CL.diag.log('info', 'Trait earned', { soldier: s.id, trait: id });
     return id;
   }

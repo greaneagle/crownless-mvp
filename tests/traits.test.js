@@ -41,7 +41,7 @@ function fight(CL, enemies, seconds = 240) {
   return g;
 }
 
-test('earned at milestones of their own record, once; the first reached decides, and it is told', () => {
+test('earned at milestones of their own record, once; the first reached decides, and it is noted (the result screen says it)', () => {
   const { CL, c, T, messages } = company();
   const [a, b, d] = c.roster;
   const battle = (ids, extra = {}) => CL.events.emit(c, 'BattleResolved', { win: true, participants: ids, soldierKills: {}, soldierAssists: {}, encounterName: 'Road Reavers', ...extra });
@@ -49,7 +49,7 @@ test('earned at milestones of their own record, once; the first reached decides,
   assert.equal(a.trait, undefined, '7 battles: not yet');
   battle([a.id]);
   assert.equal(a.trait, 'steadfast', 'at 8 battles');
-  assert.match(messages().at(-1), / has become Steadfast after 8 battles with the company\.$/);
+  assert.ok(!messages().some((m) => /has become/.test(m)), 'P12-22: no message of its own; the result screen says it');
   assert.equal(CL.soldiers.noteText(a.notes.at(-1)), 'Became Steadfast after 8 battles with the company.');
   // Once: a later milestone changes nothing, and says nothing.
   const said = messages().length;

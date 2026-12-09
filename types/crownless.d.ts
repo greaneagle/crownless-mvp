@@ -442,6 +442,8 @@ declare global {
     result?: string;
     /** P7-09 'tourney': the round you went out in (0–2). */
     round?: number;
+    /** P11-19 'tourney': the format fought (P12-22: kept on reload). */
+    format?: string;
     dest?: string;
     /** P7-10 'business' (event bought / sold / seized): who seized it. */
     by?: string;

@@ -1,5 +1,5 @@
 // P7-07: a soldier earns a trait after a battle and it shows, by real input at desktop and phone size:
-// told as it happens, on their row and card, and on the roll of honour once they retire. (The rules
+// on the result screen (P12-22: not as a message), on their row and card, and on the roll of honour once they retire. (The rules
 // and the measured effects are in tests/traits.test.js.)
 const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
 
@@ -15,7 +15,8 @@ test('Traits: earned at a milestone, shown on the soldier list, the card and the
     CL.ui.refreshRoster();
     return s.name;
   });
-  await expect(page.locator('#message')).toContainText(`${name} has become Steadfast after 8 battles with the company.`);
+  // P12-22: no message of its own (the battle's result screen says it, P12-20).
+  await expect(page.locator('#message')).not.toContainText('has become');
   await press(page, '#gearBtn');
   await waitMode(page, 'character');
   const row = page.locator('.soldierRow', { hasText: name });

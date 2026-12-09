@@ -49,6 +49,13 @@
         { name: 'final', troop: 'sellsword', hp: 1.25, damage: 1.1, armor: 1, style: 'counter' }
       ],
       townWins: 0.08,
+      // P12-22: the field and the stakes follow the hero's level (D-P12k's 1–99). From level 1 to `full`
+      // the fighters grow evenly to (1 + hp) times their health and (1 + damage) their blows, and the
+      // archery contest's scores to (1 + score) times; past `full`, no more. A format's own `field` may
+      // set its hp, damage or score growth instead. The prizes' crowns grow from
+      // level 1 to 99 to (1 + gold) times, their renown to (1 + renown) times.
+      field: { full: 50, hp: 0.7, damage: 0.35, score: 0.2 },
+      stakes: { full: 99, gold: 4, renown: 1 },
       skill: [0.8, 1.2],
       rivalChance: 0.6,
       map: 'tourney_lists',
@@ -77,9 +84,9 @@
           loan: { weapon: 'great_sword', head: 'iron_helm', body: 'gambeson', feet: 'boots' },
           words: 'Eight fighters on foot, three bouts with the greatsword: no shields.',
           rounds: [
-            { name: 'first bout', troop: 'lists_champion', hp: 0.85, damage: 0.8, armor: 0, style: 'rusher' },
-            { name: 'semi-final', troop: 'lists_champion', hp: 0.95, damage: 0.9, armor: 0, style: 'heavy' },
-            { name: 'final', troop: 'lists_champion', hp: 1.05, damage: 1.0, armor: 1, style: 'counter' }
+            { name: 'first bout', troop: 'lists_champion', hp: 1.3, damage: 1.05, armor: 0, style: 'rusher' },
+            { name: 'semi-final', troop: 'lists_champion', hp: 1.45, damage: 1.15, armor: 0, style: 'heavy' },
+            { name: 'final', troop: 'lists_champion', hp: 1.6, damage: 1.3, armor: 1, style: 'counter' }
           ]
         },
         archery: {
@@ -87,19 +94,20 @@
           words: 'Three rounds at the butts: hit the targets as often as you can in 30 seconds. A far target scores more.',
           seconds: 30, mark: 300, targets: [[560, 190], [650, 330], [730, 220], [785, 380]],
           rounds: [
-            { name: 'first round', score: 24 },
-            { name: 'semi-final', score: 31 },
-            { name: 'final', score: 38 }
+            { name: 'first round', score: 22 },
+            { name: 'semi-final', score: 28 },
+            { name: 'final', score: 35 }
           ]
         },
         mounted: {
           id: 'mounted', name: 'The mounted lists', kit: 'loan', mount: 'horse', weapons: 'melee', bouts: 'duel', injuries: 'none',
           loan: { weapon: 'war_lance', offhand: 'kite_shield', head: 'iron_helm', body: 'gambeson', feet: 'boots', horse: 'rouncey' },
           words: 'Eight riders, three bouts with lance and shield on a rouncey.',
+          field: { hp: 0.25, damage: 0.15 }, // P12-22: the riders grow less with your level (Riding gives less than a weapon skill)
           rounds: [
-            { name: 'first bout', troop: 'rider', hp: 0.8, damage: 0.75, armor: 0, style: 'rider' },
-            { name: 'semi-final', troop: 'rider', hp: 0.9, damage: 0.85, armor: 0, style: 'rider' },
-            { name: 'final', troop: 'rider', hp: 1.0, damage: 0.95, armor: 1, style: 'rider' }
+            { name: 'first bout', troop: 'rider', hp: 2.0, damage: 1.3, armor: 0, style: 'rider' },
+            { name: 'semi-final', troop: 'rider', hp: 2.3, damage: 1.45, armor: 0, style: 'rider' },
+            { name: 'final', troop: 'rider', hp: 2.6, damage: 1.6, armor: 1, style: 'rider' }
           ]
         }
       },

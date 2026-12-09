@@ -460,3 +460,48 @@ test('P11-19: prizes fall by town and format; one commit for results and rewards
   assert.equal(T.prizes(c, 'stonebridge', 'lists').champion.gold, 90);
   assert.equal(T.prizes(c, 'stonebridge', 'mounted').champion.gold, 150);
 });
+
+test('P12-22: the field and the stakes follow your level (to 50 and to 99); the mounted lists grow less; the board says so', () => {
+  const { CL, c, T } = lists();
+  const R = T.rules();
+  const b0 = () => {
+    c.tourney.bracket = { host: 'stonebridge', start: c.day, fee: 0, fighters: T.openAt(c, 'stonebridge').fighters.map((f) => ({ ...f })), rounds: [[0, 1, 2, 3, 4, 5, 6, 7]], round: 0, bout: null, format: 'lists' };
+    const o = T.boutFighter(c, c.tourney.bracket, 0, 1);
+    c.tourney.bracket = null;
+    return o;
+  };
+  CL.character.setLevel(1, c);
+  assert.deepEqual(plain(T.field(c)), { hp: 1, damage: 1, score: 1 });
+  assert.deepEqual(plain(T.stakes(c)), { gold: 1, renown: 1 });
+  const low = b0();
+  assert.equal(T.prizes(c, 'stonebridge', 'lists').champion.gold, R.prize.champion, 'a beginner’s prize as before');
+  assert.ok(T.view(c, 'stonebridge').lines.includes('The field is drawn to your level.'));
+  CL.character.setLevel(R.field.full, c);
+  const f = T.field(c);
+  assert.ok(Math.abs(f.hp - (1 + R.field.hp)) < 1e-9 && Math.abs(f.damage - (1 + R.field.damage)) < 1e-9 && Math.abs(f.score - (1 + R.field.score)) < 1e-9, 'full at level 50');
+  const high = b0();
+  assert.ok(high.hp > low.hp * 1.5 && high.damage > low.damage * 1.25, 'stronger fighters');
+  const m = T.field(c, T.formats().mounted);
+  assert.ok(m.hp < f.hp && m.damage < f.damage, 'the riders grow less');
+  CL.character.setLevel(99, c);
+  assert.deepEqual(plain(T.field(c)), plain(f), 'no more past level 50');
+  const p = T.prizes(c, 'stonebridge', 'lists');
+  assert.equal(p.champion.gold, R.prize.champion * (1 + R.stakes.gold));
+  assert.equal(p.finalist.gold, R.prize.finalist * (1 + R.stakes.gold));
+  assert.equal(p.champion.renown, R.prize.renown.champion * (1 + R.stakes.renown));
+  assert.ok(p.champion.gold > R.fee.max * 3, 'a win pays well above the highest fee');
+  // Each earlier win in a town still takes its share off.
+  c.tourney.hosts.stonebridge.won = { lists: 1 };
+  assert.equal(T.prizes(c, 'stonebridge', 'lists').champion.gold, Math.round(R.prize.champion * R.repeat.factor * (1 + R.stakes.gold)));
+});
+
+test('P12-22: the archery contest’s score to beat grows with your level', () => {
+  const { CL, c, T } = lists('harrowgate');
+  open(CL, c, 'harrowgate', 'archery');
+  const b = { host: 'harrowgate', start: c.day, fee: 0, fighters: T.openAt(c, 'harrowgate').fighters.map((f) => ({ ...f })), rounds: [[0, 1, 2, 3, 4, 5, 6, 7]], round: 0, bout: null, format: 'archery' };
+  CL.character.setLevel(1, c);
+  const low = T.boutFighter(c, b, 2, 1).score;
+  CL.character.setLevel(50, c);
+  const high = T.boutFighter(c, b, 2, 1).score;
+  assert.ok(high > low && high <= Math.round(low * (1 + T.rules().field.score)) + 1, `${low} → ${high}`);
+});
