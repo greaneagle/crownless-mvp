@@ -15,6 +15,9 @@
 //                enter: a new character's numbers, Strength 7 and Two-Handed 1 for heavy, Riding 2 for
 //                mounted; own arms in the Arming Sword and medium armour, archery the Shortbow); the
 //                archery contest is flown by the archer pilot, the mounted lists by the rider
+//   --level L    P12-22: with --tourney, the hero built to level L (comma-separated for several): every
+//                skill point into the format's weapon skill, then Shield (or Riding for the mounted lists),
+//                then Riding and the rest; every attribute point into Strength and Agility in turn
 //   --series     five tournaments in a row in one town, each pilot: how often a new character wins, and
 //                the fees and prizes
 //   --ranged     P11-07: each bow and the crossbow (the archer pilot, and the masher) against foot and a
@@ -73,6 +76,29 @@ const FORMAT_LAB = {
   archery: { town: 'harrowgate', kit: { weapon: 'short_bow' }, pilot: 'archer' },
   mounted: { town: 'stonebridge', give: { skills: { riding: 7 } }, pilot: 'rider' }, // P12-09: the War Lance's
 };
+
+/**
+ * P12-22: a fighter built to a level: the skills the format fights with first (each to the cap), then the
+ * rest; the attributes into Strength and Agility in turn, then the rest. @param {any} CL
+ */
+function buildTo(CL, level, format) {
+  const C = CL.character;
+  const c = CL.campaign;
+  if (!level || level <= 1) return;
+  C.setLevel(level, c);
+  const ch = c.character;
+  const main = { heavy: 'two_handed', archery: 'archery', mounted: 'one_handed' }[format] || 'one_handed';
+  const order = [main, format === 'mounted' ? 'riding' : 'shield', format === 'archery' ? 'one_handed' : 'riding', 'shield', 'two_handed', 'polearm', 'archery', 'leadership', 'tactics', 'pathfinding', 'trade'];
+  for (const id of order) while (ch.skillPoints > 0 && C.spendSkill(id, c));
+  const attrs = ['str', 'agi', 'int', 'cha'];
+  let k = 0;
+  let guard = 0;
+  while (ch.attributePoints > 0 && guard++ < 400) {
+    const id = attrs[k % 2 === 0 && ch.attributes.str < 20 ? 0 : ch.attributes.agi < 20 ? 1 : ch.attributes.int < 20 ? 2 : 3];
+    if (!C.spendAttribute(id, c)) break;
+    k++;
+  }
+}
 
 /** A seeded game with the hero in a kit. */
 function game(seed, weapon, armour, regional) {
@@ -145,11 +171,12 @@ function styleDuel({ seed, pilot, body, style }) {
 }
 
 /** The three rounds of the lists (the real bracket and loaner kit), with `townWins` earlier wins in the town. */
-function tourney({ seed, pilot, townWins = 0, format = 'lists' }) {
+function tourney({ seed, pilot, townWins = 0, format = 'lists', level = 1 }) {
   const L = FORMAT_LAB[format] || FORMAT_LAB.lists;
   const town = L.town;
   const CL = game(seed, L.kit?.weapon || DEFAULT.weapon, DEFAULT.armour);
   const c = CL.campaign;
+  buildTo(CL, level, format);
   c.gold = 1000;
   if (L.give?.str) c.character.attributes.str = Math.max(c.character.attributes.str, L.give.str);
   for (const [k, v] of Object.entries(L.give?.skills || {})) c.character.skills[k] = Math.max(c.character.skills[k] || 0, v);
@@ -289,18 +316,18 @@ function runStyles({ seeds = 40, pilots = PILOTS, styles = AI_STYLES } = {}) {
   return out;
 }
 
-function runTourney({ seeds = 40, pilots = PILOTS, townWins = [0, 1, 2, 3], format = 'lists' } = {}) {
+function runTourney({ seeds = 40, pilots = PILOTS, townWins = [0, 1, 2, 3], format = 'lists', level = 1 } = {}) {
   const out = [];
   const ps = FORMAT_LAB[format]?.pilot ? [FORMAT_LAB[format].pilot] : pilots;
   for (const tw of townWins) {
     for (const pilot of ps) {
       const brackets = [];
-      for (let i = 1; i <= seeds; i++) brackets.push(tourney({ seed: spread(i), pilot, townWins: tw, format }));
+      for (let i = 1; i <= seeds; i++) brackets.push(tourney({ seed: spread(i), pilot, townWins: tw, format, level }));
       const rounds = [0, 1, 2].map((k) => {
         const reached = brackets.filter((b) => b.length > k);
         return { reached: reached.length, win: reached.length ? (100 * reached.filter((b) => b[k].win).length) / reached.length : null, seconds: mean(reached.map((b) => b[k].seconds)), hpLeft: 100 * mean(reached.filter((b) => b[k].win).map((b) => b[k].hpShare)) };
       });
-      out.push({ format, townWins: tw, pilot, champion: (100 * brackets.filter((b) => b.length === 3 && b[2].win).length) / seeds, rounds });
+      out.push({ format, level, townWins: tw, pilot, champion: (100 * brackets.filter((b) => b.length === 3 && b[2].win).length) / seeds, rounds });
     }
   }
   return out;
@@ -358,11 +385,12 @@ if (require.main === module) {
     }
   } else if (args.includes('--tourney')) {
     const tw = opt('--town-wins') != null ? opt('--town-wins').split(',').map(Number) : [0, 1, 2, 3];
-    const out = (opt('--format') || 'lists').split(',').flatMap((format) => runTourney({ seeds, pilots, townWins: tw, format }));
+    const levels = (opt('--level') || '1').split(',').map(Number);
+    const out = (opt('--format') || 'lists').split(',').flatMap((format) => levels.flatMap((level) => runTourney({ seeds, pilots, townWins: tw, format, level })));
     if (json) console.log(JSON.stringify({ seeds, tuning, tourney: out }, null, 2));
     else {
       console.log(`The lists by format (P11-19), ${seeds} seeds; per round: reached, win%, seconds, HP left% when won`);
-      for (const r of out) console.log(`${r.format.padEnd(9)} town wins ${r.townWins}  ${r.pilot.padEnd(8)} champion ${f(r.champion)}%   ${r.rounds.map((x, k) => `R${k + 1} ${String(x.reached).padStart(2)} ${f(x.win)}% ${f(x.seconds)}s ${f(x.hpLeft)}%`).join('  ')}`);
+      for (const r of out) console.log(`${r.format.padEnd(9)} L${String(r.level).padEnd(3)} town wins ${r.townWins}  ${r.pilot.padEnd(8)} champion ${f(r.champion)}%   ${r.rounds.map((x, k) => `R${k + 1} ${String(x.reached).padStart(2)} ${f(x.win)}% ${f(x.seconds)}s ${f(x.hpLeft)}%`).join('  ')}`);
     }
   } else {
     const opponents = list('--opponents', OPPONENTS);

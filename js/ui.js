@@ -4126,6 +4126,30 @@
       card.append(el('h3', '', 'Masters at arms'), ul);
       extra.push(card);
     }
+    // P12-22: where you stand, first: the company, money, food, deadlines, requests (js/journal.js).
+    const glance = el('div', 'newsCard glanceCard');
+    glance.append(el('h3', '', 'Where you stand'));
+    const gl = el('ul');
+    for (const g of CL.journal.glance(CL.campaign)) {
+      const li = el('li', g.warn ? 'warn' : '', g.text);
+      li.dataset.glance = g.key;
+      gl.append(li);
+    }
+    glance.append(gl);
+    // P12-22: the campaign's milestones, kept for the whole campaign (js/chronicle.js).
+    const marks = CL.chronicle.milestoneList(CL.campaign);
+    if (marks.length) {
+      const d = el('details', 'milestones');
+      d.append(el('summary', '', `Milestones (${marks.length})`));
+      const ul = el('ul');
+      for (const e of marks) {
+        const li = el('li');
+        li.append(el('span', 'day', `Day ${CL.party.dayNumber(e.day)}`), document.createTextNode(CL.chronicle.text(e)));
+        ul.append(li);
+      }
+      d.append(ul);
+      chronCard.append(d);
+    }
     // The Realm screen (P8-02): who holds what, and the lords.
     const realmRow = el('div', 'row journalRealm');
     const realmBtn = el('button', '', 'The Realms: who holds what');
@@ -4134,11 +4158,12 @@
     realmBtn.onclick = openRealm;
     realmRow.append(realmBtn);
     if (!rows.length) {
-      $('#journalScreen').replaceChildren(realmRow, el('p', '', CL.world.map().sandbox ? 'No story in this world: take contracts, serve a realm or found your own.' : 'No quests yet. People in Stonebridge may have work for a stranger — try the Elder.'), ...extra, chronCard, newsCard);
+      $('#journalScreen').replaceChildren(glance, realmRow, el('p', '', CL.world.map().sandbox ? 'No story in this world: take contracts, serve a realm or found your own.' : 'No quests yet. People in Stonebridge may have work for a stranger — try the Elder.'), ...extra, chronCard, newsCard);
       return;
     }
     const label = { active: 'In progress', done: 'Complete', failed: 'Failed' };
     $('#journalScreen').replaceChildren(
+      glance,
       realmRow,
       ...rows.map((r) => {
         const card = el('div', `questCard ${r.status}`);

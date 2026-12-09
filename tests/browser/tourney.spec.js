@@ -84,6 +84,7 @@ test('P11-19: own-arms duels: announced before the fee, fought in your own kit',
   await expect(card).toContainText('Own-arms duels at Eastwatch');
   await expect(card).toContainText('each in their own arms and armour');
   await expect(card).toContainText('You fight in your own arms:');
+  await expect(card).toContainText('The field is drawn to your level.'); // P12-22
   const gold = await game(page, (CL) => CL.campaign.gold);
   await press(page, '#tourneyEnter');
   await expect(card).toHaveAttribute('data-tourney', 'bracket');
