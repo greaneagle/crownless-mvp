@@ -26,6 +26,16 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 - Prototype G in full: `node scripts/prototype-g.js 60 6` (stopped after 14 minutes with nothing printed on the branch). Look for forced screens a 10 days no higher than on 6.20.0, and for the landed style's warnings once it holds land.
 
+**For 6.23.0 (night run; asks the owner first):**
+
+- `node scripts/progression.js 360 3` (about 45 minutes) on the new XP rules. Look at the days to levels 25 and 40 for each style, and whether any style goes 60 days without a level. A merchant style for the bot would show trade's pace; there is none yet.
+
+**For 6.23.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12 M6: careers, watching where XP comes from | Read the battle report's XP line and the sheet. Does each career (fighting, trade, land, ruling) feel rewarded, and does any one source swamp the rest? |
+
 **For 6.22.0 (owner play, deferred):**
 
 | Run | What to look for |

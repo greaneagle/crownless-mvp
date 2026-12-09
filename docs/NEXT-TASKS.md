@@ -7083,7 +7083,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-23 · XP that grows with your deeds: the sources and the final tuning (M–L) — 6.23.0, Specified
+### P12-23 · XP that grows with your deeds: the sources and the final tuning (M–L) — ✅ Done in 6.23.0
 
 **Now** (verified at 5.19.0). The hero earns XP from three places: a battle (`XP = { heroWin: 25, heroLoss: 5, heroPerKill: 8, heroPerKillLoss: 4 }`, `js/party.js:12, 237–239`: the same 25 for beating three looters or a lord's army), contracts (`xpBase` plus `xpPerTroop` × size or `xpPerLeague` × distance, `js/contracts.js:88–93, 369`) and quests (`js/story.js:330, 438`); Intelligence scales it in `gainXp`. Trade, the mill, conquest, holding land and ruling give none. P12-08's curve and provisional scale; P12-14's longer battles; P12-18's income; P12-19's contracts; P12-21's fiefs; P12-11's slower travel.
 

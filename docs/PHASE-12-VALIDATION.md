@@ -535,3 +535,47 @@ Champion %, `node scripts/duel-lab.js 24 --tourney --town-wins 0 --pilots masher
 The timer and turtle pilots still win nearly always. Tuning: the field's growth two tries (hp 1.2, damage 0.6, score 0.5 to level 60 left the masher 0–8% from 50); the archery base scores two; the mounted riders two, then their own field growth.
 
 Notifications: 9 bot campaigns (3 styles × 3 seeds, 30 days) saw 1,668 messages, 865 of them the bot's own taps on the map; the rest about 3 a day, mostly in battle. The trait message was the one duplicate (the result screen says it). The chronicle keeps up to 40 milestones of its 80 lines.
+
+## P12-23 (6.23.0): XP that grows with your deeds
+
+- **The curve:** `S` 5. From level 10 a level costs the larger of the GDD's `100 × L^1.35` and `S × (L + 300 × 2^(L/7)) / 4`, so no level costs less than the one before.
+
+  | Level | 10 | 25 | 40 | 60 | 99 |
+  |---|---|---|---|---|---|
+  | Total XP (S 5) | 8,428 | 78,225 | 249,075 | 1,431,675 | 65,235,135 |
+  | Total XP (6.22.0, S 11) | 8,428 | 82,017 | 405,234 | 3,006,952 | 143,374,569 |
+
+- **The bots** (`node scripts/progression.js 180 2`, each style, run side by side, about 11 minutes). Their level at day 60 / 120 / 180, on the new curve:
+
+  | Style | Seed 1 | Seed 2 |
+  |---|---|---|
+  | hands-off | 10 / 13 / 16 | 11 / 14 / 17 |
+  | presets | 6 / 11 / 16 | 4 / 6 / 7 |
+  | expert | 6 / 11 / 14 | 4 / 6 / 7 |
+  | landed | 6 / 12 / 16 | 7 / 12 / 16 |
+
+  - The ruler style plays as hands-off on these seeds.
+  - Level 10 comes on day 39–57 for hands-off and day 87–110 for the styles that fight in person.
+  - Seed 2 of presets and expert stalls: it loses again and again, the known `campaign-bots` stall. The in-person bot won 18 of 46 battles; the auto-resolving one 47 of 59.
+  - The bots' XP is 27,000–34,000 by day 180, about 180 a day from day 120 to 180. It hardly grows, because their companies stay small, so they can't show the late game.
+- **A committed career** (`node scripts/xp-estimate.js`, new). It applies the award rules to a stated path: the company growing from 5 to 220 men, fiefs from day 240, a realm of 18 then 30 holdings from day 650, and armies beside you in the late stages.
+  - Levels: 10 on day 46, 25 on day 129, 40 on day 210, 60 on day 441, 80 on day 735, 99 on day 1,134. Q-6's proposed days: 50–80, 200–250, 360–420, 600–700, 1,000–1,100.
+  - XP by source over the whole career: battle 35%, ruling 60%, holdings 4%, conquest 1%. Contracts and trade are under 1%.
+  - At S 11 the same path reaches 99 on day 1,609.
+- **Tuning tries:**
+  - `S` 5, then the same with the GDD floor. Without the floor, 10 → 11 cost less than 9 → 10.
+  - The late weights, two tries: the first put 99 on day 1,056 with ruling at 69%; the second, kept, on day 1,134 with ruling at 60%.
+  - The lair window: 30 days took a beginner's nearest lair to 7 XP by the fifth clear. It is now two of the lair's respawns.
+- **Why late sources dominate the total:** the curve doubles every 7 levels, so most of a career's XP comes in its last stretch, whichever source gives it there. Battle XP grows with the company, which stops growing. A realm's ruling grows with the square of its size, the late game's deed.
+- **Tests:**
+  - `tests/progression.test.js` 7 new: the tag, the cap at 99 and Intelligence; battles (strength, a crushing win, the floor and ceiling, a lord, a loss, a lair cleared again); the hero's own blows; trade (profit, selling back, free goods, the save); the daily cap; holdings and ruling; quests and the mill.
+  - `tests/progression.test.js` 3 updated: battle XP, the debug grant and weights, the curve.
+  - `tests/sieges.test.js` 1 new: conquest once, none on a quick retake.
+  - `tests/tourney.test.js`: two crowns tests hold tournament XP at 0 (its levels would raise P12-22's prizes).
+  - `tests/content.test.js` and `js/packs.js` know the `experience` table.
+
+Slow suites, run once on the branch:
+- Pass: `campaign-bots` Prototype G (short) and the ruler; the 180 days of the world; `origins` (every origin from every kingdom, within the band).
+- Fail, the same as on `main`:
+  - the `campaign-bots` stall test ("seed 4 never won"), run alone on `main` with the same result;
+  - `phase7-exit` seed 1 (10 hardship warnings) and seed 2 (no soldiers at day 100), already on Still open.

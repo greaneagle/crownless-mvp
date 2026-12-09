@@ -1,3 +1,11 @@
+## v6.23.0 — XP that grows with your deeds (P12-23) · 2026-12-09
+
+### Changed
+- Experience grows with your deeds. A battle gives it by the strength you beat, more for a hard win than an easy one, and more for the foes you strike down yourself. The battle report says what the victory and your blows were worth.
+- New sources of experience: profitable trade, your mill's good weeks, each fief you hold each week, ruling a realm (more as it grows), a fort or town you take, and tournament rounds.
+- Beating the same lair again soon gives less each time. Losses, refunds and selling back what you just bought give nothing.
+- The levels past 35 ask less than before, so a long campaign can reach 99. Levels 1 to 35 cost what they did.
+
 ## v6.22.0 — Tournaments, the Journal and coming back (P12-22) · 2026-12-09
 
 ### Added
