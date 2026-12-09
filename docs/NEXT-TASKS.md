@@ -7194,7 +7194,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 - **Explain:** How to Play reviewed whole once.
 - **Not here:** Phase 13.
 
-**Done so far (2026-12-09; waiting on the owner's night run and M7).** Built in the Brief's order up to the night run. The decisions table: all twenty met, none changed, none yet confirmed by play. The open numbers are listed in `docs/changes/p12-t.md`, to go into `docs/PHASE-12-VALIDATION.md` at merge.
+**Done so far (2026-12-10; the night run done, waiting on M7).** Built in the Brief's order up to the night run. The decisions table: all twenty met, none changed, none yet confirmed by play. The open numbers are listed in `docs/changes/p12-t.md`, to go into `docs/PHASE-12-VALIDATION.md` at merge.
 
 The integrated measurements against P12-00's baseline: travel, sight, the economy, parity, durations, kingdom balance, XP by career and saves. Every run was under 20 minutes.
 
@@ -7215,4 +7215,4 @@ The rest:
 - README's phase line and progression bullet.
 - The sample pack's range raised to `<8.0.0`.
 
-Next: the night run (asked), the owner's M7, then 7.0.0 at merge.
+Next: the night run (asked), the owner's M7, then 7.0.0 at merge. The night run (2026-12-09/10): seed 3's 30 years held every invariant, seed 1's realm still runs away; Prototype G and the early game hold; `battle-parity` fails alone on the siege assault (0% against 35) and the big close battle (5% against 77), not this branch's code; the full list is in the change note.
