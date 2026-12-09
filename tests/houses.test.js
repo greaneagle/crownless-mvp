@@ -222,3 +222,16 @@ test('P9-T: a married lord who dies is married no more, and their widow is free 
   assert.equal(c.people[b].spouse, undefined);
   assert.deepEqual(H.invariants(c).filter((x) => /marri/.test(x)).length, 0);
 });
+
+test('P12-21: a proposal foretold on the Ask card: the same answer as proposing, with its reasons', () => {
+  const { CL, c, H, R, key } = world();
+  const tancred = key('tancred_greymantle');
+  assert.equal(CL.nobles.outlook(c, tancred).marriage, undefined, 'no house yet: nothing to foretell');
+  Object.assign(c.allegiance, { kind: 'vassal', realm: 'valedorn', since: c.day, window: { start: c.day, days: 10 } });
+  R.transfer(c, 'ashby', { holder: 'player', willing: true, reason: 'test' });
+  H.weekly(c);
+  const ahead = CL.nobles.outlook(c, tancred).marriage;
+  assert.ok(ahead, 'a house of your own: the proposal foretold');
+  assert.match(ahead.line, /^(Would agree|Would want a dowry of \d+ crowns|Would refuse): /);
+  assert.equal(ahead.answer, H.propose(c, 'player', tancred).answer);
+});

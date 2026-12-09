@@ -139,11 +139,13 @@ test('unrest over 80: the lands pay nothing and recruit nothing until it falls; 
   assert.equal(c.holdings.fernley.militia, 3, 'no recruits');
   c.holdings.fernley.unrest = 70;
   F.week(c, 'fernley', 2);
-  assert.ok(uiCalls.some((u) => u[0] === 'message' && /Fernley is restless/.test(u[1])));
+  assert.deepEqual(plain(F.alerts(c, 'fernley').map((a) => a.kind)), ['restless'], 'P12-21: an alert, not a message of its own');
+  assert.match(F.payday(c), /Fernley: restless \(\d+\); over 80 it pays and recruits nothing\. A lighter tax calms it\.$/);
+  assert.equal(uiCalls.filter((u) => u[0] === 'message' && /restless/.test(u[1])).length, 1, 'in the week’s one line');
 });
 
 test('desertion: unpaid, two warnings, then the garrison deserts a man a day until paid', () => {
-  const { CL, c, F, uiCalls } = vassal();
+  const { CL, c, F } = vassal();
   grantMe(CL, c, 'westholt_castle');
   const acct = F.account('westholt_castle');
   CL.accounts.transfer(c, acct, 'world', CL.accounts.balance(c, acct), 'emptied');
@@ -156,10 +158,11 @@ test('desertion: unpaid, two warnings, then the garrison deserts a man a day unt
     F.week(c, 'westholt_castle', w);
     assert.equal(h.deserting, false, `warning ${w}`);
   }
-  assert.equal(uiCalls.filter((u) => u[0] === 'message' && /is owed \d+ crowns \(warning/.test(u[1])).length, 2);
+  assert.deepEqual(plain(F.alerts(c, 'westholt_castle').map((a) => a.text)), ['the garrison is owed wages (warning 2 of 2). Put crowns in at the fort.'], 'P12-21: the warning, in the alerts');
   CL.accounts.transfer(c, acct, 'world', CL.accounts.balance(c, acct), 'emptied');
   F.week(c, 'westholt_castle', 3);
   assert.equal(h.deserting, true);
+  assert.equal(F.alerts(c, 'westholt_castle')[0].kind, 'deserting');
   for (let d = 0; d < 3; d++) {
     c.day += 1;
     F.tick(c);
@@ -398,4 +401,63 @@ test('saves: the holdings’ state, grants and influence round-trip; v21 migrate
   delete v21.influence;
   const m = CL.save.migrate(v21);
   assert.deepEqual([plain(m.grants), plain(m.influence)], [[], {}]);
+});
+
+test('P12-21: defaults run a fief hands-off: a fort and a village, 26 weeks, no alerts, never short', () => {
+  const { CL, c, F } = vassal();
+  grantMe(CL, c, 'greywall_fort');
+  grantMe(CL, c, 'highmere');
+  CL.game.mode = 'map';
+  for (let w = 0; w < 26; w++) {
+    c.allegiance.window.days = 10;
+    weeks(CL, 1);
+    for (const sid of ['greywall_fort', 'highmere']) {
+      const h = c.holdings[sid];
+      assert.equal(h.unpaid, 0, `week ${w + 1}, ${sid}: paid`);
+      assert.ok(h.unrest <= F.RULES.unrest.warn, `week ${w + 1}, ${sid}: calm`);
+      assert.ok(F.net(h.report) > 0, `week ${w + 1}, ${sid}: it pays its way`);
+      assert.deepEqual(plain(F.alerts(c, sid)), [], `week ${w + 1}, ${sid}: nothing needs you`);
+    }
+  }
+  assert.match(F.essentials(c, 'greywall_fort'), /^This week \+\d+ \(tax \d+, costs \d+\) · over 6 weeks \+\d+\.$/);
+});
+
+test('P12-21: a raided, emptied fort recovers on the defaults: prosperity mends, the garrison refills, the alerts clear', () => {
+  const { CL, c, F } = vassal();
+  grantMe(CL, c, 'greywall_fort');
+  const h = F.ensure(c, 'greywall_fort');
+  Object.assign(h, { prosperity: 20, walls: 30 });
+  h.garrison = { [Object.keys(h.garrison)[0]]: 10 };
+  const acct = F.account('greywall_fort');
+  CL.accounts.transfer(c, acct, 'world', CL.accounts.balance(c, acct), 'emptied');
+  CL.game.mode = 'map';
+  weeks(CL, 1);
+  assert.deepEqual(plain(F.alerts(c, 'greywall_fort').map((a) => a.kind)), ['thin'], 'a thin garrison: no false alarm for the recruits it buys');
+  let last = h.prosperity;
+  for (let w = 0; w < 34; w++) {
+    c.allegiance.window.days = 10;
+    weeks(CL, 1);
+    assert.ok(h.prosperity >= last, 'never falls on the normal tax');
+    last = h.prosperity;
+  }
+  assert.equal(h.prosperity, F.RULES.prosperity.fort, 'mended, and no higher than its own level');
+  assert.equal(h.walls, 100);
+  assert.equal(F.count(h.garrison), F.garrisonTarget(h), 'refilled');
+  assert.deepEqual(plain(F.alerts(c, 'greywall_fort')), []);
+});
+
+test('P12-21: real alerts only: a siege, a treasury that can’t pay the wages, walls down with repairs off', () => {
+  const { CL, c, F } = vassal();
+  grantMe(CL, c, 'westholt_castle');
+  const h = F.ensure(c, 'westholt_castle');
+  assert.deepEqual(plain(F.alerts(c, 'westholt_castle')), [], 'a fief granted whole');
+  h.report = { day: c.day, tax: 20, due: 2, wages: 60, unpaid: 0, steward: 6, repairs: 0, refill: 0, deserted: 0, cash: 50 };
+  const acct = F.account('westholt_castle');
+  CL.accounts.transfer(c, acct, 'world', CL.accounts.balance(c, acct) - 50, 'set');
+  Object.assign(h, { walls: 40 });
+  h.policies.repairs = false;
+  c.sieges.push({ id: 99, sid: 'westholt_castle', realm: 'aurelian', by: 'ai', lords: [], relief: [], phase: 'encircled', began: c.day, gatherBy: c.day, lastDay: Math.floor(c.day), steppedTo: c.day, log: [] });
+  const kinds = F.alerts(c, 'westholt_castle').map((a) => a.kind);
+  assert.deepEqual(plain(kinds), ['siege', 'dry', 'walls']);
+  assert.match(F.alerts(c, 'westholt_castle')[1].text, /^its treasury \(50\) pays the wages for 1 more week at this rate\./);
 });

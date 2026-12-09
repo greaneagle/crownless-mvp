@@ -51,6 +51,28 @@ test('Fiefs: a grant of Fernley comes as a message; Accept makes it yours, and t
   expect(await game(page, (CL) => CL.campaign.holdings.fernley.policies.tax)).toBe('heavy');
   await expect(card.locator('button', { hasText: 'Put in 50' })).toBeDisabled(); // only at the holding
   await onScreen(page, '#realmScreen .fiefCard[data-fief="fernley"] button:has-text("Tax:")');
+  // P12-21: a payday: the week's essentials, all well, the accounts folded; then a real alert.
+  const refresh = async () => {
+    await press(page, '#realmScreen [data-tab="lords"]');
+    await press(page, '#realmScreen [data-tab="fief"]');
+  };
+  await game(page, (CL) => {
+    CL.campaign.holdings.fernley.policies.tax = 'normal';
+    CL.fiefs.payday(CL.campaign);
+  });
+  await refresh();
+  await expect(card.locator('.fiefReport')).toHaveText(/^This week \+\d+ \(tax \d+, costs \d+\)\.$/);
+  await expect(card.locator('.fiefWell')).toHaveText('All well.');
+  await expect(card.locator('.fiefAccounts')).not.toHaveAttribute('open', '');
+  await press(page, card.locator('.fiefAccounts summary'));
+  await expect(card.locator('.fiefAccounts p')).toHaveText(/^Tax \d+, due \d+, wages \d+\.$/);
+  await game(page, (CL) => {
+    CL.campaign.holdings.fernley.unrest = 70;
+    CL.fiefs.payday(CL.campaign);
+  });
+  await refresh();
+  await expect(card.locator('.fiefAlerts li[data-alert="restless"]')).toHaveText(/^Restless \(\d+\); over 80 it pays and recruits nothing\. A lighter tax calms it\.$/);
+  await expect(card.locator('.fiefWell')).toHaveCount(0);
 });
 
 test('Fiefs: the conqueror’s choice offers ask, suggest, hand over and keep; asking is the first', async ({ page }) => {

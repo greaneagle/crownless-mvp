@@ -399,6 +399,51 @@
     return { title: a.kind === 'mercenary' ? 'Mercenary' : 'Vassal', lines };
   }
 
+  /**
+   * P12-21: the paths to influence without conquest, from the actions that exist, each with where you
+   * stand on it now: [{ path, text }]. Ruling a realm, there is none to list.
+   */
+  function paths(c) {
+    const a = state(c);
+    if (R().rules(R().PLAYER, c)) return [];
+    const out = [];
+    const add = (path, text) => out.push({ path, text });
+    const V = RULES.vassal;
+    // The realm you are nearest to swearing to: yours, or the one you have served most.
+    const realms = R().realms(c).map((f) => f.id);
+    const best = a.kind !== 'independent' ? a.realm : realms.slice().sort((x, y) => mercenaryDays(c, y) - mercenaryDays(c, x) || R().score(c, y) - R().score(c, x))[0];
+    if (a.kind === 'independent') add('serve', `Sell your sword: a crown hires your company for ${RULES.term} days at about ${weeklyPay(c)} crowns a week (at its capital's notice board). Its lords and patrols side with you.`);
+    if (a.kind !== 'vassal' && best) {
+      const need = [R().standing(c, best) !== 'friendly' ? `their friendship (you are ${R().STANDING_LABEL[R().standing(c, best)]})` : '', c.renown < V.renown ? `${V.renown} renown (you have ${c.renown})` : '', mercenaryDays(c, best) < V.serviceDays && !favour(c, best) ? `${V.serviceDays} days as their mercenary (you have ${mercenaryDays(c, best)})` : ''].filter(Boolean);
+      add('swear', need.length ? `Swear fealty to the ${factionName(best)}: you need ${need.join(', ')}.` : `Swear fealty to the ${factionName(best)}: you may, at their capital. A vassal may be granted land.`);
+    }
+    if (a.kind === 'vassal') {
+      const F = CL.fiefs?.RULES;
+      const land = fiefs(c, a.realm);
+      if (F && !land.length) add('land', `Land: a landless vassal is given one of the crown's villages after ${F.longService} days of service (you have ${a.serviceDays}). A fief the crown takes may be granted to you too.`);
+      else if (F) add('land', `More land: a fort is granted at ${F.fort.renown} renown and ${F.fort.serviceDays} days of service (you have ${c.renown} and ${a.serviceDays}), or to whoever did most to take it. You may hold ${R().fiefCapOf(R().PLAYER, c)}.`);
+    }
+    if (CL.nobles) {
+      const lords = Object.keys(c.people).filter((pid) => c.people[pid].status !== 'dead' && !R().rules(pid, c) && R().isRealm(c.people[pid].realm, c));
+      const n = (test) => lords.filter((pid) => test(CL.nobles.opinion(c, pid, R().PLAYER))).length;
+      const friends = n((x) => x >= 40);
+      const well = n((x) => x >= 10 && x < 40);
+      const ill = n((x) => x <= -10);
+      add('lords', `The lords: ${friends} ${friends === 1 ? 'is your friend' : 'are your friends'}, ${well} think well of you, ${ill} think ill. They remember every deed: ride with them, answer their petitions, free their kin. A lord who thinks well of you asks favours and grants your requests (the Lords tab).`);
+      const x = CL.nobles.petition(c);
+      if (x) add('petition', `${R().titled(x.lord, c)} asks you to ${CL.nobles.petitionText(c, x)}, by day ${CL.party.dayNumber(x.until)}.`);
+    }
+    if (CL.houses) {
+      const sp = CL.houses.spouseOf(c);
+      if (sp) add('marriage', `Married to ${R().titled(sp, c)}: your houses are allies, and answer each other's calls.`);
+      else add('marriage', CL.houses.mine(c) ? `Marriage: propose to a lord of another house (the Lords tab, Ask…). Allied houses answer each other's calls.` : 'Marriage: a house of your own comes with land; then you may propose to a lord of another house.');
+    }
+    const claims = CL.claims?.mine(c) || [];
+    if (claims.length) add('claims', `Your claims: ${claims.map((k) => placeName(k.sid)).join(', ')}. Ask your liege to press them, buy them back, or serve for them (the Fief tab).`);
+    add('standing', `Standing: contracts done for a crown's people and bandits beaten in its lands raise it; attacking its people lowers it.`);
+    return out;
+  }
+
   // ---- Saves ----
 
   /** Repair the allegiance onto `s` (after the people and holdings). @param {Campaign} s @param {any} d */
@@ -438,5 +483,5 @@
     }
   }
 
-  CL.allegiance = { crowned, joinRising, refuge, RULES, KINDS, blank, state, serves, sworn, weeklyPay, mercenaryDays, favour, capital, owed, atWar, preview, act, expel, onAttack, afterBattle, missed, standingWarning, serve, hunted, tick, offerWhy, summary, sanitize };
+  CL.allegiance = { paths, crowned, joinRising, refuge, RULES, KINDS, blank, state, serves, sworn, weeklyPay, mercenaryDays, favour, capital, owed, atWar, preview, act, expel, onAttack, afterBattle, missed, standingWarning, serve, hunted, tick, offerWhy, summary, sanitize };
 })(typeof window !== 'undefined' ? window : globalThis);

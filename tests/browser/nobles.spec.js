@@ -34,7 +34,14 @@ test('Lords: each lord’s lines; Ask… Lord Tancred to ride with you: a price 
   await expect(card.locator('h3')).toHaveText('Ask Lord Tancred Greymantle');
   await expect(card.locator('[data-ask="siege"]')).toBeDisabled(); // you besiege nothing
   await expect(card.locator('[data-ask="siege"]')).toHaveAttribute('title', 'You are besieging nothing');
+  // P12-21: the answer before you ask, with its weightiest reasons; nothing for what you may not ask.
+  const ahead = card.locator('.lordOutlook li');
+  await expect(ahead).toHaveCount(1);
+  await expect(ahead).toHaveAttribute('data-outlook', 'ride');
+  await expect(ahead).toHaveAttribute('data-answer', 'negotiate');
+  await expect(ahead).toHaveText(/^Ride with me: Would ask \d+ crowns: .+ \([+−]\)\./);
   await press(page, card.locator('[data-ask="ride"]'));
+  await expect(card.locator('.lordOutlook')).toHaveCount(0); // asked: the button says when to ask again
   const answer = card.locator('.lordAnswer');
   await expect(answer).toHaveAttribute('data-answer', 'negotiate');
   await expect(answer.locator('b')).toHaveText(/^Lord Tancred Greymantle will, for \d+ crowns\.$/);
