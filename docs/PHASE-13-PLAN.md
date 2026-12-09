@@ -1,0 +1,220 @@
+# Crownless — Phase 13 plan, the guided opening
+
+_Drafted 2026-12-09 at build 6.22.0 from `docs/PHASE-13-ROADMAP.md` §3 (the owner's direction for the guided opening, same day). **The owner took every recommendation in §2 the same day (D-P13a to D-P13j).** The tasks start after Phase 12 (7.0.0). The roadmap's other narrative areas (§2 there) are not tasked yet: §5 item 9 lists them for later._
+
+## 1. What the code already gives, and what it lacks
+
+Reviewed against the roadmap's beats (§3.1, §3.4 first bullet):
+
+| Beat needs | Already there | Missing |
+|---|---|---|
+| A local asks for help | Dialogue trees with conditions (`data/dialogue.js`); a village's people are met through its menu's **Talk to**, a capital's in its walkable streets (`data/town_hubs.js`: capitals and free cities only). The cast (`js/story.js` `castFor`) gives each of the six start realms a home town, a village, a border village, a camp and the rival's places. | A popup that names the person **and points at** the button or person to tap. Tips (`js/tips.js`) are cards with no pointer, shown once per device, not per campaign. |
+| Keep the player in town until ready | — | Any gate on Leave (`js/town.js` `leave`) or "To the road" in the streets. |
+| Recruits reliably there and affordable | Hiring, the recruitment pool by place (P12-17), the `recruit` story effect (free men, as the Farmhand's three). | A guarantee: the pool can be short and 60 crowns is tight. Nothing counts origin followers toward a target. |
+| Mark the destination | A quest band on the map has a gold ring and an edge arrow (`js/render.js`); Journal and **Where you stand** (P12-22) show the objective. | A marker on a **settlement or site** (the packet's recipient). Today only parties are marked. |
+| Stop a stray ride, explain, resume on a tap | Travel by tap (`js/world.js` `travelTo`). | Anything that watches the route. |
+| A first fight in person, enemy in sight, controls taught one by one | Story bands (`band`, with `camp: true` they wait); one-screen battle maps (`tourney_lists`); the beginner guide's battle card (pauses the battle once). | Hiding **Auto-resolve**, **Intimidate**, **Pay** and **Retreat** for one encounter; step prompts (move, attack, block, one order) as each becomes useful; a battle field chosen by the encounter. |
+| A loss returns a playable attempt | A story band respawns while its stage is active. | Defeat today means capture: gold seized down to a floor, an item lost, half the medicine taken (`js/party.js`). The opening must be safe. |
+| Hand over a packet, mark the recipient, then lift every restriction | Items (`charter_fragment`, `courier_packet`), `give`, `note`, `stage`, Journal and **Where you stand**. | The settlement marker above, and a rule that the restrictions belong to the opening's stages only. |
+
+**The story now:**
+- *A Stranger's Wage* (Q1) is the common quest. It has three routes (the grain wagon, outlaws, the recruiter), and each ends with the elder handing over a charter fragment.
+- The fragment points to the rival town's caravan master. *The Broken Seal* (Q2) is recovering that master's stolen courier packet, with two charters inside.
+- Each of the five origins has its own opening quest (`o_traveller`, `o_noble`, `o_scout`, `o_peddler`, `o_farmhand`), and each already teaches talk, hire, ride and fight in its own way, then starts Q1.
+- The beginner guide (P10-07, `data/help.js` tips with `guide: true`) teaches the town, hiring, the map, the encounter (with Auto-resolve) and the first battle by cards.
+
+The rescue overlaps all three of these, so the decisions below come first.
+
+## 2. Decisions (settled by the owner, 2026-12-09)
+
+The owner took each recommendation below as written. The tasks follow them.
+
+1. **Where the opening starts (D-P13a).** Settled: at the start realm's **village** (`@village`) for every origin: Oakford for Valedorn, as the roadmap's example. The driver is the village's; the ride to the hideout is short; the recipient is in the town (`@home`). The four origins that start in the town today would begin in the village instead, and their situation lines would be rewritten.
+2. **What the packet is (D-P13b).** Settled: the driver's **sealed letter** under the old imperial eagle replaces the charter fragment, and is the only thing the rescue hands over. The elder or official in `@home` recognises the seal and sends the player to the caravan master. Q2 stays as it is: the bandits sent the rest (the courier packet with the two charters) on to the camp on the rival road. The player never carries what they are then sent to recover.
+3. **What becomes of *A Stranger's Wage* (D-P13c).** Settled: Q1 becomes the delivery: **Take the sealed packet to {elder} in {home}**, with its wage and reputation paid there. Of the three old routes, the grain wagon becomes an optional errand the elder offers afterwards; the outlaws and the recruiter are retired, since the rescue now teaches them. This removes authored content, which Phase 12 forbade: the owner allowed it for Phase 13.
+4. **What becomes of the origins' opening quests (D-P13d).** Settled: one flow for all. Each origin keeps its situation line, a line of its own in the quest giver's conversation, and its edge:
+   - The traveller's horse is tethered at the hideout.
+   - The noble's grandfather's axe comes at the start.
+   - The farmhand's men come at the start.
+   - The scout's +1 Agility and the peddler's crowns come at the handoff.
+
+   The five opening quests are retired.
+5. **How many recruits, and how followers count (D-P13e).** Settled: the rescue needs **three in the company**, and one of them is always the **witness**, who enlists in the town at no fee and becomes the guide. The others are hired: fees are paid by the quest giver ("take this for their bounty"), and the start settlement always offers enough men for the opening. The Farmhand starts with two villagers, not three, so they still enlist the witness and have no second company.
+6. **How far the player may stray (D-P13f).** Settled: anywhere within **1.5 times the direct distance**, measured from the start, and never past a point further from the hideout than the start was. One reminder for each stray.
+7. **A loss, a retreat, a reload (D-P13g).** Settled: no capture, no gold, item or medicine taken, and no fallen soldier: the wounded recover. The company is set back at the start settlement with the reminder, and the hideout waits. Retreat is not offered. Reloading at any point resumes the same stage, and every grant (recruits, fee money, the packet, the edge) is guarded by a flag.
+8. **The beginner guide's cards (D-P13h).** Settled: the town, hiring, map, encounter and first-battle steps are retired: the opening teaches them, and the encounter card wrongly offers Auto-resolve. The food and saving cards stay, and the hint cards stay.
+9. **A way past it for a returning player (D-P13i, a suggestion the roadmap doesn't make).** The roadmap says "required". Settled: keep it required, but offer **Skip the opening** at character creation, only on a device that has finished it once (kept beside the seen tips, never in the save). Skipping gives the state right after the rescue.
+10. **Versions and the gate (D-P13j).** Settled: P13-01 to P13-05 are 7.1.0 to 7.5.0, and P13-T is 7.6.0, milestone **M8**: the owner's new-player play on desktop and phone.
+
+## 3. The tasks
+
+Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't overlap) → P13-04 → P13-05 → P13-T.
+
+---
+
+### P13-00 · The opening's cast and baseline (S) — no version (tools and data checks)
+
+**Now.** Each start realm's story cast (`castFor`) has no opening roles.
+
+**Outcome.** One table of the opening's roles for every start realm, checked by content validation, and a baseline of the current openings to compare against.
+
+**Build.**
+- `castFor` adds the opening's roles, derived from the map like the others:
+  - `start`, the village (D-P13a);
+  - `hideout`, a point near it for the rescue band, at a ride of 0.5–1.5 hours on Relaxed;
+  - `recipient`, the elder or official of `@home`.
+- The people are new data in `data/factions.js` `story.opening`, per realm: `giver`, `witness`, `driver` (name, short, he), `hideout` (the band's name, such as "the old mill"). Oakford, the old mill and Elder Maren are Valedorn's.
+- Content validation: every start realm casts every role. The hideout is reachable by road from the start; the start offers hiring; the recipient is a person met in `@home`.
+- Baseline, measured once: the time and the screens a new game takes from creation to its first fight, for each origin in two realms (Valedorn and one other). Use `scripts/prototype-g.js`'s forced-screen count, or a short new bot script.
+
+**Save.** None.
+
+**Tests.** `tests/story.test.js`: the six casts, and validation's errors on a broken one.
+
+**Out.** Writing the dialogue (P13-04).
+
+**Brief.** Start from `js/story.js` `castFor`, `person`, `data/factions.js` `story`. Run `npm test` and lint.
+
+---
+
+### P13-01 · Guidance primitives for a story stage (M) — 7.1.0
+
+**Problem.** The interpreter can tell the player what to do only in the Journal. The opening needs a pointer, a gate, a marker and reliable recruits, all of them ending with the stage.
+
+**Outcome.** Four stage fields in `data/quests.js`, read by `js/story.js`, used by any quest:
+- `guide: { text, point }`: a short card naming the action, with a pulse on what to tap. `point` is a button (`'#recruitA'`), a person (`'@giver'`: in the village's Talk to list, or the person in the streets) or a map place (`'@hideout'`).
+  - The card is shown when the stage begins and again after a refused action, and never more often.
+  - It lives in the campaign (its own flags), not in the device's seen tips, so a second campaign is guided too.
+  - Desktop and phone; at every text size; with reduced effects there is no pulse, only a frame.
+- `hold: { place, until?, text }`: while the stage is current, Leave, and "To the road" in the streets, are refused with `text` and the card again. The town menu otherwise works. A hold ends with its stage, and at the latest when the quest ends.
+- `mark: '@role'`: the settlement or site is marked on the map like a quest band (the gold ring, the edge arrow, its label first). The mark is shown in the Journal and **Where you stand** with the same words. It is derived from the stage, so a reload keeps it.
+- `volunteers: { troop: '@crown', n, fee: 'giver' | number }`: that many men are always on offer there while the stage is current, outside the recruitment pool. Their fee is paid by the quest's purse or is fixed. Followers named by the origin count toward the stage's target.
+
+**Save.** None beyond story flags (defaults through `sanitize`).
+
+**Tests.**
+- `tests/story.test.js`: each field begins, refuses, re-reminds once and ends with its stage. A reload keeps them. Validation names a bad `point` or role.
+- Browser: a new spec, `opening.spec.js`, covers the card and its pulse, a refused Leave and the map mark, at desktop and phone size.
+
+**Out.** The route leash (P13-02), the fight (P13-03).
+
+**Brief.** Start from `js/story.js` (stages, `apply`, `begin`), `js/town.js` `leave`, `js/render.js` (quest marks), `js/tips.js` (the card's look), `js/journal.js` `glance`. Run `npm test`, lint, `opening.spec.js`, `settlement.spec.js`, `layout.spec.js`.
+
+---
+
+### P13-02 · The route leash (S–M) — 7.2.0
+
+**Outcome.** A stage field `route: { to: '@hideout', slack }`.
+- While the stage is current, travel that strays outside the slack (D-P13f) stops the party. The guide's line comes up ("Wrong road. The mill is east, past the ford."), and the destination pulses on the map.
+- The next click or tap on the map resumes travel, toward wherever the player chooses. The reminder comes once for each stray.
+- No other stage is ever leashed. After the handoff nothing corrects the route.
+
+**Tests.** `tests/world.test.js` or `tests/story.test.js`: a straight ride and a small detour aren't stopped; a stray is, once; the tap resumes; the leash ends with its stage. `opening.spec.js`: a wrong road and the corrected tap, at desktop and phone size.
+
+**Out.** The world's own encounters on the way: see §5, a quiet road.
+
+**Brief.** Start from `js/world.js` `travelTo` and the travel step, `js/mapview.js` `edgeMarker`. Run `npm test`, lint, `opening.spec.js`, `world-map.spec.js`, `map-camera.spec.js`.
+
+---
+
+### P13-03 · The first fight (M) — 7.3.0
+
+**Outcome.** A band field `tutorial: { field, steps }`, for the rescue.
+- **Only Attack.** The encounter offers Attack alone: no Auto-resolve, Intimidate, Pay or Retreat. The Prepare screen keeps one plan.
+- **The field.** It is compact, and the enemy is in sight at the start: a one-screen map such as `tourney_lists`, or a new small one in `data/battle_maps.js`.
+- **The steps.** These are short prompts in the battle, each shown once when it becomes useful, and never pausing the fight more than once:
+  - **move** at the start;
+  - **attack** when a foe is in reach;
+  - **block** when a foe winds up a blow;
+  - **one order** (Hold, then Charge) when the recruits are near and the foes are in front. The guide's voice gives the reason: "Hold them together. Now send them in."
+
+  Each prompt names the key on desktop and the button on the phone.
+- **Safe failure (D-P13g).** On a loss, no capture: the wounded recover, and the company is set back at the start settlement with the reminder.
+
+**Tests.**
+- `tests/encounter.test.js` (or `story.test.js`): the only choice is Attack; a loss takes nothing and sets back; a win frees the stage.
+- `tests/battle-timing.test.js` stays green.
+- Browser: `opening.spec.js` plays the fight by real input, at desktop and phone size.
+
+**Out.** Changes to ordinary battles.
+
+**Brief.** Start from `js/ui.js` `renderEncounter`, `js/parties.js`, `js/party.js` (defeat), `js/combat.js` `startBattle`, `js/tips.js` (the battle card). Run `npm test`, lint, `opening.spec.js`, `battle.spec.js`, `prep.spec.js`.
+
+---
+
+### P13-04 · The rescue and the handoff (M–L) — 7.4.0
+
+**Outcome.** The opening quest `q0`, "The Missing Driver", cast for all six realms, in `data/quests.js` and `data/dialogue.js`:
+1. **Speak to {giver} in {start}.** `guide` points to them; `hold` keeps the player in the village.
+2. **Gather three.** The witness enlists; the others are hired with the giver's purse (`volunteers`); `hold` stays until there are three.
+3. **Ride to {hideout}.** `mark` and `route`. The witness names the road.
+4. **Fight.** `tutorial`.
+5. **Free {driver}.** The driver hands over the sealed letter (D-P13b) and names {recipient} in {home}.
+
+Then:
+- The quest ends and every restriction lifts. The Journal, **Where you stand** and the map mark show **Take the sealed packet to {recipient} in {home}**, with no deadline.
+- That objective is the new Q1 (D-P13c). The recipient's conversation recognises the seal, pays the wage and points to the caravan master, which starts Q2 as today. Q2's lines that mention the charter fragment now mention the letter.
+- The grain wagon becomes an errand (`side: true`) the elder offers after the delivery; the outlaws and recruiter routes are retired.
+
+**Save.** The new quest, its flags and the letter item; defaults through `sanitize`. Old saves are ignored (D-P10g).
+
+**Tests.**
+- `tests/story.test.js`: the quest walks through every realm's cast, and every grant happens once.
+- `tests/gate-d.test.js`, `tests/origins.test.js`: the story's four quests are still reachable, and the endings still hold.
+- Slow: `gate-d-campaigns` and `origins`.
+- Browser: `opening.spec.js` plays the whole opening in Valedorn, at desktop and phone size.
+
+**Out.** The origins' own lines (P13-05).
+
+**Brief.** Start from `data/quests.js` (`q1`, `q2`, the origins' quests), `data/dialogue.js` (`story_elder`, `caravan_master`), `data/items.js`. Run `npm test`, lint, `opening.spec.js`, `story.spec.js`; slow `gate-d-campaigns`, `origins`.
+
+---
+
+### P13-05 · The origins in the opening (M) — 7.5.0
+
+**Outcome.** The five origins in the one flow (D-P13d):
+- each keeps its situation line, rewritten for the village start, and a line of its own in the giver's conversation;
+- each edge is granted where decided, once;
+- the Farmhand starts with two villagers;
+- the five old opening quests are retired;
+- `origin_rules.band` is re-checked: every origin ends the opening within it;
+- the beginner guide's duplicated steps are retired (D-P13h);
+- **Skip the opening** at character creation, on a device that has finished it once (D-P13i).
+
+The help text, How to Play and `README.md` say how a game begins.
+
+**Tests.** `tests/origins.test.js` (all five through the opening in two realms, within the band), `tests/tips.test.js`, `tests/gate-e.test.js`. Slow: `origins`.
+
+**Brief.** Start from `data/origins.js`, `js/story.js` `opening`, `data/help.js` tips. Run `npm test`, lint, `opening.spec.js`, `tips.spec.js` (if any), `character.spec.js`; slow `origins`.
+
+---
+
+### P13-T · Opening validation (M) — 7.6.0, milestone M8
+
+**Outcome.** The roadmap's §3.4 checks, written down and run:
+- **Every realm and origin.** All 30 combinations run headless (bot) to the handoff. The bot completes the opening; the `plain` start for scripts is kept and documented.
+- **Desktop and landscape phone, by real input:** an attempted early departure, a wrong road and the corrected tap, the first fight, a loss and the retry, the handoff.
+- **Save and reload** at each beat, and after the rescue.
+- **After the rescue,** ride away, do a contract, and come back to continue from the Journal.
+- **Prototype G's forced screens** for the first 10 days are compared with P13-00's baseline. The budget is the owner's.
+- **The owner's new-player play (M8)** is written in `docs/PENDING-CHECKS.md`.
+
+**Tests.** The slow suites `gate-d-campaigns`, `origins`, `campaign-bots` and `prototype-g` (short); the full browser suite.
+
+---
+
+## 4. Not in Phase 13's opening
+
+Following the roadmap's §4: no new dialogue system, no AI dialogue, no deadlines in the opening, no rewards beyond the old openings' band, no second company for origins with followers.
+
+## 5. Gaps the roadmap doesn't cover yet (suggested additions)
+
+1. **A quiet road.** During the opening, the world's own bands and patrols near the route must not stop the player. Their encounters would offer Auto-resolve and could capture the hero before the tutorial fight. Suggested: no hostile spawns within a radius of the route until the handoff; patrols pass by. Night: the opening starts in the morning (P12-03), and the ride ends before dark.
+2. **Food and wages.** A new company starts with little food. The opening must not run into hunger or a payday. Suggested: the giver feeds the company ("eat with us tonight"), the first wages fall after the handoff, and the low-food card waits until then.
+3. **The beginner guide and the opening's cards are one voice.** Retire the duplicated guide steps (D-P13h). Otherwise a player sees the encounter card offering Auto-resolve on the one encounter where it isn't offered.
+4. **Bots and measurement.** `tests/helpers/campaign-bot.js` and the slow suites start `plain` today. The bot needs to finish the opening (or keep `plain` documented as the scripts' start). Prototype G's forced-screen budget needs a number for the opening.
+5. **Walkable towns.** Only capitals and free cities have streets. If an origin's start is ever a town with streets, `guide.point` must work for a person there as well as in the menu.
+6. **Worlds and packs.** `docs/WORLD-FORMAT.md` should say a world must supply the opening's roles. Content validation refuses a world that can't cast them (P9-08's loader is kept).
+7. **Where new players stall.** Suggested: a diagnostic event at each beat (`js/core.js` `CL.diag`, nothing personal), so the owner's play and the bots can show where time goes.
+8. **Art.** The driver, the witness and the hideout use existing people and a band's banner in the storybook look (D-P11m). No new figure is needed; a small "old mill" map marker could be a later art request.
+9. **The rest of Phase 13.** The roadmap's §2 content (companions commenting, nobles' voices, regional lore, short adventures, tournament social scenes) is untasked. It needs the owner's answers to the roadmap's §6 questions. Suggested after M8: P13-10 companions' lines on real events, P13-11 nobles' mannerisms, P13-12 regional lore and short adventures, P13-13 tournament scenes. Each is specified once its voice and size are chosen.
