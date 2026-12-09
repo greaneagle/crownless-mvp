@@ -2,7 +2,7 @@
 
 _Written 2026-11-28 at build 5.19.0, from the owner's Phase 12 assignment (decision D-P12b). Updated 2026-12-09 at build 6.22.0 to record the owner's direction for the guided opening. This is a preliminary roadmap. Detailed task planning starts after Phase 12 (7.0.0), when the owner authorises it._
 
-_A draft of the opening's tasks and the decisions they need: `docs/PHASE-13-PLAN.md` (2026-12-09, for the owner's review)._
+_The opening's tasks and the owner's decisions (D-P13a to D-P13j, settled 2026-12-09): `docs/PHASE-13-PLAN.md`. They start after Phase 12 (7.0.0)._
 
 ## 1. Why a separate phase
 

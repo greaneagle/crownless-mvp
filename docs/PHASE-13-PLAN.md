@@ -1,6 +1,6 @@
-# Crownless — Phase 13 plan, the guided opening (draft for the owner)
+# Crownless — Phase 13 plan, the guided opening
 
-_Drafted 2026-12-09 at build 6.22.0 from `docs/PHASE-13-ROADMAP.md` §3 (the owner's direction for the guided opening, same day). **A draft:** the tasks are specified so they can start after Phase 12 (7.0.0), but nothing here is built until the owner settles the decisions in §2 and approves the plan. Versions are proposals. The roadmap's other narrative areas (§2 there) are not tasked yet: §6 lists them for later._
+_Drafted 2026-12-09 at build 6.22.0 from `docs/PHASE-13-ROADMAP.md` §3 (the owner's direction for the guided opening, same day). **The owner took every recommendation in §2 the same day (D-P13a to D-P13j).** The tasks start after Phase 12 (7.0.0). The roadmap's other narrative areas (§2 there) are not tasked yet: §5 item 9 lists them for later._
 
 ## 1. What the code already gives, and what it lacks
 
@@ -25,26 +25,26 @@ Reviewed against the roadmap's beats (§3.1, §3.4 first bullet):
 
 The rescue overlaps all three of these, so the decisions below come first.
 
-## 2. Decisions for the owner (before P13-01)
+## 2. Decisions (settled by the owner, 2026-12-09)
 
-Each has a recommendation; the tasks are written to it. Numbers are D-P13a onward when settled.
+The owner took each recommendation below as written. The tasks follow them.
 
-1. **Where the opening starts (D-P13a).** Recommended: at the start realm's **village** (`@village`) for every origin: Oakford for Valedorn, as the roadmap's example. The driver is the village's; the ride to the hideout is short; the recipient is in the town (`@home`). The four origins that start in the town today would begin in the village instead, and their situation lines would be rewritten.
-2. **What the packet is (D-P13b).** Recommended: the driver's **sealed letter** under the old imperial eagle replaces the charter fragment, and is the only thing the rescue hands over. The elder or official in `@home` recognises the seal and sends the player to the caravan master. Q2 stays as it is: the bandits sent the rest (the courier packet with the two charters) on to the camp on the rival road. The player never carries what they are then sent to recover.
-3. **What becomes of *A Stranger's Wage* (D-P13c).** Recommended: Q1 becomes the delivery: **Take the sealed packet to {elder} in {home}**, with its wage and reputation paid there. The three old routes become optional errands the elder offers afterwards (the wagon), or are retired (the outlaws and the recruiter, which the rescue now teaches). This removes authored content, which Phase 12 forbade, so it needs the owner's word.
-4. **What becomes of the origins' opening quests (D-P13d).** Recommended: one flow for all. Each origin keeps its situation line, a line of its own in the quest giver's conversation, and its edge:
+1. **Where the opening starts (D-P13a).** Settled: at the start realm's **village** (`@village`) for every origin: Oakford for Valedorn, as the roadmap's example. The driver is the village's; the ride to the hideout is short; the recipient is in the town (`@home`). The four origins that start in the town today would begin in the village instead, and their situation lines would be rewritten.
+2. **What the packet is (D-P13b).** Settled: the driver's **sealed letter** under the old imperial eagle replaces the charter fragment, and is the only thing the rescue hands over. The elder or official in `@home` recognises the seal and sends the player to the caravan master. Q2 stays as it is: the bandits sent the rest (the courier packet with the two charters) on to the camp on the rival road. The player never carries what they are then sent to recover.
+3. **What becomes of *A Stranger's Wage* (D-P13c).** Settled: Q1 becomes the delivery: **Take the sealed packet to {elder} in {home}**, with its wage and reputation paid there. Of the three old routes, the grain wagon becomes an optional errand the elder offers afterwards; the outlaws and the recruiter are retired, since the rescue now teaches them. This removes authored content, which Phase 12 forbade: the owner allowed it for Phase 13.
+4. **What becomes of the origins' opening quests (D-P13d).** Settled: one flow for all. Each origin keeps its situation line, a line of its own in the quest giver's conversation, and its edge:
    - The traveller's horse is tethered at the hideout.
    - The noble's grandfather's axe comes at the start.
    - The farmhand's men come at the start.
    - The scout's +1 Agility and the peddler's crowns come at the handoff.
 
-   The five opening quests are retired. As an alternative, each could become a short optional errand after the handoff (the noble's brother, the peddler's grain); that is more writing.
-5. **How many recruits, and how followers count (D-P13e).** Recommended: the rescue needs **three in the company**, and one of them is always the **witness**, who enlists in the town at no fee and becomes the guide. The others are hired: fees are paid by the quest giver ("take this for their bounty"), and the start settlement always offers enough men for the opening. The Farmhand starts with two villagers, not three, so they still enlist the witness and have no second company.
-6. **How far the player may stray (D-P13f).** Recommended: anywhere within **1.5 times the direct distance**, measured from the start, and never past a point further from the hideout than the start was. One reminder for each stray.
-7. **A loss, a retreat, a reload (D-P13g).** Recommended: no capture, no gold, item or medicine taken, and no fallen soldier: the wounded recover. The company is set back at the start settlement with the reminder, and the hideout waits. Retreat is not offered. Reloading at any point resumes the same stage, and every grant (recruits, fee money, the packet, the edge) is guarded by a flag.
-8. **The beginner guide's cards (D-P13h).** Recommended: the town, hiring, map, encounter and first-battle steps are retired: the opening teaches them, and the encounter card wrongly offers Auto-resolve. The food and saving cards stay, and the hint cards stay.
-9. **A way past it for a returning player (D-P13i, a suggestion the roadmap doesn't make).** The roadmap says "required". Recommended: keep it required, but offer **Skip the opening** at character creation, only on a device that has finished it once (kept beside the seen tips, never in the save). Skipping gives the state right after the rescue.
-10. **Versions and the gate (D-P13j).** Proposed: P13-01 to P13-05 are 7.1.0 to 7.5.0, and P13-T is 7.6.0, milestone **M8**: the owner's new-player play on desktop and phone.
+   The five opening quests are retired.
+5. **How many recruits, and how followers count (D-P13e).** Settled: the rescue needs **three in the company**, and one of them is always the **witness**, who enlists in the town at no fee and becomes the guide. The others are hired: fees are paid by the quest giver ("take this for their bounty"), and the start settlement always offers enough men for the opening. The Farmhand starts with two villagers, not three, so they still enlist the witness and have no second company.
+6. **How far the player may stray (D-P13f).** Settled: anywhere within **1.5 times the direct distance**, measured from the start, and never past a point further from the hideout than the start was. One reminder for each stray.
+7. **A loss, a retreat, a reload (D-P13g).** Settled: no capture, no gold, item or medicine taken, and no fallen soldier: the wounded recover. The company is set back at the start settlement with the reminder, and the hideout waits. Retreat is not offered. Reloading at any point resumes the same stage, and every grant (recruits, fee money, the packet, the edge) is guarded by a flag.
+8. **The beginner guide's cards (D-P13h).** Settled: the town, hiring, map, encounter and first-battle steps are retired: the opening teaches them, and the encounter card wrongly offers Auto-resolve. The food and saving cards stay, and the hint cards stay.
+9. **A way past it for a returning player (D-P13i, a suggestion the roadmap doesn't make).** The roadmap says "required". Settled: keep it required, but offer **Skip the opening** at character creation, only on a device that has finished it once (kept beside the seen tips, never in the save). Skipping gives the state right after the rescue.
+10. **Versions and the gate (D-P13j).** Settled: P13-01 to P13-05 are 7.1.0 to 7.5.0, and P13-T is 7.6.0, milestone **M8**: the owner's new-player play on desktop and phone.
 
 ## 3. The tasks
 
@@ -154,7 +154,7 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 Then:
 - The quest ends and every restriction lifts. The Journal, **Where you stand** and the map mark show **Take the sealed packet to {recipient} in {home}**, with no deadline.
 - That objective is the new Q1 (D-P13c). The recipient's conversation recognises the seal, pays the wage and points to the caravan master, which starts Q2 as today. Q2's lines that mention the charter fragment now mention the letter.
-- The old Q1 routes are retired or made errands, as decided.
+- The grain wagon becomes an errand (`side: true`) the elder offers after the delivery; the outlaws and recruiter routes are retired.
 
 **Save.** The new quest, its flags and the letter item; defaults through `sanitize`. Old saves are ignored (D-P10g).
 
@@ -176,10 +176,10 @@ Then:
 - each keeps its situation line, rewritten for the village start, and a line of its own in the giver's conversation;
 - each edge is granted where decided, once;
 - the Farmhand starts with two villagers;
-- the old opening quests are retired, or become errands;
+- the five old opening quests are retired;
 - `origin_rules.band` is re-checked: every origin ends the opening within it;
 - the beginner guide's duplicated steps are retired (D-P13h);
-- **Skip the opening**, if D-P13i is taken.
+- **Skip the opening** at character creation, on a device that has finished it once (D-P13i).
 
 The help text, How to Play and `README.md` say how a game begins.
 
