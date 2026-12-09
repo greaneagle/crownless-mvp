@@ -3,6 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers/load');
 
+const plain = (v) => JSON.parse(JSON.stringify(v));
+
 test('XP to the next level is round(100 × L^1.35)', () => {
   const { CL } = loadGame();
   const f = CL.character.xpToNext;
@@ -119,9 +121,12 @@ test('upgrading spends XP and gold, skips the wounded and the unready, stops whe
   assert.equal(CL.party.upgrade('footman', 'rider'), 0, 'not enough XP yet');
 });
 
-test('battle XP: hero by result and kills; soldiers who fought, half if wounded, plus their kills', () => {
+test('battle XP: hero by the strength beaten (P12-23); soldiers who fought, half if wounded, plus their kills', () => {
   const { CL } = loadGame({ random: () => 0.99 });
   const c = CL.campaign;
+  CL.tuning.set('ranks.learning', 0); // the rules alone
+  const B = CL.character.XP_RULES().battle;
+  const own = CL.autoresolve.playerPower(c);
   const r = CL.party.applyBattleResult(c, {
     battleId: 1,
     encounterId: 'looter_band',
@@ -131,8 +136,12 @@ test('battle XP: hero by result and kills; soldiers who fought, half if wounded,
     wounded: [2],
     participants: [1, 2, 3],
     soldierKills: { 1: 2 },
+    xpBattle: { enemyPower: 7, ownPower: own, heroFelled: 2, lord: false, siteId: null },
   });
-  assert.equal(r.xp.heroXp, 25 + 8 * 7);
+  const hard = Math.min(B.ceiling, Math.max(B.floor, Math.sqrt(7 / own)));
+  assert.equal(r.xp.victoryXp, Math.round(B.victory * 7 * hard));
+  assert.equal(r.xp.personalXp, B.personal * 2);
+  assert.equal(r.xp.heroXp, r.xp.victoryXp + r.xp.personalXp);
   const xp = Object.fromEntries(c.roster.map((s) => [s.id, s.xp]));
   assert.deepEqual(xp, { 1: 20 + 10, 2: 10, 3: 20, 4: 0, 5: 0 });
   assert.equal(r.xp.troopXp, 60);
@@ -145,8 +154,9 @@ test('battle XP: hero by result and kills; soldiers who fought, half if wounded,
     killed: [],
     wounded: [],
     participants: [4],
+    xpBattle: { enemyPower: 2, ownPower: own, heroFelled: 0, lord: false, siteId: null },
   });
-  assert.equal(r2.xp.heroXp, 5 + 4 * 2);
+  assert.equal(r2.xp.heroXp, Math.round(B.victory * 2 * Math.min(B.ceiling, Math.max(B.floor, Math.sqrt(2 / own))) * B.loss), 'a loss: a small share for those felled');
   assert.equal(c.roster.find((s) => s.id === 4).xp, 8);
 });
 
@@ -187,17 +197,17 @@ test('saved level and points are validated', () => {
 
 // ---- P11-03: the budget (D-P11b) ----
 
-test('P12-08: the curve is unchanged to level 10, then RuneScape’s shape scaled by S; the grants to 99', () => {
+test('P12-08: the curve is unchanged to level 10, then RuneScape’s shape scaled by S (P12-23: never below the GDD’s own cost); the grants to 99', () => {
   const { CL } = loadGame();
   const C = CL.character;
   for (let L = 1; L < 10; L++) assert.equal(C.xpToNext(L), Math.round(100 * L ** 1.35));
-  for (let L = 10; L < C.MAX_LEVEL; L++) assert.equal(C.xpToNext(L), Math.round((C.CURVE_S * (L + 300 * 2 ** (L / 7))) / 4), `level ${L}`);
+  for (let L = 10; L < C.MAX_LEVEL; L++) assert.equal(C.xpToNext(L), Math.max(Math.round(100 * L ** 1.35), Math.round((C.CURVE_S * (L + 300 * 2 ** (L / 7))) / 4)), `level ${L}`);
   // Each level costs more than the one before (no dip at 10), and the total doubles about every 7 levels.
   for (let L = 2; L < C.MAX_LEVEL; L++) assert.ok(C.xpToNext(L) > C.xpToNext(L - 1), `level ${L} costs more`);
   assert.ok(Math.abs(C.xpToNext(10) - 2239) < 20, '10 → 11 about what 6.7.0 asked');
   assert.equal(C.xpTotal(10), 8428, 'level 10 as before');
-  for (const L of [40, 60, 80]) assert.ok(Math.abs(C.xpTotal(L + 7) / C.xpTotal(L) - 2) < 0.15, `doubles from ${L} to ${L + 7}`);
-  assert.deepEqual([C.xpTotal(25), C.xpTotal(40), C.xpTotal(60), C.xpTotal(99)], [82017, 405234, 3006952, 143374569]);
+  for (const L of [50, 60, 80]) assert.ok(Math.abs(C.xpTotal(L + 7) / C.xpTotal(L) - 2) < 0.15, `doubles from ${L} to ${L + 7}`); // P12-23: from 50 (the GDD costs to about 36 weigh on the totals below)
+  assert.deepEqual([C.xpTotal(25), C.xpTotal(40), C.xpTotal(60), C.xpTotal(99)], [78225, 249075, 1431675, 65235135]); // P12-23: S 5
   const ch = CL.campaign.character;
   const pts = [ch.skillPoints, ch.attributePoints];
   CL.character.gainXp(C.xpTotal(99), CL.campaign, { raw: true });
@@ -206,20 +216,22 @@ test('P12-08: the curve is unchanged to level 10, then RuneScape’s shape scale
   assert.deepEqual([ch.xp, CL.character.gainXp(1e6)], [0, 0], 'nothing past the cap');
 });
 
-test('P12-08: the provisional growth: awards past 10 grow as the curve does; the debug multiplier and scale', () => {
+test('P12-23: no growth by level (P12-08’s is gone); the debug grant, the multiplier, a source’s weight and the scale', () => {
   const { CL } = loadGame();
   const C = CL.character;
   const ch = CL.campaign.character;
-  assert.deepEqual([C.xpGrowth(1), C.xpGrowth(10), C.xpGrowth(17)], [1, 1, 2]);
-  CL.tuning.set('ranks.learning', 0); // the growth alone
+  assert.equal(C.xpGrowth, undefined);
+  CL.tuning.set('ranks.learning', 0); // the rules alone
   C.setLevel(17);
   C.gainXp(100);
-  assert.equal(ch.xp, 200, 'level 17: twice');
+  assert.equal(ch.xp, 100, 'level 17: the same as level 1');
   C.gainXp(100, CL.campaign, { raw: true });
-  assert.equal(ch.xp, 300, 'the debug grant: exactly');
+  assert.equal(ch.xp, 200, 'the debug grant: exactly');
   CL.tuning.set('progression.xpReward', 3);
   C.gainXp(100);
-  assert.equal(ch.xp, 900, 'the debug multiplier');
+  assert.equal(ch.xp, 500, 'the debug multiplier');
+  CL.tuning.set('progression.xp.quest', 2);
+  assert.equal(C.award('quest', 10).xp, 60, 'a source’s weight, with the multiplier');
   CL.tuning.set('progression.curveScale', 22);
   assert.equal(C.xpToNext(20), Math.round((22 * (20 + 300 * 2 ** (20 / 7))) / 4), 'the debug scale');
   assert.equal(C.xpToNext(5), Math.round(100 * 5 ** 1.35), 'levels to 10 unchanged by it');
@@ -292,3 +304,139 @@ test('P11-03: the save: the two new skills at 0, spent and training repaired, no
   assert.equal(junk.level, 20);
   assert.deepEqual(JSON.parse(JSON.stringify([junk.spent, junk.training])), [{ attributes: {}, skills: {} }, { fine: true }]);
 });
+
+// ---- P12-23: XP that grows with your deeds (D-P12t) ----
+
+/** A game whose XP awards are recorded by source; Intelligence's share off (the rules alone). */
+function tagged(opts = {}) {
+  const env = loadGame({ random: () => 0.5, ...opts });
+  const { CL } = env;
+  CL.tuning.set('ranks.learning', 0);
+  const got = [];
+  CL.character.onXp((source, xp) => got.push([source, xp]));
+  const by = (src) => got.filter((g) => g[0] === src).reduce((n, g) => n + g[1], 0);
+  return { ...env, c: CL.campaign, X: CL.character.XP_RULES(), got, by };
+}
+
+test('P12-23: one award per source, tagged; nothing at level 99; Intelligence once', () => {
+  const { CL, c, got } = tagged();
+  CL.character.award('contract', 40, c);
+  CL.character.award('nonsense', 10, c);
+  assert.deepEqual(got, [['contract', 40], ['other', 10]]);
+  CL.tuning.set('ranks.learning', 1);
+  c.character.attributes.int = 20;
+  const x = CL.character.award('quest', 100, c).xp;
+  assert.equal(x, Math.round(100 * (1 + CL.character.effect('learning', c))), 'Intelligence, once');
+  CL.character.setLevel(99, c);
+  assert.deepEqual(plain(CL.character.award('battle', 1e6, c)), { xp: 0, levels: 0 }, 'nothing past 99');
+  assert.equal(c.character.xp, 0);
+});
+
+test('P12-23: battle XP grows with the strength beaten; a crushing win gives little; a lord counts more; a lair cleared again soon gives less', () => {
+  const { CL, c, X } = tagged();
+  const B = X.battle;
+  const xpFor = (f, win = true) => CL.party.battleXp(c, { win, xpBattle: { heroFelled: 0, lord: false, siteId: null, ...f } }).victory;
+  const looters = xpFor({ enemyPower: 3, ownPower: 13 });
+  const army = xpFor({ enemyPower: 600, ownPower: 700 });
+  assert.ok(army > looters * 100, `an army is worth far more: ${looters} → ${army}`);
+  assert.ok(xpFor({ enemyPower: 3, ownPower: 400 }) < xpFor({ enemyPower: 3, ownPower: 3 }), 'crushing a band with 150 men gives less');
+  assert.equal(xpFor({ enemyPower: 3, ownPower: 1e6 }), Math.round(B.victory * 3 * B.floor), 'never below the floor');
+  assert.equal(xpFor({ enemyPower: 100, ownPower: 10 }), Math.round(B.victory * 100 * B.ceiling), 'nor above the ceiling');
+  assert.equal(xpFor({ enemyPower: 50, ownPower: 50, lord: true }), Math.round(B.victory * 50 * B.lord));
+  assert.equal(xpFor({ enemyPower: 50, ownPower: 50 }, false), Math.round(B.victory * 50 * B.loss), 'a loss: a small share');
+  // The same lair again within the window: half, then a quarter; another lair is fresh.
+  const lair = [1, 2, 3].map(() => xpFor({ enemyPower: 20, ownPower: 20, siteId: 'burnt_mill' }));
+  assert.deepEqual(lair, [400, 200, 100].map((n) => Math.round((n * B.victory) / 20)));
+  assert.equal(xpFor({ enemyPower: 20, ownPower: 20, siteId: 'looter_camp' }), 20 * B.victory);
+  c.day += CL.world.map().sites.burnt_mill.respawnDays * X.repeat.respawns;
+  assert.equal(xpFor({ enemyPower: 20, ownPower: 20, siteId: 'burnt_mill' }), 20 * B.victory, 'after two of its respawns, fresh again');
+});
+
+test('P12-23: a fought battle counts the foes the hero felled; an auto-resolved one has no personal part', () => {
+  const { CL, c, by } = tagged();
+  c.food = 99;
+  CL.encounter.begin(c);
+  CL.combat.startBattle(CL.content.table('encounters').looter_band);
+  const g = CL.game;
+  g.godMode = true;
+  const foe = g.enemies[0];
+  Object.assign(foe, { hp: 1, x: g.hero.x + 30, y: g.hero.y });
+  CL.combat.hit(foe, 999, g.hero);
+  assert.equal(g.heroFelled, CL.autoresolve.troopPower(foe.troop));
+  CL.debugTools.endBattleNow(true);
+  assert.equal(by('personal'), Math.round(CL.character.XP_RULES().battle.personal * CL.autoresolve.troopPower(foe.troop)));
+  assert.ok(by('battle') > 0);
+});
+
+test('P12-23: trade XP from a sale’s realised profit, by its square root; nothing for selling back; the merchant’s at a share', () => {
+  const { CL, c, by, X } = tagged();
+  c.gold = 10000;
+  const sid = c.world.location;
+  assert.equal(CL.trade.buy(c, sid, 'grain', 10).ok, true);
+  assert.equal(CL.trade.sell(c, sid, 'grain', 10).ok, true);
+  assert.equal(by('trade'), 0, 'selling back what was just bought: a loss, no XP');
+  // Bought cheap, sold dear: XP by the square root of the profit.
+  assert.equal(CL.trade.buy(c, sid, 'grain', 4).ok, true);
+  const each = c.cargoPaid.grain;
+  c.markets[sid].grain = 1.9; // test setup: grain is dear here now
+  const r = CL.trade.sell(c, sid, 'grain', 4);
+  assert.equal(by('trade'), Math.round(X.trade.perRoot * Math.sqrt(r.total - each * 4)));
+  assert.equal(c.cargoPaid.grain, undefined, 'nothing left, no cost kept');
+  // Goods that came another way cost nothing: all of the sale is profit.
+  c.cargo.salt = 2;
+  const before = by('trade');
+  const s = CL.trade.sell(c, sid, 'salt', 2);
+  assert.equal(by('trade') - before, Math.round(X.trade.perRoot * Math.sqrt(s.total)));
+  // A save keeps what the cargo cost; junk is dropped.
+  CL.trade.buy(c, sid, 'grain', 3);
+  const back = CL.save.fromRaw({ ...plain(c), cargoPaid: { ...plain(c.cargoPaid), salt: 5, grain: plain(c.cargoPaid).grain } }).campaign;
+  assert.deepEqual(plain(back.cargoPaid), { grain: c.cargoPaid.grain });
+});
+
+test('P12-23: the daily cap of a farmable source: at most so many times the next level’s cost in a day', () => {
+  const { CL, c, X } = tagged();
+  const cap = Math.round(X.dailyCap.trade * CL.character.xpToNext(c.character.level));
+  let total = 0;
+  for (let i = 0; i < 20; i++) total += CL.character.award('trade', 50, c).xp;
+  assert.ok(total <= cap + CL.character.xpToNext(c.character.level) * X.dailyCap.trade, `${total} within the day's cap`);
+  assert.equal(CL.character.award('trade', 50, c).xp, 0, 'spent for today');
+  c.day += 1;
+  assert.ok(CL.character.award('trade', 50, c).xp > 0, 'a new day');
+  assert.ok(CL.character.award('quest', 1e5, c).xp > 0, 'quests have no cap');
+});
+
+test('P12-23: holdings each week by kind, ruling by the realm’s size; a holding lost is remembered', () => {
+  const { CL, c, by, X } = tagged({ party: true });
+  CL.realm.transfer(c, 'highmere', { holder: 'player', willing: true, reason: 'test' });
+  Object.assign(c.allegiance, { kind: 'vassal', realm: 'valedorn', since: c.day, window: { start: c.day, days: 10 } });
+  CL.fiefs.weeklyXp(c, ['highmere']);
+  assert.equal(by('holdings'), X.holdings[CL.realm.holding('highmere', c).kind]);
+  assert.equal(by('ruling'), 0, 'not a monarch');
+  // Losing a holding is recorded (taking it back within the days gives nothing: tests/sieges.test.js).
+  assert.equal(CL.realm.transfer(c, 'highmere', { holder: CL.realm.rulerOf('valedorn', c), reason: 'test' }), true);
+  assert.equal(c.xpLog.lost.highmere, c.day);
+  const back = CL.save.fromRaw(plain(c)).campaign;
+  assert.equal(back.xpLog.lost.highmere, c.day, 'kept in the save');
+  // A monarch: the realm's size counts.
+  const realm = 'valedorn';
+  c.rulers[realm] = 'player';
+  CL.fiefs.weeklyXp(c, []);
+  const size = Object.values(c.holdings).filter((h) => h.sovereign === realm).length;
+  assert.equal(by('ruling'), X.ruling.base + X.ruling.perHolding * size + X.ruling.squared * size * size);
+});
+
+test('P12-23: contracts, quests, the mill and tournaments award through their own source', () => {
+  const { CL, c, by } = tagged();
+  CL.story.apply([{ xp: 40 }], c);
+  assert.equal(by('quest'), 40);
+  const B = CL.business;
+  c.gold = 5000;
+  const s = CL.content.table('settlements').oakford;
+  Object.assign(c.world, { x: s.mapX, y: s.mapY, location: 'oakford' });
+  assert.ok(B.buy(c, 'oakford'));
+  assert.equal(B.fund(c, 300), true);
+  for (let w = 0; w < 4; w++) B.payday(c, c.day + 7 * (w + 1));
+  const b = B.get(c);
+  assert.ok(b.profit <= 0 || by('business') > 0, 'a profitable week gives XP');
+});
+

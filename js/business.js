@@ -312,6 +312,7 @@
     trimBook(c);
     w.profit = cash(c) - before;
     b.profit += w.profit;
+    if (w.profit > 0) CL.character.award('business', CL.character.XP_RULES().business.perRoot * Math.sqrt(w.profit), c); // P12-23
     // P12-18: what is over the working reserve comes to you, wherever you are.
     const over = cash(c) - (R.keep ?? Infinity);
     if (over > 0 && A().transfer(c, ACCOUNT, 'purse', over, 'the mill’s earnings, sent to you')) w.sent = over;

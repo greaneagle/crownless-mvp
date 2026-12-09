@@ -115,13 +115,13 @@
   // (the cumulative total doubling about every 7 levels), scaled by S (provisional, Q-6).
   const MAX_LEVEL = 99;
   const CURVE_FROM = 10;
-  const CURVE_S = 11; // the cost of 10 → 11 about today's (2,248 against 2,239); docs/changes/p12-08.md
-  /**
-   * Until P12-23 builds XP that grows with what you do (D-P12t), the existing sources' awards grow with
-   * the level instead, as the curve does past 10 (provisional, so levelling stays testable).
-   */
-  const xpGrowth = (level) => 2 ** (Math.max(0, level - CURVE_FROM) / 7);
-  CL.tuning?.register('progression.xpReward', { group: 'Progression', label: 'XP reward multiplier', help: 'Every XP award the hero earns is multiplied by this (debug only; Intelligence and the provisional growth still apply).', default: 1, min: 0, max: 50, step: 0.5, kind: 'number' });
+  const CURVE_S = 5; // P12-23: from 11 (P12-08), with XP that grows with your deeds: levels 25, 40 and 99 near Q-6's days; docs/changes/p12-23.md
+  // P12-23 (D-P12t): XP grows with your deeds (data/character.js `experience`), not with the level; P12-08's
+  // provisional growth by level is gone.
+  CL.tuning?.register('progression.xpReward', { group: 'Progression', label: 'XP reward multiplier', help: 'Every XP award the hero earns is multiplied by this (debug only; Intelligence and the source weights still apply).', default: 1, min: 0, max: 50, step: 0.5, kind: 'number' });
+  const XP_RULES = () => CL.content.table('experience') || {};
+  const XP_SOURCES = ['battle', 'personal', 'trade', 'business', 'conquest', 'holdings', 'ruling', 'contract', 'quest', 'tourney', 'other'];
+  for (const s of XP_SOURCES) CL.tuning?.register(`progression.xp.${s}`, { group: 'Progression', label: `XP weight: ${s}`, help: `Every ${s} XP award is multiplied by this (P12-23, debug only).`, default: 1, min: 0, max: 50, step: 0.25, kind: 'number' });
   CL.tuning?.register('progression.curveScale', { group: 'Progression', label: 'XP curve scale (S)', help: 'The scale of the XP curve past level 10: each level from 10 costs S × (level + 300 × 2^(level/7)) / 4. Levels 1 to 10 are unchanged.', default: CURVE_S, min: 1, max: 50, step: 0.5, kind: 'number' });
   const curveScale = () => CL.tuning?.get('progression.curveScale') ?? CURVE_S;
 
@@ -301,9 +301,14 @@
 
   /**
    * XP needed to go from level L to L + 1: round(100 × L^1.35) to level 10 (as the GDD); from 10,
-   * P12-08's exponential: round(S × (L + 300 × 2^(L/7)) / 4), the cumulative total doubling about every 7 levels.
+   * P12-08's exponential: round(S × (L + 300 × 2^(L/7)) / 4), the cumulative total doubling about every 7
+   * levels. P12-23: never less than the GDD's own cost at that level (with S 5 the two cross near 36), so
+   * no level costs less than the one before.
    */
-  const xpToNext = (level) => (level < CURVE_FROM ? Math.round(100 * level ** 1.35) : Math.round((curveScale() * (level + 300 * 2 ** (level / 7))) / 4));
+  const xpToNext = (level) => {
+    const gdd = Math.round(100 * level ** 1.35);
+    return level < CURVE_FROM ? gdd : Math.max(gdd, Math.round((curveScale() * (level + 300 * 2 ** (level / 7))) / 4));
+  };
   /** All the XP from level 1 to `level`. */
   const xpTotal = (level) => {
     let n = 0;
@@ -317,15 +322,85 @@
   const pointsAt = (level) => ({ skills: level - 1, attributes: CREATION_POINTS + Math.floor(level / 2) });
 
   /**
-   * Add XP (scaled by Intelligence; P12-08: by the provisional growth with the level and the debug
-   * multiplier). Each level: +1 skill point; every 2nd level: +1 attribute point. Returns the levels
-   * gained. `raw` (the debug grant): exactly `amount`.
+   * P12-23: the XP guards' record (saved, `c.xpLog`): today's XP by farmable source (`day`, `by`), the
+   * days each lair was cleared lately (`sites`) and the day you lost each holding (`lost`).
+   * @param {Campaign} c
+   */
+  function xpLog(c) {
+    if (!c.xpLog) c.xpLog = { day: Math.floor(c.day || 0), by: {}, sites: {}, lost: {} };
+    return c.xpLog;
+  }
+  /** Today's XP by source, for the daily caps. @param {Campaign} c */
+  function xpDay(c) {
+    const log = xpLog(c);
+    const today = Math.floor(c.day || 0);
+    if (log.day !== today) Object.assign(log, { day: today, by: {} });
+    return log;
+  }
+  /**
+   * The share a lair's clearing is worth: each clear of the same site within `repeat.respawns` of its
+   * respawn time gives `share` of the one before. Records this clear. @param {Campaign} c @param {string} siteId
+   */
+  function repeatShare(c, siteId) {
+    const R = XP_RULES().repeat || { days: 6, share: 0.5 };
+    const site = CL.world?.map?.().sites?.[siteId];
+    const window = site?.respawnDays && R.respawns ? site.respawnDays * R.respawns : R.days;
+    const log = xpLog(c);
+    const recent = (log.sites[siteId] || []).filter((d) => c.day - d < window);
+    log.sites[siteId] = [...recent, c.day].slice(-8);
+    return R.share ** recent.length;
+  }
+  /** Repair the XP guards' record onto `s`. @param {Campaign} s @param {any} d */
+  function sanitizeXp(s, d) {
+    const raw = d?.xpLog;
+    const num = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+    const log = { day: Math.floor(s.day || 0), by: {}, sites: {}, lost: {} };
+    if (raw && typeof raw === 'object') {
+      if (raw.day === log.day) for (const [k, v] of Object.entries(raw.by || {})) if (XP_SOURCES.includes(k) && num(v)) log.by[k] = Math.round(v);
+      for (const [k, v] of Object.entries(raw.sites || {})) if (/^[a-z0-9_]{1,40}$/.test(k) && Array.isArray(v)) log.sites[k] = v.filter(num).slice(-8);
+      for (const [k, v] of Object.entries(raw.lost || {})) if (/^[a-z0-9_]{1,40}$/.test(k) && num(v)) log.lost[k] = v;
+    }
+    s.xpLog = log;
+  }
+  /** Measurements listen here (scripts/progression.js): (source, xp, campaign). */
+  const listeners = [];
+  const onXp = (fn) => listeners.push(fn);
+
+  /**
+   * P12-23: award XP from a source (data/character.js `experience.sources`): Intelligence once, the
+   * source's Debug weight and the overall multiplier, a farmable source's daily cap. Returns
+   * { xp, levels }: what was added after all of that, and the levels it brought. Nothing at level 99.
+   * @param {string} source @param {number} amount @param {Campaign} [c]
+   */
+  function award(source, amount, c = camp()) {
+    const ch = c?.character;
+    if (!ch || !(amount > 0) || ch.level >= MAX_LEVEL) return { xp: 0, levels: 0 };
+    const src = XP_SOURCES.includes(source) ? source : 'other';
+    let xp = Math.round(amount * (1 + effect('learning', c)) * (CL.tuning?.get(`progression.xp.${src}`) ?? 1) * (CL.tuning?.get('progression.xpReward') ?? 1));
+    const cap = XP_RULES().dailyCap?.[src === 'personal' ? 'battle' : src];
+    if (cap) {
+      const day = xpDay(c);
+      const key = src === 'personal' ? 'battle' : src;
+      const room = Math.max(0, Math.round(cap * xpToNext(ch.level)) - (day.by[key] || 0));
+      xp = Math.min(xp, room);
+      day.by[key] = (day.by[key] || 0) + xp;
+    }
+    if (xp <= 0) return { xp: 0, levels: 0 };
+    const levels = gainXp(xp, c, { raw: true });
+    for (const fn of listeners) fn(src, xp, c);
+    return { xp, levels };
+  }
+
+  /**
+   * Add XP. Each level: +1 skill point; every 2nd level: +1 attribute point. Returns the levels gained.
+   * `raw` (the debug grant, and `award` once it has scaled it): exactly `amount`. Otherwise it is an
+   * award from no particular source ('other').
    */
   function gainXp(amount, c = camp(), { raw = false } = {}) {
     const ch = c.character;
     if (!ch || amount <= 0 || ch.level >= MAX_LEVEL) return 0;
-    const scale = raw ? 1 : (1 + effect('learning', c)) * xpGrowth(ch.level) * (CL.tuning?.get('progression.xpReward') ?? 1);
-    ch.xp += Math.round(amount * scale);
+    if (!raw) return award('other', amount, c).levels;
+    ch.xp += Math.round(amount);
     let gained = 0;
     while (ch.level < MAX_LEVEL && ch.xp >= xpToNext(ch.level)) {
       ch.xp -= xpToNext(ch.level);
@@ -596,9 +671,16 @@
     CURVE_S,
     xpToNext,
     xpTotal,
-    xpGrowth,
     pointsAt,
     gainXp,
+    award,
+    onXp,
+    xpDay,
+    xpLog,
+    repeatShare,
+    sanitizeXp,
+    XP_RULES,
+    XP_SOURCES,
     setLevel,
     cleanStrengths,
     suggestedStrengths,

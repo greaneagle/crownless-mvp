@@ -138,6 +138,7 @@ test('losing costs the fee and a little renown, never the company; whoever beat 
 
 test('anti-farm: a cooldown per town, one bracket at a time, and repeat wins soon pay nothing', () => {
   const { CL, c, T } = lists();
+  CL.tuning.set('progression.xp.tourney', 0); // test setup: the crowns alone (P12-23's XP would level the hero, and P12-22's prizes grow with the level)
   T.enter(c, 'stonebridge');
   go(CL, c, 'eastwatch');
   open(CL, c, 'eastwatch');
@@ -450,6 +451,7 @@ test('P11-19: styles by round and format; a rival keeps theirs in every format; 
 
 test('P11-19: prizes fall by town and format; one commit for results and rewards', () => {
   const { CL, c, T } = lists();
+  CL.tuning.set('progression.xp.tourney', 0); // test setup: the crowns alone (P12-23's XP would level the hero, and P12-22's prizes grow with the level)
   T.enter(c, 'stonebridge');
   const gold = c.gold;
   for (let i = 0; i < 3; i++) bout(CL, c, true);

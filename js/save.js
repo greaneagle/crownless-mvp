@@ -562,6 +562,7 @@
       }
     }
     CL.upkeep.sanitize(s, d); // food, morale, payday (and stows any food items)
+    CL.character.sanitizeXp(s, d); // P12-23: the XP guards' record
     CL.trade.sanitize(s, d); // market scarcity and cargo
     CL.realm.sanitize(s, d); // reputation, people, rulers and holdings (P8-02), relations
     CL.story.sanitize(s, d); // quests and flags: unknown quests and stages are dropped

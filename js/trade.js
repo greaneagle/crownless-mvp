@@ -101,6 +101,13 @@
       return { ok: false, reason: 'Your party cannot carry that much' };
     }
     if (!CL.accounts.spend(c, q.total, `${by ? `${by}: ` : 'market: '}bought ${qty} ${good}`, account)) return { ok: false, reason: 'Not enough crowns' };
+    // P12-23: what a unit of your cargo cost you, on average (goods that came some other way cost nothing).
+    if (hold === c.cargo) {
+      if (!c.cargoPaid) c.cargoPaid = {};
+      const paid = c.cargoPaid;
+      const had = hold[good] || 0;
+      paid[good] = Math.round(((paid[good] || 0) * had + q.total) / (had + qty) * 100) / 100;
+    }
     hold[good] = (hold[good] || 0) + qty;
     c.markets[sid][good] = q.scarcity;
     CL.diag.log('info', 'Bought goods', { at: sid, good, qty, cost: q.total, by });
@@ -117,6 +124,15 @@
     if ((hold[good] || 0) < qty) return { ok: false, reason: 'You have none to sell' };
     const q = quote(c, sid, good, qty, 'sell');
     CL.accounts.earn(c, q.total, `${by ? `${by}: ` : 'market: '}sold ${qty} ${good}`, account);
+    // P12-23: your own sale's realised profit over what the goods cost you (goods you got for nothing
+    // cost nothing): XP by its square root; nothing for a loss.
+    if (hold === c.cargo) {
+      if (!c.cargoPaid) c.cargoPaid = {};
+      const paid = c.cargoPaid;
+      const profit = q.total - (paid[good] || 0) * qty;
+      if (hold[good] === qty) delete paid[good];
+      if (profit > 0) CL.character.award('trade', CL.character.XP_RULES().trade.perRoot * Math.sqrt(profit), c);
+    }
     hold[good] -= qty;
     if (!hold[good]) delete hold[good];
     c.markets[sid][good] = q.scarcity;
@@ -234,6 +250,9 @@
     for (const [g, n] of Object.entries(d?.cargo || {})) {
       if (known.has(g) && Number.isInteger(n) && n > 0) s.cargo[g] = Math.min(n, 9999);
     }
+    // P12-23: what a unit of your cargo cost, only for goods you carry.
+    s.cargoPaid = {};
+    for (const [g, v] of Object.entries(d?.cargoPaid || {})) if (s.cargo[g] && typeof v === 'number' && Number.isFinite(v) && v >= 0) s.cargoPaid[g] = Math.min(v, 1e7);
   }
 
   CL.trade = {

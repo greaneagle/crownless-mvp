@@ -327,7 +327,7 @@
       else CL.accounts.spend(c, Math.min(c.gold, -e.gold), 'story');
     }
     else if ('renown' in e) c.renown = Math.max(0, c.renown + e.renown);
-    else if ('xp' in e) CL.character.gainXp(e.xp, c);
+    else if ('xp' in e) CL.character.award('quest', e.xp, c);
     else if ('food' in e) c.food = Math.max(0, c.food + e.food);
     else if ('rep' in e) CL.realm.adjust(c, resolve(e.rep, c), e.by, ctx.reason || 'story');
     else if ('give' in e) c.inventory[e.give] = (c.inventory[e.give] || 0) + (e.n || 1);
@@ -435,7 +435,7 @@
       const w = q.rewards || {};
       if (w.gold) CL.accounts.earn(c, w.gold, `quest: ${q.title}`);
       if (w.renown) c.renown += w.renown;
-      if (w.xp) CL.character.gainXp(w.xp, c);
+      if (w.xp) CL.character.award('quest', w.xp, c);
       for (const [f, n] of Object.entries(w.rep || {})) CL.realm.adjust(c, resolve(f, c), n, `quest ${id}`);
       CL.ui.message(`Quest complete: ${format(q.title, c)}${w.gold ? ` · +${w.gold} crowns` : ''}${w.renown ? ` · +${w.renown} renown` : ''}`);
     } else CL.ui.message(`Quest failed: ${format(q.title, c)}`);

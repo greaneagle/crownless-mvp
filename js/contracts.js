@@ -500,7 +500,7 @@
     CL.accounts.earn(c, k.reward.gold, 'contract reward');
     c.renown += k.reward.renown;
     CL.audio?.play('coin');
-    const levels = CL.character.gainXp(k.reward.xp, c);
+    const levels = CL.character.award('contract', k.reward.xp, c).levels; // P12-23: by the contract's size and ride, as set when posted
     c.contractsDone += 1;
     CL.story.emit('contract', { template: k.template, giver: k.giver }, c);
     CL.training?.report(c, 'favour', k);

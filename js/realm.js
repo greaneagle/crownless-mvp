@@ -325,6 +325,7 @@
     if (toHolder !== rulerOf(toSovereign, c) && toHolder !== h.holder && fiefsOf(toHolder, c).length >= fiefCap(toSovereign, c)) return false;
     if (toController === h.controller && toSovereign === h.sovereign && toHolder === h.holder) return false;
     const before = { controller: h.controller, sovereign: h.sovereign, holder: h.holder };
+    if (before.holder === PLAYER && toHolder !== PLAYER && CL.character?.xpLog) CL.character.xpLog(c).lost[sid] = c.day; // P12-23: taken back soon gives no conquest XP
     const changed = [move(c, h, sid, toController, toSovereign, toHolder, willing, claimKind)];
     // A seat's villages go with its gates: to the new controller and sovereign, held by its ruler until granted.
     if (toController !== before.controller) {
