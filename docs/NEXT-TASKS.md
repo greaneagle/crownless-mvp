@@ -7160,6 +7160,70 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
+### P12-24 · Battle balance after accuracy and tempo (M–L) — 6.24.0, Specified — before M7
+
+_Opened 2026-12-10 by the owner, from P12-T's night run and its trace (`docs/changes/p12-t.md` on `claude/p12-t-acceptance`, "The night run")._
+
+**Now.** On 6.23.0, fought battles fall far under the stated odds where the hero or the company is outnumbered or the field is big. `parity.js 80`: the lone hero 53% against odds of 78 (−25), outnumbered 1% against 52 (−50); the slow `battle-parity` alone: close ×8 at size 100 5% against 77, the siege assault 0% against 35, the siege defence 30% against 62 (`parity.js`, 10 seeds a version). It came in two steps, each measured and left open by its task: P12-13 (6.13.0: the sword strikes one foe, not three, and blows can miss) took close ×8 at 100 from 100% to 20% and the assault from 40% to 0%; P12-14 (6.14.0: soldiers' tempo ×1.5, the ram 50 s) took the defence from 80% to 30%. Undone through Debug on 6.23.0 (10 seeds): the cleave alone brings the lone hero back to 75%; close ×8 at 100 needs the cleave, the misses and the tempo all undone (100%); the assault comes back only to 10% with all four undone (its remaining cause is not traced). The in-person campaign bots stall (Prototype G: presets, expert and fighter end with 2 soldiers and 18–45 crowns at day 60; `campaign-bots`' seed 4 never wins).
+
+**Problem.** A player who fights in person does much worse than Simulate promises, alone, outnumbered, in big battles and at a fort's walls; B-01 (fighting slightly better than Simulating) no longer holds, and the bots that fight show it as a stall.
+
+**Experience.** A lone hero against three looters, a company outnumbered, a big battle and a fort's assault or defence come out near the stated odds, a little over them when fought; Phase 12's slower, less cleaving melee keeps its feel.
+
+**Outcome.** Fought battles back in B-01's band across the parity scenarios, the big battles and both sides of a siege, by measured changes the owner chooses, with the stated odds honest.
+
+**Build.**
+- **Required:**
+  - **The siege assault's remaining cause traced** first: on 6.23.0 with P12-13's cleave and misses and P12-14's tempo and ram undone it wins 10% (40% on 6.12.0). Candidates: P12-14's morale (cohesion falls 8 a second, was 15), `lineGone`, the brace hit, the probe's cleave not matching the old families (the sword 3, the axe, mace and spear 1).
+  - **Each lever measured alone** (`parity.js 40`, `--big`, `--siege 30`; two tries a number), as a short table for the owner:
+    - the sword's targets (D-P12o: one; 6.12.0: three at 0.7) or the second target's share;
+    - the soldiers' chance to land by tier (`MELEE.aim`), and the hero's;
+    - the stated odds (`js/autoresolve.js`, Debug: Odds): the hero's weight and the exponent, which P12-14 could not fit to small and big fights at once (a weight by the battle's size is allowed);
+    - the assault's rules (the ram, the ladders, `garrisonShare`) and the defenders' screen;
+    - morale's fall, if the trace points there.
+  - **The owner chooses** from the table before the combination: a change to D-P12o (the sword's one target) needs their word.
+  - **The combination** (two tries), then the reviews P12-14 named: duel-lab's pilots (the timer keeps its edge), `tactics-lab`'s plans over a charge, durations in P12-14's bands, the economy (`npm run economy`), the bots (`campaign-bots`' stall, Prototype G's in-person styles), the early game (`early-game.js 7 5`: forced in week 1 stays 0%).
+  - **Debug:** every new number (P12-01).
+- **Not here:** P12-T's other open items (the half-the-land runaway on seed 1, `battle-extras`' knoll, the stale texts in `prototype-f` and `gear.spec`, `surgeon`'s phone layout, `archery`'s out-of-arrows message); archery's aiming (P12-15).
+
+**Layers.** None.
+
+**Save and packs.** None.
+
+**Interactions.** `js/combat.js` (`MELEE`), `data/weapons.js`, `js/profile.js` (`TEMPO`), `js/morale.js`, `js/autoresolve.js`, `js/assault.js`, `scripts/parity.js`, `tests/helpers/campaign-bot.js`.
+
+**Edges.** One hero against many; 100 v 100 at size 100 and 200; a siege at size 40 and 150, both sides; a duel (unchanged unless chosen).
+
+**Balance.** B-01: fought 5–15 points over the stated odds, the slow test's bars (−8 to +25 a scenario, the close fights' average 2–18; big battles not under −15; a siege −5 to +25 both ways); Simulate only a little worse than fighting.
+
+**Measure.** `parity.js 40`, `--big`, `--siege 30`; `duel-lab 80`; `tactics-lab 80` (or 20 while trying); `npm run economy`; `prototype-g.js 60 3`; `early-game.js 7 5`.
+
+**Tests.** `tests/melee.test.js`, `tests/battle-tuning.test.js`, `tests/battle-balance.test.js`, `tests/assault.test.js`, golden battles re-recorded with the reason. Slow: `battle-parity` (about 30 minutes alone: ask), `battle-extras`, `campaign-bots`.
+
+**Play.** The owner's M7 battles (P12-T), on the chosen values.
+
+**Acceptance.** `battle-parity` passes alone; `campaign-bots` no worse than one stalled seed in eight; the duel and tactics checks as above; the owner's word on the levers.
+
+**Docs.** The change note (`docs/changes/p12-24.md`): the trace, each lever alone, the owner's choice, the result; at merge `docs/PHASE-12-VALIDATION.md` and RELEASE-NOTES.
+
+**Out.** New combat systems; undoing Phase 12's melee whole; timers.
+
+**Decisions.** D-P12o (may change on the owner's word), B-01.
+
+**Brief.**
+- **Start from:** P12-T's trace (`docs/changes/p12-t.md`, "The night run"); P12-13's and P12-14's Done paragraphs; `js/combat.js` `MELEE` and `resolveSwing`; `js/autoresolve.js`; `js/assault.js` `RULES`; `scripts/parity.js` (`CL_ROOT` runs another checkout's game).
+- **Decided:** each lever alone before combining; two tries a number; the owner chooses the levers.
+- **Provisional:** every number.
+- **Save:** none.
+- **Build order:** the assault's trace → each lever alone → the owner's choice → the combination → reviews → Debug → tests.
+- **Write tests in:** the files above.
+- **Run:** those; `npm test`, lint; `battle.spec.js`, `assault.spec.js`, `sieges.spec.js`; the measurements; ask for `battle-parity`.
+- **Play:** with M7.
+- **Explain:** `data/help.js` if the rules a player reads change (targets, misses).
+- **Not here:** the items above.
+
+---
+
 ### P12-T · Integrated validation and acceptance (M–L) — 7.0.0, Specified — **Milestone M7**
 
 **Now.** Every Phase 12 task done, each with its numbers; `docs/PHASE-12-VALIDATION.md` has the baseline, each milestone's notes and the open values.
