@@ -336,8 +336,9 @@ test('a lord who joins your siege: his promise ends with it, without a word of l
   vassal(c);
   const avice = id('avice_westmere');
   N.note(c, avice, 'player', 'freed');
-  // A company of 16 in the world's scale (P9-B3: households three times the data's; P12-14: 12 before the hero counted less).
-  for (let i = 0; i < 16 * CL.world.armies().households; i++) CL.save.addSoldier(c, 'footman');
+  // A company of 20 in the world's scale (P9-B3: households three times the data's; P12-14: 12 before the hero counted
+  // less; P12-24: 16 before the company counted 1.2).
+  for (let i = 0; i < 20 * CL.world.armies().households; i++) CL.save.addSoldier(c, 'footman');
   const s = siege(c, 'castra_nova', 'valedorn', 'player');
   assert.equal(N.ask(c, avice, 'siege').answer, 'obey');
   assert.ok(s.lords.includes(avice));

@@ -16,18 +16,18 @@ function field(enemies = { looter: 3 }, company = []) {
   return { CL, g: CL.game };
 }
 
-test('the odds follow the square law: the stronger side wins more often than its share of the strength', () => {
+test('the odds follow a power law: the stronger side wins more often than its share of the strength', () => {
   const { CL } = loadGame();
   const A = CL.autoresolve;
-  assert.equal(A.ODDS_POWER, 2);
+  assert.equal(A.ODDS_POWER, 3, 'P12-24: the cube (the square law before)');
   assert.equal(A.winChance(5, 5), 0.5);
-  assert.equal(A.winChance(2, 1), 0.8, '2 : 1 is 80%, not 67%');
-  assert.ok(Math.abs(A.winChance(3, 2) - 9 / 13) < 1e-12);
+  assert.ok(Math.abs(A.winChance(2, 1) - 8 / 9) < 1e-12, '2 : 1 is 8 : 1 cubed: 89%, not 67%');
+  assert.ok(Math.abs(A.winChance(3, 2) - 27 / 35) < 1e-12);
   assert.equal(A.winChance(100, 1), 0.9, 'still never certain');
   assert.equal(A.winChance(1, 100), 0.1);
   assert.equal(A.winChance(0, 0), 0.1);
   const lines = A.explain(CL.campaign, { looter: 3 });
-  assert.match(lines.at(-1), /numbers count twice over/);
+  assert.match(lines.at(-1), /numbers count three times over/);
 });
 
 test('enemy shields cover their own: a raised shield beside an enemy takes the blow meant for it', () => {

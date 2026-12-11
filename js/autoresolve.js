@@ -30,16 +30,19 @@
   // parity's lone hero against three looters but quoted a lone reaver at 54% (won 100%): the campaign bot,
   // which fights at 55%, never started (economy: 2.5 wins in 30 days). 0.6: 41.8 wins in 60 days (6.13.0
   // 53.8), renown as before; the lone hero's parity −30 is open. No single weight fits small and big fights.
+  // P12-24: kept at 0.6 with the tempo back at 1. 0.3 again mended parity's lone hero (65 against 45) but the
+  // Gate C bot then fought nothing in 7 of 12 openings (0.6: none); the lone hero's −22 stays open.
   const HERO_FACTOR = 0.6;
   const WIN_CLAMP = [0.1, 0.9];
-  const ODDS_POWER = 2; // B-01: the square law
+  const ODDS_POWER = 3; // B-01: the square law (2); P12-24: 3, as fought skirmishes are near certain with the tempo at 1
   // P9-T: in a big battle a steady edge tells more surely: the power grows with the weaker side's strength,
   // from the square law at a skirmish (20 and less) to BIG.power at a battle (BIG.at and more). The fought big
   // battles ran 29–37 points over the square law's odds (P9-B2's open item).
   const BIG = { from: 20, at: 80, power: 4.2 };
   // V2-T2: soldiers of the company count this much more (ranks, shields and cover: fought battles
   // since 1.11.0 are far kinder to a company than auto-resolve was, SC-37).
-  const COMPANY = { factor: 1.5 }; // read as COMPANY_FACTOR; an object so a measurement can try another (scripts/parity.js)
+  // P12-24: 1.5 → 1.2 with the tempo back at 1.
+  const COMPANY = { factor: 1.2 }; // read as COMPANY_FACTOR; an object so a measurement can try another (scripts/parity.js)
   // Winner's per-troop chance to fall: 0.25 × (loser power / winner power), within these bounds
   // (V2-T2: was 0.35, 8–60%; a won fight in person costs far less).
   const WINNER_LOSS = { scale: 0.2, min: 0.05, max: 0.5 };
@@ -233,12 +236,12 @@
     const pp = assessed.ownPower;
     const pe = assessed.otherPower;
     const foes = Object.entries(enemyTroops).map(([id, n]) => `${n} ${CL.content.troop(id).name}${n === 1 ? '' : 's'}`);
-    const lines = [`Your side ${pp.toFixed(1)}: ${own.join(', ')}${tactics ? `, then +${Math.round(tactics * 100)}% for Tactics` : ''}. Soldiers count half as much again for fighting in ranks.`];
+    const lines = [`Your side ${pp.toFixed(1)}: ${own.join(', ')}${tactics ? `, then +${Math.round(tactics * 100)}% for Tactics` : ''}. Soldiers count a fifth more for fighting in ranks.`];
     if (wounded) lines.push(`${wounded} wounded soldier${wounded === 1 ? '' : 's'} sat it out.`);
     lines.push(`Their side ${pe.toFixed(1)}: ${foes.join(', ')}.`);
     for (const e of assessed.ownEffects) lines.push(`Your ${e.text}.`);
     for (const e of assessed.otherEffects) lines.push(`Their ${e.text}.`);
-    lines.push(`Odds ${Math.round(assessed.odds * 100)}%: in a melee numbers count twice over, so the stronger side wins more often than its share of the strength, and more surely still in a big battle (kept between 10% and 90%).`);
+    lines.push(`Odds ${Math.round(assessed.odds * 100)}%: in a melee numbers count three times over, so the stronger side wins more often than its share of the strength, and more surely still in a big battle (kept between 10% and 90%).`);
     return lines;
   }
 
