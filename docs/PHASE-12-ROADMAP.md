@@ -187,10 +187,10 @@ Sizes as Phase 11's (S, M, L, XL). Versions are the expected merge order only (D
 | **P12-22** | Tournaments, the Journal and coming back | M | P12-09, P12-14 | M6 |
 | **P12-23** | XP that grows with your deeds: the sources and the final tuning (D-P12t) | M–L | P12-14, P12-17, P12-18, P12-19, P12-21 | M6 |
 | **P12-24** | Battle balance after accuracy and tempo (opened 2026-12-10, P12-T's night run) | M–L | P12-23 | before M7 |
-| **P12-25** | Fought fights against the odds: the open rows (opened 2026-12-11, P12-24) | M–L | P12-24 | the owner places it |
+| **P12-25** | Fought fights against the odds: the open rows (opened 2026-12-11, P12-24) | M–L | P12-24 | before M7 |
 | **P12-T** | Integrated validation and acceptance (7.0.0) | M–L | all above | M7 |
 
-**Order:** P12-00 → P12-01 → (P12-02 ∥ P12-03, then P12-04) **M1** → P12-05 → P12-06 **M2** → P12-07 → P12-08 → P12-09 **M3** → P12-10 ∥ P12-11 → P12-12 **M4** → P12-13 → (P12-14 ∥ P12-15) **M5** → P12-16 → P12-17, P12-18, P12-19, P12-20, P12-21, P12-22 (pairs as below) → P12-23 **M6** → P12-24 → P12-T **M7**.
+**Order:** P12-00 → P12-01 → (P12-02 ∥ P12-03, then P12-04) **M1** → P12-05 → P12-06 **M2** → P12-07 → P12-08 → P12-09 **M3** → P12-10 ∥ P12-11 → P12-12 **M4** → P12-13 → (P12-14 ∥ P12-15) **M5** → P12-16 → P12-17, P12-18, P12-19, P12-20, P12-21, P12-22 (pairs as below) → P12-23 **M6** → P12-24 → P12-25 → P12-T **M7**.
 
 **Milestones the owner plays** (each waits for the owner's word before the next task starts):
 - **M0 — the baseline:** the owner's notes on 6.0.0 (combat, travel, sight, progression), recorded before anything changes.

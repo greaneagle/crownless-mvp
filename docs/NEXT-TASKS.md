@@ -7226,7 +7226,7 @@ _Opened 2026-12-10 by the owner, from P12-T's night run and its trace (`docs/cha
 
 ---
 
-### P12-25 · Fought fights against the odds: the open rows (M–L) — Specified — the owner places it (before or after M7)
+### P12-25 · Fought fights against the odds: the open rows (M–L) — 6.25.0, Specified — before M7 (the owner, 2026-12-11)
 
 _Opened 2026-12-11 with P12-24's merge, from what it left open (`docs/PHASE-12-VALIDATION.md`, P12-24)._
 
