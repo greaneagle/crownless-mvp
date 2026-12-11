@@ -7160,7 +7160,7 @@ The aim: make the existing game enjoyable, understandable, responsive, rewarding
 
 ---
 
-### P12-24 · Battle balance after accuracy and tempo (M–L) — 6.24.0, Specified — before M7
+### P12-24 · Battle balance after accuracy and tempo (M–L) — ✅ Done in 6.24.0
 
 _Opened 2026-12-10 by the owner, from P12-T's night run and its trace (`docs/changes/p12-t.md` on `claude/p12-t-acceptance`, "The night run")._
 
@@ -7210,7 +7210,7 @@ _Opened 2026-12-10 by the owner, from P12-T's night run and its trace (`docs/cha
 
 **Decisions.** D-P12o (may change on the owner's word), B-01.
 
-**Done (2026-12-11; waiting on the owner's acceptance).** Built in the Brief's order; nothing new is saved. **Trace:** the siege assault is lost to misses, the sword's one target and P12-14's tempo together (`docs/changes/p12-24.md`). **Levers:** each of 16 measured alone through Debug on every parity row; none alone passes. **The owner's choices:** tempo off, the company 1.2 in the odds, the skirmish power 3; the hero kept at 0.6 (0.3 left the Gate C bot fighting nothing in 7 of 12 openings); D-P12o (the sword's one target) unchanged. **Shipped:** `js/profile.js` `TEMPO` all 1 (was 1.5 for health and the time between blows and shots); `js/autoresolve.js` `COMPANY.factor` 1.2, `ODDS_POWER` 3. Simulate's explanation and the help say a fifth more and three times over. **Parity** (fought/odds): the big battles and the siege defence mended (close×8@100 45/55, siege defence 60/56); four rows open: the lone hero 65/87, close 100/74, outnumbered 5/41, the siege attack 0/25. Fought fights are near certain at tempo 1 and the odds are a slope; no weight mends both ends. **Reviews:** duel-lab's timer keeps its edge; the tactics lab's plans now beat a charge (a passive hero's line 100%, a charge 20%), but Auto with a passive hero wins 55% in the open and 0% on the hill in equal armies (6.23.0: 90 and 85); economy about as before (42.3 wins in 60 days, 44.1; money at day 60 209, 372); Prototype G's in-person styles much better (presets 648 crowns and 22 soldiers, expert 233 and 16); the careful first week beaten in 47% of starts (23%), never forced. Tests: `battle-balance`, `battle-tuning`, `parties`, `prep`, `parity`, `formations`, `nobles`, `tactics-lab` (margins), `early-game` (D-P12j loosened, the owner's word) updated; golden battles re-recorded for the tempo and the odds. `npm test` 1245/1245, lint clean; browser battle, assault, settlement and sieges pass. Slow: `campaign-bots` fails seed 4 only, as on 6.23.0; `battle-parity` not run alone in full (30 minutes; pending). Open: the four parity rows, the careful first week and Auto in equal fights, for a follow-up task.
+**Done (2026-12-11; accepted by the owner the same day).** Built in the Brief's order; nothing new is saved. **Trace:** the siege assault is lost to misses, the sword's one target and P12-14's tempo together (`docs/changes/p12-24.md`). **Levers:** each of 16 measured alone through Debug on every parity row; none alone passes. **The owner's choices:** tempo off, the company 1.2 in the odds, the skirmish power 3; the hero kept at 0.6 (0.3 left the Gate C bot fighting nothing in 7 of 12 openings); D-P12o (the sword's one target) unchanged. **Shipped:** `js/profile.js` `TEMPO` all 1 (was 1.5 for health and the time between blows and shots); `js/autoresolve.js` `COMPANY.factor` 1.2, `ODDS_POWER` 3. Simulate's explanation and the help say a fifth more and three times over. **Parity** (fought/odds): the big battles and the siege defence mended (close×8@100 45/55, siege defence 60/56); four rows open: the lone hero 65/87, close 100/74, outnumbered 5/41, the siege attack 0/25. Fought fights are near certain at tempo 1 and the odds are a slope; no weight mends both ends. **Reviews:** duel-lab's timer keeps its edge; the tactics lab's plans now beat a charge (a passive hero's line 100%, a charge 20%), but Auto with a passive hero wins 55% in the open and 0% on the hill in equal armies (6.23.0: 90 and 85); economy about as before (42.3 wins in 60 days, 44.1; money at day 60 209, 372); Prototype G's in-person styles much better (presets 648 crowns and 22 soldiers, expert 233 and 16); the careful first week beaten in 47% of starts (23%), never forced. Tests: `battle-balance`, `battle-tuning`, `parties`, `prep`, `parity`, `formations`, `nobles`, `tactics-lab` (margins), `early-game` (D-P12j loosened, the owner's word) updated; golden battles re-recorded for the tempo and the odds. `npm test` 1245/1245, lint clean; browser battle, assault, settlement and sieges pass. Slow: `campaign-bots` fails seed 4 only, as on 6.23.0; `battle-parity` not run alone in full (30 minutes; pending). Open: the four parity rows, the careful first week and Auto in equal fights, for a follow-up task.
 
 **Brief.**
 - **Start from:** P12-T's trace (`docs/changes/p12-t.md`, "The night run"); P12-13's and P12-14's Done paragraphs; `js/combat.js` `MELEE` and `resolveSwing`; `js/autoresolve.js`; `js/assault.js` `RULES`; `scripts/parity.js` (`CL_ROOT` runs another checkout's game).
@@ -7223,6 +7223,30 @@ _Opened 2026-12-10 by the owner, from P12-T's night run and its trace (`docs/cha
 - **Play:** with M7.
 - **Explain:** `data/help.js` if the rules a player reads change (targets, misses).
 - **Not here:** the items above.
+
+---
+
+### P12-25 · Fought fights against the odds: the open rows (M–L) — Specified — the owner places it (before or after M7)
+
+_Opened 2026-12-11 with P12-24's merge, from what it left open (`docs/PHASE-12-VALIDATION.md`, P12-24)._
+
+**Now.** On 6.24.0 (tempo 1, the company 1.2, the skirmish power 3), `battle-parity` fails four rows: the lone hero 65% against odds of 87, close 100 against 74, outnumbered 5 against 41, the siege attack 0 against 25. Fought fights are near certain: the side ahead wins about every time, the side behind nearly never, while the odds are a slope. A careful new character who settles fights with Simulate is beaten in the first week in 47% of starts (6.23.0: 23%): Simulate rates a new hero above what they do in person. In the tactics lab's even fights, Auto with the hero held back wins 55% in the open and 0% on the hill (6.23.0: 90 and 85).
+
+**Problem.** The odds a player reads do not match what happens: sure wins quoted as close, lost causes quoted as chances, and the default plan losing even fights.
+
+**Experience.** An even fight is uncertain and a plan helps; the odds say roughly what fighting it will do, a little under it; a new hero's Simulate is not a trap.
+
+**Candidates** (measure each alone first, as P12-24 did): less certain fights (a spread in soldiers' nerve or blows, morale that turns a fight back); an odds model that is steeper near even (a logistic of the strength ratio) and its own for sieges; the hero's weight in small fights apart from big ones; Auto's plan choice on the hill.
+
+**Acceptance.** `battle-parity` passes alone; the careful first week no worse than 6.23.0's 23%; Auto wins an even fight at least half the time; the Gate C bot fights in every opening; the owner's word on the levers.
+
+**Decisions.** D-P12o, D-P12j, B-01.
+
+**Brief.**
+- **Start from:** P12-24's Done paragraph and its validation note; `scripts/parity.js`; `js/autoresolve.js` (`winChance`, `ODDS_POWER`, `HERO_FACTOR`); `js/formations.js` Auto; `scripts/tactics-lab.js`; `scripts/early-game.js`.
+- **Decided:** each lever alone before combining; two tries a number; the owner chooses.
+- **Save:** none.
+- **Not here:** new combat systems; the sword's targets unless the owner says.
 
 ---
 

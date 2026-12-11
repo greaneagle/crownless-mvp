@@ -1,3 +1,12 @@
+## v6.24.0 — Battle balance after accuracy and tempo (P12-24) · 2026-12-11
+
+### Changed
+- **Battles at their old pace:** ordinary soldiers have their old health and strike and shoot at their old speed again (6.14.0 slowed them by half). Big battles and defending a fort under assault are winnable at the odds again.
+- **Odds:** your soldiers count a fifth more for fighting in ranks (was half as much again), and numbers count three times over in a skirmish (was twice): the stronger side is quoted surer odds. Simulate's explanation and the help say so.
+
+### Under the hood
+- Golden battles re-recorded for the tempo and the odds. The first-week check asks only that no band forces a fight and no lair beats a careful start.
+
 ## v6.23.0 — XP that grows with your deeds (P12-23) · 2026-12-09
 
 ### Changed

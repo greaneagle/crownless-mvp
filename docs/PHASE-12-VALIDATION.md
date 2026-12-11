@@ -579,3 +579,11 @@ Slow suites, run once on the branch:
 - Fail, the same as on `main`:
   - the `campaign-bots` stall test ("seed 4 never won"), run alone on `main` with the same result;
   - `phase7-exit` seed 1 (10 hardship warnings) and seed 2 (no soldiers at day 100), already on Still open.
+
+## P12-24 (6.24.0): battle balance after accuracy and tempo
+
+- **The assault's trace:** 6.12.0 won 4 of 10 (30.6 defenders killed a battle), 6.23.0 none (7.2). Undone alone, misses off 7.4, the cleave 7.9, P12-14's tempo 14.5, morale's fall at 15 5.2; misses, cleave and tempo together 23.9.
+- **Each lever alone** (16, through Debug, every parity row; fought/odds): none passes alone. Tempo off mends the siege defence (60/62) and helps the lone hero (65) and close×8@100 (45); the sword's 3 foes mends the lone hero (73) and close×8@100 (55) but halves the siege defence (15); misses, aim, morale's fall and the ram move little. The full table: `git show 3c76c47:docs/changes/p12-24.md`.
+- **The tries:** 1, tempo 1, hero 0.3, company 1.2: four rows fail; 2, the same with the skirmish power 3: three fail. The hero at 0.3 left the Gate C bot fighting nothing in 7 of 12 openings (0.45: 4; 0.6: none), so the owner kept 0.6: four rows fail (the lone hero 65/87, close 100/74, outnumbered 5/41, the siege attack 0/25).
+- **Why the rest won't close:** at tempo 1 fought fights are near certain (the side ahead wins about every time); the odds are a slope; weights shift or steepen it but cannot make it a step.
+- **Reviews** (6.24.0 / 6.23.0): duel-lab 80, the timer wins every duel; masher against a huscarl 63 / 46%. Tactics lab 20, equal armies at 60, win %: passive hero, open: charge 20/100, Auto 55/90, line 100/100; hill: charge 15/100, Auto 0/85, line 100/100; active: Auto 100/100 open, 25/95 hill. Economy (12 × 60 days): wins 42.3/44.1, money day 60 209/372. Prototype G 60 × 3: presets 648 crowns and 22 soldiers, expert 233 and 16 (6.23.0's night run: 45 and 2, 18 and 2). Early game (30 starts): forced in week 1 0%; the careful start beaten 47/23%. `campaign-bots`: seed 4 never wins on both.

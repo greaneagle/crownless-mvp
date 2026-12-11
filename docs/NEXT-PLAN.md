@@ -403,6 +403,7 @@ Every Phase 9 task is **Specified** (2026-11-22; NEXT-TASKS has each in full). T
 | **P12-22** | **Tournaments, the Journal and coming back** (no recap subsystem) | M | P12-09, P12-14 |
 | **P12-23** | **XP that grows with your deeds** (D-P12t): battle victories by the enemy defeated, trade by profit, conquest chunks, weekly XP for holdings and more for a monarch, quests, contracts and tournaments by scale; the final tuning on the final game. **M6** | M–L | P12-14, P12-17, P12-18, P12-19, P12-21 |
 | **P12-24** | **Battle balance after accuracy and tempo** (opened 2026-12-10 from P12-T's night run): fought battles back near the stated odds alone, outnumbered, in big battles and at a fort; the owner chooses the levers | M–L | P12-23 |
+| **P12-25** | **Fought fights against the odds: the open rows** (opened 2026-12-11 from P12-24): `battle-parity`'s four open rows, the careful first week, Auto in even fights | M–L | P12-24 |
 | **P12-T** | **Integrated validation and acceptance** (M7): the whole game against the baseline, the night run, the owner's sessions; ships **7.0.0** | M–L | all above |
 
 ## 7. Order, versions, saves and the per-task contract
