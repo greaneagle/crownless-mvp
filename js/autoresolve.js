@@ -63,6 +63,10 @@
   CL.tuning?.register('odds.hero', { group: 'Odds', label: 'The hero counts', unit: '×', help: "P12-14: the hero's profile strength in Simulate's odds is multiplied by this.", default: () => HERO_FACTOR, min: 0.2, max: 3, step: 0.05, kind: 'number' });
   CL.tuning?.register('odds.company', { group: 'Odds', label: 'Soldiers of the company count', unit: '×', help: "P12-14: each soldier of yours counts this much more than an enemy's of the same kind in Simulate's odds (ranks and shields).", default: () => COMPANY.factor, min: 0.5, max: 3, step: 0.05, kind: 'number' });
   CL.tuning?.register('odds.power', { group: 'Odds', label: 'Numbers count (skirmish)', unit: 'power', help: "P12-14: the odds compare each side's strength raised to this power in a skirmish (Lanchester's square law is 2); a big battle's rises toward the battle power.", default: () => ODDS_POWER, min: 1, max: 6, step: 0.1, kind: 'number' });
+  // P12-25: an assault on a wall's own power (P9-B5 tuned it at the square law; 6.24.0 moved it with ODDS_POWER).
+  const WALLS_POWER = ODDS_POWER;
+  CL.tuning?.register('odds.walls', { group: 'Odds', label: 'Numbers count (walls)', unit: 'power', help: "P12-25: the odds of an assault on a fort's walls compare each side's strength raised to this power.", default: () => WALLS_POWER, min: 1, max: 8, step: 0.1, kind: 'number' });
+  const wallsPower = () => CL.tuning?.get('odds.walls') ?? WALLS_POWER;
   const skirmishPower = () => CL.tuning?.get('odds.power') ?? ODDS_POWER;
   const heroFactor = () => CL.tuning?.get('odds.hero') ?? HERO_FACTOR;
   const companyFactor = () => CL.tuning?.get('odds.company') ?? COMPANY.factor;
@@ -248,7 +252,7 @@
   const oddsPower = (pa, pb) => skirmishPower() + (Math.max(BIG.power, skirmishPower()) - skirmishPower()) * clamp((Math.min(pa, pb) - BIG.from) / (BIG.at - BIG.from), 0, 1);
   /** `walls`: an assault on a stretch of wall (js/sieges.js) keeps the square law it was tuned on (P9-B5). */
   const winChance = (pa, pb, walls = false) => {
-    const k = walls ? ODDS_POWER : oddsPower(pa, pb);
+    const k = walls ? wallsPower() : oddsPower(pa, pb);
     const [a, b] = [pa ** k, pb ** k];
     return clamp(a / Math.max(1e-9, a + b), WIN_CLAMP[0], WIN_CLAMP[1]);
   };
