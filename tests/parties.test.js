@@ -57,7 +57,7 @@ test('GDD §7 power: profile powers, the hero (from real stats), and Tactics', (
   const hero = (p.hp * (p.damage / p.cooldown.hero) * (1 + A.ARMOUR_FACTOR * p.armor)) / (45 * (7 / 0.74) * 1.08) * 0.6 * 1.5; // P12-14: the hero counts 0.6 (1.05 before)
   assert.ok(Math.abs(A.heroPower() - hero) < 1e-9);
   const k = A.COMPANY_FACTOR; // the company's soldiers fight in ranks (V2-T2)
-  assert.equal(k, 1.5);
+  assert.equal(k, 1.2); // P12-24: 1.5 before
   const soldiers = 3 * A.troopPower('levy') + 2 * A.troopPower('hunter');
   const tactics = 1 + CL.character.effect('tactics'); // P12-09: Tactics 1, a beginner's 3%
   assert.ok(Math.abs(A.playerPower() - (hero + soldiers * k) * tactics) < 1e-9);

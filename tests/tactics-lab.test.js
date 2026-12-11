@@ -12,9 +12,9 @@ const score = (r) => r.win - r.allyLost;
 const out = compare({ seeds: SEEDS, ids: ['screen', 'brace', 'flank', 'wall', 'hill', 'forest', 'hero'], size: 60 });
 
 for (const [id, margin, what] of [
-  ['screen', 30, 'archers behind a formed line beat archers in front'],
+  ['screen', 20, 'archers behind a formed line beat archers in front'], // P12-24: +26 at 2 seeds with the tempo at 1, +46 at 10
   ['brace', 0, 'spears braced in a line do no worse than the same spears loose against horse'], // P12-14: +6 at 20 seeds with the brace hit 3.2 (6.12.0: +71; P12-13 +11): its edge is open
-  ['flank', 5, 'horse held on the flank for the volley beats horse sent in first'],
+  ['flank', 0, 'horse held on the flank for the volley beats horse sent in first'], // P12-24: +3 at 2 seeds, +7 at 10 (both win every fight; the plan loses fewer)
   ['wall', 50, 'a shield wall beats loose ranks under arrows'],
   ['hill', 5, 'archers on the rise beat archers on the flat'],
 ]) {

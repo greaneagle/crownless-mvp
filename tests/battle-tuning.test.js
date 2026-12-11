@@ -59,7 +59,7 @@ test('a battle where nobody can close ends: after 45 s without a blow the enemy 
 test('SC-37: auto-resolve counts the company’s soldiers for fighting in ranks, and a won fight costs fewer', () => {
   const { CL } = loadGame();
   const A = CL.autoresolve;
-  assert.equal(A.COMPANY_FACTOR, 1.5);
+  assert.equal(A.COMPANY_FACTOR, 1.2, 'P12-24: 1.5 before');
   assert.equal(CL.tuning.get('odds.hero'), 0.6, 'P12-14: the hero counts 0.6 of their profile (was 1.05)');
   assert.ok(A.lossChance(A.WINNER_LOSS, 10, 5) < 0.35 * 0.5, 'below the old 0.35 × odds');
   assert.equal(A.WINNER_LOSS.min, 0.05);
@@ -67,23 +67,28 @@ test('SC-37: auto-resolve counts the company’s soldiers for fighting in ranks,
 
 // ---- P12-14: tempo, morale and the re-anchored odds ----
 
-test('P12-14: ordinary soldiers have half as much health again and take half as long again between blows and shots', () => {
+test('P12-14, P12-24: the tempo is the data’s by default, and Debug (Tempo) still moves each part', () => {
   const { CL } = loadGame();
   const P = CL.profile;
+  const t = CL.content.troop('footman');
   const foot = P.resolve({ troop: 'footman' });
   const hunter = P.resolve({ troop: 'hunter' });
-  const t = CL.content.troop('footman');
-  assert.equal(foot.hp, Math.round(t.hp * 1.5));
-  assert.equal(foot.damage, t.damage, 'blows hit as hard as before');
-  assert.ok(Math.abs(foot.cooldown.ai - 0.68 * 1.5) < 1e-9, 'a sword: 0.68 s → 1.02 s');
-  assert.ok(Math.abs(hunter.ranged.cooldown - 1.6 * 1.5) < 1e-9, 'a shortbow: 1.6 s → 2.4 s');
+  // P12-24: back to 1 (P12-14 had health and the time between blows and shots at 1.5).
+  for (const id of ['troopHp', 'troopDamage', 'troopCooldown', 'troopShot']) assert.equal(P.tempoOf(id), 1, id);
+  assert.equal(foot.hp, t.hp);
+  assert.equal(foot.damage, t.damage);
+  assert.ok(Math.abs(foot.cooldown.ai - 0.68) < 1e-9, 'a sword: 0.68 s');
+  assert.ok(Math.abs(hunter.ranged.cooldown - 1.6) < 1e-9, 'a shortbow: 1.6 s');
   const hero = P.resolve({ hero: CL.campaign, equipment: CL.campaign.equipment });
   assert.ok(hero.cooldown.hero < 0.8, 'the hero keeps their own pace');
   // Debug (Tempo) moves them, and Simulate's strengths follow.
   const before = CL.autoresolve.troopPower('footman');
-  assert.ok(CL.tuning.set('tempo.troopHp', 1));
-  assert.equal(P.resolve({ troop: 'footman' }).hp, t.hp);
-  assert.ok(CL.autoresolve.troopPower('footman') < before);
+  assert.ok(CL.tuning.set('tempo.troopHp', 1.5));
+  assert.ok(CL.tuning.set('tempo.troopCooldown', 1.5));
+  assert.equal(P.resolve({ troop: 'footman' }).hp, Math.round(t.hp * 1.5));
+  assert.ok(Math.abs(P.resolve({ troop: 'footman' }).cooldown.ai - 0.68 * 1.5) < 1e-9);
+  assert.ok(CL.tuning.set('tempo.troopCooldown', 1));
+  assert.ok(CL.autoresolve.troopPower('footman') > before);
   CL.tuning.reset('all');
   assert.equal(CL.autoresolve.troopPower('footman'), before);
 });
