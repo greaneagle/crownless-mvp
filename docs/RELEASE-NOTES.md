@@ -1,3 +1,9 @@
+## v6.26.0 — Strength sums against fought fights (P12-26) · 2026-12-12
+
+### Under the hood
+- Debug (Odds): fighters counted (each side's strength times its numbers, as Lanchester's square law has it), an assault's least odds, and Auto's own line threshold. All off or as before; nothing in play changes.
+- Auto and the enemy choose their battle plans by the odds they were tuned on, whatever Simulate's odds are set to in Debug.
+
 ## v6.25.0 — Fought fights against the odds (P12-25) · 2026-12-12
 
 ### Under the hood

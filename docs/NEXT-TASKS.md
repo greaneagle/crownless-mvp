@@ -7252,7 +7252,7 @@ _Opened 2026-12-11 with P12-24's merge, from what it left open (`docs/PHASE-12-V
 
 ---
 
-### P12-26 · Strength sums against fought fights (M–L) — 6.26.0, Specified — before M7 (the owner, 2026-12-12)
+### P12-26 · Strength sums against fought fights (M–L) — ✅ Done in 6.26.0
 
 _Opened 2026-12-12 with P12-25's merge, from what it left open (`docs/PHASE-12-VALIDATION.md`, P12-25)._
 
