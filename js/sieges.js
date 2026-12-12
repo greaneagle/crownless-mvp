@@ -102,7 +102,7 @@
       const q = CL.lords.partyOf(c, pid);
       if (q && near(c, q, s.sid)) p += troopsPower(q.troops);
     }
-    if (s.by === PLAYER) p += A().playerPower(c);
+    if (s.by === PLAYER) p += A().oddsStrength(c); // P12-27: the hero as the odds weigh them
     return p;
   }
   /** P12-26: how many storm the walls (attack's parties, counted). */
@@ -136,9 +136,9 @@
     const h = R().holding(sid, c);
     const s = { sid, phase: 'encircled', began: c.day - RULES.ladders, lords: [], relief: [], by: PLAYER };
     const d = defence(c, s);
-    const now = A().winChance(A().playerPower(c), d.power, true, A().playerBodies(c), d.bodies);
+    const now = A().winChance(A().oddsStrength(c), d.power, true, A().playerBodies(c), d.bodies);
     const lines = [`The garrison: ${CL.fiefs.count(h.garrison)} soldiers (power ${d.raw.toFixed(1)}), ×${d.wall.toFixed(2)} behind walls at ${h.walls}%.`];
-    lines.push(`Storming it with ladders (from tomorrow): about ${Math.round(now * 100)}% against your company's ${A().playerPower(c).toFixed(1)}; a ram after ${RULES.ram} days makes it easier.`);
+    lines.push(`Storming it with ladders (from tomorrow): about ${Math.round(now * 100)}% against your company's ${A().oddsStrength(c).toFixed(1)}; a ram after ${RULES.ram} days makes it easier.`);
     lines.push(`Starving it out: about ${Math.ceil(foodDays(c, sid))} days, if no relief comes.`);
     if (!CL.allegiance.serves(c)) lines.push(`You ride for no crown: the ${factionName(h.controller)} will count it an attack (${RULES.playerRep} standing).`);
     lines.push('Leaving the camp lifts the siege.');
@@ -452,7 +452,7 @@
     if (!here.length) return false;
     const pr = here.reduce((n, q) => n + troopsPower(q.troops), 0);
     const pb = attack(c, s);
-    const reliefWins = A().next(c) < A().winChance(pr, pb);
+    const reliefWins = A().next(c) < A().worldOdds({}, {}, pr, pb); // P12-27: the world's own odds
     const losers = reliefWins ? s.lords.map((pid) => CL.lords.partyOf(c, pid)).filter(Boolean) : here;
     const winners = reliefWins ? here : s.lords.map((pid) => CL.lords.partyOf(c, pid)).filter(Boolean);
     const loserRealm = reliefWins ? s.realm : R().holding(s.sid, c).controller;

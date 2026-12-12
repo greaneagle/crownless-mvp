@@ -576,8 +576,7 @@
         if (fa >= fb || !CL.realm.atOdds(c, fa, fb) || sweptDist(a, b) > CONTACT) continue;
         // A skirmish, not a war: the loser loses a man or two and falls back home, the winner at
         // most one, so the border fights never strip either kingdom's roads of patrols.
-        const assessed = A().estimate(a.troops, b.troops);
-        const aWins = A().next(c) < assessed.odds;
+        const aWins = A().next(c) < A().worldOdds(a.troops, b.troops, A().troopsPower(a.troops), A().troopsPower(b.troops)); // P12-27: the world's own odds
         const [winner, loser] = aWins ? [a, b] : [b, a];
         const lost = A().expand(loser.troops).slice(0, SKIRMISH_LOSS.loser[A().int(c, 0, 1)]);
         const won = A().next(c) < SKIRMISH_LOSS.winnerChance ? A().expand(winner.troops).slice(0, 1) : [];
@@ -848,7 +847,7 @@
     const help = CL.reinforce.forAuto(c, e);
     const ownTroops = mergeTroops(A().playerTroops(c), ...help.list.filter((j) => j.side === 'ally').map((j) => j.troops));
     const enemyTroops = mergeTroops(e.troops, ...help.list.filter((j) => j.side === 'enemy').map((j) => j.troops));
-    const ownPower = A().playerPower(c) + help.allyPower;
+    const ownPower = A().oddsStrength(c) + help.allyPower; // P12-27: the hero as the odds weigh them
     const enemyPower = A().troopsPower(e.troops) + help.enemyPower;
     return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower, false, A().playerExtra(c)), help, ownTroops, enemyTroops };
   }

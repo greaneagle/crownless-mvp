@@ -53,7 +53,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
   };
   const U = () => CL.upkeep;
   const A = CL.autoresolve;
-  const odds = (e) => A.winChance(A.playerPower(c()), A.troopsPower(e.troops), false, A.playerBodies(c()), A.bodies(e.troops)); // P12-26: the fighters counted, as Simulate counts them
+  const odds = (e) => A.winChance(A.oddsStrength(c()), A.troopsPower(e.troops), false, A.playerBodies(c()), A.bodies(e.troops)); // P12-26: the fighters counted, as Simulate counts them
   // P12-27: before a fight, the odds Simulate shows, with the bands near enough to ride in (it read the band alone, and fought at 90% what Simulate quoted 10%).
   const seen = (e) => CL.parties.autoEstimate(c(), e)?.odds ?? odds(e);
 

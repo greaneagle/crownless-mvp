@@ -54,8 +54,9 @@ test('GDD §7 power: profile powers, the hero (from real stats), and Tactics', (
   CL.tuning.set('melee.accuracy', false); // P12-14: the formula alone (a blow's chance to land: tests/battle-tuning.test.js)
   assert.equal(A.troopsPower({ looter: 3, reaver: 2 }), 3 * A.troopPower('looter') + 2 * A.troopPower('reaver'));
   const p = CL.profile.resolve({ hero: CL.campaign, equipment: CL.gear.kitFor(CL.campaign, CL.campaign.equipment, CL.gear.bestLoadout(CL.campaign)), carried: CL.campaign.equipment });
-  const hero = (p.hp * (p.damage / p.cooldown.hero) * (1 + A.ARMOUR_FACTOR * p.armor)) / (45 * (7 / 0.74) * 1.08) * 0.6 * 1.5; // P12-14: the hero counts 0.6 (1.05 before)
-  assert.ok(Math.abs(A.heroPower() - hero) < 1e-9);
+  const hero = (p.hp * (p.damage / p.cooldown.hero) * (1 + A.ARMOUR_FACTOR * p.armor)) / (45 * (7 / 0.74) * 1.08) * 0.6 * 1.5; // P12-14: the hero counts 0.6 (1.05 before); P12-27: in the world's judgements (the odds: odds.hero, 1)
+  assert.ok(Math.abs(A.heroPower(CL.campaign, A.WORLD_HERO) - hero) < 1e-9);
+  assert.ok(Math.abs(A.heroPower() - hero / 0.6) < 1e-9, 'P12-27: Simulate weighs the whole hero');
   const k = A.COMPANY_FACTOR; // the company's soldiers fight in ranks (V2-T2)
   assert.equal(k, 1.2); // P12-24: 1.5 before
   const soldiers = 3 * A.troopPower('levy') + 2 * A.troopPower('hunter');
@@ -64,7 +65,7 @@ test('GDD §7 power: profile powers, the hero (from real stats), and Tactics', (
   CL.campaign.roster[0].woundedUntil = 5;
   assert.ok(Math.abs(A.playerPower() - (hero + (soldiers - A.troopPower('levy')) * k) * tactics) < 1e-9, 'wounded do not fight');
   CL.character.unequip('offhand');
-  assert.ok(Math.abs(A.heroPower() - hero / 1.5) < 1e-9, 'no shield, less power');
+  assert.ok(Math.abs(A.heroPower(CL.campaign, A.WORLD_HERO) - hero / 1.5) < 1e-9, 'no shield, less power');
   CL.character.equip('oak_shield');
   CL.campaign.character.skills.tactics = 20;
   const at20 = 1 + CL.character.effect('tactics', null, { rank: 20 });
