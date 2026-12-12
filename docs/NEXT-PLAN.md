@@ -405,6 +405,7 @@ Every Phase 9 task is **Specified** (2026-11-22; NEXT-TASKS has each in full). T
 | **P12-24** | **Battle balance after accuracy and tempo** (opened 2026-12-10 from P12-T's night run): fought battles back near the stated odds alone, outnumbered, in big battles and at a fort; the owner chooses the levers | M–L | P12-23 |
 | **P12-25** | **Fought fights against the odds: the open rows** (opened 2026-12-11 from P12-24): `battle-parity`'s four open rows, the careful first week, Auto in even fights | M–L | P12-24 |
 | **P12-26** | **Strength sums against fought fights** (opened 2026-12-12 from P12-25): the lone hero, close, outnumbered and the siege attack valued as they fight; the careful first week; Auto in even fights | M–L | P12-25 |
+| **P12-27** | **The opening under honest odds** (opened 2026-12-12 from P12-26): fighters counted in the odds, with the opening's bands, first contract and recruits tuned so a lone new hero has fights they can win; the careful first week; the Gate C bot | M–L | P12-26 |
 | **P12-T** | **Integrated validation and acceptance** (M7): the whole game against the baseline, the night run, the owner's sessions; ships **7.0.0** | M–L | all above |
 
 ## 7. Order, versions, saves and the per-task contract

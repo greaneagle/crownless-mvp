@@ -7278,6 +7278,30 @@ _Opened 2026-12-12 with P12-25's merge, from what it left open (`docs/PHASE-12-V
 
 ---
 
+### P12-27 · The opening under honest odds (M–L) — 6.27.0, Specified — before M7 (the owner, 2026-12-12)
+
+_Opened 2026-12-12 with P12-26's merge, from what it left open (`docs/PHASE-12-VALIDATION.md`, P12-26)._
+
+**Now.** On 6.26.0 the odds leave fighters uncounted, so `battle-parity` fails four rows (the lone hero 65% against odds of 87, close 100 against 74, outnumbered 5 against 41, the siege attack 0 against 17–25) and a careful new character who settles fights with Simulate is beaten in the first week in 42% of starts. P12-26 measured fighters counted (`odds.numbers` 1, power 4, hero 1.0, all in Debug): the small rows land in their bands and the careful week falls to 17%, but a new lone hero is then quoted honestly (54–59% against three looters, 11–17% against four, far lower against the opening's roaming bands) and the Gate C bot, which fights at 55%, passes 1 of 12 with 1.2 wins (6.26.0: 12 and 8.6). The opening was tuned on odds that over-quote a lone hero.
+
+**Problem.** Under honest odds a new hero alone has too few fights they can win, so the start stalls; under today's odds Simulate is a trap.
+
+**Experience.** A new hero, alone or with a first recruit or two, finds fights Simulate quotes fairly and they can win, in person or by Simulate; the first week teaches, it does not stall or punish.
+
+**Candidates** (each alone first, with fighters counted on): the opening's roaming bands smaller near the start (the safe opening's bands, two or three looters); a first contract sized for a lone hero; the first recruits cheaper or nearer; the hero's worth alone (`HERO_FACTOR` with fighters counted) tried at two values; then fighters counted turned on by default.
+
+**Acceptance.** Fighters counted on by default (or the owner's word otherwise); `battle-parity`'s small rows within their bands; the careful first week no worse than 6.23.0's 23%; the Gate C bot fights in every opening and passes at least 10 of 12; Prototype G's in-person styles no worse than 6.24.0; the economy's 60 days no worse than 6.25.0; the owner's word.
+
+**Decisions.** D-P12o, D-P12j, B-01.
+
+**Brief.**
+- **Start from:** P12-26's Done paragraph and lever table (`git show 07ad565:docs/changes/p12-26.md`); `js/autoresolve.js` (`odds.numbers`, `HERO_FACTOR`, `winChance`); the opening's bands and the safe opening (`js/parties.js`, P12-12's levers); `js/contracts.js` (`rollTroops`); `tests/helpers/campaign-bot.js`; `scripts/early-game.js`, `scripts/parity.js`, `scripts/prototype-g.js`; Gate C (`tests/slow/`).
+- **Decided:** the AI plans by its own odds (P12-26) unless the owner says; each lever alone before combining; two tries a number.
+- **Save:** none.
+- **Not here:** the fight rules (damage, tempo); the siege attack (a fight problem); Auto in even fights.
+
+---
+
 ### P12-T · Integrated validation and acceptance (M–L) — 7.0.0, Specified — **Milestone M7**
 
 **Now.** Every Phase 12 task done, each with its numbers; `docs/PHASE-12-VALIDATION.md` has the baseline, each milestone's notes and the open values.
