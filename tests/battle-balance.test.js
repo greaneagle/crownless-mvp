@@ -153,3 +153,30 @@ test('a stalled fight with waves still to come: the stuck enemies slip away and 
   assert.equal(g.wave, 2, 'the next wave is on the field');
   assert.equal(g.mode, 'battle');
 });
+
+test('P12-26: fighters counted, the walls’ floor and Auto’s line are in Debug, as before by default; the AI plans by its own odds', () => {
+  const { CL } = loadGame();
+  const A = CL.autoresolve;
+  const c = CL.campaign;
+  assert.equal(CL.tuning.get('odds.numbers'), 0);
+  assert.equal(CL.tuning.get('odds.wallsLeast'), 0.1);
+  assert.equal(CL.tuning.get('auto.hold'), CL.prep.AUTO.weak);
+  // Off: the fighters change nothing, and the AI's odds are Simulate's.
+  assert.equal(A.winChance(5.5, 3, false, 1, 3), A.winChance(5.5, 3));
+  assert.equal(A.counted(7, 4), 7);
+  const pp = A.playerPower(c);
+  assert.equal(A.planOdds(A.playerTroops(c), { looter: 3 }, pp, A.troopsPower({ looter: 3 })), A.estimate(A.playerTroops(c), { looter: 3 }, pp, A.troopsPower({ looter: 3 })).odds);
+  assert.equal(A.playerBodies(c), 1 + (CL.companion.fit() ? 1 : 0) + CL.retinue.fighters(c).length + c.roster.filter((s) => s.woundedUntil === null).length);
+  // On (Lanchester's square law): one fighter worth three is an even match for three.
+  assert.ok(CL.tuning.set('odds.numbers', 1));
+  assert.equal(A.winChance(3, 1, false, 1, 3), 0.5);
+  assert.equal(A.counted(7, 4), 28);
+  // The AI's plan odds do not move with Simulate's levers.
+  const before = A.planOdds({}, { looter: 3 }, A.playerPower(c, A.PLAN.hero), 3);
+  assert.ok(CL.tuning.set('odds.power', 5) && CL.tuning.set('odds.hero', 1.2));
+  assert.equal(A.planOdds({}, { looter: 3 }, A.playerPower(c, A.PLAN.hero), 3), before);
+  // The walls' floor.
+  assert.ok(CL.tuning.set('odds.wallsLeast', 0.05));
+  assert.equal(A.winChance(1, 100, true), 0.05);
+  assert.equal(A.winChance(1, 100), 0.1, 'the field keeps its floor');
+});
