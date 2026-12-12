@@ -1,3 +1,9 @@
+## v6.25.0 — Fought fights against the odds (P12-25) · 2026-12-12
+
+### Under the hood
+- Debug (Melee, Odds): the fortune of the day (each side's blows, the whole battle, times one draw), a blow's spread, and the walls' own odds power. All off or as before; nothing in play changes.
+- Steeper odds were measured and not kept: they helped Simulate but cost the players who fight in person.
+
 ## v6.24.0 — Battle balance after accuracy and tempo (P12-24) · 2026-12-11
 
 ### Changed

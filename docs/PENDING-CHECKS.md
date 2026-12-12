@@ -26,9 +26,9 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 - Prototype G in full: `node scripts/prototype-g.js 60 6` (stopped after 14 minutes with nothing printed on the branch). Look for forced screens a 10 days no higher than on 6.20.0, and for the landed style's warnings once it holds land.
 
-**For 6.24.0 (night run; asks the owner first):**
+**For 6.24.0 and 6.25.0 (night run; asks the owner first):**
 
-- `node --test tests/slow/battle-parity.test.js` alone (about 30 minutes). Expected to fail four rows: the lone hero (65 against 87), close (100 against 74), outnumbered (5 against 41), the siege attack (0 against 25), P12-25's. Every other row within its band; every fight ends.
+- `node --test tests/slow/battle-parity.test.js` alone (about 30 minutes). 6.25.0 changes no play, so the same: expected to fail four rows, the lone hero (65 against 87), close (100 against 74), outnumbered (5 against 41), the siege attack (0 against 17–25), now P12-26's. Every other row within its band; every fight ends.
 
 **For 6.24.0 (owner play, deferred):**
 

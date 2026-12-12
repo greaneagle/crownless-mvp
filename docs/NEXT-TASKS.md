@@ -7226,7 +7226,7 @@ _Opened 2026-12-10 by the owner, from P12-T's night run and its trace (`docs/cha
 
 ---
 
-### P12-25 · Fought fights against the odds: the open rows (M–L) — 6.25.0, Specified — before M7 (the owner, 2026-12-11)
+### P12-25 · Fought fights against the odds: the open rows (M–L) — ✅ Done in 6.25.0
 
 _Opened 2026-12-11 with P12-24's merge, from what it left open (`docs/PHASE-12-VALIDATION.md`, P12-24)._
 
@@ -7242,13 +7242,37 @@ _Opened 2026-12-11 with P12-24's merge, from what it left open (`docs/PHASE-12-V
 
 **Decisions.** D-P12o, D-P12j, B-01.
 
-**Done (2026-12-12).** Measured in the Brief's order; nothing new is saved and nothing in play changes. **Code:** fights are near certain because a blow's damage is fixed; Auto's even fights are a mirror (both sides choose Balanced, the map decides); the walls' odds moved with `ODDS_POWER` since P12-24. **Levers** (each alone through Debug on every parity row, the tactics lab, the careful week and Gate C; `docs/changes/p12-25.md`): no lever mends the lone hero, outnumbered or the siege attack; the power 5–6 mends close; the fortune of the day makes fights less certain but breaks close×8@100; a blow's spread does little; the careful week does not move. **The owner's choices:** the power 6 with the fortune at 15%, then the power 6 alone, then 4; each steeper power helped Simulate (economy losses 13.0 → 8.1–8.5 in 60 days; the careful week 33% at 4) but sank Prototype G's in-person styles (presets 648 crowns and 22 soldiers → 150 and 18 at 4, 32 and 2 at 6), against B-01; so 3 stays. **Shipped:** `js/combat.js` `melee.fortune` and `melee.spread`, `js/autoresolve.js` `odds.walls` (its own `WALLS_POWER` 3), all in Debug and as before by default; the `odds.power` ceiling 8. Tests: `battle-tuning` (the three settings), `battle-balance` (the walls keep 3). `npm test` 1246/1246, lint clean; browser battle and sieges pass. Open, for a strength-sum task: the four parity rows (the lone hero 65/87, close 100/74, outnumbered 5/41, the siege attack 0/17), the careful first week (42%) and Auto in even fights.
+**Done (2026-12-12; accepted by the owner the same day).** Measured in the Brief's order; nothing new is saved and nothing in play changes. **Code:** fights are near certain because a blow's damage is fixed; Auto's even fights are a mirror (both sides choose Balanced, the map decides); the walls' odds moved with `ODDS_POWER` since P12-24. **Levers** (each alone through Debug on every parity row, the tactics lab, the careful week and Gate C; `docs/changes/p12-25.md`): no lever mends the lone hero, outnumbered or the siege attack; the power 5–6 mends close; the fortune of the day makes fights less certain but breaks close×8@100; a blow's spread does little; the careful week does not move. **The owner's choices:** the power 6 with the fortune at 15%, then the power 6 alone, then 4; each steeper power helped Simulate (economy losses 13.0 → 8.1–8.5 in 60 days; the careful week 33% at 4) but sank Prototype G's in-person styles (presets 648 crowns and 22 soldiers → 150 and 18 at 4, 32 and 2 at 6), against B-01; so 3 stays. **Shipped:** `js/combat.js` `melee.fortune` and `melee.spread`, `js/autoresolve.js` `odds.walls` (its own `WALLS_POWER` 3), all in Debug and as before by default; the `odds.power` ceiling 8. Tests: `battle-tuning` (the three settings), `battle-balance` (the walls keep 3). `npm test` 1246/1246, lint clean; browser battle and sieges pass. Open, for a strength-sum task: the four parity rows (the lone hero 65/87, close 100/74, outnumbered 5/41, the siege attack 0/17), the careful first week (42%) and Auto in even fights.
 
 **Brief.**
 - **Start from:** P12-24's Done paragraph and its validation note; `scripts/parity.js`; `js/autoresolve.js` (`winChance`, `ODDS_POWER`, `HERO_FACTOR`); `js/formations.js` Auto; `scripts/tactics-lab.js`; `scripts/early-game.js`.
 - **Decided:** each lever alone before combining; two tries a number; the owner chooses.
 - **Save:** none.
 - **Not here:** new combat systems; the sword's targets unless the owner says.
+
+---
+
+### P12-26 · Strength sums against fought fights (M–L) — Specified — the owner places it
+
+_Opened 2026-12-12 with P12-25's merge, from what it left open (`docs/PHASE-12-VALIDATION.md`, P12-25)._
+
+**Now.** On 6.25.0 `battle-parity` fails four rows: the lone hero 65% against odds of 87, close 100 against 74, outnumbered 5 against 41, the siege attack 0 against 17–25. P12-25 measured every odds lever: none mends them, and a steeper power costs the players who fight in person. The strength sums (`js/autoresolve.js` side strength, `HERO_FACTOR`, `COMPANY.factor`, the walls) put these sides near even when the fights are not: a lone hero is valued above what they do, an outnumbered side above its numbers, an assault above what it kills. A careful new character who settles fights with Simulate is beaten in the first week in 42% of starts (6.23.0: 23%). Auto loses even fights as a mirror: both sides choose Balanced.
+
+**Problem.** Simulate's odds come from what each side is worth, and for these fights the worth is wrong.
+
+**Experience.** Simulate quotes a lone hero, a small band against a big one and an assault about as they go when fought; a new hero's Simulate is not a trap; Auto does not throw an even fight.
+
+**Candidates** (each alone first): the hero's worth by the size of the fight (alone, beside a few, in a big battle); a side's worth with its numbers counted, not only summed; the walls' worth from what an assault kills; Auto choosing apart from the enemy's plan in an even fight.
+
+**Acceptance.** `battle-parity` passes alone; the careful first week no worse than 6.23.0's 23%; Auto wins an even fight at least half the time; Prototype G's in-person styles no worse than 6.24.0; the Gate C bot fights in every opening; the owner's word.
+
+**Decisions.** D-P12o, D-P12j, B-01.
+
+**Brief.**
+- **Start from:** P12-25's Done paragraph and its validation note (the lever table: `git show 8b1e2cb:docs/changes/p12-25.md`); `js/autoresolve.js` (side strength, `winChance`); `js/prep.js` (`AUTO`, `autoChoice`) and `js/combat.js` (`enemyPlan`); `scripts/parity.js`, `scripts/tactics-lab.js`, `scripts/early-game.js`, `scripts/prototype-g.js`.
+- **Decided:** the odds' power stays 3 unless the owner says; each lever alone before combining; two tries a number.
+- **Save:** none.
+- **Not here:** new combat systems; the fight rules themselves (damage, tempo).
 
 ---
 
