@@ -90,7 +90,8 @@
       Object.assign(p, { x: s.mapX, y: s.mapY, good: pick(c, t.goods) });
     }
     // P9-B3: beyond the story's own land the world's parties are bigger (data/world_map.js `armies`).
-    const k = W().regionAt(p.x, p.y, c)?.home ? 1 : W().armies().beyondHome;
+    // P12-27: the story's own land's roaming bands at `bands.home` of their size (Debug, Movement).
+    const k = W().regionAt(p.x, p.y, c)?.home ? (t.kind === 'bandit' ? tun('bands.home', 1) : 1) : W().armies().beyondHome;
     if (k !== 1) for (const id of Object.keys(troops)) troops[id] = Math.max(1, Math.round(troops[id] * k));
     c.parties.push(p);
     CL.diag.log('info', 'Party spawned', { id: p.id, template: t.id, troops: p.troops });
@@ -760,6 +761,7 @@
     T?.register('pursuit.ratio', { group, label: 'Bands chase you at', unit: '× your strength', help: "P12-12: a band hunts you only when its strength is at least this share of your company's.", default: CHASE_RATIO, min: 0.2, max: 5, step: 0.05, kind: 'number' });
     T?.register('retreat.even', { group, label: 'Retreat: at equal speed', unit: 'chance', help: 'P12-12: the chance to slip away from a party exactly as fast as you.', default: 0.5, min: 0.15, max: 0.85, step: 0.01, kind: 'number' });
     T?.register('retreat.slope', { group, label: 'Retreat: weight of speed', unit: '', help: 'P12-12: how much each tenth of speed you have over them (or they over you) adds to (or takes from) the chance to slip away, ×0.1.', default: RETREAT, min: 0, max: 5, step: 0.05, kind: 'number' });
+    T?.register('bands.home', { group, label: 'Bands at home, sized', unit: '×', help: "P12-27: the roaming bands that form in the story's own land are this share of their size (each kind at least one).", default: 1, min: 0.3, max: 1.5, step: 0.05, kind: 'number' });
     T?.register('retreat.lose', { group, label: 'Retreat: trail lost for', unit: 'days', help: 'P12-12: after you slip away, the band leaves you alone this long.', default: IGNORE_AFTER.retreat, min: 0, max: 3, step: 0.05, kind: 'number' });
   }
   const tun = (id, fallback) => CL.tuning?.get(id) ?? fallback;

@@ -28,14 +28,21 @@
 
   // ---- Offers ----
 
+  // P12-27: the opening under honest odds, in Debug (Contracts): a band's least size and its strength.
+  CL.tuning?.register('contracts.least', { group: 'Contracts', label: 'A contract band, at least', unit: 'fighters', help: "P12-27: a hunt's or an ambush's band is never smaller than this (or its template's own least, if smaller).", default: 3, min: 1, max: 6, step: 1, kind: 'number' });
+  CL.tuning?.register('contracts.strength', { group: 'Contracts', label: 'Contract bands sized at', unit: '× the template', help: "P12-27: every contract band's strength range, against yours, times this.", default: 1, min: 0.3, max: 2, step: 0.05, kind: 'number' });
+  const tun = (id, fallback) => CL.tuning?.get(id) ?? fallback;
+
   /** Build a band whose power is the given multiple range of the player's, from a troop pool. */
   function rollTroops(c, t, strength = t.strength, most = t.maxTroops) {
-    const [lo, hi] = strength;
+    const k = tun('contracts.strength', 1);
+    const [lo, hi] = strength.map((x) => x * k);
+    const least = Math.min(t.minTroops, tun('contracts.least', 3));
     const target = A().counted(A().playerPower(c), A().playerBodies(c)) * between(lo, hi, A().next(c)); // P12-26: fighters counted, as the odds weigh them
     const troops = {};
     let power = 0;
     let n = 0;
-    while (n < most && (n < t.minTroops || A().counted(power, n) < target)) {
+    while (n < most && (n < least || A().counted(power, n) < target)) {
       const id = t.troopPool[Math.floor(A().next(c) * t.troopPool.length)];
       troops[id] = (troops[id] || 0) + 1;
       power += A().troopPower(id);
