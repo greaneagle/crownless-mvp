@@ -69,6 +69,11 @@
     for (const k of ['T1', 'T2', 'T3']) reg(`aim${k}`, `Blows landing: ${k} soldiers`, `The chance a ${k} soldier's blow lands on the foe it reaches (before the weapon's own part).`, MELEE.aim[k], 0.2, 1, 0.01);
     reg('aimHero', 'Blows landing: the hero at rank 0', "The hero's chance before the weapon skill's part (Ranks: Blows landing).", MELEE.aim.hero, 0.2, 1, 0.01);
     CL.tuning?.register('melee.accuracy', { group: 'Melee', label: 'Blows can miss', help: 'Off: every blow that reaches its foe lands, as before 6.13.0 (to measure the rest alone).', default: true, kind: 'switch' });
+    // P12-25: a blow's damage can vary by up to this share either way (0: every blow the same, as before).
+    // P12-25: the fortune of the day: each side's blows and shots, the whole battle, times one draw between
+    // 1 − this and 1 + this (0: no draw, as before). Not in a duel or a tournament bout.
+    reg('fortune', 'Fortune of the day', "Each side's blows, the whole battle, do their damage times one draw between 1 − this and 1 + this.", 0, 0, 0.6, 0.05);
+    reg('spread', 'Blows vary by', "Each blow and shot does its damage times a draw between 1 − this and 1 + this.", 0, 0, 0.8, 0.05);
   }
   const tun = (id, fallback) => CL.tuning?.get(id) ?? fallback;
   // P12-02 (D-P12c): the old limits by role on your side's starting deployment, now only a legacy debug switch.
@@ -238,6 +243,8 @@
     g.allyReserve = [];
     g.enemyReserve = [];
     g.share = Boolean(enc.share) && !enc.practice && !enc.duel; // P9-B2: one army a side, sharing the field
+    const fortune = enc.duel || enc.practice ? 0 : tun('melee.fortune', 0);
+    g.fortune = fortune > 0 ? { ally: 1 + fortune * (2 * Math.random() - 1), enemy: 1 + fortune * (2 * Math.random() - 1) } : null; // P12-25
     g.reserveNoteAt = {};
     // A practice battle (the debug panel's stress test) brings its own soldiers and changes nothing.
     g.practice = Array.isArray(enc.practice) ? { started: performance.now(), frames: 0, sim: 0, draw: 0, worst: 0, peak: 0, frameList: [], simList: [], drawList: [], cache: CL.gfx?.cacheStats?.() ?? null } : null;
@@ -750,6 +757,9 @@
       raw *= flank;
       target.formFlankedAt = g.t;
     }
+    const spread = source ? tun('melee.spread', 0) : 0; // P12-25: no draw at 0, so seeded battles are unchanged
+    if (spread > 0) raw *= 1 + spread * (2 * Math.random() - 1);
+    if (g.fortune && source) raw *= g.fortune[source.team === 'enemy' ? 'enemy' : 'ally'] ?? 1;
     const dealt = mitigate(CL.traits.blow(raw, source, target), target.armor, P.of(source)?.pierce || 0); // traits (P7-07); P11-06: pierce
     if (target.mounted && target.steed) {
       // P11-08 (D-P11f): half of it falls on the horse; if the horse falls, the rider is thrown.

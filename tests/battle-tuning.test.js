@@ -113,3 +113,20 @@ test('P12-14: a seeded 10 v 10 lasts long enough to look and order (a wide band,
   assert.ok(mean('end') >= 22 && mean('end') <= 80, `ends at ${mean('end').toFixed(1)} s`);
   assert.ok(mean('decisive') - mean('firstContact') >= 9, `contact to the decisive moment ${(mean('decisive') - mean('firstContact')).toFixed(1)} s`);
 });
+
+test('P12-25: the fortune of the day, a blow’s spread and the walls’ odds are in Debug, off or as before by default', () => {
+  const { CL, g } = battle();
+  assert.equal(CL.tuning.get('melee.fortune'), 0);
+  assert.equal(CL.tuning.get('melee.spread'), 0);
+  assert.equal(CL.tuning.get('odds.walls'), 3);
+  assert.equal(g.fortune, null, 'no draw at 0, so seeded battles are unchanged');
+  // On: one draw a side for the whole battle, within the share either way.
+  assert.ok(CL.tuning.set('melee.fortune', 0.2));
+  const on = { CL };
+  CL.combat.startBattle({ id: 't', name: 't', map: 'open_country', waves: [{ looter: 6 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 } });
+  const f = CL.game.fortune;
+  for (const side of ['ally', 'enemy']) assert.ok(f[side] >= 0.8 && f[side] <= 1.2, `${side} ${f[side]}`);
+  // Never in a tournament bout.
+  on.CL.combat.startBattle({ id: 'tourney_bout', name: 'lists', map: 'tourney_lists', waves: [{ mercenary: 1 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, duel: { opponent: { name: 'Ser Halvard', troop: 'mercenary', hp: 90, damage: 9, armor: 3 }, kit: { weapon: 'arming_sword' } } });
+  assert.equal(on.CL.game.fortune, null);
+});
