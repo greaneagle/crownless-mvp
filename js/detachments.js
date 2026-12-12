@@ -228,7 +228,7 @@
     }
     const inArea = (b) => (o.objective === 'hunt' ? W().mapDist(o.x, o.y, b.x, b.y) <= HUNT_RADIUS : true);
     const prey = bands
-      .filter((b) => inArea(b) && (o.autonomy === 'exact' || A().winChance(mine, A().troopsPower(b.troops)) >= JUDGEMENT))
+      .filter((b) => inArea(b) && (o.autonomy === 'exact' || A().winChance(mine, A().troopsPower(b.troops), false, fit(d).length, A().bodies(b.troops)) >= JUDGEMENT))
       .sort((a, b) => W().mapDist(p.x, p.y, a.x, a.y) - W().mapDist(p.x, p.y, b.x, b.y))[0];
     if (prey) {
       [p.tx, p.ty] = [prey.x, prey.y];
