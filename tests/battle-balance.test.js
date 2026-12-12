@@ -23,6 +23,7 @@ test('the odds follow a power law: the stronger side wins more often than its sh
   assert.equal(A.winChance(5, 5), 0.5);
   assert.ok(Math.abs(A.winChance(2, 1) - 8 / 9) < 1e-12, '2 : 1 is 8 : 1 cubed: 89%, not 67%');
   assert.ok(Math.abs(A.winChance(3, 2) - 27 / 35) < 1e-12);
+  assert.ok(Math.abs(A.winChance(2, 1, true) - 8 / 9) < 1e-12, 'an assault on a wall: its own power, 3 (P12-25)');
   assert.equal(A.winChance(100, 1), 0.9, 'still never certain');
   assert.equal(A.winChance(1, 100), 0.1);
   assert.equal(A.winChance(0, 0), 0.1);

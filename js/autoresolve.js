@@ -34,7 +34,9 @@
   // Gate C bot then fought nothing in 7 of 12 openings (0.6: none); the lone hero's −22 stays open.
   const HERO_FACTOR = 0.6;
   const WIN_CLAMP = [0.1, 0.9];
-  const ODDS_POWER = 3; // B-01: the square law (2); P12-24: 3, as fought skirmishes are near certain with the tempo at 1
+  // B-01: the square law (2); P12-24: 3, as fought skirmishes are near certain with the tempo at 1. P12-25 tried 6 and 4:
+  // both mended the close fight but sank the players who fight in person (docs/changes/p12-25.md), so 3 stays.
+  const ODDS_POWER = 3;
   // P9-T: in a big battle a steady edge tells more surely: the power grows with the weaker side's strength,
   // from the square law at a skirmish (20 and less) to BIG.power at a battle (BIG.at and more). The fought big
   // battles ran 29–37 points over the square law's odds (P9-B2's open item).
@@ -62,9 +64,9 @@
   // P12-14: the hero's and the company's weights in the odds, in Debug (Odds) to measure against fought battles.
   CL.tuning?.register('odds.hero', { group: 'Odds', label: 'The hero counts', unit: '×', help: "P12-14: the hero's profile strength in Simulate's odds is multiplied by this.", default: () => HERO_FACTOR, min: 0.2, max: 3, step: 0.05, kind: 'number' });
   CL.tuning?.register('odds.company', { group: 'Odds', label: 'Soldiers of the company count', unit: '×', help: "P12-14: each soldier of yours counts this much more than an enemy's of the same kind in Simulate's odds (ranks and shields).", default: () => COMPANY.factor, min: 0.5, max: 3, step: 0.05, kind: 'number' });
-  CL.tuning?.register('odds.power', { group: 'Odds', label: 'Numbers count (skirmish)', unit: 'power', help: "P12-14: the odds compare each side's strength raised to this power in a skirmish (Lanchester's square law is 2); a big battle's rises toward the battle power.", default: () => ODDS_POWER, min: 1, max: 6, step: 0.1, kind: 'number' });
+  CL.tuning?.register('odds.power', { group: 'Odds', label: 'Numbers count (skirmish)', unit: 'power', help: "P12-14: the odds compare each side's strength raised to this power in a skirmish (Lanchester's square law is 2); a big battle's rises toward the battle power.", default: () => ODDS_POWER, min: 1, max: 8, step: 0.1, kind: 'number' });
   // P12-25: an assault on a wall's own power (P9-B5 tuned it at the square law; 6.24.0 moved it with ODDS_POWER).
-  const WALLS_POWER = ODDS_POWER;
+  const WALLS_POWER = 3; // kept as 6.24.0 had it (5 quoted the defence over what it fights)
   CL.tuning?.register('odds.walls', { group: 'Odds', label: 'Numbers count (walls)', unit: 'power', help: "P12-25: the odds of an assault on a fort's walls compare each side's strength raised to this power.", default: () => WALLS_POWER, min: 1, max: 8, step: 0.1, kind: 'number' });
   const wallsPower = () => CL.tuning?.get('odds.walls') ?? WALLS_POWER;
   const skirmishPower = () => CL.tuning?.get('odds.power') ?? ODDS_POWER;
