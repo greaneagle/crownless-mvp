@@ -68,6 +68,16 @@
   // P12-25: an assault on a wall's own power (P9-B5 tuned it at the square law; 6.24.0 moved it with ODDS_POWER).
   const WALLS_POWER = 3; // kept as 6.24.0 had it (5 quoted the defence over what it fights)
   CL.tuning?.register('odds.walls', { group: 'Odds', label: 'Numbers count (walls)', unit: 'power', help: "P12-25: the odds of an assault on a fort's walls compare each side's strength raised to this power.", default: () => WALLS_POWER, min: 1, max: 8, step: 0.1, kind: 'number' });
+  // P12-26: Lanchester's square law counts a side's numbers as well as its strength: a lone hero is struck by
+  // three looters at once, a band twice the size has twice the blows. Each side's strength is multiplied by its
+  // number of fighters raised to this power (0: numbers count only through the summed strength, as before).
+  const NUMBERS = 0;
+  CL.tuning?.register('odds.numbers', { group: 'Odds', label: 'Fighters count', unit: 'power', help: "P12-26: each side's strength in the odds is multiplied by its number of fighters raised to this power (Lanchester's square law is 1; 0 leaves the summed strength alone).", default: () => NUMBERS, min: 0, max: 1.5, step: 0.05, kind: 'number' });
+  // P12-26: the least odds an assault on walls is quoted (the clamp's floor elsewhere stays WIN_CLAMP[0]).
+  CL.tuning?.register('odds.wallsLeast', { group: 'Odds', label: 'An assault on walls, at least', unit: 'odds', help: "P12-26: the odds of an assault on a fort's walls are never quoted below this.", default: () => WIN_CLAMP[0], min: 0.02, max: 0.5, step: 0.01, kind: 'number' });
+  const numbersPower = () => CL.tuning?.get('odds.numbers') ?? NUMBERS;
+  /** P12-26: a side's strength as the odds weigh it, its fighters counted (`odds.numbers`; 0: the strength itself). */
+  const counted = (power, fighters) => (numbersPower() > 0 && fighters > 0 ? power * fighters ** numbersPower() : power);
   const wallsPower = () => CL.tuning?.get('odds.walls') ?? WALLS_POWER;
   const skirmishPower = () => CL.tuning?.get('odds.power') ?? ODDS_POWER;
   const heroFactor = () => CL.tuning?.get('odds.hero') ?? HERO_FACTOR;
@@ -152,12 +162,19 @@
     return p;
   }
 
-  function heroPower(c = CL.campaign) {
+  function heroPower(c = CL.campaign, weight = heroFactor()) {
     const h = CL.profile.resolve({ hero: c, equipment: CL.gear.kitFor(c, c.equipment, CL.gear.bestLoadout(c)), carried: c.equipment }); // P11-01: the hero's profile; P11-02: in the loadout they fight with
     // A hero's ranged profile has its skill-, load- and armour-adjusted draw or reload time.
     const rate = profileRate(h, h.ranged?.draw ?? h.ranged?.cooldown ?? h.cooldown.hero);
-    return clamp((h.hp * rate * (1 + ARMOUR_FACTOR * h.armor)) / T1_BASELINE, 0.1, 20) * heroFactor() * (h.canBlock ? SHIELD_FACTOR : 1);
+    return clamp((h.hp * rate * (1 + ARMOUR_FACTOR * h.armor)) / T1_BASELINE, 0.1, 20) * weight * (h.canBlock ? SHIELD_FACTOR : 1);
   }
+
+  /** P12-26: how many fight on a troop table's side. */
+  const bodies = (troops) => Object.values(troops || {}).reduce((n, k) => n + k, 0);
+  /** P12-26: the player's fighters besides the soldiers: the hero and the companions who are fit. */
+  const playerExtra = (c = CL.campaign) => 1 + (CL.companion?.fit?.() ? 1 : 0) + (CL.retinue?.fighters?.(c)?.length ?? 0);
+  /** P12-26: the player's fighters: the hero, fit companions and the healthy soldiers. */
+  const playerBodies = (c = CL.campaign) => playerExtra(c) + c.roster.filter((s) => s.woundedUntil === null).length;
 
   /** Healthy company soldiers by troop, for a composition estimate. */
   function playerTroops(c = CL.campaign) {
@@ -167,8 +184,8 @@
   }
 
   /** The player's fighting power: healthy soldiers plus the hero, boosted by Tactics. */
-  function playerPower(c = CL.campaign) {
-    let p = heroPower(c);
+  function playerPower(c = CL.campaign, heroWeight = heroFactor()) {
+    let p = heroPower(c, heroWeight);
     for (const s of c.roster) if (s.woundedUntil === null) p += troopPower(s.troop) * companyFactor() * (CL.blacksmith?.powerFactor(s) ?? 1) * (CL.traits?.power(s) ?? 1); // fine kit (P7-03), trait (P7-07)
     p += CL.companion?.power(c) || 0; // Mara, if she is fit
     p += CL.retinue?.power(c) || 0; // the other companions with you (P7-06)
@@ -208,12 +225,27 @@
   }
 
   /** A read-only estimate shared by displayed odds, the roll and off-screen fights. */
-  function estimate(ownTroops, otherTroops, ownPower = troopsPower(ownTroops), otherPower = troopsPower(otherTroops), walls = false) {
+  // P12-26: `ownExtra`/`otherExtra` fighters not in the tables (the hero and companions: playerExtra).
+  function estimate(ownTroops, otherTroops, ownPower = troopsPower(ownTroops), otherPower = troopsPower(otherTroops), walls = false, ownExtra = 0, otherExtra = 0) {
     const own = composition(ownTroops, otherTroops);
     const other = composition(otherTroops, ownTroops);
     const pa = ownPower * own.modifier;
     const pb = otherPower * other.modifier;
-    return { ownPower: pa, otherPower: pb, ownBase: ownPower, otherBase: otherPower, ownEffects: own.effects, otherEffects: other.effects, odds: winChance(pa, pb, walls) };
+    const [na, nb] = [bodies(ownTroops) + ownExtra, bodies(otherTroops) + otherExtra];
+    return { ownPower: pa, otherPower: pb, ownBase: ownPower, otherBase: otherPower, ownBodies: na, otherBodies: nb, ownEffects: own.effects, otherEffects: other.effects, odds: winChance(pa, pb, walls, na, nb) };
+  }
+
+  /**
+   * P12-26: the odds the battle AI plans by (Auto's setup, js/prep.js; the enemy's, js/combat.js enemyPlan):
+   * the sums and thresholds it was tuned on (P11-14, P12-24), whatever Simulate's odds are set to in Debug.
+   * Pass the player's power from playerPower(c, PLAN.hero).
+   */
+  const PLAN = { hero: 0.6, power: 3 };
+  function planOdds(ownTroops, otherTroops, ownPower, otherPower) {
+    const pa = ownPower * composition(ownTroops, otherTroops).modifier;
+    const pb = otherPower * composition(otherTroops, ownTroops).modifier;
+    const k = oddsPowerFrom(PLAN.power, pa, pb);
+    return clamp(pa ** k / Math.max(1e-9, pa ** k + pb ** k), WIN_CLAMP[0], WIN_CLAMP[1]);
   }
 
   const clearProfileCache = () => troopPowerCache.clear();
@@ -251,12 +283,16 @@
     return lines;
   }
 
-  const oddsPower = (pa, pb) => skirmishPower() + (Math.max(BIG.power, skirmishPower()) - skirmishPower()) * clamp((Math.min(pa, pb) - BIG.from) / (BIG.at - BIG.from), 0, 1);
+  const oddsPowerFrom = (s, pa, pb) => s + (Math.max(BIG.power, s) - s) * clamp((Math.min(pa, pb) - BIG.from) / (BIG.at - BIG.from), 0, 1);
+  const oddsPower = (pa, pb) => oddsPowerFrom(skirmishPower(), pa, pb);
   /** `walls`: an assault on a stretch of wall (js/sieges.js) keeps the square law it was tuned on (P9-B5). */
-  const winChance = (pa, pb, walls = false) => {
+  // P12-26: `na`, `nb`: each side's fighters, when known; with `odds.numbers` above 0 they multiply the strength.
+  const winChance = (pa, pb, walls = false, na = null, nb = null) => {
     const k = walls ? wallsPower() : oddsPower(pa, pb);
-    const [a, b] = [pa ** k, pb ** k];
-    return clamp(a / Math.max(1e-9, a + b), WIN_CLAMP[0], WIN_CLAMP[1]);
+    const m = numbersPower();
+    const [sa, sb] = m > 0 && na > 0 && nb > 0 ? [pa * na ** m, pb * nb ** m] : [pa, pb];
+    const [a, b] = [sa ** k, sb ** k];
+    return clamp(a / Math.max(1e-9, a + b), walls ? (CL.tuning?.get('odds.wallsLeast') ?? WIN_CLAMP[0]) : WIN_CLAMP[0], WIN_CLAMP[1]);
   };
 
   const lossChance = (spec, ownPower, otherPower) => clamp(spec.scale * (otherPower / ownPower), spec.min, spec.max);
@@ -308,6 +344,10 @@
     },
     heroPower,
     playerTroops,
+    bodies,
+    counted,
+    playerExtra,
+    playerBodies,
     troopPower,
     clearProfileCache,
     WINNER_LOSS,
@@ -323,6 +363,8 @@
     playerPower,
     composition,
     estimate,
+    PLAN,
+    planOdds,
     explain,
     winChance,
     ODDS_POWER,

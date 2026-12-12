@@ -848,7 +848,16 @@
     const enemyTroops = mergeTroops(e.troops, ...help.list.filter((j) => j.side === 'enemy').map((j) => j.troops));
     const ownPower = A().playerPower(c) + help.allyPower;
     const enemyPower = A().troopsPower(e.troops) + help.enemyPower;
-    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower), help, ownTroops, enemyTroops };
+    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower, false, A().playerExtra(c)), help, ownTroops, enemyTroops };
+  }
+
+  /** P12-26: the odds Auto plans by (js/autoresolve.js planOdds), with the same help as autoEstimate. */
+  function planOdds(c = CL.campaign, e = current(c)) {
+    if (!e) return null;
+    const help = CL.reinforce.forAuto(c, e);
+    const ownTroops = mergeTroops(A().playerTroops(c), ...help.list.filter((j) => j.side === 'ally').map((j) => j.troops));
+    const enemyTroops = mergeTroops(e.troops, ...help.list.filter((j) => j.side === 'enemy').map((j) => j.troops));
+    return A().planOdds(ownTroops, enemyTroops, A().playerPower(c, A().PLAN.hero) + help.allyPower, A().troopsPower(e.troops) + help.enemyPower);
   }
 
   function autoResolve() {
@@ -1061,6 +1070,7 @@
     attack,
     autoResolve,
     autoEstimate,
+    planOdds,
     onBattleResolved,
     sanitize,
   };

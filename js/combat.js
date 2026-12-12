@@ -554,7 +554,7 @@
     const A = CL.autoresolve;
     const theirs = {};
     for (const e of [...g.enemies, ...g.enemyReserve.map((t) => ({ troop: t.troop || t }))]) theirs[e.troop] = (theirs[e.troop] || 0) + 1;
-    const odds = A.estimate(A.playerTroops(CL.campaign), theirs, A.playerPower(CL.campaign), A.troopsPower(theirs)).odds;
+    const odds = A.planOdds(A.playerTroops(CL.campaign), theirs, A.playerPower(CL.campaign, A.PLAN.hero), A.troopsPower(theirs)); // P12-26: the odds it was tuned on
     const weak = odds >= CL.prep.AUTO.strong;
     g.enemyOrders = { infantry: weak ? 'hold' : 'charge', archer: weak ? 'hold' : 'charge', cavalry: weak ? 'hold' : 'charge' };
     g.enemyFootHolds = weak && g.enemies.some((e) => e.role === 'infantry') ? 'holding' : null; // P12-14: see lineGone

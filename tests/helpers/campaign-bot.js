@@ -52,7 +52,8 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     eventsJoined: 0,
   };
   const U = () => CL.upkeep;
-  const odds = (e) => CL.autoresolve.winChance(CL.autoresolve.playerPower(c()), CL.autoresolve.troopsPower(e.troops));
+  const A = CL.autoresolve;
+  const odds = (e) => A.winChance(A.playerPower(c()), A.troopsPower(e.troops), false, A.playerBodies(c()), A.bodies(e.troops)); // P12-26: the fighters counted, as Simulate counts them
 
   function spendPoints() {
     const ch = c().character;
@@ -137,7 +138,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     }
     if (!camp.contract && CL.contracts.offersContracts(sid)) {
       const o = CL.contracts.offerAt(camp, sid);
-      if (o && CL.autoresolve.winChance(CL.autoresolve.playerPower(camp), CL.autoresolve.troopsPower(o.troops)) >= 0.5 && CL.contracts.accept(camp, sid).ok) {
+      if (o && odds(o) >= 0.5 && CL.contracts.accept(camp, sid).ok) {
         stats.contractsTaken++;
         log(`day ${camp.day.toFixed(1)}: contract accepted at ${sid}`);
       }

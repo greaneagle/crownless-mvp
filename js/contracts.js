@@ -31,11 +31,11 @@
   /** Build a band whose power is the given multiple range of the player's, from a troop pool. */
   function rollTroops(c, t, strength = t.strength, most = t.maxTroops) {
     const [lo, hi] = strength;
-    const target = A().playerPower(c) * between(lo, hi, A().next(c));
+    const target = A().counted(A().playerPower(c), A().playerBodies(c)) * between(lo, hi, A().next(c)); // P12-26: fighters counted, as the odds weigh them
     const troops = {};
     let power = 0;
     let n = 0;
-    while (n < most && (n < t.minTroops || power < target)) {
+    while (n < most && (n < t.minTroops || A().counted(power, n) < target)) {
       const id = t.troopPool[Math.floor(A().next(c) * t.troopPool.length)];
       troops[id] = (troops[id] || 0) + 1;
       power += A().troopPower(id);
@@ -180,7 +180,7 @@
    */
   function danger(c, o) {
     if (!o.troops) return null;
-    const odds = A().winChance(A().playerPower(c), A().troopsPower(o.troops));
+    const odds = A().winChance(A().playerPower(c), A().troopsPower(o.troops), false, A().playerBodies(c), A().bodies(o.troops));
     const word = odds >= 0.8 ? 'an easy fight' : odds >= 0.6 ? 'a fair fight' : odds >= 0.45 ? 'an even fight' : 'a hard fight';
     return { odds, word };
   }
