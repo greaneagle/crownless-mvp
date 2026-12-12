@@ -848,7 +848,7 @@
     const enemyTroops = mergeTroops(e.troops, ...help.list.filter((j) => j.side === 'enemy').map((j) => j.troops));
     const ownPower = A().playerPower(c) + help.allyPower;
     const enemyPower = A().troopsPower(e.troops) + help.enemyPower;
-    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower), help, ownTroops, enemyTroops };
+    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower, false, A().playerExtra(c)), help, ownTroops, enemyTroops };
   }
 
   function autoResolve() {

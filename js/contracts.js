@@ -180,7 +180,7 @@
    */
   function danger(c, o) {
     if (!o.troops) return null;
-    const odds = A().winChance(A().playerPower(c), A().troopsPower(o.troops));
+    const odds = A().winChance(A().playerPower(c), A().troopsPower(o.troops), false, A().playerBodies(c), A().bodies(o.troops));
     const word = odds >= 0.8 ? 'an easy fight' : odds >= 0.6 ? 'a fair fight' : odds >= 0.45 ? 'an even fight' : 'a hard fight';
     return { odds, word };
   }
