@@ -27,6 +27,9 @@
   const CL = root.Crownless;
 
   const VERSION = 30;
+  // P12-27: a new campaign's start, in Debug (Opening). −1 keeps the origin's purse.
+  CL.tuning?.register('opening.gold', { group: 'Opening', label: 'A new campaign starts with', unit: 'crowns', help: "P12-27: the purse a new campaign starts with (−1: the origin's own, 60 for most). Takes effect at the next new campaign.", default: -1, min: -1, max: 300, step: 1, kind: 'number' });
+  CL.tuning?.register('opening.recruits', { group: 'Opening', label: 'First recruits at the start', unit: 'soldiers', help: "P12-27: a new campaign starts with this many of the start town's first recruits. Takes effect at the next new campaign.", default: 0, min: 0, max: 6, step: 1, kind: 'number' });
   const KEY = 'crownless_save';
   const BACKUP_KEY = 'crownless_save_backup';
   const LEGACY_KEY = 'crownless_v03_party';
@@ -171,6 +174,11 @@
     CL.fiefs.sanitize(c, null); // and how each holding stands: prosperity, garrison, policies (P8-05)
     CL.houses.sanitize(c, null); // the houses, from the people's kin (P9-06)
     CL.character.applyKit(c, origin || 'farmhand');
+    // P12-27 (Debug, Opening): the purse and the first recruits a new campaign starts with.
+    const purse = CL.tuning?.get('opening.gold');
+    if (purse >= 0) c.gold = purse;
+    const first = CL.party.recruitsHere(c)[0];
+    for (let i = 0; first && i < (CL.tuning?.get('opening.recruits') ?? 0); i++) addSoldier(c, first);
     CL.upkeep.stowFood(c);
     CL.parties.ensure(c, true);
     return c;

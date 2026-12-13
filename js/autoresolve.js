@@ -32,11 +32,14 @@
   // 53.8), renown as before; the lone hero's parity −30 is open. No single weight fits small and big fights.
   // P12-24: kept at 0.6 with the tempo back at 1. 0.3 again mended parity's lone hero (65 against 45) but the
   // Gate C bot then fought nothing in 7 of 12 openings (0.6: none); the lone hero's −22 stays open.
-  const HERO_FACTOR = 0.6;
+  // P12-27 (the owner, 2026-12-12): 1.0 with the fighters counted (P12-26's fit: the lone hero 54, close 82,
+  // outnumbered 11 against fought 65, 100, 5), the opening's contracts made smaller to match.
+  const HERO_FACTOR = 1;
   const WIN_CLAMP = [0.1, 0.9];
   // B-01: the square law (2); P12-24: 3, as fought skirmishes are near certain with the tempo at 1. P12-25 tried 6 and 4:
   // both mended the close fight but sank the players who fight in person (docs/changes/p12-25.md), so 3 stays.
-  const ODDS_POWER = 3;
+  // P12-27 (the owner, 2026-12-12): 4 with the fighters counted (P12-26's fit).
+  const ODDS_POWER = 4;
   // P9-T: in a big battle a steady edge tells more surely: the power grows with the weaker side's strength,
   // from the square law at a skirmish (20 and less) to BIG.power at a battle (BIG.at and more). The fought big
   // battles ran 29–37 points over the square law's odds (P9-B2's open item).
@@ -71,10 +74,14 @@
   // P12-26: Lanchester's square law counts a side's numbers as well as its strength: a lone hero is struck by
   // three looters at once, a band twice the size has twice the blows. Each side's strength is multiplied by its
   // number of fighters raised to this power (0: numbers count only through the summed strength, as before).
-  const NUMBERS = 0;
+  // P12-27 (the owner, 2026-12-12): on, at the square law's 1.
+  const NUMBERS = 1;
   CL.tuning?.register('odds.numbers', { group: 'Odds', label: 'Fighters count', unit: 'power', help: "P12-26: each side's strength in the odds is multiplied by its number of fighters raised to this power (Lanchester's square law is 1; 0 leaves the summed strength alone).", default: () => NUMBERS, min: 0, max: 1.5, step: 0.05, kind: 'number' });
   // P12-26: the least odds an assault on walls is quoted (the clamp's floor elsewhere stays WIN_CLAMP[0]).
   CL.tuning?.register('odds.wallsLeast', { group: 'Odds', label: 'An assault on walls, at least', unit: 'odds', help: "P12-26: the odds of an assault on a fort's walls are never quoted below this.", default: () => WIN_CLAMP[0], min: 0.02, max: 0.5, step: 0.01, kind: 'number' });
+  // P12-27: an assault on walls counts its fighters by its own setting (0: as before), so the world's sieges keep the
+  // odds P9-B5 and P12-25 tuned when the field counts them.
+  CL.tuning?.register('odds.wallsNumbers', { group: 'Odds', label: 'Fighters count (walls)', unit: 'power', help: "P12-27: an assault on a fort's walls multiplies each side's strength by its fighters raised to this power (0: the summed strength alone).", default: 0, min: 0, max: 1.5, step: 0.05, kind: 'number' });
   const numbersPower = () => CL.tuning?.get('odds.numbers') ?? NUMBERS;
   /** P12-26: a side's strength as the odds weigh it, its fighters counted (`odds.numbers`; 0: the strength itself). */
   const counted = (power, fighters) => (numbersPower() > 0 && fighters > 0 ? power * fighters ** numbersPower() : power);
@@ -184,13 +191,19 @@
   }
 
   /** The player's fighting power: healthy soldiers plus the hero, boosted by Tactics. */
-  function playerPower(c = CL.campaign, heroWeight = heroFactor()) {
+  // P12-27: the hero's weight in the world's own judgements (a band's chase, intimidation, an army's and a host's
+  // strength, a battle's XP), as P12-14 tuned them; Simulate's odds weigh the hero by `odds.hero` (oddsStrength).
+  const WORLD_HERO = 0.6;
+  function playerPower(c = CL.campaign, heroWeight = WORLD_HERO) {
     let p = heroPower(c, heroWeight);
     for (const s of c.roster) if (s.woundedUntil === null) p += troopPower(s.troop) * companyFactor() * (CL.blacksmith?.powerFactor(s) ?? 1) * (CL.traits?.power(s) ?? 1); // fine kit (P7-03), trait (P7-07)
     p += CL.companion?.power(c) || 0; // Mara, if she is fit
     p += CL.retinue?.power(c) || 0; // the other companions with you (P7-06)
     return p * (1 + CL.character.effect('tactics', c)); // P12-09: at most +30%, at the ceiling
   }
+
+  /** P12-27: the company's strength as Simulate's odds weigh it (the hero at `odds.hero`). */
+  const oddsStrength = (c = CL.campaign) => playerPower(c, heroFactor());
 
   const roles = (troops) => {
     const out = { total: 0, foot: 0, cavalry: 0, archer: 0, brace: 0 };
@@ -247,6 +260,9 @@
     const k = oddsPowerFrom(PLAN.power, pa, pb);
     return clamp(pa ** k / Math.max(1e-9, pa ** k + pb ** k), WIN_CLAMP[0], WIN_CLAMP[1]);
   }
+  /** P12-27: the world's own fights, neither side the player's (armies, patrols' skirmishes, a siege's relief),
+   * keep the odds the kingdoms were balanced on (6.26.0's: the cube, the fighters uncounted), as the AI's plan does. */
+  const worldOdds = planOdds;
 
   const clearProfileCache = () => troopPowerCache.clear();
   // Data scripts load before game logic. Warm the built-in table once; packs and worlds explicitly clear
@@ -279,7 +295,7 @@
     lines.push(`Their side ${pe.toFixed(1)}: ${foes.join(', ')}.`);
     for (const e of assessed.ownEffects) lines.push(`Your ${e.text}.`);
     for (const e of assessed.otherEffects) lines.push(`Their ${e.text}.`);
-    lines.push(`Odds ${Math.round(assessed.odds * 100)}%: in a melee numbers count three times over, so the stronger side wins more often than its share of the strength, and more surely still in a big battle (kept between 10% and 90%).`);
+    lines.push(`Odds ${Math.round(assessed.odds * 100)}%: ${numbersPower() > 0 ? `each side's strength counts its fighters too${assessed.ownBodies && assessed.otherBodies ? ` (${assessed.ownBodies} against ${assessed.otherBodies})` : ''}: many strike at once. ` : ''}The stronger side wins more often than its share of the strength, and more surely still in a big battle (kept between 10% and 90%).`);
     return lines;
   }
 
@@ -289,7 +305,7 @@
   // P12-26: `na`, `nb`: each side's fighters, when known; with `odds.numbers` above 0 they multiply the strength.
   const winChance = (pa, pb, walls = false, na = null, nb = null) => {
     const k = walls ? wallsPower() : oddsPower(pa, pb);
-    const m = numbersPower();
+    const m = walls ? (CL.tuning?.get('odds.wallsNumbers') ?? 0) : numbersPower(); // P12-27: the walls keep their own (fighters uncounted)
     const [sa, sb] = m > 0 && na > 0 && nb > 0 ? [pa * na ** m, pb * nb ** m] : [pa, pb];
     const [a, b] = [sa ** k, sb ** k];
     return clamp(a / Math.max(1e-9, a + b), walls ? (CL.tuning?.get('odds.wallsLeast') ?? WIN_CLAMP[0]) : WIN_CLAMP[0], WIN_CLAMP[1]);
@@ -361,10 +377,13 @@
     roll,
     troopsPower,
     playerPower,
+    oddsStrength,
+    WORLD_HERO,
     composition,
     estimate,
     PLAN,
     planOdds,
+    worldOdds,
     explain,
     winChance,
     ODDS_POWER,
