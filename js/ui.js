@@ -1251,6 +1251,11 @@
       return b;
     };
     const buttons = [];
+    if (e.tutorial) {
+      // P13-03: the opening's first fight offers Attack alone.
+      box.replaceChildren(choice('Attack', 'Fight them yourself', prepareBattle));
+      return;
+    }
     const assessed = P.autoEstimate(c, e); // nearby parties that would ride in count too (V2-09)
     const oddsNow = () => Math.round(assessed.odds * 100);
     if (e.hostile) {
@@ -1742,9 +1747,9 @@
     if (!e) return;
     const map = CL.arena.mapFor(e.def.map || 'open_country');
     const ambush = Boolean(g.caught && e.hostile);
-    const plan = CL.prep.remembered(map, ambush);
+    const plan = e.tutorial ? CL.prep.plan('balanced', map, { ambush }) : CL.prep.remembered(map, ambush); // P13-03: one plan
     CL.prep.useRemembered(CL.campaign, map); // P11-15: the loadout last chosen on this kind of field
-    if (CL.settings.get('prepSkip')) return CL.parties.attack(plan);
+    if (CL.settings.get('prepSkip') && !e.tutorial) return CL.parties.attack(plan);
     g.prep = { map, plan, ambush, remember: CL.settings.get('prepPreset') !== 'balanced', skip: false, drag: null };
     changeMode('prepare');
   }
@@ -1851,17 +1856,18 @@
     };
     const actions = document.createElement('div');
     actions.className = 'prepActions';
+    const one = Boolean(e.tutorial); // P13-03: the first fight keeps one plan: Fight or Back
     actions.append(
       btn('Fight', () => {
-        if (p.remember || p.skip) CL.prep.remember(p.plan, p.map, p.skip);
+        if (!one && (p.remember || p.skip)) CL.prep.remember(p.plan, p.map, p.skip);
         const plan = p.plan;
         g.prep = null;
         CL.parties.attack(plan);
       }, { className: 'primary' }),
-      btn(`Simulate · ${odds}%`, () => {
+      ...(one ? [] : [btn(`Simulate · ${odds}%`, () => {
         g.prep = null;
         CL.parties.autoResolve();
-      }),
+      })]),
       btn('Back', () => {
         g.prep = null;
         changeMode('encounter');
@@ -1879,12 +1885,14 @@
       actions, // first, so Fight is always in reach (two taps from the encounter)
       gearLine(), // P11-15: the hero line (loadout, horse, quiver) and the findings for this field
       f.field,
-      presets,
-      Object.assign(document.createElement('p'), { id: 'prepAbout', className: 'setNote', textContent: `${PRESET_ABOUT[p.plan.preset]}${auto}${here ? ` ${here}` : ''}` }),
-      ...rows,
-      divisionsBox(p, () => renderPrep()),
-      check('Remember this setup', 'remember'),
-      check('Skip this screen next time', 'skip'),
+      ...(one ? [] : [
+        presets,
+        Object.assign(document.createElement('p'), { id: 'prepAbout', className: 'setNote', textContent: `${PRESET_ABOUT[p.plan.preset]}${auto}${here ? ` ${here}` : ''}` }),
+        ...rows,
+        divisionsBox(p, () => renderPrep()),
+        check('Remember this setup', 'remember'),
+        check('Skip this screen next time', 'skip'),
+      ]),
     );
   }
 

@@ -1,7 +1,7 @@
 // P13-01: the guidance a story stage gives (docs/PHASE-13-PLAN.md): the guide's card and its pulse on
 // what to tap, a refused Leave, volunteers, and a place marked on the map, at desktop and phone size.
 // The quest is a test fixture in Valedorn's opening (Oakford, the old mill); P13-04 writes the real one.
-const { test, expect, open, waitMode, game, press, pressAt, mapToPage, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, mapToPage, touch, newGame } = require('./helpers');
 
 /** Add the fixture quest and stand the company in Oakford's menu, the quest begun. */
 async function guided(page) {
@@ -154,4 +154,108 @@ test('P13-02: a wrong road stops the ride once, with the guide\'s line; the next
   await pressAt(page, at.x, at.y);
   await expect.poll(() => game(page, (CL, [x, y]) => CL.game.travel === null && Math.hypot(CL.campaign.world.x - x, CL.campaign.world.y - y) < 0.3, mill), { timeout: 20000 }).toBe(true);
   expect(await game(page, (CL) => CL.story.route(CL.campaign).r.strayed)).toBeUndefined(); // back on the way
+});
+
+/** P13-03: the opening's first fight at the hideout, its encounter opened as the map would (the hero alone, one foe). */
+async function firstFight(page) {
+  await game(page, (CL) => {
+    CL.content.table('quests').ff = {
+      id: 'ff',
+      title: 'First fight',
+      giver: 'story_elder',
+      stages: [
+        {
+          id: 'fight',
+          journal: 'Free the driver.',
+          band: { template: 'bandits', tag: 'ff_band', troops: { looter: 1 }, camp: true, near: '@start', tutorial: { field: 'tourney_lists', steps: ['move', 'attack', 'block', 'order'] } },
+          on: [{ event: 'battle', match: { win: true, tag: 'ff_band' }, do: [{ stage: 'free' }] }],
+        },
+        { id: 'free', journal: 'Free {cast:driver}.' },
+      ],
+    };
+    const c = CL.campaign;
+    CL.world.leaveSettlement();
+    CL.story.start(c, 'ff');
+    const p = c.parties.find((x) => x.questTag === 'ff_band');
+    Object.assign(c.world, { x: p.x + 0.2, y: p.y });
+    CL.parties.open(p.id);
+  });
+  await waitMode(page, 'encounter');
+}
+
+test('P13-03: the first fight offers only Attack and one plan, teaches its steps, and is won by real input', async ({ page }) => {
+  await firstFight(page);
+  const options = page.locator('#encounterOptions button');
+  await expect(options).toHaveCount(1);
+  await expect(options.first()).toContainText('Attack');
+  await press(page, options.first());
+  await waitMode(page, 'prepare');
+  await expect(page.locator('#prepPanel button', { hasText: 'Simulate' })).toHaveCount(0);
+  await expect(page.locator('#prepPanel .prepPresets')).toHaveCount(0);
+  await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
+  await waitMode(page, 'battle');
+  // The first step pauses the fight, naming this device's control.
+  const touchy = Boolean(page.crownlessTouch);
+  await expect(page.locator('#tipText')).toHaveText(touchy ? 'Walk toward them with the stick on the left.' : 'Walk toward them: W A S D or the arrow keys.');
+  expect(await game(page, (CL) => CL.game.paused)).toBe(true);
+  await press(page, '#tipOk');
+  expect(await game(page, (CL) => CL.game.paused)).toBe(false);
+  // Walk to the looter and strike until it falls.
+  const joy = touchy ? await page.locator('#joystick').boundingBox() : null;
+  const atk = touchy ? await page.locator('#attackBtn').boundingBox() : null; // tapped at its place: the fight may end between a look and a tap
+  const t = touchy ? await touch(page) : null;
+  for (let i = 0; i < 80; i++) {
+    const s = await game(page, (CL) => {
+      const g = CL.game;
+      const f = g.enemies.filter((e) => e.alive).sort((a, b) => Math.hypot(a.x - g.hero.x, a.y - g.hero.y) - Math.hypot(b.x - g.hero.x, b.y - g.hero.y))[0];
+      return { mode: g.mode, dx: f ? f.x - g.hero.x : 0, dy: f ? f.y - g.hero.y : 0, reach: g.hero.reach || 40 };
+    });
+    if (s.mode !== 'battle') break;
+    const d = Math.hypot(s.dx, s.dy);
+    if (d > s.reach * 0.8) {
+      if (touchy) {
+        const [cx, cy] = [joy.x + joy.width / 2, joy.y + joy.height / 2];
+        await t.down([{ id: 1, x: cx, y: cy }]);
+        await t.move([{ id: 1, x: cx + (s.dx / d) * joy.width * 0.4, y: cy + (s.dy / d) * joy.height * 0.4 }]);
+        await page.waitForTimeout(250);
+        await t.up();
+      } else {
+        const keys = [s.dx > 8 ? 'KeyD' : s.dx < -8 ? 'KeyA' : null, s.dy > 8 ? 'KeyS' : s.dy < -8 ? 'KeyW' : null].filter(Boolean);
+        for (const k of keys) await page.keyboard.down(k);
+        await page.waitForTimeout(250);
+        for (const k of keys) await page.keyboard.up(k);
+      }
+    } else if (touchy) await pressAt(page, atk.x + atk.width / 2, atk.y + atk.height / 2);
+    else await page.keyboard.press('Space');
+  }
+  await waitMode(page, 'result', 30_000);
+  const end = await game(page, (CL) => ({ win: CL.game.result.win, stage: CL.campaign.story.quests.ff.stage, steps: CL.diag.events.filter((e) => e.msg === 'Fight step shown').map((e) => e.data?.step ?? e.step) }));
+  expect(end.win).toBe(true);
+  expect(end.stage).toBe('free');
+  expect(end.steps[0]).toBe('move');
+});
+
+test('P13-03: a lost first fight sets the company back at Oakford with nothing taken', async ({ page }) => {
+  await firstFight(page);
+  const before = await game(page, (CL) => ({ gold: CL.campaign.gold, roster: CL.campaign.roster.length }));
+  await press(page, page.locator('#encounterOptions button', { hasText: 'Attack' }));
+  await waitMode(page, 'prepare');
+  await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
+  await waitMode(page, 'battle');
+  await press(page, '#tipOk');
+  await game(page, (CL) => {
+    CL.game.hero.hp = 0; // test setup: the hero falls at once (the loss is what is under test)
+    CL.game.hero.alive = false;
+    CL.party.endBattle(false);
+  });
+  await waitMode(page, 'result');
+  await expect(page.locator('#result')).toContainText('Beaten back. Nothing is lost, and your men will mend.');
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'map');
+  await expect(page.locator('#message')).toHaveText(/^You fall back to Oakford\. Your wounded mend; the old mill waits\.$/);
+  const after = await game(page, (CL) => {
+    const o = CL.content.table('settlements').oakford;
+    return { gold: CL.campaign.gold, roster: CL.campaign.roster.length, atOakford: CL.campaign.world.x === o.mapX && CL.campaign.world.y === o.mapY, stage: CL.campaign.story.quests.ff.stage };
+  });
+  expect(after).toEqual({ gold: before.gold, roster: before.roster, atOakford: true, stage: 'fight' });
 });

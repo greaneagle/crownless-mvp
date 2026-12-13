@@ -659,6 +659,8 @@ declare global {
     lostItem: ContentId | null;
     /** P7-01: medicine your captors took. */
     medicineTaken?: number;
+    /** P13-03: the opening's first fight lost: nothing taken, set back at the start. */
+    safe?: boolean;
     xp: XpAward;
   }
 

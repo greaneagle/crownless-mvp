@@ -246,3 +246,144 @@ test('stream seeds come from the campaign seed and differ by name', () => {
   assert.equal(new Set(Object.values(s)).size, CL.autoresolve.STREAMS.length);
   assert.notDeepEqual({ ...s }, { ...CL.autoresolve.streamSeeds(12346) });
 });
+
+/**
+ * P13-03: a story stage whose band is the opening's first fight (`tutorial`), at Valedorn's hideout,
+ * its encounter opened as the map would.
+ */
+function firstFight(opts = {}) {
+  const env = loadGame(opts);
+  const { CL } = env;
+  const c = CL.campaign;
+  CL.content.table('quests').ff = {
+    id: 'ff',
+    title: 'First fight',
+    giver: 'story_elder',
+    stages: [
+      {
+        id: 'fight',
+        journal: 'Free the driver.',
+        guide: { text: 'Ride to the mill.', point: '@hideout' },
+        band: { template: 'bandits', tag: 'ff_band', troops: { looter: 3 }, camp: true, near: '@start', tutorial: { field: 'tourney_lists', steps: ['move', 'attack', 'block', 'order'] } },
+        on: [{ event: 'battle', match: { win: true, tag: 'ff_band' }, do: [{ stage: 'free' }] }],
+      },
+      { id: 'free', journal: 'Free {cast:driver}.' },
+    ],
+  };
+  CL.world.leaveSettlement();
+  CL.story.start(c, 'ff');
+  const p = c.parties.find((x) => x.questTag === 'ff_band');
+  Object.assign(c.world, { x: p.x + 0.2, y: p.y });
+  CL.game.mode = 'map';
+  CL.parties.open(p.id);
+  return { ...env, c, p };
+}
+
+test('P13-03: the first fight offers Attack alone; auto-resolve, a toll and retreat refuse; its field is the lists', () => {
+  const { CL, c } = firstFight();
+  for (let i = 0; i < 2; i++) CL.save.addSoldier(c, 'levy');
+  const e = CL.parties.current();
+  assert.deepEqual(plain(CL.parties.choices(c, e)), ['attack']);
+  assert.equal(e.def.map, 'tourney_lists');
+  assert.ok(e.def.tutorial);
+  const before = snapshot(CL);
+  assert.equal(CL.parties.autoResolve(), null);
+  assert.equal(CL.parties.negotiate(), false);
+  assert.equal(CL.parties.retreat(), false);
+  assert.equal(snapshot(CL), before, 'nothing happened');
+  // An ordinary band still offers the rest.
+  const { CL: CL2, c: c2 } = bandEncounter();
+  assert.deepEqual(plain(CL2.parties.choices(c2).slice(0, 2)), ['attack', 'auto']);
+});
+
+test('P13-03: a lost first fight takes nothing, nobody falls, sets the company back at the start; the band waits whole', () => {
+  const { CL, c, p } = firstFight({ random: () => 0.01 }); // every roll goes against you: a capture would take all it could
+  for (let i = 0; i < 2; i++) CL.save.addSoldier(c, 'levy');
+  c.inventory.charter_fragment = 1;
+  c.medicine = 4;
+  const before = { gold: c.gold, roster: c.roster.length, inventory: JSON.stringify(c.inventory), medicine: c.medicine, morale: c.morale };
+  CL.parties.attack();
+  assert.ok(CL.game.fightSteps, 'the steps begin');
+  for (const e of CL.game.enemies) e.kills = 0;
+  CL.game.allies.forEach((a) => {
+    a.alive = false; // all down: a capture would kill and wound
+  });
+  p.troops.looter = 1; // two of them fell
+  CL.party.endBattle(false);
+  assert.equal(CL.game.result.safe, true);
+  assert.equal(c.gold, before.gold, 'no gold taken');
+  assert.equal(c.roster.length, before.roster, 'nobody fell');
+  assert.ok(c.roster.every((s) => s.woundedUntil === null), 'the wounded recover');
+  assert.equal(JSON.stringify(c.inventory), before.inventory, 'no item taken');
+  assert.equal(c.medicine, before.medicine, 'no medicine taken');
+  assert.equal(c.morale, before.morale);
+  assert.equal(CL.game.result.html.includes('Nothing is lost'), true);
+  assert.equal(CL.tips.WHEN.captured(c), false, 'not told it was captured');
+  const start = CL.content.table('settlements')[CL.story.castOf(c).start];
+  assert.deepEqual([c.world.x, c.world.y, c.world.location], [start.mapX, start.mapY, null], 'set back at Oakford');
+  assert.deepEqual(plain(c.parties.find((x) => x.questTag === 'ff_band').troops), { looter: 3 }, 'the band is whole again');
+  assert.equal(CL.story.state(c).quests.ff.stage, 'fight', 'the stage waits');
+  // Back on the map: the reminder and the card.
+  CL.story.cueShown(c);
+  CL.world.returnToMap();
+  assert.equal(CL.story.guide(c).due || CL.tips.showing()?.story, true, 'the card again');
+});
+
+test('P13-03: a won first fight frees the stage', () => {
+  const { CL, c } = firstFight({ random: () => 0.99 });
+  CL.save.addSoldier(c, 'levy');
+  CL.parties.attack();
+  CL.party.endBattle(true);
+  assert.equal(CL.story.state(c).quests.ff.stage, 'free');
+  assert.equal(c.parties.some((x) => x.questTag === 'ff_band'), false, 'the band is gone');
+});
+
+test('P13-03: the steps come once each, when useful; only the first pauses', () => {
+  const { CL, c } = firstFight();
+  for (let i = 0; i < 2; i++) CL.save.addSoldier(c, 'levy');
+  CL.parties.attack();
+  const g = CL.game;
+  const h = g.hero;
+  const shown = [];
+  const pauses = [];
+  CL.ui.showTip = (t) => shown.push(t.id);
+  CL.ui.setPaused = (on) => pauses.push(on);
+  CL.ui.hideTip = () => CL.tips.dismiss();
+  const foe = g.enemies[0];
+  for (const e of g.enemies) Object.assign(e, { x: h.x + 600, y: h.y });
+  for (const a of g.allies) Object.assign(a, { x: h.x + 500, y: h.y + 300 });
+  assert.equal(CL.tips.steps(g), 'move');
+  assert.deepEqual(pauses, [true], 'the first pauses');
+  assert.equal(CL.tips.steps(g), null, 'nothing more while it waits');
+  CL.tips.dismiss();
+  assert.equal(CL.tips.steps(g), null, 'nothing useful yet');
+  Object.assign(foe, { x: h.x + (h.reach || 40) - 5, y: h.y });
+  assert.equal(CL.tips.steps(g), 'attack');
+  assert.equal(CL.tips.steps(g), null, 'once');
+  foe.target = h;
+  CL.units.swingPhase = ((orig) => (u) => (u === foe ? 'windup' : orig(u)))(CL.units.swingPhase);
+  assert.equal(CL.tips.steps(g), 'block', 'replaces the attack prompt');
+  for (const a of g.allies) Object.assign(a, { x: h.x - 30, y: h.y });
+  assert.equal(CL.tips.steps(g), 'hold');
+  assert.equal(CL.tips.steps(g), null, 'charge waits for Hold');
+  CL.combat.order('infantry', 'hold');
+  assert.equal(CL.tips.steps(g), 'charge');
+  assert.equal(CL.tips.steps(g), null);
+  assert.deepEqual(shown, ['step:move', 'step:attack', 'step:block', 'step:hold', 'step:charge']);
+  assert.deepEqual(pauses, [true, false], 'only the first paused (and was released)');
+  // Ordinary battles have no steps.
+  const { CL: CL2 } = bandEncounter();
+  CL2.parties.attack();
+  assert.equal(CL2.game.fightSteps, null);
+});
+
+test('P13-03: content checks name a bad first-fight field or step', () => {
+  const { CL } = loadGame();
+  const { loadContent } = require('./helpers/load');
+  const C = loadContent();
+  C.quests.q1.stages[0].band = { template: 'bandits', tag: 'x', troops: { looter: 1 }, near: '@start', tutorial: { field: 'moon', steps: ['move', 'dance'] } };
+  const errors = [];
+  CL.tips.validate(C, (e) => errors.push(e));
+  assert.ok(errors.some((e) => /tutorial needs a battle map, not moon/.test(e)), errors.join(' | '));
+  assert.ok(errors.some((e) => /tutorial steps are move, attack, block, order/.test(e)));
+});

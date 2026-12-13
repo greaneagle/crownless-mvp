@@ -690,18 +690,20 @@
       const t = tpl(p.template);
       const hostile = hostileTo(c, t);
       const spec = p.questTag ? CL.story.bandSpec(p.questTag, c) : null;
-      const map = spec?.map || W().battleMapAt(c.world.x, c.world.y); // a story battle may name its field
+      const tutorial = spec?.tutorial || null; // P13-03: the opening's first fight
+      const map = tutorial?.field || spec?.map || W().battleMapAt(c.world.x, c.world.y); // a story battle may name its field
       const ambushText = p.ambush ? 'Reavers burst from cover and go for the caravan you are escorting. Keep them off the wagon: if it burns, or you lose, the caravan is lost.' : null;
       const lord = p.lordId && c.people?.[p.lordId] ? CL.lords.describe(c, p) : null; // P8-01: who, and what they're doing
       const words = (hostile && t.hostileText ? t.hostileText : t.text).replace('{lord}', lord ? CL.realm.titled(p.lordId, c) : t.name);
       const text = spec?.text || ambushText || (lord ? `${lord.who}, ${lord.doing}. ${words}` : words);
       const def = battleDef(t, p.troops, map, { share: !p.questTag }); // a story band keeps its waves (P9-B2)
       if (p.ambush) def.objective = 'wagon'; // protect the escort's wagon (P7-11, js/objective.js)
+      if (tutorial) def.tutorial = tutorial; // P13-03: its steps, and a loss that takes nothing (D-P13g)
       if (lord) {
         def.name = CL.realm.titled(p.lordId, c);
         def.leader = CL.lords.leaderFor(c, p); // the lord fights in person
       }
-      return { kind: 'party', name: spec?.name || (lord ? CL.realm.titled(p.lordId, c) : t.name), text, troops: p.troops, hostile, def, party: p, t, lord };
+      return { kind: 'party', name: spec?.name || (lord ? CL.realm.titled(p.lordId, c) : t.name), text, troops: p.troops, hostile, def, party: p, t, lord, tutorial };
     }
     if (g.siteId) {
       const st = W().map().sites[g.siteId];
@@ -776,9 +778,22 @@
     e.party.alerted = false;
   }
 
+  /**
+   * P13-03: what the encounter offers. The opening's first fight offers Attack alone: no Auto-resolve,
+   * Intimidate, Pay or Retreat (the buttons, and the calls behind them, refuse).
+   */
+  function choices(c = CL.campaign, e = current(c)) {
+    if (!e) return [];
+    if (e.tutorial) return ['attack'];
+    if (!e.hostile) return ['leave', ...(e.kind === 'party' && e.t.faction && e.t.kind !== 'bandit' && !e.party.escortTo ? ['attack', 'auto'] : [])];
+    const n = negotiation(c, e);
+    return ['attack', 'auto', ...(n ? [n.kind === 'intimidate' ? 'intimidate' : 'pay'] : []), retreatChance(c, e) != null ? 'retreat' : 'leave'];
+  }
+
   function negotiate() {
     const c = CL.campaign;
     const e = current(c);
+    if (e?.tutorial) return false; // P13-03: only Attack
     const n = e && CL.encounter.isOpen(c) && negotiation(c, e);
     if (!n) return false;
     if (n.kind === 'toll' && c.gold < n.cost) return false;
@@ -808,7 +823,7 @@
   function retreat() {
     const c = CL.campaign;
     const e = current(c);
-    if (e?.kind !== 'party' || !CL.encounter.isOpen(c)) return false;
+    if (e?.kind !== 'party' || e.tutorial || !CL.encounter.isOpen(c)) return false; // P13-03: no retreat from the first fight
     const chance = retreatChance(c, e);
     const ok = A().next(c) < chance;
     CL.diag.log('info', 'Retreat', { party: e.party.id, chance, ok });
@@ -865,7 +880,7 @@
     const c = CL.campaign;
     const g = CL.game;
     const e = current(c);
-    if (!e || !CL.encounter.isOpen(c)) return null; // nothing to fight, or already settled (a double tap)
+    if (!e || e.tutorial || !CL.encounter.isOpen(c)) return null; // nothing to fight, or already settled (a double tap); P13-03: the first fight is fought
     assaultPenalty(c, e);
     // Nearby parties that would ride in count here too (V2-09): the same ones a fought battle gets.
     const assessed = autoEstimate(c, e);
@@ -931,6 +946,12 @@
     // An escort ambush (P7-11): the wagon burned, or the fight was lost, and the caravan with it.
     if (p?.ambush && (wagonLost || !win)) CL.contracts.onCaravanLost(c, p);
     // GDD §10: beating Road Reavers helps whoever holds the land.
+    // P13-03 (D-P13g): the first fight lost: the band is whole again and waits where it was.
+    if (!win && CL.game.encounterDef?.tutorial && p?.questTag) {
+      const spec = CL.story.bandSpec(p.questTag, c);
+      if (spec?.troops) p.troops = { ...spec.troops };
+      return;
+    }
     if (win && (CL.game.siteId || (p && tpl(p.template).kind === 'bandit'))) {
       CL.realm.onBanditsBeaten(c);
       CL.news.record(c, 'player_deed', { x: c.world.x, y: c.world.y });
@@ -1062,6 +1083,7 @@
     tick,
     move,
     current,
+    choices,
     battleDef,
     open,
     negotiation,
