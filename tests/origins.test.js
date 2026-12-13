@@ -51,17 +51,17 @@ function inBand(CL, c, who) {
   const band = CL.content.get('origin_rules', 'band');
   const s = endState(CL, c);
   for (const k of ['gold', 'soldiers', 'gear', 'level', 'renown']) assert.ok(s[k] >= band[k][0] && s[k] <= band[k][1], `${who}: ${k} ${s[k]} outside ${band[k].join('–')}`);
-  assert.equal(CL.story.questStatus(c, 'q1'), 'active', `${who}: into the common quest`);
+  assert.equal(CL.story.questStatus(c, 'q0'), 'active', `${who}: into the common quest (P13-04: the rescue)`);
   assert.equal(CL.story.state(c).flags.origin_done, true);
   return s;
 }
 
-/** The quests some list of effects completes while starting Q1 (the hand-off into the common quest). */
+/** The quests some list of effects completes while starting Q0 (the hand-off into the common quest, P13-04: the rescue). */
 function handOffs(CL) {
   const out = new Set();
   const walk = (x) => {
     if (Array.isArray(x)) {
-      if (x.some((e) => e?.start === 'q1')) for (const e of x) if (e?.complete) out.add(e.complete);
+      if (x.some((e) => e?.start === 'q0')) for (const e of x) if (e?.complete) out.add(e.complete);
       x.forEach(walk);
     } else if (x && typeof x === 'object') Object.values(x).forEach(walk);
   };
@@ -77,7 +77,7 @@ test('five origins replace the backgrounds; each has an opening quest, each a fe
   for (const o of Object.values(O)) {
     const q = CL.content.get('quests', o.quest);
     assert.ok(q.opening && q.stages.length >= 3 && q.stages.length <= 5, `${o.id}: 3 to 5 steps`);
-    assert.ok(handOffs(CL).has(o.quest), `${o.id}: leads into Q1`);
+    assert.ok(handOffs(CL).has(o.quest), `${o.id}: leads into Q0`);
   }
   assert.equal(Object.keys(CL.content.table('backgrounds')).length, 0, 'no backgrounds any more');
   assert.deepEqual(Array.from(CL.content.validate()), []);
@@ -89,7 +89,7 @@ test('the unhorsed traveller: the innkeeper, two hires, the horse thieves, the i
   assert.equal(c.world.location, 'stonebridge');
   assert.equal(c.roster.length, 0);
   assert.equal(CL.story.state(c).quests.o_traveller.stage, 'o_trav_inn');
-  assert.equal(CL.story.questStatus(c, 'q1'), 'unstarted', 'the common quest waits for the opening one');
+  assert.equal(CL.story.questStatus(c, 'q0'), 'unstarted', 'the common quest waits for the opening one');
   // The innkeeper speaks the opening in the streets, and is on the menu.
   assert.ok(CL.town.streetPeople('stonebridge').some((p) => p.id === 'origin_innkeeper' && p.name === 'Hilde the Innkeeper'));
   let v = CL.story.talk('origin_innkeeper', c);

@@ -263,6 +263,12 @@
   function tick(now) {
     if (now - lastCheck < CHECK_EVERY) return;
     lastCheck = now;
+    // P13-04: a stage's scene (the freed driver) opens on the map, again after a reload, until it is answered.
+    const sc = CL.game.mode === 'map' && !CL.game.travel && CL.story.scene?.();
+    if (sc) {
+      if (showing) CL.ui.hideTip?.();
+      return CL.ui.talkTo?.(sc);
+    }
     if (['map', 'town', 'settlement', 'battle'].includes(CL.game.mode)) check();
     CL.ui.pointGuide?.(); // P13-01: the guide's pulse follows its stage
   }

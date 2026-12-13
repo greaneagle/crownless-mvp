@@ -17,6 +17,7 @@ async function guided(page) {
     };
     const c = CL.campaign;
     const s = CL.content.table('settlements').oakford;
+    c.story.quests = {}; // only the fixture (the plain start has begun Q1's delivery)
     c.roster = [];
     Object.assign(c.world, { location: 'oakford', x: s.mapX, y: s.mapY });
     CL.save.addSoldier(c, 'levy'); // a follower the origin brought
@@ -258,4 +259,143 @@ test('P13-03: a lost first fight sets the company back at Oakford with nothing t
     return { gold: CL.campaign.gold, roster: CL.campaign.roster.length, atOakford: CL.campaign.world.x === o.mapX && CL.campaign.world.y === o.mapY, stage: CL.campaign.story.quests.ff.stage };
   });
   expect(after).toEqual({ gold: before.gold, roster: before.roster, atOakford: true, stage: 'fight' });
+});
+
+/** Hit the nearest foe until the battle ends, by real input: W A S D and Space, or the stick and ATTACK. */
+async function fightByHand(page, tries = 160) {
+  const touchy = Boolean(page.crownlessTouch);
+  const joy = touchy ? await page.locator('#joystick').boundingBox() : null;
+  const atk = touchy ? await page.locator('#attackBtn').boundingBox() : null;
+  const t = touchy ? await touch(page) : null;
+  for (let i = 0; i < tries; i++) {
+    const s = await game(page, (CL) => {
+      const g = CL.game;
+      const f = g.enemies.filter((e) => e.alive).sort((a, b) => Math.hypot(a.x - g.hero.x, a.y - g.hero.y) - Math.hypot(b.x - g.hero.x, b.y - g.hero.y))[0];
+      return { mode: g.mode, paused: g.paused, dx: f ? f.x - g.hero.x : 0, dy: f ? f.y - g.hero.y : 0, reach: g.hero.reach || 40 };
+    });
+    if (s.mode !== 'battle') break;
+    if (s.paused) {
+      await press(page, '#tipOk'); // a step's card that pauses
+      continue;
+    }
+    const d = Math.hypot(s.dx, s.dy);
+    if (d > s.reach * 0.8) {
+      if (touchy) {
+        const [cx, cy] = [joy.x + joy.width / 2, joy.y + joy.height / 2];
+        await t.down([{ id: 1, x: cx, y: cy }]);
+        await t.move([{ id: 1, x: cx + (s.dx / d) * joy.width * 0.4, y: cy + (s.dy / d) * joy.height * 0.4 }]);
+        await page.waitForTimeout(250);
+        await t.up();
+      } else {
+        const keys = [s.dx > 8 ? 'KeyD' : s.dx < -8 ? 'KeyA' : null, s.dy > 8 ? 'KeyS' : s.dy < -8 ? 'KeyW' : null].filter(Boolean);
+        for (const k of keys) await page.keyboard.down(k);
+        await page.waitForTimeout(250);
+        for (const k of keys) await page.keyboard.up(k);
+      }
+    } else if (touchy) await pressAt(page, atk.x + atk.width / 2, atk.y + atk.height / 2);
+    else await page.keyboard.press('Space');
+  }
+}
+
+test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to the old mill, the fight, Hob’s letter, and the delivery to Elder Maren', async ({ page }) => {
+  test.setTimeout(120_000);
+  // The rescue begun in Oakford, as a new game will begin it (P13-05 brings the origins here).
+  await game(page, (CL) => {
+    const c = CL.campaign;
+    c.story.quests = {};
+    delete c.inventory.sealed_letter;
+    c.roster = [];
+    CL.story.start(c, 'q0');
+    CL.town.enterPlace('oakford');
+    CL.ui.refreshRoster();
+  });
+  await waitMode(page, 'settlement');
+  // 1. The card names the giver and points at her on the Talk to list; Leave is refused.
+  await expect(page.locator('#tipText')).toHaveText('Goodwife Edda is asking for help. Talk to her.');
+  await expect(page.locator('#tipTitle')).toHaveText('The Missing Driver');
+  const edda = page.locator('#peopleHere button[data-cast="giver"]');
+  await expect(edda).toHaveClass(/guidePulse/);
+  await press(page, '#tipOk');
+  await press(page, page.locator('#primaryBtn', { hasText: 'Leave' }));
+  await expect(page.locator('#message')).toHaveText('“Wait,” calls Edda. “Hear me first. Someone is missing.”');
+  await press(page, '#tipOk');
+  // 2. Edda: Tam goes with you, the purse pays for two more.
+  await press(page, edda);
+  await waitMode(page, 'talk');
+  await expect(page.locator('#overlayTitle')).toHaveText('Goodwife Edda');
+  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll bring Hob back.' }));
+  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll see to it.' }));
+  await waitMode(page, 'settlement');
+  await expect(page.locator('#tipText')).toHaveText('Enlist men until there are three. Edda’s purse pays their fee.');
+  await press(page, '#tipOk');
+  const gold = await game(page, (CL) => CL.campaign.gold);
+  const vol = page.locator('#volunteersBtn');
+  await press(page, vol);
+  await press(page, vol);
+  await expect(vol).toBeHidden();
+  expect(await game(page, (CL) => [CL.campaign.roster.length, CL.campaign.roster[0].name, CL.campaign.gold])).toEqual([3, 'Tam the cowherd', gold]);
+  // 3. The ride: the mill is marked; a tap on it rides there, and the robbers wait.
+  await press(page, page.locator('#primaryBtn', { hasText: 'Leave' }));
+  await waitMode(page, 'map');
+  await expect(page.locator('#tipText')).toHaveText('Ride to the old mill: tap it on the map.');
+  await press(page, '#tipOk');
+  const mill = await game(page, (CL) => {
+    const h = CL.story.castOf(CL.campaign).hideout;
+    return [h.x, h.y];
+  });
+  // 4. The first fight: Attack alone, one plan, fought by hand. A loss sets the company back whole at
+  // Oakford, and the ride and the fight are tried again (a few tries: a hand on a phone's stick can lose).
+  let won = false;
+  for (let attempt = 0; attempt < 3 && !won; attempt++) {
+    // The camera held still on the mill (it eases after the company otherwise), then a tap on its mark.
+    await game(page, (CL, [x, y]) => {
+      CL.mapView.release();
+      Object.assign(CL.mapView.state, { cx: x, cy: y });
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, mill);
+    const at = await mapToPage(page, ...mill);
+    await pressAt(page, at.x, at.y);
+    await waitMode(page, 'encounter', 30_000);
+    const options = page.locator('#encounterOptions button');
+    await expect(options).toHaveCount(1);
+    await expect(page.locator('#overlayText')).toContainText('Hob Carter tied to a post');
+    await press(page, options.first());
+    await waitMode(page, 'prepare');
+    await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
+    await waitMode(page, 'battle');
+    await fightByHand(page);
+    // The result, unless a last tap already closed it.
+    await page.waitForFunction(() => window.Crownless.game.mode !== 'battle', null, { timeout: 30_000 });
+    if (await game(page, (CL) => CL.game.mode === 'result')) await press(page, '#primaryBtn');
+    won = await game(page, (CL) => CL.campaign.story.quests.q0.stage === 'q0_free');
+    if (!won) {
+      await waitMode(page, 'map');
+      expect(await game(page, (CL) => [CL.campaign.roster.length, CL.campaign.story.quests.q0.stage])).toEqual([3, 'q0_mill']);
+      if (await page.locator('#tipCard').isVisible()) await press(page, '#tipOk');
+    }
+  }
+  expect(won).toBe(true);
+  // 5. Back on the map, Hob speaks: the sealed letter, for Elder Maren in Stonebridge.
+  await waitMode(page, 'talk', 10_000);
+  await expect(page.locator('#overlayTitle')).toHaveText('Hob Carter');
+  await expect(page.locator('#overlayText')).toContainText('Elder Maren in Stonebridge');
+  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll take it to Stonebridge.' }));
+  await waitMode(page, 'map');
+  const handed = await game(page, (CL) => ({ q0: CL.story.questStatus(CL.campaign, 'q0'), q1: CL.story.currentQuest()?.objective, letter: CL.campaign.inventory.sealed_letter, marks: CL.story.marks().map((m) => m.id), route: CL.story.route() }));
+  expect(handed).toEqual({ q0: 'done', q1: 'Take the sealed letter to Elder Maren in Stonebridge.', letter: 1, marks: ['stonebridge'], route: null });
+  // The handoff: ride to Stonebridge and give the letter to the Elder.
+  const sb = await game(page, (CL) => {
+    const s = CL.content.table('settlements').stonebridge;
+    CL.mapView.release();
+    Object.assign(CL.mapView.state, { cx: s.mapX, cy: s.mapY });
+    return [s.mapX, s.mapY];
+  });
+  const to = await mapToPage(page, ...sb);
+  await pressAt(page, to.x, to.y);
+  await waitMode(page, 'settlement', 40_000);
+  await press(page, page.locator('#peopleHere button', { hasText: 'Elder Maren' }));
+  await waitMode(page, 'talk');
+  await press(page, page.locator('#talkOptions button', { hasText: 'What does it mean?' }));
+  await expect(page.locator('#talkOptions button', { hasText: 'I’ll keep it safe.' })).toBeVisible();
+  expect(await game(page, (CL) => [CL.story.questStatus(CL.campaign, 'q1'), CL.story.questStatus(CL.campaign, 'q2')])).toEqual(['done', 'unstarted']);
 });

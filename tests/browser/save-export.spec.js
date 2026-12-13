@@ -6,6 +6,18 @@ const fs = require('node:fs');
 const { test, expect, open, waitMode, game, press, newGame, fixtureText, fixtureExpect } = require('./helpers');
 
 const FIXTURE = ['saves-4.2', 'story-played.json']; // a save of this world's edition (P10-02)
+// P13-04: its Charter Fragment is now the Sealed Letter (old saves are ignored, D-P10g; this tests Import).
+function saveText() {
+  const data = JSON.parse(fixtureText(...FIXTURE));
+  const inv = data.campaign.inventory;
+  if (inv.charter_fragment) [inv.sealed_letter, inv.charter_fragment] = [inv.charter_fragment, undefined];
+  data.campaign = JSON.parse(JSON.stringify(data.campaign));
+  let h = 0x811c9dc5; // the file's checksum again (js/portable.js: FNV-1a over the campaign JSON)
+  const body = JSON.stringify(data.campaign);
+  for (let i = 0; i < body.length; i++) h = Math.imul(h ^ body.charCodeAt(i), 0x01000193) >>> 0;
+  data.checksum = h.toString(16).padStart(8, '0');
+  return JSON.stringify(data, null, 1);
+}
 
 async function openSaves(page) {
   await press(page, '#savesBtn');
@@ -52,7 +64,7 @@ test('Import from a file on the title screen loads that game', async ({ page }) 
   await open(page);
   await press(page, '#titleSavesBtn');
   await waitMode(page, 'saves');
-  await importFile(page, FIXTURE[1], fixtureText(...FIXTURE));
+  await importFile(page, FIXTURE[1], saveText());
   await waitMode(page, 'settlement');
   const c = await game(page, (CL) => ({ name: CL.campaign.character.name, gold: CL.campaign.gold, place: CL.campaign.world.location }));
   expect(c).toEqual({ name: expected.name, gold: expected.gold, place: expected.location });
@@ -65,7 +77,7 @@ test('Import from pasted text loads that game', async ({ page }) => {
   await press(page, '#titleSavesBtn');
   await waitMode(page, 'saves');
   await press(page, '#pasteBox summary');
-  await page.locator('#importText').fill(JSON.stringify(JSON.parse(fixtureText(...FIXTURE)))); // compact: a 4.2 save is 130 KB pretty-printed
+  await page.locator('#importText').fill(JSON.stringify(JSON.parse(saveText()))); // compact: a 4.2 save is 130 KB pretty-printed
   await press(page, '#importTextBtn');
   await waitMode(page, 'settlement');
   expect(await game(page, (CL) => CL.campaign.character.name)).toBe(expected.name);
@@ -89,7 +101,7 @@ test('Restore brings back the game from before the last import', async ({ page }
   await newGame(page, { name: 'Original' });
   await openSaves(page);
   await expect(page.locator('#restoreBtn')).toBeHidden();
-  await importFile(page, FIXTURE[1], fixtureText(...FIXTURE));
+  await importFile(page, FIXTURE[1], saveText());
   await waitMode(page, 'settlement');
   expect(await game(page, (CL) => CL.campaign.character.name)).toBe(fixtureExpect(...FIXTURE).name);
   await openSaves(page);

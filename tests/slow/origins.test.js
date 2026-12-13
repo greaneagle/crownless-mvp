@@ -26,9 +26,14 @@ test(`every origin's opening quest, from every kingdom, leads into the common qu
       const r = makeStoryBot(CL, mulberry(seed * 13 + 5), { until: (x) => CL.story.questStatus(x, q) === 'done', focus: q, winChance: 1 }).play(300);
       const c = CL.campaign;
       assert.ok(r.finished, `${origin} in ${realm}: the opening quest never ended\n${r.trace.slice(-10).join('\n')}`);
-      assert.equal(CL.story.questStatus(c, 'q1'), 'active', `${origin} in ${realm}: it leads into the common quest`);
+      assert.equal(CL.story.questStatus(c, 'q0'), 'active', `${origin} in ${realm}: it leads into the common quest (P13-04: the rescue)`);
       assert.equal(CL.story.state(c).flags.origin_done, true);
       const s = endState(CL, c);
+      // P13-04: then the rescue, played the same way, to the sealed letter and the delivery (Q1).
+      const r0 = makeStoryBot(CL, mulberry(seed * 29 + 3), { until: (x) => CL.story.questStatus(x, 'q0') === 'done', focus: 'q0', winChance: 1 }).play(300);
+      assert.ok(r0.finished, `${origin} in ${realm}: the rescue never ended\n${r0.trace.slice(-10).join('\n')}`);
+      assert.equal(CL.story.questStatus(CL.campaign, 'q1'), 'active', `${origin} in ${realm}: the rescue leads into the delivery`);
+      assert.equal(CL.campaign.inventory.sealed_letter, 1, `${origin} in ${realm}: one sealed letter`);
       out.push({ origin, realm, ...s, worth: s.gold + 15 * s.soldiers + s.gear, edge: CL.content.get('origins', origin).edge.split(':')[0] });
       for (const k of Object.keys(BAND).filter((x) => x !== 'id')) {
         assert.ok(s[k] >= BAND[k][0] && s[k] <= BAND[k][1], `${origin} in ${realm}: ${k} ${s[k]} outside ${BAND[k].join('–')}`);

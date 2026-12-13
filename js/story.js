@@ -46,10 +46,14 @@
  * (camp: true holds its ground and only fights if the player goes to it; otherwise it ambushes)
  * (settlement or site ids). It is spawned when the stage begins, re-spawned if lost while the stage
  * is active (so nothing soft-locks), and removed once no active stage needs it. Battles against it
- * carry its tag: match: { tag: 'q1_ambush' }. A stage may have several: bands: [spec, …] (V2-Q). A band
+ * carry its tag: match: { tag: 'sq_wagon_ambush' }. A stage may have several: bands: [spec, …] (V2-Q). A band
  * with help: true lets nearby parties join its fight (story battles get none otherwise, V2-09); one
  * with helper: true is a kingdom patrol that rides to the player's aid against bandits, whatever the
- * kingdom thinks of them.
+ * kingdom thinks of them. P13-04: a band near '@hideout' stands on the hideout itself.
+ *
+ * P13-04: a stage's `scene` (a dialogue id) opens that conversation on the map while the stage is
+ * current (the driver, freed at the hideout); a quest's `skip` effects give what playing it would,
+ * for the plain start (`skipQuest`). { recruit, name: '@witness' } names the recruit after the person.
  *
  * Text may use {name}, {gold}, {renown}, {settlement}, {veteran} and {flag:some_flag}.
  *
@@ -424,6 +428,7 @@
       const troop = isRole(e.recruit) ? F(resolve(e.recruit, c))?.recruits?.[0] : e.recruit;
       for (let i = 0; troop && i < (e.n || 1) && CL.party.headcount(c) < CL.party.partyCap(c); i++) {
         const s = CL.save.addSoldier(c, troop);
+        if (e.name) s.name = person(roleOf(e.name), c)?.name || s.name; // P13-04: a cast person joins (the witness)
         CL.events.emit(c, 'SoldierRecruited', { soldierId: s.id, troop, settlement: c.world?.location ?? null, via: 'story' });
       }
     } else if ('start' in e) start(c, e.start);
@@ -532,7 +537,20 @@
     apply(o?.begin, c, { reason: 'origin' });
     if (o?.situation) CL.ui.message(format(o.situation, c));
     if (o?.quest) start(c, o.quest);
-    else for (const q of Object.values(CL.content.table('quests') || {})) if (q.common) start(c, q.id);
+    else for (const q of Object.values(CL.content.table('quests') || {})) if (q.common) (plain && q.skip ? skipQuest(c, q.id) : start(c, q.id));
+  }
+
+  /**
+   * P13-04: a quest passed by, as if played (`skip` in data/quests.js): done without its rewards, and its
+   * `skip` effects given (the rescue's letter, the next quest). The plain start for bots and scripts.
+   */
+  function skipQuest(c, id) {
+    const q = quest(id);
+    if (!q?.skip || questStatus(c, id) !== 'unstarted') return false;
+    state(c).quests[id] = { status: 'done', stage: null, notes: [], startedDay: c.day, stageDay: c.day, endedDay: c.day };
+    CL.diag.log('info', 'Quest skipped', { quest: id });
+    apply(q.skip, c, { quest: id, reason: `quest ${id} skipped` });
+    return true;
   }
 
   function note(c, id, text) {
@@ -545,6 +563,7 @@
   /** Where a stage band stands: beside a settlement or site, or between two of them (halfway, or `along`). */
   function placeOf(id) {
     id = resolve(id);
+    if (id && typeof id === 'object') return { x: id.x, y: id.y }; // P13-04: the hideout, a point
     const s = CL.content.table('settlements')[id] || CL.world.map().sites[id];
     return s ? { x: s.mapX, y: s.mapY } : null;
   }
@@ -556,6 +575,7 @@
       return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
     }
     const p = placeOf(spec.near);
+    if (resolve(spec.near) && typeof resolve(spec.near) === 'object') return p; // P13-04: on the hideout itself
     const [x, y] = CL.world.clampToMap(p.x + 3, p.y + 2, 2); // beside the place, inside the map (W-04)
     return { x, y };
   }
@@ -806,6 +826,11 @@
     });
   }
 
+  /** P13-04: the conversation a current stage opens on the map (`scene`, a dialogue id), or null. */
+  function scene(c = camp()) {
+    return currentStages(c).find(({ st }) => st.scene)?.st.scene || null;
+  }
+
   /** A mark's words, the same in the Journal and Where you stand. */
   const markWords = (m) => `Marked on the map: ${m.name}.`;
 
@@ -849,7 +874,7 @@
     const to = spotOf(rt.to, c);
     const from = spotOf(rt.from || '@start', c);
     if (!to || !from) return null;
-    return { quest: hit.id, r: hit.r, to, from, slack: rt.slack ?? ROUTE.slack, text: rt.text ? format(rt.text, c) : `Wrong road. ${to.name} lies ${compassTo(c, to)}.` };
+    return { quest: hit.id, r: hit.r, to, from, slack: rt.slack ?? ROUTE.slack, text: rt.text ? format(rt.text, c).replace(/\{compass\}/g, compassTo(c, to)) : `Wrong road. ${to.name} lies ${compassTo(c, to)}.` };
   }
 
   /** The compass word from the company toward a spot. */
@@ -995,6 +1020,7 @@
       if (k === 'rep' && (!realmKnown(e.rep, C) || !Number.isFinite(e.by))) err(`${where}: bad rep effect`);
       if ((k === 'give' || k === 'take') && !C.items?.[e[k]]) err(`${where}: unknown item ${e[k]}`);
       if (k === 'recruit' && !(C.troops?.[e.recruit] || realmKnown(e.recruit, C) && isRole(e.recruit))) err(`${where}: unknown troop ${e.recruit}`);
+      if (k === 'recruit' && e.name != null && !(isRole(e.name) && PEOPLE_ROLES.includes(roleOf(e.name)))) err(`${where}: recruit name needs a person role, not ${e.name}`);
       if (k === 'equip' && !C.items?.[e.equip]?.slot) err(`${where}: equip needs an item that is worn`);
       if (k === 'attribute' && (!['str', 'agi', 'int', 'cha'].includes(e.attribute) || ('by' in e && !Number.isInteger(e.by)))) err(`${where}: attribute needs str, agi, int or cha`);
       if (['start', 'complete', 'fail'].includes(k) && !C.quests?.[e[k]]) err(`${where}: unknown quest ${e[k]}`);
@@ -1126,6 +1152,7 @@
         continue;
       }
       if (!C.dialogue?.[q.giver]) err(`${w}: no dialogue for giver ${q.giver}`);
+      checkEffects(q.skip, C, `${w} skip`, err, id);
       const ids = new Set();
       for (const st of q.stages) {
         if (!st.id || ids.has(st.id)) err(`${w}: missing or repeated stage id ${st.id}`);
@@ -1135,7 +1162,7 @@
         checkEffects(st.expire, C, `${w}.${st.id} expire`, err, id);
         if (st.expire && !(st.deadline > 0)) err(`${w}.${st.id}: expire needs a deadline`);
         for (const b of stageBands(st)) {
-          const known = (x) => spotKnown(x, C);
+          const known = (x) => x === '@hideout' || spotKnown(x, C);
           if (b.realm) {
             if (!realmKnown(b.realm, C) || !['column', 'host'].includes(b.force) || b.template || b.troops) err(`${w}.${st.id}: a realm's band needs a force (column or host), and no template or troops`);
           } else if (!['bandit', 'patrol'].includes(C.party_templates?.[b.template]?.kind)) err(`${w}.${st.id}: band needs a bandit or patrol template`);
@@ -1148,6 +1175,7 @@
           }
         }
         checkGuidance(st, C, `${w}.${st.id}`, err);
+        if (st.scene != null && !C.dialogue?.[st.scene]) err(`${w}.${st.id}: scene needs a dialogue, not ${st.scene}`);
         for (const t of st.on || []) {
           if (!EVENTS.includes(t.event)) err(`${w}.${st.id}: unknown event ${t.event}`);
           checkCond(t.if, C, `${w}.${st.id}`, err);
@@ -1224,6 +1252,7 @@
     setStage,
     finish,
     opening,
+    skipQuest,
     questStatus,
     ensureBands,
     bandSpec,
@@ -1250,6 +1279,7 @@
     volunteers,
     enlist,
     route,
+    scene,
     onTheWay,
     leash,
     GUIDE_BUTTONS,

@@ -350,6 +350,10 @@
       if (!CL.sight.playerSees(CL.campaign, p)) continue; // only parties the company can see (P7-04)
       const { x: sx, y: sy } = partyDrawPos(p);
       if (Math.hypot(px - sx, py - sy) <= HIT_RADIUS_PX * 0.8) return { type: 'party', id: p.id, x: p.x, y: p.y };
+      // P13-04: a story band also answers on its own point, where its gold ring and the place it holds are
+      // marked (the rescue's robbers on the hideout): a tap on the mark rides to them, not to the ground.
+      const [tx, ty] = p.questTag ? toScreen(p.x, p.y) : [Infinity, Infinity];
+      if (Math.hypot(px - tx, py - ty) <= HIT_RADIUS_PX * 0.8) return { type: 'party', id: p.id, x: p.x, y: p.y };
     }
     for (const s of settlements()) {
       const [sx, sy] = toScreen(s.mapX, s.mapY);

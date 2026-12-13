@@ -278,6 +278,11 @@
       }
       if (lostYou(c, p, t)) return; // P7-04: searching where they last saw you
       p.alerted = false;
+      // P13-04: the first fight's band stays on its spot (the rescue's hideout, ringed and ridden to).
+      if (p.questTag && CL.story.bandSpec(p.questTag, c)?.tutorial) {
+        [p.tx, p.ty] = [p.x, p.y];
+        return;
+      }
       // Bands keep clear of patrols they can see (quest bands hold their ground).
       const threat = p.questTag || p.ambush ? null : nearest(c, p, ['patrol', 'lord'], t.detection);
       if (threat && A().troopsPower(threat.troops) > A().troopsPower(p.troops)) {
