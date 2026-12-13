@@ -1,3 +1,8 @@
+## v7.3.0 — The first fight (P13-03) · 2026-12-13
+
+### Under the hood
+- A story quest can now make a fight its first lesson: it is fought in person on a small field, with the enemy in sight; short prompts teach moving, striking, blocking and one order as each becomes useful; and a loss takes nothing and puts you back at the village to try again. The guided opening (coming next) uses it.
+
 ## v7.2.0 — The route leash (P13-02) · 2026-12-13
 
 ### Under the hood
