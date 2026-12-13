@@ -1,3 +1,8 @@
+## v7.2.0 — The route leash (P13-02) · 2026-12-13
+
+### Under the hood
+- A guided ride in a story quest can now stop the company once when it takes the wrong road, say which way to go and show the place on the map. The next tap rides on wherever you choose.
+
 ## v7.1.0 — Guidance for the story (P13-01) · 2026-12-13
 
 ### Under the hood
