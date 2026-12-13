@@ -138,7 +138,7 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 
 ---
 
-### P13-03 · The first fight (M) — 7.3.0
+### P13-03 · The first fight (M) — 7.3.0; ✅ Done in 7.3.0
 
 **Outcome.** A band field `tutorial: { field, steps }`, for the rescue.
 - **Only Attack.** The encounter offers Attack alone: no Auto-resolve, Intimidate, Pay or Retreat. The Prepare screen keeps one plan.
@@ -160,6 +160,18 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 **Out.** Changes to ordinary battles.
 
 **Brief.** Start from `js/ui.js` `renderEncounter`, `js/parties.js`, `js/party.js` (defeat), `js/combat.js` `startBattle`, `js/tips.js` (the battle card). Run `npm test`, lint, `opening.spec.js`, `battle.spec.js`, `prep.spec.js`.
+
+**Done (2026-12-13).**
+- A story band's `tutorial: { field, steps }` makes it the first fight. `field` is its battle map (the one-screen `tourney_lists` in the tests); `steps` are some of `move`, `attack`, `block`, `order`.
+- **Only Attack.** The encounter shows Attack alone (`CL.parties.choices`), and auto-resolve, the toll or threat and retreat refuse if called. The Prepare screen keeps one plan (Balanced): Fight or Back, no Simulate, presets, divisions or "skip this screen".
+- **The steps** (`js/tips.js` `steps`, from the battle's frame) come once each when useful, titled with the witness's name, naming the key on a keyboard and the button on a phone:
+  - move at the start, the only one that pauses the fight;
+  - attack when a foe is in reach;
+  - block when a foe winds up a blow at the hero;
+  - Hold when your men are near and the foe in front, then Charge once you have given Hold.
+  A later prompt replaces an earlier one; the beginner guide's battle cards stay away from this fight.
+- **Safe failure (D-P13g).** A loss takes no gold, item or medicine, nobody falls, the wounded recover, and morale is untouched. The result says "Beaten back. Nothing is lost". The company is set back at the start with "You fall back to Oakford… the old mill waits." and the guide's card. The band is whole again and waits. A win frees the stage through the quest's own battle trigger.
+- Tests: five in `tests/encounter.test.js`; `opening.spec.js` plays the fight by real input (WASD and Space on desktop, the stick and ATTACK on the phone) and a loss, at both sizes. `battle-timing` stays green.
 
 ---
 

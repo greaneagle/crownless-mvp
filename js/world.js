@@ -687,6 +687,13 @@
       w.sites[siteId].clearedUntil = CL.campaign.day + site(siteId).respawnDays;
     }
     if (!win && CL.game.encounterDef?.siege?.side === 'attack') return; // P8-06b: thrown back from the walls, not captured
+    if (!win && CL.game.encounterDef?.tutorial) {
+      // P13-03 (D-P13g): the first fight lost: back at the start, the hideout waiting; no capture.
+      const s = CL.content.table('settlements')[CL.story.resolve('@start')] || start();
+      Object.assign(w, { x: s.mapX, y: s.mapY, location: null });
+      CL.game.setBackAt = s.id;
+      return;
+    }
     if (!win) {
       CL.clock.pass(CL.campaign, 'capture'); // held captive, then released (data/world_map.js time.capture)
       const c = CL.campaign;
@@ -713,6 +720,12 @@
     CL.ui.changeMode('map');
     CL.ui.openRansom?.(); // a ransom offer waiting (P8-01)
     CL.ui.openGrant?.(); // a grant of land waiting (P8-05)
+    if (g.setBackAt) {
+      // P13-03: set back after the first fight, with the reminder and the guide's card.
+      CL.ui.message(`You fall back to ${settlement(g.setBackAt).name}. Your wounded mend; ${CL.story.format('{cast:hideout}')} waits.`);
+      g.setBackAt = null;
+      CL.story.remind(CL.campaign);
+    }
     if (g.releasedAt) {
       CL.ui.message(g.ransomedBy ? `${CL.realm.titled(g.ransomedBy, CL.campaign)} takes your ransom and lets you go outside ${settlement(g.releasedAt).name}.` : `Your captors release you outside ${settlement(g.releasedAt).name}.`);
       g.ransomedBy = null;

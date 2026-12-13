@@ -517,7 +517,8 @@
     for (const s of camp.roster) if (wounded.includes(s.id)) s.woundedUntil = camp.day + healIn;
     CL.surgeon.onResult(camp, outcome); // medicine spent once, with the result
     camp.battles++;
-    CL.upkeep.onBattle(camp, win);
+    const safe = !win && Boolean(enc.tutorial); // P13-03 (D-P13g): the first fight lost takes nothing
+    if (!safe) CL.upkeep.onBattle(camp, win);
     const result = { gold: 0, renown: 0, loot: {}, lostItem: null, xp: awardXp(camp, outcome) };
     if (win) {
       // Enemies who fled (V2-08b) count as beaten but leave half the spoils of a kill, and no kill credit.
@@ -530,6 +531,8 @@
       camp.renown += result.renown;
       for (const [id, n] of Object.entries(result.loot)) camp.inventory[id] = (camp.inventory[id] || 0) + n;
       CL.upkeep.stowFood(camp); // looted food goes into the ration stock
+    } else if (safe) {
+      result.safe = true; // no capture, no gold, item or medicine taken; set back at the start (js/world.js)
     } else {
       const lord = CL.lords?.captorOf(camp); // P8-01: beaten by a lord, the hero is ransomed, not robbed
       const thrownBack = enc.siege?.side === 'attack'; // P8-06b: a lost assault throws you back; nobody takes you
@@ -564,7 +567,10 @@
     if (g.practice) return endPractice(win);
     if (g.duel && g.encounterDef?.lesson) return CL.training.end(win);
     if (g.duel) return CL.tourney.endBout(win); // a tournament bout: to the bracket, nothing else (P7-09)
-    const { killed, wounded, saved, medicineUsed } = rollCasualties(g.allies);
+    const rolled = rollCasualties(g.allies);
+    // P13-03 (D-P13g): the opening's first fight lost takes nothing: nobody falls, the wounded recover.
+    const safe = !win && Boolean(g.encounterDef?.tutorial);
+    const { killed, wounded, saved, medicineUsed } = safe ? { killed: [], wounded: [], saved: [], medicineUsed: 0 } : rolled;
     const deployed = g.allies.filter((a) => a.soldierId != null);
     const outcome = {
       battleId: g.battleId,
@@ -597,8 +603,8 @@
         kind: 'battle',
         reinforcements: joined,
         outcome,
-        companionDown: g.allies.some((a) => a.companion && a.companion === CL.campaign.companion?.id && !a.alive),
-        companionsDown: g.allies.filter((a) => a.companion && a.companion !== CL.campaign.companion?.id && !a.alive).map((a) => a.companion), // the retinue (P7-06)
+        companionDown: !safe && g.allies.some((a) => a.companion && a.companion === CL.campaign.companion?.id && !a.alive),
+        companionsDown: safe ? [] : g.allies.filter((a) => a.companion && a.companion !== CL.campaign.companion?.id && !a.alive).map((a) => a.companion), // the retinue (P7-06)
         fallenEnemies: g.enemies.filter((e) => !e.alive && !e.routed).map((e) => e.troop), // those who fled live on
         wagonLost: CL.objective.lost(g) || Boolean(g.wagon && !win), // an escort ambush's wagon (P7-11)
         enemyTroops: [...new Set(g.enemies.map((e) => e.troop))], // the troops that took the field
@@ -742,7 +748,7 @@
   function resultHtml({ win, r, kills, routed = 0, fled = 0, helped = 0, standouts = [], killed, wounded, saved = [], medicineUsed = 0, survivors, waves, auto, names, wagon = null, report = null, people = [] }) {
     const recoverDay = dayNumber(CL.campaign.day + CL.surgeon.woundDays(CL.campaign));
     const lines = [
-      `<strong>${win ? `+${r.gold} crowns · +${r.renown} renown` : `${-r.gold} crowns lost (20%)`}</strong>`,
+      `<strong>${win ? `+${r.gold} crowns · +${r.renown} renown` : r.safe ? 'Beaten back. Nothing is lost, and your men will mend.' : `${-r.gold} crowns lost (20%)`}</strong>`,
     ];
     /** P11-15: lines that go under More (a fought battle's report); without a report they stay in the list. */
     const more = report ? [] : lines;
