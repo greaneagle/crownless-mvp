@@ -500,6 +500,8 @@
     const pointAt = CL.story.guide(CL.campaign)?.point; // P13-01: a guide pointing at a map place pulses it too
     const pointed = pointAt?.[0] === '@' ? CL.story.spotOf(pointAt, CL.campaign) : null;
     if (pointed && !storyMarks.some((k) => k.id === pointed.id)) storyMarks.push({ quest: null, ...pointed });
+    const goal = CL.story.route(CL.campaign)?.to; // P13-02: a route's goal pulses too
+    if (goal && !storyMarks.some((k) => k.id === goal.id)) storyMarks.push({ quest: null, ...goal });
     for (const s of Object.values(CL.content.table('settlements'))) if (seen(s.mapX, s.mapY)) drawSettlement(s, s.id === w.location);
     for (const k of storyMarks) drawStoryMark(k);
     // P7-04: the parties the company can see, and a faded mark where it last saw the others.

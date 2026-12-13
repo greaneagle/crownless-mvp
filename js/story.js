@@ -82,6 +82,10 @@
  *                            card again, until the condition `until` holds.
  *   mark: '@role'            the settlement, site or hideout is marked on the map, in the Journal and in
  *                            Where you stand.
+ *   route: { to, from?, slack?, text? }   P13-02: a ride that strays from the way to `to` (from `from`,
+ *                            else @start) is stopped once, with `text` and the card; the next tap goes on.
+ *                            The way: within `slack` (1.5) times the direct distance, and never further
+ *                            from `to` than `from` is (D-P13f).
  *   volunteers: { troop, n, fee, at? }   men on offer at `at` (else the hold's place, else @start), outside
  *                            the place's own: enough to bring the company to n. `troop` a troop or a realm
  *                            role (its first recruit); `fee` 'giver' (the quest pays) or crowns each. */
@@ -833,6 +837,67 @@
     return true;
   }
 
+  // P13-02 (D-P13f): how far a guided ride may stray: the way may be `slack` times the direct distance,
+  // and a ride is never further from the goal than its start was (with a little room at the start).
+  const ROUTE = { slack: 1.5, room: 0.05 };
+
+  /** The current stage's route, if any: { quest, r, to, from, slack, text }. */
+  function route(c = camp()) {
+    const hit = currentStages(c).find((x) => x.st.route);
+    if (!hit) return null;
+    const rt = hit.st.route;
+    const to = spotOf(rt.to, c);
+    const from = spotOf(rt.from || '@start', c);
+    if (!to || !from) return null;
+    return { quest: hit.id, r: hit.r, to, from, slack: rt.slack ?? ROUTE.slack, text: rt.text ? format(rt.text, c) : `Wrong road. ${to.name} lies ${compassTo(c, to)}.` };
+  }
+
+  /** The compass word from the company toward a spot. */
+  function compassTo(c, s) {
+    const a = Math.atan2(-(s.y - c.world.y), s.x - c.world.x);
+    return COMPASS[(Math.round(a / (Math.PI / 4)) + 8) % 8];
+  }
+
+  /** Is (x, y) on the way of route `rt`? */
+  function onTheWay(rt, x, y) {
+    const d = CL.world.mapDist;
+    const direct = d(rt.from.x, rt.from.y, rt.to.x, rt.to.y);
+    if (direct <= 0) return true;
+    return d(rt.from.x, rt.from.y, x, y) + d(x, y, rt.to.x, rt.to.y) <= rt.slack * direct && d(x, y, rt.to.x, rt.to.y) <= direct * (1 + ROUTE.room);
+  }
+
+  /**
+   * P13-02: as the company rides, is it leashed here? A stray off the way stops it once (true: halt the
+   * ride), with the route's words, the card and the goal pulsing; riding on from there is the player's
+   * choice. Back on the way, the next stray is stopped again. Given where the step began (px, py), the
+   * company is stopped where it left the way, whatever the map's speed: returns that point { x, y }, or null.
+   */
+  function leash(c, x, y, px = x, py = y) {
+    const rt = route(c);
+    if (!rt) return null;
+    if (onTheWay(rt, x, y)) {
+      delete rt.r.strayed;
+      return null;
+    }
+    if (rt.r.strayed) return null;
+    rt.r.strayed = true;
+    let at = { x, y };
+    if (onTheWay(rt, px, py)) {
+      // The edge of the way along the step, by halving: the first point past it.
+      let [a, b] = [0, 1];
+      for (let i = 0; i < 16; i++) {
+        const m = (a + b) / 2;
+        if (onTheWay(rt, px + (x - px) * m, py + (y - py) * m)) a = m;
+        else b = m;
+      }
+      at = { x: px + (x - px) * b, y: py + (y - py) * b };
+    }
+    CL.ui.message(rt.text);
+    CL.diag.log('info', 'Route stray', { quest: rt.quest, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+    remind(c);
+    return at;
+  }
+
   // ---- Journal ----
 
   /** Quest Journal rows (GDD screen 10): active first, then finished. */
@@ -986,6 +1051,13 @@
       checkCond(st.hold.until, C, `${where} hold`, err);
     }
     if (st.mark != null && !(isRole(st.mark) && mapSpot(st.mark))) err(`${where}: mark needs a place role, not ${st.mark}`);
+    const rt = st.route;
+    if (rt) {
+      if (!(isRole(rt.to) && mapSpot(rt.to))) err(`${where}: route needs a place role to ride to, not ${rt.to}`);
+      if (rt.from != null && !(isRole(rt.from) && mapSpot(rt.from))) err(`${where}: route from needs a place role, not ${rt.from}`);
+      if (rt.slack != null && !(Number.isFinite(rt.slack) && rt.slack >= 1)) err(`${where}: route slack is a number of at least 1`);
+      if (rt.text != null && (typeof rt.text !== 'string' || !rt.text)) err(`${where}: route text must be words`);
+    }
     const v = st.volunteers;
     if (v) {
       if (!(C.troops?.[v.troop] || (isRole(v.troop) && realmKnown(v.troop, C)))) err(`${where}: volunteers need a troop or a realm role, not ${v.troop}`);
@@ -1118,6 +1190,7 @@
       };
       if (r.status === 'active' && r.expired === stage) s.story.quests[id].expired = stage;
       if (r.status === 'active' && r.cue === stage) s.story.quests[id].cue = stage; // P13-01: the guide's card was shown
+      if (r.status === 'active' && r.strayed === true) s.story.quests[id].strayed = true; // P13-02: this stray was told
       if (r.status !== 'active') s.story.quests[id].endedDay = day(r.endedDay);
     }
     CL.training?.sanitize(s, src.training);
@@ -1176,6 +1249,9 @@
     spotOf,
     volunteers,
     enlist,
+    route,
+    onTheWay,
+    leash,
     GUIDE_BUTTONS,
     validate,
     checkCondition: checkCond,
