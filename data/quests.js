@@ -15,7 +15,7 @@
     // the giver pays for two more men. The ride to the hideout is leashed, the fight there is the first
     // fight (a tutorial: Attack alone, the steps taught one by one, a loss sets you back whole), and the
     // freed driver hands over the sealed letter that starts Q1. `skip` is the plain start for bots and
-    // scripts: the state right after the rescue. `opening` keeps it out of Gate D's four story quests.
+    // scripts: the state right after the rescue; with `skipKeeps`, Skip the opening (P13-05). `opening` keeps it out of Gate D's four story quests.
     q0: {
       id: 'q0',
       title: 'The Missing Driver',
@@ -24,6 +24,19 @@
       opening: true,
       summary: '{Cast:driver} never came back from the road. {Cast:witness.short} saw where the robbers took {cast:driver.him}.',
       skip: [{ give: 'sealed_letter' }, { start: 'q1' }],
+      // P13-05 (D-P13i): what a player who skips the opening also keeps: the company of three, the witness
+      // among them, and the origin's edges from the hideout and the handoff.
+      skipKeeps: [
+        { recruit: '@crown', name: '@witness', if: { not: { flag: 'q0_witness' } } },
+        { set: 'q0_witness' },
+        { recruit: '@crown', if: { not: { soldiers: 3 } } },
+        { recruit: '@crown', if: { not: { soldiers: 3 } } },
+        { origin: 'hideout' },
+        { origin: 'handoff' },
+        { set: 'origin_done' },
+        { renown: 3 }, // and its rewards, as playing it pays them
+        { xp: 30 }
+      ],
       stages: [
         {
           id: 'q0_ask',
@@ -56,7 +69,7 @@
             tutorial: { field: 'tourney_lists', steps: ['move', 'attack', 'block', 'order'] },
             text: 'Two robbers round a fire at {cast:hideout}, and {cast:driver} tied to a post behind them. They reach for their clubs.'
           },
-          on: [{ event: 'battle', match: { win: true, tag: 'q0_robbers' }, do: [{ stage: 'q0_free' }, { note: 'The robbers at {cast:hideout} are broken.' }] }]
+          on: [{ event: 'battle', match: { win: true, tag: 'q0_robbers' }, do: [{ stage: 'q0_free' }, { note: 'The robbers at {cast:hideout} are broken.' }, { origin: 'hideout' }] }]
         },
         { id: 'q0_free', journal: 'Free {cast:driver} and hear what {cast:driver.he} has to say.', scene: 'opening_driver' }
       ],
@@ -238,164 +251,6 @@
         }
       }
     },
-    // ---- P10-05: the origins' opening quests (data/origins.js). Each is a small tutorial, cast like
-    // the main story from the kingdom you began in, and ends by starting the common quest (Q0 from P13-04; P13-05 retires them). Its
-    // last step sets `origin_done` (the speed hint shows then) and gives the origin's edge.
-
-    // The unhorsed traveller: the innkeeper, two hires, the horse thieves, the innkeeper again.
-    o_traveller: {
-      id: 'o_traveller',
-      title: 'Thrown at the Gate',
-      giver: 'origin_innkeeper',
-      opening: true,
-      summary: 'Bandits threw you from your horse and rode off with it. You came into {cast:home} on foot.',
-      stages: [
-        { id: 'o_trav_inn', journal: 'Find the inn in {cast:home} and talk to {cast:innkeeper}. (In a town, Talk to on its menu, or walk its streets and tap someone.)' },
-        {
-          id: 'o_trav_hire',
-          journal: 'Hire two soldiers to ride with you ({flag:o_trav_hired}/2): Hire on the town menu, from {cast:recruiter}.',
-          on: [
-            { event: 'recruit', if: { flag: 'o_trav_hired', gte: 1 }, do: [{ add: 'o_trav_hired' }, { stage: 'o_trav_thieves' }, { message: 'Two swords at your back. Now go and get your horse.' }] },
-            { event: 'recruit', do: [{ add: 'o_trav_hired' }] }
-          ]
-        },
-        {
-          id: 'o_trav_thieves',
-          journal: 'Ride out after the horse thieves, camped on the {cast:village} road: leave town, then tap them on the map to ride there.',
-          band: { template: 'bandits', name: 'Horse Thieves', tag: 'o_trav_thieves', between: ['@home', '@village'], along: 0.6, troops: { looter: 3 }, camp: true, text: 'Three ragged men round a fire, and tethered behind them, your horse. It knows you before they do.' },
-          on: [
-            { event: 'battle', match: { win: true, tag: 'o_trav_thieves' }, do: [{ equip: 'nag' }, { note: 'You took your horse back. It is no charger, but it is yours, and the roads go a little faster.' }, { message: 'Your horse is yours again.' }, { stage: 'o_trav_back' }] },
-            { event: 'parley', match: { tag: 'o_trav_thieves', outcome: 'intimidate' }, do: [{ equip: 'nag' }, { note: 'The thieves fled without a fight and left your horse behind. It is no charger, but it is yours.' }, { message: 'The thieves run, and your horse is yours again.' }, { stage: 'o_trav_back' }] }
-          ]
-        },
-        { id: 'o_trav_back', journal: 'Ride back to {cast:home} and tell {cast:innkeeper}.' }
-      ],
-      rewards: { gold: 10, renown: 3, xp: 30 }
-    },
-    // The impoverished noble: the retainer, three hires, the moneylender's men, home with your brother.
-    o_noble: {
-      id: 'o_noble',
-      title: 'A Debt of Honour',
-      giver: 'origin_retainer',
-      opening: true,
-      summary: 'Your late father’s debts have come due, and the moneylender’s men have taken your brother against them.',
-      stages: [
-        { id: 'o_noble_tam', journal: 'Talk to Old Tam, your family’s last retainer, in {cast:home}. (In a town, Talk to on its menu.)' },
-        {
-          id: 'o_noble_hire',
-          journal: 'Hire three soldiers with the purse Tam gave you ({flag:o_noble_hired}/3): Hire on the town menu, from {cast:recruiter}.',
-          on: [
-            { event: 'recruit', if: { flag: 'o_noble_hired', gte: 2 }, do: [{ add: 'o_noble_hired' }, { stage: 'o_noble_free' }, { message: 'Three soldiers. Enough to make the moneylender’s men think again.' }] },
-            { event: 'recruit', do: [{ add: 'o_noble_hired' }] }
-          ]
-        },
-        {
-          id: 'o_noble_free',
-          journal: 'Free your brother from the moneylender’s men, camped near {cast:border}: tap them on the map, then Attack. Before the fight, the Prepare screen lets you choose a plan, or let the battle be settled for you.',
-          band: { template: 'bandits', name: 'Debt Collectors', tag: 'o_noble_collectors', near: '@border', troops: { looter: 3, reaver: 1 }, camp: true, text: 'Hired toughs in a moneylender’s pay, and your brother tied to a cart wheel among them. "The debt is the debt," says their leader. "Pay it or go."' },
-          on: [
-            { event: 'battle', match: { win: true, tag: 'o_noble_collectors' }, do: [{ note: 'The collectors are broken. Your brother is free, and the moneylender will not want to send more.' }, { message: 'Your brother is free.' }, { stage: 'o_noble_home' }] },
-            { event: 'parley', match: { tag: 'o_noble_collectors', outcome: 'intimidate' }, do: [{ note: 'The collectors looked at your soldiers and cut your brother loose.' }, { message: 'Your brother is free.' }, { stage: 'o_noble_home' }] }
-          ]
-        },
-        { id: 'o_noble_home', journal: 'Bring your brother home to Old Tam in {cast:home}.' }
-      ],
-      rewards: { renown: 5, xp: 30 }
-    },
-    // The scout: the recruiter's errand, two hires, the border village, the outlaws, the recruiter again (P10-06).
-    o_scout: {
-      id: 'o_scout',
-      title: 'Eyes on the Road',
-      giver: 'origin_recruiter',
-      opening: true,
-      summary: 'Outlaws are watching the road past {cast:border}, and {cast:home} wants to know how many before anyone rides out.',
-      stages: [
-        { id: 'o_scout_ask', journal: 'Talk to {cast:recruiter} in {cast:home}: a scout is wanted. (In a town, Talk to on its menu.)' },
-        {
-          id: 'o_scout_hire',
-          journal: 'Hire two soldiers to ride with you ({flag:o_scout_hired}/2): Hire on the town menu.',
-          on: [
-            { event: 'recruit', if: { flag: 'o_scout_hired', gte: 1 }, do: [{ add: 'o_scout_hired' }, { stage: 'o_scout_ride' }, { message: 'Two at your back. Now ride for {cast:border}.' }] },
-            { event: 'recruit', do: [{ add: 'o_scout_hired' }] }
-          ]
-        },
-        {
-          id: 'o_scout_ride',
-          journal: 'Ride to {cast:border} and ask what the villagers have seen: tap the village on the map. Riding is quicker on roads, and Wait (top right) lets time pass.',
-          on: [{ event: 'enter', match: { settlement: '@border' }, do: [{ note: 'The villagers of {cast:border} pointed you to the outlaws’ camp, close by.' }, { message: '“Down by the stream,” the villagers say. “A handful. They watch who comes and goes.”' }, { stage: 'o_scout_camp' }] }]
-        },
-        {
-          id: 'o_scout_camp',
-          journal: 'Find the outlaws watching the road near {cast:border}, and break them or scare them off: tap them on the map.',
-          band: { template: 'bandits', name: 'Road Watchers', tag: 'o_scout_watchers', near: '@border', troops: { looter: 3 }, camp: true, text: 'Outlaws in a hide of cut branches, watching the road. They have watched you all the way from {cast:border}.' },
-          on: [
-            { event: 'battle', match: { win: true, tag: 'o_scout_watchers' }, do: [{ note: 'The road watchers are broken.' }, { message: 'The road is clear.' }, { stage: 'o_scout_back' }] },
-            { event: 'parley', match: { tag: 'o_scout_watchers', outcome: 'intimidate' }, do: [{ note: 'The road watchers fled when they saw your swords.' }, { message: 'They run. The road is clear.' }, { stage: 'o_scout_back' }] }
-          ]
-        },
-        { id: 'o_scout_back', journal: 'Ride back to {cast:home} and tell {cast:recruiter}.' }
-      ],
-      rewards: { gold: 15, renown: 3, xp: 30 }
-    },
-    // The peddler: the merchant, two guards, grain bought in the village and sold in the town, the merchant again (P10-06).
-    o_peddler: {
-      id: 'o_peddler',
-      title: 'A Pack and a Profit',
-      giver: 'origin_merchant',
-      opening: true,
-      summary: 'Your pack is nearly empty. {cast:merchant} in {cast:home} has a deal for a peddler who can carry grain.',
-      stages: [
-        { id: 'o_ped_deal', journal: 'Talk to {cast:merchant} in {cast:home} about a deal. (In a town, Talk to on its menu.)' },
-        {
-          id: 'o_ped_guards',
-          journal: 'Hire two guards for the road ({flag:o_ped_hired}/2): Hire on the town menu.',
-          on: [
-            { event: 'recruit', if: { flag: 'o_ped_hired', gte: 1 }, do: [{ add: 'o_ped_hired' }, { stage: 'o_ped_buy' }, { message: 'Two guards. Now for the grain.' }] },
-            { event: 'recruit', do: [{ add: 'o_ped_hired' }] }
-          ]
-        },
-        {
-          id: 'o_ped_buy',
-          journal: 'Ride to {cast:village} and buy grain at its market (Market, then Buy): a sack or two will do.',
-          on: [{ event: 'trade', match: { good: 'grain', side: 'buy', settlement: '@village' }, do: [{ note: 'Grain bought at {cast:village}. Sacks on the cart, guards beside it.' }, { stage: 'o_ped_sell' }] }]
-        },
-        {
-          id: 'o_ped_sell',
-          journal: 'Bring the grain to {cast:home} and sell it at the market (Market, then Sell). A market pays less the more you sell it.',
-          on: [{ event: 'trade', match: { good: 'grain', side: 'sell', settlement: '@home' }, do: [{ note: 'The grain is sold in {cast:home}.' }, { stage: 'o_ped_back' }] }]
-        },
-        { id: 'o_ped_back', journal: 'Tell {cast:merchant} the grain is in.' }
-      ],
-      rewards: { renown: 5, xp: 30 }
-    },
-    // The farmhand: the headman, the raiders, the headman again, then to the town for work.
-    o_farmhand: {
-      id: 'o_farmhand',
-      title: 'Smoke over {cast:village}',
-      giver: 'origin_headman',
-      opening: true,
-      summary: 'Raiders burned through {cast:village}, your village. Three of its men will follow you after them.',
-      stages: [
-        { id: 'o_farm_headman', journal: 'Talk to the headman of {cast:village}. (In a village, Talk to on its menu.)' },
-        {
-          id: 'o_farm_raiders',
-          journal: 'Lead the village’s men against the raiders camped near {cast:village}: leave the village, then tap them on the map. Before the fight, Prepare lets you choose a plan, or let the battle be settled for you.',
-          band: { template: 'bandits', name: 'Raiders', tag: 'o_farm_raiders', near: '@village', troops: { looter: 4 }, camp: true, text: 'The raiders who burned {cast:village}, sharing out its sacks round a fire. They laugh at the farmhands with flails. They stop laughing.' },
-          on: [
-            { event: 'battle', match: { win: true, tag: 'o_farm_raiders' }, do: [{ note: 'The raiders are broken, and the village’s grain is back on its carts.' }, { message: 'The raiders are broken.' }, { stage: 'o_farm_report' }] },
-            { event: 'parley', match: { tag: 'o_farm_raiders', outcome: 'intimidate' }, do: [{ note: 'The raiders fled and left the village’s grain behind.' }, { message: 'The raiders run.' }, { stage: 'o_farm_report' }] }
-          ]
-        },
-        { id: 'o_farm_report', journal: 'Go back to {cast:village} and tell the headman.' },
-        {
-          id: 'o_farm_town',
-          journal: 'Ride to {cast:home}, the town nearest the village, and look for work there. A company needs feeding.',
-          on: [{ event: 'enter', match: { settlement: '@home' }, do: [{ set: 'origin_done' }, { complete: 'o_farmhand' }, { start: 'q0' }] }]
-        }
-      ],
-      rewards: { renown: 3, xp: 30 }
-    },
-
     // ---- V2-Q: errands (owner decision: no new main story; small, optional quests that show the
     // new systems). Each is side: true, offered by someone you already know, and can be ignored.
 

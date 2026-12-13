@@ -30,28 +30,28 @@ test('a tip shows once per device — not again later, nor in a new campaign on 
   const { CL, shown, storage } = setup();
   Object.assign(CL.campaign, { food: 100 });
   Object.assign(CL.campaign.character, { skillPoints: 0, attributePoints: 0 }); // no situation tips due
-  CL.game.mode = 'map';
-  assert.equal(CL.tips.check().id, 'map');
-  assert.equal(shown[0].title, 'The map');
+  CL.game.mode = 'trade'; // P13-05: the map's step is retired; the market's hint shows the rule
+  assert.equal(CL.tips.check().id, 'trade');
+  assert.equal(shown[0].title, CL.content.get('tips', 'trade').title);
   assert.equal(CL.tips.check(), null, 'one at a time');
   CL.tips.dismiss();
   assert.equal(CL.tips.check(), null, 'already seen');
   assert.equal('crownless_tips_seen' in JSON.parse(JSON.stringify(CL.campaign)), false, 'not in the save');
   const again = setup({ storage });
-  again.CL.game.mode = 'map';
-  assert.notEqual(again.CL.tips.check()?.id, 'map', 'the same device remembers');
+  again.CL.game.mode = 'trade';
+  assert.notEqual(again.CL.tips.check()?.id, 'trade', 'the same device remembers');
 });
 
 test('tips can be turned off, and shown again from Settings', () => {
   const { CL } = setup();
-  CL.game.mode = 'map';
+  CL.game.mode = 'trade';
   CL.settings.set('tips', false);
   assert.equal(CL.tips.check(), null);
   CL.settings.set('tips', true);
-  assert.equal(CL.tips.check().id, 'map');
+  assert.equal(CL.tips.check().id, 'trade');
   CL.tips.dismiss();
   CL.tips.reset();
-  assert.equal(CL.tips.check().id, 'map', 'shown again after a reset');
+  assert.equal(CL.tips.check().id, 'trade', 'shown again after a reset');
 });
 
 test('situation tips wait for their moment: low food, points to spend, wounded', () => {
@@ -59,8 +59,6 @@ test('situation tips wait for their moment: low food, points to spend, wounded',
   const c = CL.campaign;
   CL.game.mode = 'map';
   c.character.attributePoints = 0; // P12-08: the five creation points placed (kept, they'd call for the points tip)
-  CL.tips.check();
-  CL.tips.dismiss(); // the map tip
   c.food = 100;
   c.character.skillPoints = 0;
   c.character.attributePoints = 0;
@@ -75,16 +73,13 @@ test('situation tips wait for their moment: low food, points to spend, wounded',
   assert.equal(CL.tips.check().id, 'wounded');
 });
 
-test('the first battle waits on its controls card; reserves and capture get their own tips', () => {
+test('P13-05: no controls card in a battle (the rescue teaches them); reserves and capture get their own tips', () => {
   const { CL } = setup();
   CL.combat.setActiveCap(20);
   for (let i = 0; i < 15; i++) CL.save.addSoldier(CL.campaign, 'levy');
   CL.combat.startBattle({ id: 't', name: 'T', map: 'grass_field', waves: [{ looter: 8 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
-  assert.equal(CL.tips.check().id, 'battle');
-  assert.equal(CL.game.paused, true, 'the battle waits');
-  CL.tips.dismiss();
-  assert.equal(CL.game.paused, false, 'and resumes');
   assert.equal(CL.tips.check().id, 'reserves');
+  assert.equal(CL.game.paused, false, 'nothing waits');
   CL.tips.dismiss();
   CL.debugTools.endBattleNow(false);
   assert.equal(CL.tips.check('result').id, 'captured');
@@ -102,8 +97,6 @@ test('W-05c: leaving the March shows "Beyond the March" once, and How to Play de
   const c = CL.campaign;
   CL.game.mode = 'map';
   c.character.attributePoints = 0; // P12-08: the five creation points placed (kept, they'd call for the points tip)
-  CL.tips.check();
-  CL.tips.dismiss(); // the map tip
   c.food = 100;
   const at = (id) => {
     const s = CL.content.get('settlements', id);
@@ -137,9 +130,7 @@ test('P11-09: the fighting hints come one at a time, each once, when first relev
     CL.combat.startBattle({ id: 't', name: 'T', map: 'grass_field', waves: [{ looter: 2 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
   };
   start();
-  assert.equal(CL.tips.check().id, 'battle', 'the first fight: the controls card first');
-  CL.tips.dismiss();
-  assert.equal(CL.tips.check(), null, 'nothing new is relevant yet');
+  assert.equal(CL.tips.check(), null, 'nothing is relevant yet (P13-05: no controls card)');
   // Each when it comes, once; none pauses the battle.
   const hint = (id, make) => {
     make();

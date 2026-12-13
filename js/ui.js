@@ -2083,8 +2083,10 @@
     // P10-05: an origin's start is its opening quest; its edge is what it keeps.
     const plus = `${CL.content.get('attributes', o.attribute).name}: ${CL.content.get('attributes', o.attribute).effect}. ${CL.content.get('skills', o.skill).name}: ${CL.content.get('skills', o.skill).effect}.`; // P11-03
     $('#createNote').textContent = CL.game.newGame
-      ? `${o.description} ${plus} You start with ${kit.gold} crowns, ${gear.join(', ')} and ${CL.party.describeItems(kit.items)}.${o.quest ? ` Your first steps are your own story; then the common one. Its edge: ${o.edge}` : ' Your story begins with the common quest.'}`
+      ? `${o.description} ${plus} You start with ${kit.gold} crowns, ${gear.join(', ')} and ${CL.party.describeItems(kit.items)}. You begin in your kingdom's village, where someone needs help. Its edge: ${o.edge}`
       : 'Your gold, soldiers and gear are kept.';
+    // P13-05 (D-P13i): Skip the opening, only on a device that has played it once.
+    $('#skipOpeningRow').classList.toggle('hidden', !(CL.game.newGame && CL.tips.openingDone()));
     $('#strengthsEditor').replaceChildren(strengthsEditor(o));
   }
 
@@ -2240,7 +2242,7 @@
 
   function creatorChoices() {
     // CL.game.plainStart (debug, and the browser tests): the bare start, without the opening quest.
-    return { name: $('#heroName').value, gender: $('#heroGender').value, look: draft.look, origin: draft.origin, realm: draft.realm, strengths: { ...draft.strengths }, plain: Boolean(CL.game.plainStart) };
+    return { name: $('#heroName').value, gender: $('#heroGender').value, look: draft.look, origin: draft.origin, realm: draft.realm, strengths: { ...draft.strengths }, plain: Boolean(CL.game.plainStart), skip: !$('#skipOpeningRow').classList.contains('hidden') && $('#skipOpening').checked };
   }
 
   // ---- Character sheet ----

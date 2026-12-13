@@ -597,7 +597,7 @@
     }
     const fresh = !CL.campaign.character;
     CL.campaign.character = create(choices);
-    if (fresh) CL.story.opening(CL.campaign, { plain: Boolean(choices.plain) }); // P10-05: your origin's opening quest begins (or the common quest)
+    if (fresh) CL.story.opening(CL.campaign, { plain: Boolean(choices.plain), skip: Boolean(choices.skip) }); // the rescue begins (P13-04), or is skipped (P13-05)
     CL.save.existed = true;
     CL.save.write();
     CL.diag.log('info', 'Character created', { name: CL.campaign.character.name, origin: CL.campaign.character.origin });

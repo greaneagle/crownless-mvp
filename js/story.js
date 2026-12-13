@@ -115,8 +115,9 @@
   // P13-01: the buttons a stage's guide may point at (the settlement menu's and the HUD's).
   const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#gearBtn', '#placeJournalBtn', '#primaryBtn', '#secondaryBtn', '#journalBtn', '#partyBtn', '#waitBtn'];
   const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower'];
-  const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue'];
+  const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue', 'origin'];
 
+  const ORIGIN_MOMENTS = ['hideout', 'handoff']; // P13-05: when an origin's edge comes in the rescue
   const camp = () => CL.campaign;
   const quest = (id) => CL.content.table('quests')[id] || null;
   const tree = (id) => CL.content.table('dialogue')[id] || null;
@@ -453,6 +454,14 @@
         v.xp += e.honourVeteran;
         CL.soldiers.note(v, { day: c.day, kind: 'feted', place: c.world.location });
       }
+    } else if ('origin' in e) {
+      // P13-05 (D-P13d): your origin's edge at this moment of the rescue (data/origins.js), once.
+      const flag = `origin_${e.origin}`;
+      const o = CL.content.table('origins')?.[c.character?.origin];
+      if (!s.flags[flag] && o?.[e.origin]) {
+        s.flags[flag] = true;
+        apply(o[e.origin], c, { ...ctx, reason: `origin ${o.id}` });
+      }
     }
   }
 
@@ -520,24 +529,34 @@
       CL.ui.message(`Quest complete: ${format(q.title, c)}${w.gold ? ` · +${w.gold} crowns` : ''}${w.renown ? ` · +${w.renown} renown` : ''}`);
     } else CL.ui.message(`Quest failed: ${format(q.title, c)}`);
     CL.diag.log('info', 'Quest ended', { quest: id, status });
+    if (status === 'done' && q.common && q.opening) CL.tips?.markOpeningDone?.(); // P13-05: this device has played the opening
     CL.chronicle?.quest(c, id, status); // the company chronicle (V2-10)
     ensureBands(c);
     return true;
   }
 
   /**
-   * A new game's opening (P10-04): the common quest (`common: true`, Q1) begins at once, so the plain
-   * start leads straight into the story. P10-05's origins lead into it instead.
+   * A new game's opening: your origin's start (P10-05), then the common quest (`common: true`; P13-04 the
+   * rescue, q0) begins at once. `plain` (bots, scripts) and `skip` (Skip the opening, P13-05) pass the
+   * rescue by its `skip` effects; `skip` also keeps its `skipKeeps` (the company, the origin's edges).
    */
-  function opening(c = camp(), { plain = false } = {}) {
+  function opening(c = camp(), { plain = false, skip = false } = {}) {
     if (state(c).flags.ending) return;
-    // P10-05: your origin's start, and its opening quest, which leads into the common quest
-    // (`plain`, for bots and scripts: the common quest at once).
+    // P10-05: your origin's start (`plain`, for bots and scripts: none).
     const o = plain ? null : CL.content.table('origins')?.[c.character?.origin];
     apply(o?.begin, c, { reason: 'origin' });
-    if (o?.situation) CL.ui.message(format(o.situation, c));
+    if (o?.situation && !skip) CL.ui.message(format(o.situation, c));
     if (o?.quest) start(c, o.quest);
-    else for (const q of Object.values(CL.content.table('quests') || {})) if (q.common) (plain && q.skip ? skipQuest(c, q.id) : start(c, q.id));
+    else {
+      for (const q of Object.values(CL.content.table('quests') || {})) {
+        if (!q.common) continue;
+        if ((plain || skip) && q.skip) {
+          skipQuest(c, q.id);
+          // P13-05 (D-P13i): Skip the opening keeps what playing it gives (the company, the origin's edges).
+          if (skip) apply(q.skipKeeps, c, { quest: q.id, reason: `quest ${q.id} skipped` });
+        } else start(c, q.id);
+      }
+    }
   }
 
   /**
@@ -1034,6 +1053,7 @@
       if (k === 'retinue' && !C.companions?.[e.retinue]?.retinue) err(`${where}: unknown retinue companion ${e.retinue}`);
       if (k === 'ending' && !C.quests?.[e.quest || questId]?.endings?.[e.ending]) err(`${where}: unknown ending ${e.ending}`);
       if (k === 'honourVeteran' && !Number.isFinite(e.honourVeteran)) err(`${where}: honourVeteran needs a number`);
+      if (k === 'origin' && !ORIGIN_MOMENTS.includes(e.origin)) err(`${where}: origin effect is ${ORIGIN_MOMENTS.join(' or ')}`);
       if (e.if) checkCond(e.if, C, where, err);
     }
   }
@@ -1113,6 +1133,8 @@
       }
     }
     checkOpening(C, err);
+    // P13-05: an origin's effects at the start, the hideout and the handoff.
+    for (const o of Object.values(C.origins || {})) for (const k of ['begin', ...ORIGIN_MOMENTS]) checkEffects(o[k], C, `origin ${o.id} ${k}`, err);
     for (const [id, t] of Object.entries(C.dialogue || {})) {
       const w = `dialogue ${id}`;
       if (t.id !== id) err(`${w}: id is '${t.id}'`);
@@ -1153,6 +1175,7 @@
       }
       if (!C.dialogue?.[q.giver]) err(`${w}: no dialogue for giver ${q.giver}`);
       checkEffects(q.skip, C, `${w} skip`, err, id);
+      checkEffects(q.skipKeeps, C, `${w} skipKeeps`, err, id);
       const ids = new Set();
       for (const st of q.stages) {
         if (!st.id || ids.has(st.id)) err(`${w}: missing or repeated stage id ${st.id}`);

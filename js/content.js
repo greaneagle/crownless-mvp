@@ -499,9 +499,9 @@
       }
       for (const id of Object.keys(b.kit?.items || {})) if (!C.items?.[id]) err(`origin ${b.id}: unknown kit item ${id}`);
       if (b.quest != null && (!C.quests?.[b.quest] || C.quests[b.quest].common)) err(`origin ${b.id}: its quest must be an opening quest`);
-      if (b.start != null && !['@home', '@village'].includes(b.start)) err(`origin ${b.id}: start is '@home' or '@village'`);
+      if (b.start != null && !['@home', '@village', '@start'].includes(b.start)) err(`origin ${b.id}: start is '@home', '@village' or '@start'`);
       if (!b.name || !b.description) err(`origin ${b.id}: needs a name and a description`);
-      if (b.quest && (!b.situation || !b.edge)) err(`origin ${b.id}: an opening quest needs a situation and an edge`);
+      if (!b.situation || !b.edge) err(`origin ${b.id}: needs a situation and an edge`); // P13-05: every origin begins with the rescue
       // P12-08: the suggested placing of the five creation points: all five, on attributes, whole numbers.
       if (b.strengths != null) {
         const v = b.strengths && typeof b.strengths === 'object' ? Object.entries(b.strengths) : [['?', -1]];

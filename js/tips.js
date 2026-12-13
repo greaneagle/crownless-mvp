@@ -1,9 +1,9 @@
 /* Crownless first-time tips (Gate E tutorial; content in data/help.js). The first time a screen or
  * situation comes up, a short card explains it once — per device, so a second campaign on the same
  * phone isn't lectured again. Tips can be turned off or shown again from Settings. The first battle
- * waits while its controls card is read. Q1 remains the playable tutorial (GDD §4).
- * P10-07: the beginner steps are a guide (`guide: true`, in the table's order): moving on the map,
- * a town and its people, hiring, food, an encounter and auto-resolve, the first battle, saving. Each
+ * waits while its controls card is read. The rescue (q0, P13-04) is the playable tutorial.
+ * P10-07: the beginner steps are a guide (`guide: true`, in the table's order); from P13-05 only food
+ * and saving: the rescue teaches the town, hiring, the map, the encounter and the first battle. Each
  * shows once at its moment; one can be passed with Got it, or the whole guide with Skip the guide.
  * Everything deeper is a hint card only. One setting turns both off; "Show hints again" resets them.
  * How to Play opens at your stage (`stage`: captain, vassal, lord or ruler).
@@ -37,6 +37,24 @@
       root.localStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
     } catch {
       // storage blocked: the tip may show again next session, which is harmless
+    }
+  }
+
+  // P13-05 (D-P13i): this device has played the opening once (beside the seen tips, never in the save):
+  // character creation then offers Skip the opening.
+  const OPENING_KEY = 'crownless_opening_done';
+  function openingDone() {
+    try {
+      return root.localStorage.getItem(OPENING_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+  function markOpeningDone() {
+    try {
+      root.localStorage.setItem(OPENING_KEY, '1');
+    } catch {
+      // storage blocked: the skip is not offered next time, which is harmless
     }
   }
 
@@ -300,5 +318,5 @@
     }
   }
 
-  CL.tips = { SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, steps, check, cue, dismiss, tick, reset, due, textFor, validate, skipGuide, guideSteps, step, stage, showing: () => showing };
+  CL.tips = { SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, steps, check, cue, dismiss, tick, reset, due, textFor, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

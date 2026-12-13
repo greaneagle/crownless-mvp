@@ -299,7 +299,7 @@ async function fightByHand(page, tries = 160) {
 
 test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to the old mill, the fight, Hob’s letter, and the delivery to Elder Maren', async ({ page }) => {
   test.setTimeout(120_000);
-  // The rescue begun in Oakford, as a new game will begin it (P13-05 brings the origins here).
+  // The rescue begun in Oakford, as a new game with an origin begins it (P13-05).
   await game(page, (CL) => {
     const c = CL.campaign;
     c.story.quests = {};

@@ -21,13 +21,13 @@ function mulberry(seed) {
  * P10-05: the bare start (the start town, the common quest) unless `plain: false` plays the origin's
  * opening quest.
  */
-function newCampaign(seed, origin = 'farmhand', { world, realm, plain = true } = {}) {
+function newCampaign(seed, origin = 'farmhand', { world, realm, plain = true, skip = false } = {}) {
   const env = loadGame({ party: false, random: mulberry(seed * 7919), seed, world }); // P9-08: `world`, another official world
   const { CL } = env;
   const messages = [];
   CL.ui = headlessUi(CL, messages);
   CL.game.newGame = true;
-  CL.character.begin({ name: `Bot${seed}`, origin, realm, plain });
+  CL.character.begin({ name: `Bot${seed}`, origin, realm, plain, skip }); // P13-05: skip, Skip the opening
   const c = CL.campaign;
   c.rngSeed = seed;
   c.parties = [];
