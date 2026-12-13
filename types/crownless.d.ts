@@ -134,6 +134,8 @@ declare global {
     endedDay?: number;
     /** The stage whose deadline already ran out (its expire effects ran once). */
     expired?: string;
+    /** P13-01: the stage whose guide card has been shown (shown again after a refused action). */
+    cue?: string;
   }
 
   interface StoryState {

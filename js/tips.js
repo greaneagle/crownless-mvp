@@ -150,10 +150,43 @@
     return null;
   }
 
+  // P13-01: a story stage's guide card, on the screens where what it points at can be tapped. It lives in
+  // the campaign (CL.story.guide), not with the seen tips, and shows whatever the tips setting.
+  const GUIDE_MODES = ['map', 'town', 'settlement'];
+
+  // The screens where a guide's point can be tapped: a map place on the map, a person or a menu button in
+  // the place, a HUD button on any of the three.
+  const HUD_BUTTONS = ['#journalBtn', '#partyBtn', '#waitBtn'];
+  function guideScreens(point) {
+    if (!point || HUD_BUTTONS.includes(point)) return GUIDE_MODES;
+    if (point[0] === '#') return ['settlement'];
+    return CL.story.spotOf(point, CL.campaign) ? ['map'] : ['settlement', 'town'];
+  }
+
+  /** Show the story guide's card if it is due here. Returns it, or null. */
+  function guideCard(mode) {
+    if (!CL.campaign || !GUIDE_MODES.includes(mode)) return null;
+    const g = CL.story?.guide(CL.campaign);
+    if (!g?.due || !guideScreens(g.point).includes(mode)) return null;
+    CL.story.cueShown(CL.campaign);
+    showing = { id: `guide:${g.quest}`, story: true, title: g.title, text: g.text };
+    CL.ui.showTip?.(showing);
+    CL.diag.log('info', 'Guide card shown', { quest: g.quest });
+    return showing;
+  }
+
+  /** A refused action: the guide's card again, now, in place of any tip showing. */
+  function cue() {
+    if (showing && !showing.story) CL.ui.hideTip?.();
+    if (!showing) guideCard(CL.game.mode);
+  }
+
   /** Show a due tip for this screen, if any and none is showing. Returns the tip shown. */
   function check(mode = CL.game.mode) {
     if ((mode === 'battle' && CL.game.encounterDef?.lesson) || (mode === 'result' && CL.game.result?.training)) return null;
     if (showing || CL.game.practice) return null;
+    const card = guideCard(mode);
+    if (card) return card;
     const t = due(mode);
     if (!t) return null;
     showing = t;
@@ -177,6 +210,7 @@
     if (now - lastCheck < CHECK_EVERY) return;
     lastCheck = now;
     if (['map', 'town', 'settlement', 'battle'].includes(CL.game.mode)) check();
+    CL.ui.pointGuide?.(); // P13-01: the guide's pulse follows its stage
   }
 
   /** Content checks (from content.validate). */
@@ -195,5 +229,5 @@
     }
   }
 
-  CL.tips = { SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], check, dismiss, tick, reset, due, textFor, validate, skipGuide, guideSteps, step, stage, showing: () => showing };
+  CL.tips = { SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], check, cue, dismiss, tick, reset, due, textFor, validate, skipGuide, guideSteps, step, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -350,3 +350,165 @@ test('P13-00: content checks catch a broken opening', () => {
     );
   }
 });
+
+/** P13-01: a quest that uses the four guidance fields, in Valedorn's opening (Oakford, the old mill). */
+function withGuidance() {
+  const env = loadGame();
+  const { CL } = env;
+  CL.content.table('quests').gq = {
+    id: 'gq',
+    title: 'Guided',
+    giver: 'story_elder',
+    stages: [
+      { id: 'speak', journal: 'Speak to {cast:giver}.', guide: { text: 'Talk to {cast:giver.short}.', point: '@giver' }, hold: { place: '@start', text: 'Not yet: {cast:giver.short} is waiting.' } },
+      { id: 'gather', journal: 'Gather three.', guide: { text: 'Enlist two more.', point: '#volunteersBtn' }, hold: { place: '@start', until: { soldiers: 3 }, text: 'Gather three first.' }, volunteers: { troop: '@crown', n: 3, fee: 'giver' } },
+      { id: 'ride', journal: 'Ride to {cast:hideout}.', mark: '@hideout', guide: { text: 'Ride to the mill.', point: '@hideout' } },
+    ],
+  };
+  const c = CL.campaign;
+  c.roster = [];
+  c.world.location = CL.story.castOf(c).start;
+  CL.game.mode = 'settlement';
+  return env;
+}
+
+test('P13-01: a guide card shows when its stage begins and after a refused Leave, never more often; it ends with its stage', () => {
+  const { CL, uiCalls } = withGuidance();
+  const c = CL.campaign;
+  const S = CL.story;
+  assert.equal(S.guide(c), null, 'no quest, no guide');
+  S.start(c, 'gq');
+  const g = S.guide(c);
+  assert.deepEqual({ ...g }, { quest: 'gq', title: 'Guided', text: 'Talk to Edda.', point: '@giver', due: true });
+  assert.notEqual(CL.tips.check('map')?.story, true, 'a person is pointed at in the place, not on the map');
+  CL.tips.dismiss();
+  assert.equal(S.guide(c).due, true, 'still due');
+  const card = CL.tips.check('settlement');
+  assert.equal(card?.story, true, 'the card is the guide');
+  assert.equal(card.text, 'Talk to Edda.');
+  CL.tips.dismiss();
+  assert.equal(S.guide(c).due, false, 'shown once');
+  assert.notEqual(CL.tips.check('settlement')?.story, true, 'not again by itself');
+  CL.tips.dismiss();
+  // Leave is refused at the start, with the hold's words and the card again (once).
+  assert.equal(CL.world.leaveSettlement(), false);
+  assert.equal(c.world.location, 'oakford', 'still in the village');
+  assert.ok(uiCalls.some(([k, t]) => k === 'message' && t === 'Not yet: Edda is waiting.'));
+  assert.equal(CL.tips.showing()?.story, true, 'the refusal brings the card back at once');
+  assert.equal(S.guide(c).due, false);
+  CL.tips.dismiss();
+  // Elsewhere the hold does not apply; the next stage's guide is due again.
+  assert.equal(S.holdAt(c, 'stonebridge'), null);
+  S.setStage(c, 'gq', 'gather');
+  assert.equal(S.guide(c).due, true, 'a new stage, a new card');
+  assert.equal(S.guide(c).point, '#volunteersBtn');
+  S.setStage(c, 'gq', 'ride');
+  assert.notEqual(CL.tips.check('settlement')?.story, true, 'a map place is pointed at on the map');
+  CL.tips.dismiss();
+  assert.equal(CL.tips.check('map')?.text, 'Ride to the mill.');
+  CL.tips.dismiss();
+  S.finish(c, 'gq', 'done');
+  assert.equal(S.guide(c), null, 'the guide ends with the quest');
+  assert.equal(S.holdAt(c, 'oakford'), null, 'and so does the hold');
+  assert.equal(CL.world.leaveSettlement(), undefined, 'Leave works again');
+  assert.equal(c.world.location, null);
+});
+
+test('P13-01: volunteers fill the company free, outside the place\'s own men; followers count; the hold lifts at three', () => {
+  const { CL } = withGuidance();
+  const c = CL.campaign;
+  const S = CL.story;
+  S.start(c, 'gq');
+  assert.equal(S.volunteers(c, 'oakford'), null, 'not before their stage');
+  S.setStage(c, 'gq', 'gather');
+  S.apply([{ recruit: 'levy' }], c); // a follower the origin brought
+  const v = S.volunteers(c, 'oakford');
+  assert.equal(v.troop, CL.realm.faction('valedorn').recruits[0]);
+  assert.equal(v.left, 2, 'the follower counts toward three');
+  assert.equal(v.fee, 0, 'the giver pays');
+  assert.equal(S.volunteers(c, 'stonebridge'), null, 'only at the start');
+  const gold = c.gold;
+  const men = CL.party.menHere ? CL.party.menHere(c, 'oakford') : null;
+  assert.ok(S.holdAt(c, 'oakford'));
+  assert.equal(S.enlist(c), true);
+  assert.equal(S.enlist(c), true);
+  assert.equal(S.enlist(c), false, 'no more than three');
+  assert.equal(c.roster.length, 3);
+  assert.equal(c.gold, gold, 'they cost nothing');
+  if (men != null) assert.equal(CL.party.menHere(c, 'oakford'), men, 'the village\'s own men are untouched');
+  assert.equal(S.holdAt(c, 'oakford'), null, 'three in the company: the hold lifts');
+  // A fixed fee is paid, and refused without the money.
+  CL.content.table('quests').gq.stages[1].volunteers = { troop: 'levy', n: 4, fee: 7 };
+  c.gold = 5;
+  assert.equal(S.enlist(c), false, 'not without the fee');
+  c.gold = 10;
+  assert.equal(S.enlist(c), true);
+  assert.equal(c.gold, 3);
+});
+
+test('P13-01: a mark shows on the map, in the Journal and in Where you stand; a reload keeps the stage, the mark and the shown card', () => {
+  const { CL } = withGuidance();
+  const c = CL.campaign;
+  const S = CL.story;
+  S.start(c, 'gq');
+  S.setStage(c, 'gq', 'ride');
+  const h = S.castOf(c).hideout;
+  assert.deepEqual([...S.marks(c).map((m) => ({ ...m }))], [{ quest: 'gq', id: 'hideout', x: h.x, y: h.y, name: 'The old mill' }]);
+  const row = S.journal(c).find((r) => r.id === 'gq');
+  assert.equal(row.mark, 'Marked on the map: The old mill.');
+  assert.ok(CL.journal.glance(c).some((l) => l.key === 'story' && l.text.endsWith('Marked on the map: The old mill.')), 'Where you stand, in the same words');
+  S.cueShown(c);
+  const back = CL.save.sanitize(JSON.parse(JSON.stringify(c)));
+  assert.equal(back.story.quests.gq.stage, 'ride');
+  assert.equal(back.story.quests.gq.cue, 'ride', 'the card is not shown again after a reload');
+  assert.deepEqual([...S.marks(back).map((m) => m.name)], ['The old mill']);
+  S.setStage(c, 'gq', 'speak');
+  assert.deepEqual([...S.marks(c)], [], 'the mark ends with its stage');
+  // A settlement can be marked too.
+  CL.content.table('quests').gq.stages[0].mark = '@home';
+  assert.deepEqual([...S.marks(c).map((m) => m.id)], ['stonebridge']);
+});
+
+test('P13-01: content checks name a bad guide point, hold, mark or volunteers', () => {
+  const { CL } = loadGame();
+  const C = loadContent();
+  C.quests.bad = {
+    id: 'bad',
+    title: 'Bad',
+    giver: 'story_elder',
+    stages: [
+      { id: 'a', journal: 'x', guide: { text: 'Tap it.', point: '#nowhere' }, hold: { place: '@moon', text: '' }, mark: 'oakford', volunteers: { troop: 'dragon', n: 0, fee: 'free' } },
+      { id: 'b', journal: 'x', guide: { text: 'Talk.', point: '@dragon' }, mark: '@giver' },
+      { id: 'c', journal: 'x', guide: { text: 'Fine.', point: '@hideout' }, mark: '@hideout', hold: { place: '@start', text: 'Stay.', until: { soldiers: 3 } }, volunteers: { troop: '@crown', n: 3, fee: 'giver' } },
+    ],
+  };
+  const errors = [];
+  CL.story.validate(C, (e) => errors.push(e));
+  for (const want of [/bad\.a: guide points at unknown #nowhere/, /bad\.a: hold needs a known place, not @moon/, /bad\.a: hold needs text/, /bad\.a: mark needs a place role, not oakford/, /bad\.a: volunteers need a troop/, /bad\.a: volunteers need a number/, /bad\.a: volunteers' fee/, /bad\.b: guide points at unknown @dragon/, /bad\.b: mark needs a place role, not @giver/]) {
+    assert.ok(
+      errors.some((e) => want.test(e)),
+      `${want} in ${errors.join(' | ')}`,
+    );
+  }
+  assert.ok(!errors.some((e) => /bad\.c/.test(e)), `a good stage passes: ${errors.filter((e) => /bad\.c/.test(e)).join(' | ')}`);
+});
+
+test('P13-01: in the streets, the gate is refused while a stage holds the player there; the hero is turned back', () => {
+  const { CL, uiCalls } = withGuidance();
+  const c = CL.campaign;
+  CL.content.table('quests').gq.stages[0].hold.place = '@home';
+  c.world.location = 'stonebridge';
+  CL.story.start(c, 'gq');
+  assert.equal(CL.town.enter('stonebridge'), true);
+  const t = CL.game.town;
+  const z = t.hub.exitZone;
+  [t.hero.x, t.hero.y] = [z.x + z.w / 2, z.y + z.h / 2];
+  CL.town.update(0.016); // standing in the gate
+  assert.equal(CL.game.town, t, 'still in the streets');
+  assert.deepEqual([t.hero.x, t.hero.y], [t.hub.spawn.x, t.hub.spawn.y], 'turned back from the gate');
+  assert.equal(c.world.location, 'stonebridge');
+  assert.ok(uiCalls.some(([k, m]) => k === 'message' && m === 'Not yet: Edda is waiting.'));
+  CL.story.finish(c, 'gq', 'done');
+  CL.town.leave();
+  assert.equal(c.world.location, null, 'the gate opens with the quest done');
+});

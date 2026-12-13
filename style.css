@@ -585,3 +585,9 @@ input[type="checkbox"]{accent-color:var(--gold)}
 @media(max-width:620px){.strRow{grid-template-columns:minmax(80px,auto) auto 2em auto}.strEffect{grid-column:1/-1;margin-bottom:4px}}
 @media(max-height:430px){.lookFace{width:96px;height:96px}.lookBody{width:64px;height:96px}}
 @media(max-width:620px){.lookArea{flex-direction:column;align-items:stretch}.lookPreview{position:static}}
+/* P13-01: a story guide points at what to tap: a gold pulse, or a still frame with reduced effects. */
+@keyframes guidePulse{0%,100%{box-shadow:0 0 0 2px #ffd34d,0 0 4px 2px #ffd34d88}50%{box-shadow:0 0 0 3px #ffd34d,0 0 14px 6px #ffd34daa}}
+.guidePulse{animation:guidePulse 1.2s ease-in-out infinite;outline:2px solid #ffd34d;outline-offset:1px}
+.guideFrame{outline:3px solid #ffd34d;outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.guidePulse{animation:none}}
+.questMark{color:#ffd34d}
