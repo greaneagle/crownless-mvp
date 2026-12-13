@@ -93,7 +93,7 @@
     const h = R().holding(s.sid, c);
     const ramDays = s.began != null ? c.day - s.began : 0;
     const wall = RULES.walls.base + RULES.walls.perWall * ((h.walls ?? 100) / 100) + (ramDays >= RULES.ram ? RULES.walls.ram : 0);
-    return { power: troopsPower(h.garrison) * Math.max(1, wall), raw: troopsPower(h.garrison), wall: Math.max(1, wall) };
+    return { power: troopsPower(h.garrison) * Math.max(1, wall), raw: troopsPower(h.garrison), wall: Math.max(1, wall), bodies: A().bodies(h.garrison) };
   };
   /** The besiegers: the lords' parties there, and the player's company if they lead it. */
   function attack(c, s) {
@@ -102,9 +102,20 @@
       const q = CL.lords.partyOf(c, pid);
       if (q && near(c, q, s.sid)) p += troopsPower(q.troops);
     }
-    if (s.by === PLAYER) p += A().playerPower(c);
+    if (s.by === PLAYER) p += A().oddsStrength(c); // P12-27: the hero as the odds weigh them
     return p;
   }
+  /** P12-26: how many storm the walls (attack's parties, counted). */
+  function attackers(c, s) {
+    let n = 0;
+    for (const pid of s.lords) {
+      const q = CL.lords.partyOf(c, pid);
+      if (q && near(c, q, s.sid)) n += A().bodies(q.troops);
+    }
+    if (s.by === PLAYER) n += A().playerBodies(c);
+    return n;
+  }
+  const wallOdds = (c, s, pa = attack(c, s), d = defence(c, s)) => A().winChance(pa, d.power, true, attackers(c, s), d.bodies);
   const near = (_c, q, sid, r = RULES.camp * 2) => {
     const f = place(sid);
     return CL.world.mapDist(q.x, q.y, f.mapX, f.mapY) <= r;
@@ -112,7 +123,7 @@
   /** The odds of an assault now (0 with no ladders yet). */
   function odds(c, s) {
     if (s.phase !== 'encircled' || c.day - s.began < RULES.ladders) return 0;
-    return A().winChance(attack(c, s), defence(c, s).power, true);
+    return wallOdds(c, s);
   }
   /** How many days of food the fort has, and so how long starving it out would take. */
   const foodDays = (c, sid) => Math.max(0, R().holding(sid, c)?.food ?? 0);
@@ -125,9 +136,9 @@
     const h = R().holding(sid, c);
     const s = { sid, phase: 'encircled', began: c.day - RULES.ladders, lords: [], relief: [], by: PLAYER };
     const d = defence(c, s);
-    const now = A().winChance(A().playerPower(c), d.power, true);
+    const now = A().winChance(A().oddsStrength(c), d.power, true, A().playerBodies(c), d.bodies);
     const lines = [`The garrison: ${CL.fiefs.count(h.garrison)} soldiers (power ${d.raw.toFixed(1)}), ×${d.wall.toFixed(2)} behind walls at ${h.walls}%.`];
-    lines.push(`Storming it with ladders (from tomorrow): about ${Math.round(now * 100)}% against your company's ${A().playerPower(c).toFixed(1)}; a ram after ${RULES.ram} days makes it easier.`);
+    lines.push(`Storming it with ladders (from tomorrow): about ${Math.round(now * 100)}% against your company's ${A().oddsStrength(c).toFixed(1)}; a ram after ${RULES.ram} days makes it easier.`);
     lines.push(`Starving it out: about ${Math.ceil(foodDays(c, sid))} days, if no relief comes.`);
     if (!CL.allegiance.serves(c)) lines.push(`You ride for no crown: the ${factionName(h.controller)} will count it an attack (${RULES.playerRep} standing).`);
     lines.push('Leaving the camp lifts the siege.');
@@ -332,7 +343,7 @@
   function assault(c, s) {
     const pa = attack(c, s);
     const d = defence(c, s);
-    const win = A().next(c) < A().winChance(pa, d.power, true);
+    const win = A().next(c) < wallOdds(c, s, pa, d);
     const loss = win ? RULES.assaultLoss.win : RULES.assaultLoss.lose;
     let lost = 0;
     for (const pid of s.lords) {
@@ -362,7 +373,7 @@
     const healthy = CL.party.healthySoldiers().map((x) => x.id);
     const pa = attack(c, s);
     const d = defence(c, s);
-    const win = A().next(c) < A().winChance(pa, d.power, true);
+    const win = A().next(c) < wallOdds(c, s, pa, d);
     const fallen = A().rollFallen(c, healthy, A().lossChance(win ? A().WINNER_LOSS : A().LOSER_LOSS, pa, d.power), win);
     const { killed, wounded } = CL.surgeon.triage(c, fallen.map((id) => ({ id, roll: A().next(c) })));
     c.roster = c.roster.filter((x) => !killed.includes(x.id));
@@ -441,7 +452,7 @@
     if (!here.length) return false;
     const pr = here.reduce((n, q) => n + troopsPower(q.troops), 0);
     const pb = attack(c, s);
-    const reliefWins = A().next(c) < A().winChance(pr, pb);
+    const reliefWins = A().next(c) < A().worldOdds({}, {}, pr, pb); // P12-27: the world's own odds
     const losers = reliefWins ? s.lords.map((pid) => CL.lords.partyOf(c, pid)).filter(Boolean) : here;
     const winners = reliefWins ? here : s.lords.map((pid) => CL.lords.partyOf(c, pid)).filter(Boolean);
     const loserRealm = reliefWins ? s.realm : R().holding(s.sid, c).controller;
@@ -522,7 +533,7 @@
     s.lastDay = today;
     // The day's choice. P8-T: a realm's last fort holds out longer: no surrender for hopeless odds
     // (only hunger), and its besiegers wait for the ram and better odds, so the relief can come.
-    const o = A().winChance(attack(c, s), defence(c, s).power, true);
+    const o = wallOdds(c, s);
     const lastFort = lastHeld(c, s.sid);
     // P10-00: nor to an overstretched realm: they hold out while the food lasts.
     const yields = !lastFort && !(stretch(c, s.realm) > 0);

@@ -1,3 +1,34 @@
+## v6.27.0 — The opening under honest odds (P12-27) · 2026-12-13
+
+### Changed
+- **Simulate counts heads.** Each side's strength counts its fighters as well: three looters strike a lone hero at once. A lone hero, a small band against a big one and a close fight are quoted about as they go when fought. Simulate's explanation and How to Play say so.
+- **Contracts a lone hero can take:** a hunt's or an escort's band may be two, and bands are sized a little smaller against your strength.
+
+### Under the hood
+- Bands, patrols, armies and sieges between others fight by the odds the kingdoms were balanced on; a band still chases only a company it clearly outmatches.
+- Debug: a contract band's least size and strength, the home bands' size, a new campaign's purse and first recruits, and fighters counted on walls.
+
+## v6.26.0 — Strength sums against fought fights (P12-26) · 2026-12-12
+
+### Under the hood
+- Debug (Odds): fighters counted (each side's strength times its numbers, as Lanchester's square law has it), an assault's least odds, and Auto's own line threshold. All off or as before; nothing in play changes.
+- Auto and the enemy choose their battle plans by the odds they were tuned on, whatever Simulate's odds are set to in Debug.
+
+## v6.25.0 — Fought fights against the odds (P12-25) · 2026-12-12
+
+### Under the hood
+- Debug (Melee, Odds): the fortune of the day (each side's blows, the whole battle, times one draw), a blow's spread, and the walls' own odds power. All off or as before; nothing in play changes.
+- Steeper odds were measured and not kept: they helped Simulate but cost the players who fight in person.
+
+## v6.24.0 — Battle balance after accuracy and tempo (P12-24) · 2026-12-11
+
+### Changed
+- **Battles at their old pace:** ordinary soldiers have their old health and strike and shoot at their old speed again (6.14.0 slowed them by half). Big battles and defending a fort under assault are winnable at the odds again.
+- **Odds:** your soldiers count a fifth more for fighting in ranks (was half as much again), and numbers count three times over in a skirmish (was twice): the stronger side is quoted surer odds. Simulate's explanation and the help say so.
+
+### Under the hood
+- Golden battles re-recorded for the tempo and the odds. The first-week check asks only that no band forces a fight and no lair beats a careful start.
+
 ## v6.23.0 — XP that grows with your deeds (P12-23) · 2026-12-09
 
 ### Changed

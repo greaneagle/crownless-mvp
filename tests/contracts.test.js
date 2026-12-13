@@ -34,8 +34,9 @@ test('the target band is sized to the player and the reward scales with it', () 
   for (let i = 0; i < 30; i++) {
     const troops = CL.contracts.rollTroops(c, t);
     const size = Object.values(troops).reduce((a, b) => a + b, 0);
-    assert.ok(size >= t.minTroops && size <= t.maxTroops);
-    assert.ok(CL.autoresolve.troopsPower(troops) >= t.strength[0] * CL.autoresolve.playerPower(c) || size === t.maxTroops);
+    const A = CL.autoresolve;
+    assert.ok(size >= 2 && size <= t.maxTroops, 'P12-27: a band of two at least');
+    assert.ok(A.counted(A.troopsPower(troops), size) >= 0.7 * t.strength[0] * A.counted(A.oddsStrength(c), A.playerBodies(c)) || size === t.maxTroops, 'P12-27: at 0.7 of the strength, fighters counted');
   }
   const o = CL.contracts.offerAt(c, 'stonebridge');
   const size = Object.values(o.troops).reduce((a, b) => a + b, 0);

@@ -68,7 +68,10 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     tradeProfit: 0,
   };
   const U = () => CL.upkeep;
-  const odds = (e) => CL.autoresolve.winChance(CL.autoresolve.playerPower(c()), CL.autoresolve.troopsPower(e.troops));
+  const A = CL.autoresolve;
+  const odds = (e) => A.winChance(A.oddsStrength(c()), A.troopsPower(e.troops), false, A.playerBodies(c()), A.bodies(e.troops)); // P12-26: the fighters counted, as Simulate counts them
+  // P12-27: before a fight, the odds Simulate shows, with the bands near enough to ride in (it read the band alone, and fought at 90% what Simulate quoted 10%).
+  const seen = (e) => CL.parties.autoEstimate(c(), e)?.odds ?? odds(e);
 
   function spendPoints() {
     const ch = c().character;
@@ -154,7 +157,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     }
     if (style !== 'merchant' && !camp.contract && CL.contracts.offersContracts(sid)) {
       const o = CL.contracts.offerAt(camp, sid);
-      if (o && CL.autoresolve.winChance(CL.autoresolve.playerPower(camp), CL.autoresolve.troopsPower(o.troops)) >= 0.5 && CL.contracts.accept(camp, sid).ok) {
+      if (o && odds(o) >= 0.5 && CL.contracts.accept(camp, sid).ok) {
         stats.contractsTaken++;
         log(`day ${camp.day.toFixed(1)}: contract accepted at ${sid}`);
       }
@@ -212,7 +215,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
       g.partyId = null;
       const e = CL.parties.current();
       g.siteId = null;
-      if (e && odds(e) >= lairNerve(camp)) return CL.world.travelTo({ type: 'site', id, x: st.mapX, y: st.mapY });
+      if (e && seen(e) >= lairNerve(camp)) return CL.world.travelTo({ type: 'site', id, x: st.mapX, y: st.mapY });
     }
     // Contract boards: every settlement offering contracts (W-04: read from the world, not named).
     const here = CL.world.nearestSettlement(camp.world.x, camp.world.y);
@@ -242,7 +245,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     const e = CL.parties.current();
     if (!e) return CL.ui.changeMode('map');
     if (!e.hostile) return CL.ui.changeMode('map');
-    const p = odds(e);
+    const p = seen(e);
     const n = CL.parties.negotiation(camp, e);
     if (style === 'merchant') return avoid(camp, e, n, p); // P12-T: it never chooses a fight
     // A lair it chose to ride to is fought (its own threshold already passed).
@@ -403,7 +406,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
 
   /** Which setup to fight with. */
   function presetFor(e) {
-    const p = odds(e);
+    const p = seen(e);
     if (style === 'presets') return p < 0.65 ? 'defensive' : 'balanced';
     return p < 0.6 ? 'defensive' : p > 0.75 ? 'aggressive' : 'balanced';
   }

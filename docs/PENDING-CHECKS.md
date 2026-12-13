@@ -26,6 +26,23 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 - Prototype G in full: `node scripts/prototype-g.js 60 6` (stopped after 14 minutes with nothing printed on the branch). Look for forced screens a 10 days no higher than on 6.20.0, and for the landed style's warnings once it holds land.
 
+**For 6.24.0 to 6.27.0 (night run; asks the owner first):**
+
+- `node --test tests/slow/battle-parity.test.js` alone (about 30 minutes). On 6.27.0 Simulate counts the fighters: expected to fail one row, the siege attack (0 against 18); the lone hero (65/54), close (100/82), outnumbered (5/11) and the big rows within their bands. Every fight ends.
+- The long run (`scripts/long-run.js`): kingdom balance as on 6.26.0, since the world's own fights keep its odds.
+
+**For 6.27.0 (owner play):**
+
+| Run | What to look for |
+|---|---|
+| Phone and desktop | A new lone hero's first contracts: bands of two or three, quoted fairly, won about as often as quoted. |
+
+**For 6.24.0 (owner play, deferred):**
+
+| Run | What to look for |
+|---|---|
+| P12 M7: battles at the old tempo | Big battles and sieges feel winnable; small fights not too easy; Auto in an even fight with the hero held back (6.24.0 loses most). |
+
 **For 6.23.0 (night run; asks the owner first):**
 
 - `node scripts/progression.js 360 3` (about 45 minutes) on the new XP rules. Look at the days to levels 25 and 40 for each style, and whether any style goes 60 days without a level. A merchant style for the bot would show trade's pace; there is none yet.

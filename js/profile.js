@@ -115,7 +115,9 @@
    * P12-14: the battle's tempo on an ordinary soldier (either side, and a lord's guard): health, damage,
    * the time from one blow to the next and between shots. The hero and companions keep their own.
    */
-  const TEMPO = { troopHp: 1.5, troopDamage: 1, troopCooldown: 1.5, troopShot: 1.5 }; // provisional (D-P12o): measured in docs/PHASE-12-VALIDATION.md
+  // P12-24: back to 1 (was 1.5 for health and the time between blows and shots): the big battles and the siege
+  // defence fell far under their odds at 1.5 (docs/changes/p12-24.md). Debug (Tempo) still moves each.
+  const TEMPO = { troopHp: 1, troopDamage: 1, troopCooldown: 1, troopShot: 1 };
   {
     const reg = (id, label, help) => CL.tuning?.register(`tempo.${id}`, { group: 'Tempo', label, unit: '×', help: `P12-14: ${help}`, default: TEMPO[id], min: 0.5, max: 2.5, step: 0.05, kind: 'number' });
     reg('troopHp', 'Soldiers: health', "every soldier's health (both sides; not the hero or companions).");

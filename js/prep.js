@@ -39,6 +39,10 @@
   const PLANS_MAX = 3; // plans of your own (layer 3), kept on the device
   const GROUPS = ['infantry', 'archer', 'cavalry'];
   const ORDERS = ['follow', 'hold', 'charge'];
+  // P12-26: Auto's own threshold to form a defensive line (the enemy's plan keeps AUTO.weak, js/combat.js enemyPlan).
+  CL.tuning?.register('auto.hold', { group: 'Odds', label: 'Auto holds at or below', unit: 'odds', help: "P12-26: Auto forms the defensive line (a wall, everyone holding) when Simulate's odds are at or below this; the enemy's own choice is unchanged.", default: () => AUTO.weak, min: 0.2, max: 0.85, step: 0.05, kind: 'number' });
+  const autoHold = () => CL.tuning?.get('auto.hold') ?? AUTO.weak;
+
   const SETUPS = {
     balanced: {
       formation: 'loose',
@@ -127,8 +131,8 @@
   function autoChoice() {
     const e = CL.parties?.current?.();
     if (!e?.troops) return 'balanced';
-    const odds = CL.parties.autoEstimate(CL.campaign, e).odds;
-    return odds >= AUTO.strong ? 'aggressive' : odds <= AUTO.weak ? 'defensive' : 'balanced';
+    const odds = CL.parties.planOdds(CL.campaign, e); // P12-26: the odds Auto was tuned on, whatever Simulate's are set to
+    return odds >= AUTO.strong ? 'aggressive' : odds <= autoHold() ? 'defensive' : 'balanced';
   }
 
   /** The cavalry's flank for Auto: up (-1) or down (+1), whichever has less in the way. @param {any} map */

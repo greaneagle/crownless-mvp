@@ -90,7 +90,8 @@
       Object.assign(p, { x: s.mapX, y: s.mapY, good: pick(c, t.goods) });
     }
     // P9-B3: beyond the story's own land the world's parties are bigger (data/world_map.js `armies`).
-    const k = W().regionAt(p.x, p.y, c)?.home ? 1 : W().armies().beyondHome;
+    // P12-27: the story's own land's roaming bands at `bands.home` of their size (Debug, Movement).
+    const k = W().regionAt(p.x, p.y, c)?.home ? (t.kind === 'bandit' ? tun('bands.home', 1) : 1) : W().armies().beyondHome;
     if (k !== 1) for (const id of Object.keys(troops)) troops[id] = Math.max(1, Math.round(troops[id] * k));
     c.parties.push(p);
     CL.diag.log('info', 'Party spawned', { id: p.id, template: t.id, troops: p.troops });
@@ -575,8 +576,7 @@
         if (fa >= fb || !CL.realm.atOdds(c, fa, fb) || sweptDist(a, b) > CONTACT) continue;
         // A skirmish, not a war: the loser loses a man or two and falls back home, the winner at
         // most one, so the border fights never strip either kingdom's roads of patrols.
-        const assessed = A().estimate(a.troops, b.troops);
-        const aWins = A().next(c) < assessed.odds;
+        const aWins = A().next(c) < A().worldOdds(a.troops, b.troops, A().troopsPower(a.troops), A().troopsPower(b.troops)); // P12-27: the world's own odds
         const [winner, loser] = aWins ? [a, b] : [b, a];
         const lost = A().expand(loser.troops).slice(0, SKIRMISH_LOSS.loser[A().int(c, 0, 1)]);
         const won = A().next(c) < SKIRMISH_LOSS.winnerChance ? A().expand(winner.troops).slice(0, 1) : [];
@@ -760,6 +760,7 @@
     T?.register('pursuit.ratio', { group, label: 'Bands chase you at', unit: '× your strength', help: "P12-12: a band hunts you only when its strength is at least this share of your company's.", default: CHASE_RATIO, min: 0.2, max: 5, step: 0.05, kind: 'number' });
     T?.register('retreat.even', { group, label: 'Retreat: at equal speed', unit: 'chance', help: 'P12-12: the chance to slip away from a party exactly as fast as you.', default: 0.5, min: 0.15, max: 0.85, step: 0.01, kind: 'number' });
     T?.register('retreat.slope', { group, label: 'Retreat: weight of speed', unit: '', help: 'P12-12: how much each tenth of speed you have over them (or they over you) adds to (or takes from) the chance to slip away, ×0.1.', default: RETREAT, min: 0, max: 5, step: 0.05, kind: 'number' });
+    T?.register('bands.home', { group, label: 'Bands at home, sized', unit: '×', help: "P12-27: the roaming bands that form in the story's own land are this share of their size (each kind at least one).", default: 1, min: 0.3, max: 1.5, step: 0.05, kind: 'number' });
     T?.register('retreat.lose', { group, label: 'Retreat: trail lost for', unit: 'days', help: 'P12-12: after you slip away, the band leaves you alone this long.', default: IGNORE_AFTER.retreat, min: 0, max: 3, step: 0.05, kind: 'number' });
   }
   const tun = (id, fallback) => CL.tuning?.get(id) ?? fallback;
@@ -846,9 +847,18 @@
     const help = CL.reinforce.forAuto(c, e);
     const ownTroops = mergeTroops(A().playerTroops(c), ...help.list.filter((j) => j.side === 'ally').map((j) => j.troops));
     const enemyTroops = mergeTroops(e.troops, ...help.list.filter((j) => j.side === 'enemy').map((j) => j.troops));
-    const ownPower = A().playerPower(c) + help.allyPower;
+    const ownPower = A().oddsStrength(c) + help.allyPower; // P12-27: the hero as the odds weigh them
     const enemyPower = A().troopsPower(e.troops) + help.enemyPower;
-    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower), help, ownTroops, enemyTroops };
+    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower, false, A().playerExtra(c)), help, ownTroops, enemyTroops };
+  }
+
+  /** P12-26: the odds Auto plans by (js/autoresolve.js planOdds), with the same help as autoEstimate. */
+  function planOdds(c = CL.campaign, e = current(c)) {
+    if (!e) return null;
+    const help = CL.reinforce.forAuto(c, e);
+    const ownTroops = mergeTroops(A().playerTroops(c), ...help.list.filter((j) => j.side === 'ally').map((j) => j.troops));
+    const enemyTroops = mergeTroops(e.troops, ...help.list.filter((j) => j.side === 'enemy').map((j) => j.troops));
+    return A().planOdds(ownTroops, enemyTroops, A().playerPower(c, A().PLAN.hero) + help.allyPower, A().troopsPower(e.troops) + help.enemyPower);
   }
 
   function autoResolve() {
@@ -1061,6 +1071,7 @@
     attack,
     autoResolve,
     autoEstimate,
+    planOdds,
     onBattleResolved,
     sanitize,
   };

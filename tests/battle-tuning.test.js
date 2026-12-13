@@ -59,31 +59,37 @@ test('a battle where nobody can close ends: after 45 s without a blow the enemy 
 test('SC-37: auto-resolve counts the company’s soldiers for fighting in ranks, and a won fight costs fewer', () => {
   const { CL } = loadGame();
   const A = CL.autoresolve;
-  assert.equal(A.COMPANY_FACTOR, 1.5);
-  assert.equal(CL.tuning.get('odds.hero'), 0.6, 'P12-14: the hero counts 0.6 of their profile (was 1.05)');
+  assert.equal(A.COMPANY_FACTOR, 1.2, 'P12-24: 1.5 before');
+  assert.equal(CL.tuning.get('odds.hero'), 1, 'P12-27: the hero counts their whole profile in the odds, with the fighters counted (P12-14 0.6, 1.05 before)');
+  assert.equal(A.WORLD_HERO, 0.6, 'P12-27: and 0.6 in the world’s own judgements (chases, XP)');
   assert.ok(A.lossChance(A.WINNER_LOSS, 10, 5) < 0.35 * 0.5, 'below the old 0.35 × odds');
   assert.equal(A.WINNER_LOSS.min, 0.05);
 });
 
 // ---- P12-14: tempo, morale and the re-anchored odds ----
 
-test('P12-14: ordinary soldiers have half as much health again and take half as long again between blows and shots', () => {
+test('P12-14, P12-24: the tempo is the data’s by default, and Debug (Tempo) still moves each part', () => {
   const { CL } = loadGame();
   const P = CL.profile;
+  const t = CL.content.troop('footman');
   const foot = P.resolve({ troop: 'footman' });
   const hunter = P.resolve({ troop: 'hunter' });
-  const t = CL.content.troop('footman');
-  assert.equal(foot.hp, Math.round(t.hp * 1.5));
-  assert.equal(foot.damage, t.damage, 'blows hit as hard as before');
-  assert.ok(Math.abs(foot.cooldown.ai - 0.68 * 1.5) < 1e-9, 'a sword: 0.68 s → 1.02 s');
-  assert.ok(Math.abs(hunter.ranged.cooldown - 1.6 * 1.5) < 1e-9, 'a shortbow: 1.6 s → 2.4 s');
+  // P12-24: back to 1 (P12-14 had health and the time between blows and shots at 1.5).
+  for (const id of ['troopHp', 'troopDamage', 'troopCooldown', 'troopShot']) assert.equal(P.tempoOf(id), 1, id);
+  assert.equal(foot.hp, t.hp);
+  assert.equal(foot.damage, t.damage);
+  assert.ok(Math.abs(foot.cooldown.ai - 0.68) < 1e-9, 'a sword: 0.68 s');
+  assert.ok(Math.abs(hunter.ranged.cooldown - 1.6) < 1e-9, 'a shortbow: 1.6 s');
   const hero = P.resolve({ hero: CL.campaign, equipment: CL.campaign.equipment });
   assert.ok(hero.cooldown.hero < 0.8, 'the hero keeps their own pace');
   // Debug (Tempo) moves them, and Simulate's strengths follow.
   const before = CL.autoresolve.troopPower('footman');
-  assert.ok(CL.tuning.set('tempo.troopHp', 1));
-  assert.equal(P.resolve({ troop: 'footman' }).hp, t.hp);
-  assert.ok(CL.autoresolve.troopPower('footman') < before);
+  assert.ok(CL.tuning.set('tempo.troopHp', 1.5));
+  assert.ok(CL.tuning.set('tempo.troopCooldown', 1.5));
+  assert.equal(P.resolve({ troop: 'footman' }).hp, Math.round(t.hp * 1.5));
+  assert.ok(Math.abs(P.resolve({ troop: 'footman' }).cooldown.ai - 0.68 * 1.5) < 1e-9);
+  assert.ok(CL.tuning.set('tempo.troopCooldown', 1));
+  assert.ok(CL.autoresolve.troopPower('footman') > before);
   CL.tuning.reset('all');
   assert.equal(CL.autoresolve.troopPower('footman'), before);
 });
@@ -107,4 +113,21 @@ test('P12-14: a seeded 10 v 10 lasts long enough to look and order (a wide band,
   const mean = (k) => ends.reduce((n, t) => n + t[k], 0) / ends.length;
   assert.ok(mean('end') >= 22 && mean('end') <= 80, `ends at ${mean('end').toFixed(1)} s`);
   assert.ok(mean('decisive') - mean('firstContact') >= 9, `contact to the decisive moment ${(mean('decisive') - mean('firstContact')).toFixed(1)} s`);
+});
+
+test('P12-25: the fortune of the day, a blow’s spread and the walls’ odds are in Debug, off or as before by default', () => {
+  const { CL, g } = battle();
+  assert.equal(CL.tuning.get('melee.fortune'), 0);
+  assert.equal(CL.tuning.get('melee.spread'), 0);
+  assert.equal(CL.tuning.get('odds.walls'), 3);
+  assert.equal(g.fortune, null, 'no draw at 0, so seeded battles are unchanged');
+  // On: one draw a side for the whole battle, within the share either way.
+  assert.ok(CL.tuning.set('melee.fortune', 0.2));
+  const on = { CL };
+  CL.combat.startBattle({ id: 't', name: 't', map: 'open_country', waves: [{ looter: 6 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 } });
+  const f = CL.game.fortune;
+  for (const side of ['ally', 'enemy']) assert.ok(f[side] >= 0.8 && f[side] <= 1.2, `${side} ${f[side]}`);
+  // Never in a tournament bout.
+  on.CL.combat.startBattle({ id: 'tourney_bout', name: 'lists', map: 'tourney_lists', waves: [{ mercenary: 1 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, duel: { opponent: { name: 'Ser Halvard', troop: 'mercenary', hp: 90, damage: 9, armor: 3 }, kit: { weapon: 'arming_sword' } } });
+  assert.equal(on.CL.game.fortune, null);
 });

@@ -579,3 +579,31 @@ Slow suites, run once on the branch:
 - Fail, the same as on `main`:
   - the `campaign-bots` stall test ("seed 4 never won"), run alone on `main` with the same result;
   - `phase7-exit` seed 1 (10 hardship warnings) and seed 2 (no soldiers at day 100), already on Still open.
+
+## P12-24 (6.24.0): battle balance after accuracy and tempo
+
+- **The assault's trace:** 6.12.0 won 4 of 10 (30.6 defenders killed a battle), 6.23.0 none (7.2). Undone alone, misses off 7.4, the cleave 7.9, P12-14's tempo 14.5, morale's fall at 15 5.2; misses, cleave and tempo together 23.9.
+- **Each lever alone** (16, through Debug, every parity row; fought/odds): none passes alone. Tempo off mends the siege defence (60/62) and helps the lone hero (65) and close×8@100 (45); the sword's 3 foes mends the lone hero (73) and close×8@100 (55) but halves the siege defence (15); misses, aim, morale's fall and the ram move little. The full table: `git show 3c76c47:docs/changes/p12-24.md`.
+- **The tries:** 1, tempo 1, hero 0.3, company 1.2: four rows fail; 2, the same with the skirmish power 3: three fail. The hero at 0.3 left the Gate C bot fighting nothing in 7 of 12 openings (0.45: 4; 0.6: none), so the owner kept 0.6: four rows fail (the lone hero 65/87, close 100/74, outnumbered 5/41, the siege attack 0/25).
+- **Why the rest won't close:** at tempo 1 fought fights are near certain (the side ahead wins about every time); the odds are a slope; weights shift or steepen it but cannot make it a step.
+- **Reviews** (6.24.0 / 6.23.0): duel-lab 80, the timer wins every duel; masher against a huscarl 63 / 46%. Tactics lab 20, equal armies at 60, win %: passive hero, open: charge 20/100, Auto 55/90, line 100/100; hill: charge 15/100, Auto 0/85, line 100/100; active: Auto 100/100 open, 25/95 hill. Economy (12 × 60 days): wins 42.3/44.1, money day 60 209/372. Prototype G 60 × 3: presets 648 crowns and 22 soldiers, expert 233 and 16 (6.23.0's night run: 45 and 2, 18 and 2). Early game (90 starts a pilot: 6 realms × 5 origins × 3 seeds; first written as 30, corrected at P12-25): forced in week 1 0%; the careful start beaten 47/23%. `campaign-bots`: seed 4 never wins on both.
+
+## P12-25 (6.25.0): fought fights against the odds
+
+- **The code:** fights are near certain because a blow's damage is fixed (the only draws are misses, arrow cover, start timers and spawn spots). Auto's even fights are a mirror: both sides are quoted between Auto's thresholds and choose Balanced, so the map's small edge decides. The walls' odds moved with `ODDS_POWER` since P12-24.
+- **Each lever alone** (through Debug, fought/odds; small fights 40 seeds, big and siege 20): no lever mends the lone hero (65), outnumbered (5) or the siege attack (0). The power 5–6 mends close (100/85–89). The fortune of the day at 15% lifts the lone hero to 78 and outnumbered to 13 but drops close×8@100 to 35/57; a blow's spread does little; the company at 1.0 and the hero at 0.45 break more than they mend; the careful week stays 40–48%. The full table: `git show 8b1e2cb:docs/changes/p12-25.md`.
+- **The tries** (6.24.0 power 3 / power 6 / power 4): close 100/74, 89, 80; outnumbered 5/41, 32, 38; careful week 1 beaten 42%, 43%, 33%; economy wins/losses in 60 days 42.3/13.0, 52.3/8.1, 50.7/8.5; Prototype G presets 648 crowns and 22 soldiers, 32 and 2, 150 and 18; expert 233 and 16, 42 and 5, 82 and 6 (3 campaigns a style). Steeper odds send players who fight in person into near-even fights they do not win, against B-01; the owner kept 3.
+- **Checks:** `npm test` 1246/1246, lint clean; browser battle and sieges pass. Open for P12-26: the four parity rows, the careful week, Auto in even fights.
+
+## P12-26 (6.26.0): strength sums against fought fights
+
+- **The trace:** the sums add each fighter's strength, so one fighter worth three counts as three; in a melee numbers count too (Lanchester's square law). Outnumbered (6 against 11) and the lone hero (1 against 3) are where the numbers differ most.
+- **Fighters counted** (`n1`: fighters 1, power 4, hero 1.0) put every small row in its band (the lone hero 65/54, close 100/82, outnumbered 5/11, close×8@100 45/33) and the careful week falls to 17% beaten, with contract bands sized by the counted strength. But a new lone hero is then quoted honestly and the Gate C bot hardly fights: 1 pass of 12, 1.2 wins (6.25.0: 12 and 8.6). The hero at 1.2: 0 and 0. The siege attack stays 0 of 20 (the fight's own). The full table: the P12-26 merge's change note (`git show 07ad565:docs/changes/p12-26.md`).
+- **The owner's choice** (2026-12-12): keep 6.25.0's odds; ship the levers off, the AI's own plan odds (before, a quote lever moved the enemy and Auto too) and the bot reading the player's odds.
+- **Checks:** `npm test` 1247/1247, lint clean (2 old warnings); browser battle, sieges, settlement and assault 60/60. Open: the opening under honest odds, the siege attack, Auto in even fights.
+
+## P12-27 (6.27.0): the opening under honest odds
+
+- **The change:** Simulate counts the fighters (fighters 1, power 4, hero 1.0); contract bands of two at least, sized at 0.7 of the templates' strength (the owner's c1, 2026-12-12). The world keeps its own judgements: the hero at 0.6 in chases, intimidation, armies and XP (`WORLD_HERO`); the world's own fights by 6.26.0's odds (`worldOdds`); walls uncounted (`odds.wallsNumbers` 0). The campaign bot reads the odds Simulate shows, with the bands that would ride in.
+- **Measured:** parity lone hero 65/54, close 100/82, outnumbered 5/11, close×8@100 45/33, veterans×6@100 95/77; siege attack 0/18 (open), defence 60/60. Gate C 12 of 12, 10.9 wins; economy 51.3 wins, 10.0 losses; Prototype G presets 1295 crowns, 35 soldiers; expert 782, 29. The careful first week beaten in 60% of starts (target 23%, not met: the bot fights twice as often and loses about as quoted). The full tables: the P12-27 merge's change note (`git show 4d1ce87:docs/changes/p12-27.md`).
+- **Checks:** `npm test` 1248/1248, lint clean (2 old warnings); browser battle, sieges, settlement, assault and extras 64/64; slow campaign-bots, phase7-exit, phase9-exit, second-world, test-world pass. phase8-exit fails, also on `main` before the task (not investigated). Open: the siege attack, the careful week, Auto in even fights.

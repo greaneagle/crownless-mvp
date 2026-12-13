@@ -659,7 +659,7 @@
     const pa = powerOf(c, a);
     const pb = powerOf(c, b);
     const assessed = A().estimate(armyTroops(c, a), armyTroops(c, b), pa, pb);
-    const aWins = A().next(c) < assessed.odds;
+    const aWins = A().next(c) < A().worldOdds(armyTroops(c, a), armyTroops(c, b), pa, pb); // P12-27: the world's own odds
     const [paAdjusted, pbAdjusted] = [assessed.ownPower, assessed.otherPower];
     const [w, l, pw, pl] = aWins ? [a, b, paAdjusted, pbAdjusted] : [b, a, pbAdjusted, paAdjusted];
     let lost = 0;

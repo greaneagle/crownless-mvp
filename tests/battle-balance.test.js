@@ -16,18 +16,19 @@ function field(enemies = { looter: 3 }, company = []) {
   return { CL, g: CL.game };
 }
 
-test('the odds follow the square law: the stronger side wins more often than its share of the strength', () => {
+test('the odds follow a power law: the stronger side wins more often than its share of the strength', () => {
   const { CL } = loadGame();
   const A = CL.autoresolve;
-  assert.equal(A.ODDS_POWER, 2);
+  assert.equal(A.ODDS_POWER, 4, 'P12-27: the fourth power with the fighters counted (P12-24 the cube, the square law before)');
   assert.equal(A.winChance(5, 5), 0.5);
-  assert.equal(A.winChance(2, 1), 0.8, '2 : 1 is 80%, not 67%');
-  assert.ok(Math.abs(A.winChance(3, 2) - 9 / 13) < 1e-12);
+  assert.equal(A.winChance(2, 1), 0.9, '2 : 1 is 16 : 1, kept at 90%');
+  assert.ok(Math.abs(A.winChance(3, 2) - 81 / 97) < 1e-12);
+  assert.ok(Math.abs(A.winChance(2, 1, true) - 8 / 9) < 1e-12, 'an assault on a wall: its own power, 3 (P12-25)');
   assert.equal(A.winChance(100, 1), 0.9, 'still never certain');
   assert.equal(A.winChance(1, 100), 0.1);
   assert.equal(A.winChance(0, 0), 0.1);
   const lines = A.explain(CL.campaign, { looter: 3 });
-  assert.match(lines.at(-1), /numbers count twice over/);
+  assert.match(lines.at(-1), /counts its fighters too/);
 });
 
 test('enemy shields cover their own: a raised shield beside an enemy takes the blow meant for it', () => {
@@ -151,4 +152,61 @@ test('a stalled fight with waves still to come: the stuck enemies slip away and 
   assert.equal(e.alive, false, 'gone');
   assert.equal(g.wave, 2, 'the next wave is on the field');
   assert.equal(g.mode, 'battle');
+});
+
+test('P12-26: fighters counted, the walls’ floor and Auto’s line are in Debug, as before by default; the AI plans by its own odds', () => {
+  const { CL } = loadGame();
+  const A = CL.autoresolve;
+  const c = CL.campaign;
+  // P12-27: on by default, at the fourth power; this test turns them back to 6.26.0's to read the off state.
+  assert.ok(CL.tuning.set('odds.numbers', 0) && CL.tuning.set('odds.power', 3));
+  assert.equal(CL.tuning.get('odds.wallsLeast'), 0.1);
+  assert.equal(CL.tuning.get('auto.hold'), CL.prep.AUTO.weak);
+  // Off: the fighters change nothing, and the AI's odds are Simulate's.
+  assert.equal(A.winChance(5.5, 3, false, 1, 3), A.winChance(5.5, 3));
+  assert.equal(A.counted(7, 4), 7);
+  const pp = A.playerPower(c);
+  assert.equal(A.planOdds(A.playerTroops(c), { looter: 3 }, pp, A.troopsPower({ looter: 3 })), A.estimate(A.playerTroops(c), { looter: 3 }, pp, A.troopsPower({ looter: 3 })).odds);
+  assert.equal(A.playerBodies(c), 1 + (CL.companion.fit() ? 1 : 0) + CL.retinue.fighters(c).length + c.roster.filter((s) => s.woundedUntil === null).length);
+  // On (Lanchester's square law): one fighter worth three is an even match for three.
+  assert.ok(CL.tuning.set('odds.numbers', 1));
+  assert.equal(A.winChance(3, 1, false, 1, 3), 0.5);
+  assert.equal(A.counted(7, 4), 28);
+  // The AI's plan odds do not move with Simulate's levers.
+  const before = A.planOdds({}, { looter: 3 }, A.playerPower(c, A.PLAN.hero), 3);
+  assert.ok(CL.tuning.set('odds.power', 5) && CL.tuning.set('odds.hero', 1.2));
+  assert.equal(A.planOdds({}, { looter: 3 }, A.playerPower(c, A.PLAN.hero), 3), before);
+  // The walls' floor.
+  assert.ok(CL.tuning.set('odds.wallsLeast', 0.05));
+  assert.equal(A.winChance(1, 100, true), 0.05);
+  assert.equal(A.winChance(1, 100), 0.1, 'the field keeps its floor');
+});
+
+test('P12-27: the opening under honest odds: fighters counted, the whole hero in the odds, small contract bands; the world as before', () => {
+  const { CL } = loadGame();
+  const A = CL.autoresolve;
+  const c = CL.campaign;
+  assert.equal(CL.tuning.get('odds.numbers'), 1);
+  assert.equal(CL.tuning.get('odds.power'), 4);
+  assert.equal(CL.tuning.get('odds.hero'), 1);
+  assert.equal(CL.tuning.get('contracts.least'), 2);
+  assert.equal(CL.tuning.get('contracts.strength'), 0.7);
+  // Debug only, as before by default.
+  assert.equal(CL.tuning.get('bands.home'), 1);
+  assert.equal(CL.tuning.get('opening.gold'), -1);
+  assert.equal(CL.tuning.get('opening.recruits'), 0);
+  assert.equal(CL.tuning.get('odds.wallsNumbers'), 0);
+  // One fighter worth three against three: even; the walls keep their summed strength.
+  assert.equal(A.winChance(3, 1, false, 1, 3), 0.5);
+  assert.equal(A.winChance(3, 2, true, 1, 3), A.winChance(3, 2, true));
+  // Simulate weighs the whole hero; the world's judgements keep 0.6 (a band's chase, XP).
+  assert.ok(Math.abs(A.oddsStrength(c) - A.playerPower(c, 1)) < 1e-9);
+  assert.ok(Math.abs(A.playerPower(c) - A.playerPower(c, A.WORLD_HERO)) < 1e-9);
+  assert.ok(A.oddsStrength(c) > A.playerPower(c));
+  // The AI still plans by the odds it was tuned on.
+  assert.deepEqual({ ...A.PLAN }, { hero: 0.6, power: 3 });
+  // A contract band may be two.
+  const t = CL.content.get('contracts', 'bandit_hunt');
+  const sizes = Array.from({ length: 40 }, () => A.bodies(CL.contracts.rollTroops({ ...c, roster: [] }, t)));
+  assert.ok(Math.min(...sizes) >= 2);
 });
