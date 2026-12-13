@@ -43,6 +43,7 @@ function testWorld(content) {
   delete C.factions[THIRD].story;
   C.factions.northmark = { ...C.factions.northmark, name: 'Northmark Crown', short: 'Northmark' };
   C.factions.sunhold = { ...sun, name: 'Sunhold League', short: 'Sunhold' };
+  C.settlements.dunmarsh.services = [...C.settlements.dunmarsh.services, 'recruit']; // P13-00: Sunhold's opening starts here, and its start hires
   for (const id of THIRD_LANDS) {
     C.settlements[id].ownerFaction = THIRD;
     delete C.settlements[id].seat; // the Iron Reach has no fort or town: its villages have no seat (P8-02)

@@ -67,7 +67,7 @@ test('recruits depend on the settlement owner and its services', () => {
   assert.deepEqual(Array.from(CL.party.recruitsHere()), ['recruit', 'skirmisher', 'mercenary']);
   assert.equal(CL.party.recruit('levy'), false, 'Aurelian town does not train Valedorn levies');
   assert.equal(CL.party.recruit('recruit'), true);
-  CL.campaign.world.location = 'oakford'; // village: trade + rest only
+  CL.campaign.world.location = 'highmere'; // village: trade + rest only (P13-00: Oakford, the opening's start, now hires)
   assert.deepEqual(Array.from(CL.party.recruitsHere()), []);
   assert.equal(CL.party.canRest(), true);
   CL.campaign.world.location = null; // open map

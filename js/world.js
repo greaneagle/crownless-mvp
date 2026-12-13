@@ -107,16 +107,16 @@
   // P10-00: terrain is read for every party at every step, and rebuilding the roads each time cost the
   // bigger world (4.2.0) more than twice the time. Kept until the map's roads or the places change.
   let roadCache = { roads: null, places: null, segs: [] };
-  function roadSegments() {
-    const roads = map().roads;
-    const places = CL.content.table('settlements');
+  function roadSegments(m = map(), places = CL.content.table('settlements')) {
+    const roads = m.roads || [];
     if (roadCache.roads === roads && roadCache.places === places) return roadCache.segs;
     const segs = [];
     roadCache = { roads, places, segs };
     for (const road of roads) {
       for (let i = 1; i < road.length; i++) {
-        const a = settlement(road[i - 1]);
-        const b = settlement(road[i]);
+        const a = places[road[i - 1]];
+        const b = places[road[i]];
+        if (!a || !b) continue;
         // With its bounding box, so a point far from the road is passed over at once.
         segs.push([a.mapX, a.mapY, b.mapX, b.mapY, Math.min(a.mapX, b.mapX), Math.max(a.mapX, b.mapX), Math.min(a.mapY, b.mapY), Math.max(a.mapY, b.mapY)]);
       }
@@ -147,18 +147,22 @@
    * a forest; otherwise grass. The Border March has roads, forests and grass only.
    */
   function terrainAt(x, y) {
-    const m = map();
+    return terrainOn(map(), CL.content.table('settlements'), x, y);
+  }
+
+  /** P13-00: the ground at a point of any map's data `m` with its places `places` (content checks read a pack's). */
+  function terrainOn(m, places, x, y) {
     const waters = m.waters || [];
-    for (const w of waters) for (const c of w.crossings || []) if (mapDist(x, y, c.x, c.y) <= c.r) return c.kind;
-    const k = aspect();
+    const k = m.aspect ?? MAP_ASPECT_DEFAULT;
+    for (const w of waters) for (const c of w.crossings || []) if (Math.hypot(c.x - x, (c.y - y) * k) <= c.r) return c.kind;
     const rw = m.roadWidth;
-    for (const s of roadSegments()) {
+    for (const s of roadSegments(m, places)) {
       if (x < s[4] - rw || x > s[5] + rw || y < s[6] - rw / k || y > s[7] + rw / k) continue; // too far for this road
       if (distToSegment(x, y, s[0], s[1], s[2], s[3], k) <= rw) return 'road';
     }
     for (const w of waters) if (nearLine(x, y, w.line, w.width, k)) return 'river';
     for (const a of m.areas || []) if (inPolygon(x, y, a.poly)) return a.kind;
-    if (m.forests.some((poly) => inPolygon(x, y, poly))) return 'forest';
+    if ((m.forests || []).some((poly) => inPolygon(x, y, poly))) return 'forest';
     return 'grass';
   }
 
@@ -786,6 +790,8 @@
     defaultState,
     sanitize,
     terrainAt,
+    terrainOn,
+    MAP_ASPECT_DEFAULT,
     speedAt,
     speedOf,
     paceOf,

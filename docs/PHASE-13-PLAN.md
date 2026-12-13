@@ -52,7 +52,7 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 
 ---
 
-### P13-00 · The opening's cast and baseline (S) — no version (tools and data checks)
+### P13-00 · The opening's cast and baseline (S) — no version (tools and data checks); ✅ Done (7.0.1 at merge: the start villages hire)
 
 **Now.** Each start realm's story cast (`castFor`) has no opening roles.
 
@@ -74,6 +74,12 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 **Out.** Writing the dialogue (P13-04).
 
 **Brief.** Start from `js/story.js` `castFor`, `person`, `data/factions.js` `story`. Run `npm test` and lint.
+
+**Done (2026-12-13).**
+- The cast has the opening's roles for every start realm: `start` (the village), `hideout` (a point about an hour's ride away, over open ground, off the road), `recipient` (home's elder or official), and `giver`, `witness` and `driver` from `data/factions.js` `story.opening`.
+- One casting rule (`castIn`) serves the live game and the content checks. The checks require every start realm to cast the opening: the start hires, a hideout lies within the ride, a recipient is met in the streets.
+- Five start villages did not hire, so they now do. This is the only change to play, and it ships as 7.0.1.
+- `scripts/opening-baseline.js` measured today's openings from creation to the first fight: 4–21 game hours, 1–3 screens and 2–5 guide cards, by origin. The table is in the change note.
 
 ---
 
