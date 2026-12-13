@@ -32,11 +32,12 @@ function runOne({ seed = 1, realm = 'valedorn', origin = 'farmhand' } = {}) {
   const stop = CL.events.on('BattleResolved', (e) => {
     fought ??= { hours: (e.day - start) * 24, win: e.win };
   });
-  const q = CL.content.get('origins', origin)?.quest || 'q1';
+  const q = CL.content.get('origins', origin)?.quest || 'q0';
   // The origin's quest, then (if it ended without a fight, as the peddler's does) the common quest it leads into.
   const r = makeStoryBot(CL, mulberry(seed * 13 + 5), { focus: q, winChance: 1, reloadChance: 0, until: () => Boolean(fought) || CL.story.questStatus(c, q) === 'done' }).play(300);
   const doneAt = fought ? null : (c.day - start) * 24;
-  const r2 = fought || q === 'q1' ? null : makeStoryBot(CL, mulberry(seed * 17 + 3), { focus: 'q1', winChance: 1, reloadChance: 0, until: () => Boolean(fought) }).play(300);
+  // P13-04: the common quest is the rescue (q0).
+  const r2 = fought || q === 'q0' ? null : makeStoryBot(CL, mulberry(seed * 17 + 3), { focus: 'q0', winChance: 1, reloadChance: 0, until: () => Boolean(fought) }).play(300);
   for (const k of ['talks', 'choices', 'travels', 'waits', 'steps']) r.stats[k] += r2?.stats[k] || 0;
   stop();
   const total = Object.values(screens).reduce((a, b) => a + b, 0);

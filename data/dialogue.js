@@ -20,7 +20,7 @@
       id: 'story_elder',
       speaker: '{cast:elder}',
       cast: 'elder',
-      start: [{ if: { quest: 'q1', stage: 'q1_report' }, node: 'q1_report' }, { if: { quest: 'q4', stage: 'q4_declare' }, node: 'q4_road' }, { if: { not: { flag: 'met_elder' } }, node: 'first' }, 'again'],
+      start: [{ if: { quest: 'q1', stage: 'q1_deliver' }, node: 'q1_deliver' }, { if: { quest: 'sq_wagon', stage: 'sq_wagon_report' }, node: 'sq_wagon_report' }, { if: { quest: 'q4', stage: 'q4_declare' }, node: 'q4_road' }, { if: { not: { flag: 'met_elder' } }, node: 'first' }, 'again'],
       nodes: {
         first: {
           text: [
@@ -33,7 +33,7 @@
             { if: { origin: 'peddler' }, text: 'A peddler, by the look of that pack. Trade has been thin since the caravans started vanishing.' }
           ],
           options: [
-            { text: 'Is there work for me?', do: [{ set: 'met_elder' }], next: 'q1_work' },
+            { text: 'Is there work for me?', if: [{ quest: 'q1', is: 'done' }, { quest: 'sq_wagon', is: 'unstarted' }], do: [{ set: 'met_elder' }], next: 'sq_wagon_offer' },
             { text: 'What troubles {cast:home}?', do: [{ set: 'met_elder' }], next: 'troubles' },
             { text: 'Only passing through.', do: [{ set: 'met_elder' }] }
           ]
@@ -50,9 +50,8 @@
             { if: { flag: 'ending', is: 'rival' }, text: '{Cast:rival.colour} over {cast:fort.place}. Strange days. But the war is over, and that is something.' }
           ],
           options: [
-            { text: 'Is there work for me?', if: { quest: 'q1', is: 'unstarted' }, next: 'q1_work' },
-            { text: 'About that work…', if: { quest: 'q1', stage: 'q1_choose_work' }, next: 'q1_work' },
-            { text: 'About that work…', if: { any: [{ quest: 'q1', stage: 'q1_wagon_go' }, { quest: 'q1', stage: 'q1_wagon_back' }, { quest: 'q1', stage: 'q1_bandits' }, { quest: 'q1', stage: 'q1_recruits' }, { quest: 'q1', stage: 'q1_drill' }] }, next: 'q1_progress' },
+            { text: 'Is there work for me?', if: [{ quest: 'q1', is: 'done' }, { quest: 'sq_wagon', is: 'unstarted' }], next: 'sq_wagon_offer' },
+            { text: 'About the grain wagon…', if: { any: [{ quest: 'sq_wagon', stage: 'sq_wagon_go' }, { quest: 'sq_wagon', stage: 'sq_wagon_back' }] }, next: 'sq_wagon_progress' },
             { text: 'What troubles {cast:home}?', next: 'troubles' },
             { text: 'Who holds {cast:fort.place} now?', if: { flag: 'asked_troubles' }, next: 'greywall' },
             { text: 'One of my soldiers was born here: {veteran}.', if: [{ veteran: 3 }, { quest: 'sq_homecoming', is: 'unstarted' }], next: 'sq_home_offer' },
@@ -72,50 +71,48 @@
           text: ['The whole town turns out. {veteran} is seated at the head of the table, red to the ears, while the children ask for the story of every scar. You will hear about this feast in every tavern in the land.'],
           options: [{ text: 'To {veteran}!', do: [{ honourVeteran: 30 }, { complete: 'sq_homecoming' }] }]
         },
-        q1_work: {
+        // P13-04 (D-P13b, D-P13c): the driver's sealed letter. The elder or official knows the seal, pays the
+        // wage and sends you on to the caravan master (Q2).
+        q1_deliver: {
           services: false,
           text: [
-            'Three jobs want doing, and I can pay for one. Fifty crowns, and the town’s thanks.',
-            'A grain wagon waits at {cast:village} and needs bringing home. Reavers out of the {cast:camp} are raiding the roads and need breaking. And {cast:recruiter}, our recruiter, cannot fill the ranks.',
-            { if: { origin: 'farmhand' }, text: 'The wagon would suit you — you know what that grain is worth.' },
-            { if: { origin: 'traveller' }, text: 'You know the roads and the thieves on them by now. The Reavers would suit you.' },
-            { if: { origin: 'noble' }, text: 'A house that wants soldiers again should start with recruits.' },
-            { if: { origin: 'scout' }, text: 'You could find the Reavers before they find you.' },
-            { if: { origin: 'peddler' }, text: '{Cast:recruiter.short} pays a fair word for every recruit; a peddler knows how to strike a bargain.' }
+            'You brought {cast:driver.short} home from {cast:hideout}? Then {cast:start} owes you, and so does {cast:home}.',
+            'A letter? Let me see the seal. The old imperial eagle. I have not seen that wax since I was a child.',
+            'It is the seal on the charter both crowns quarrel over, the one that says who should hold {cast:fort.place}. And the robbers sent the rest of {cast:driver.short}’s post on to their camp?'
+          ],
+          options: [{ text: 'What does it mean?', do: [{ set: 'knows_charter' }, { note: 'The story goes on with {cast:caravan} in {cast:rival_town}, if you want it. Or leave it: the world goes on without it.', quest: 'q1' }, { complete: 'q1' }], next: 'q1_charter' }]
+        },
+        sq_wagon_offer: {
+          services: false,
+          text: [
+            'Work? There is always work. A grain wagon waits at {cast:village} and needs bringing home, and the Reavers watch that road.',
+            'Forty crowns, and the town’s thanks.',
+            { if: { origin: 'farmhand' }, text: 'It would suit you: you know what that grain is worth.' }
           ],
           options: [
-            { text: 'I’ll bring the grain wagon from {cast:village}.', do: [{ start: 'q1' }, { set: 'q1_path', to: 'wagon' }, { stage: 'q1_wagon_go', quest: 'q1' }], next: 'q1_taken' },
-            { text: 'I’ll deal with the Reavers.', do: [{ start: 'q1' }, { set: 'q1_path', to: 'bandits' }, { stage: 'q1_bandits', quest: 'q1' }], next: 'q1_taken' },
-            { text: 'I’ll help {cast:recruiter}.', do: [{ start: 'q1' }, { set: 'q1_path', to: 'recruits' }, { stage: 'q1_recruits', quest: 'q1' }], next: 'q1_taken' },
-            { text: 'Let me think on it.', do: [{ start: 'q1' }] }
+            { text: 'I’ll bring the grain wagon from {cast:village}.', do: [{ start: 'sq_wagon' }], quest: 'sq_wagon', next: 'sq_wagon_taken' },
+            { text: 'Not now.' }
           ]
         },
-        q1_taken: {
+        sq_wagon_taken: {
           services: false,
-          text: [
-            { if: { flag: 'q1_path', is: 'wagon' }, text: 'Good. {Cast:village} lies {cast:village.dir} along the road. Bring the wagon back whole, and yourself with it.' },
-            { if: { flag: 'q1_path', is: 'bandits' }, text: 'Good. Break any band of them you find on the roads, or clear their camp {cast:camp.dir} of town. Mind your numbers.' },
-            { if: { flag: 'q1_path', is: 'recruits' }, text: 'Good. {Cast:recruiter.short} is in the town. Hire three soldiers and show them they can fight.' },
-            'Your journal will keep the details. Come back when it is done.'
-          ],
+          text: ['Good. {Cast:village} lies {cast:village.dir} along the road. Bring the wagon back whole, and yourself with it.'],
           options: [{ text: 'I’ll see it done.' }]
         },
-        q1_progress: {
+        sq_wagon_progress: {
           services: false,
           cycle: true,
-          text: ['The work is not finished yet, {name}. Check your journal.', '{Cast:home} is counting on you. No hurry — but do not forget us.'],
+          text: ['The wagon is not in yet, {name}. Check your journal.', '{Cast:home} is counting on that grain. No hurry, but do not forget us.'],
           options: [{ text: 'On my way.' }]
         },
-        q1_report: {
+        sq_wagon_report: {
           services: false,
           text: [
-            { if: { flag: 'q1_wagon_safe' }, text: 'The grain is in, and the drivers say you broke the ambush yourself.' },
-            { if: { flag: 'q1_wagon_slipped' }, text: 'The grain is in, and not a sack lost. The drivers say you slipped past the Reavers like a fox.' },
-            { if: { flag: 'q1_path', is: 'bandits' }, text: 'The Reavers will think twice before raiding our road again.' },
-            { if: { flag: 'q1_path', is: 'recruits' }, text: '{Cast:recruiter.short} tells me your recruits held their line. Our recruiter has not smiled like that in years.' },
-            'You have earned your wage. But there is something else — something that came back with you.'
+            { if: { flag: 'sq_wagon_safe' }, text: 'The grain is in, and the drivers say you broke the ambush yourself.' },
+            { if: { not: { flag: 'sq_wagon_safe' } }, text: 'The grain is in, and not a sack lost. The drivers say you slipped past the Reavers like a fox.' },
+            'Here is your wage, and the town’s thanks with it.'
           ],
-          options: [{ text: 'What is it?', do: [{ give: 'charter_fragment' }, { set: 'knows_charter' }, { note: 'The story goes on with {cast:caravan} in {cast:rival_town}, if you want it. Or leave it: the world goes on without it.', quest: 'q1' }, { complete: 'q1' }], next: 'q1_charter' }]
+          options: [{ text: 'Glad to help.', do: [{ complete: 'sq_wagon' }] }]
         },
         q4_road: {
           services: false,
@@ -138,9 +135,9 @@
         q1_charter: {
           services: false,
           text: [
-            'A scrap of parchment with the old imperial seal. Part of a charter — the charter, perhaps, that both crowns say gives them {cast:fort.place}.',
-            'Why would Reavers carry such a thing? Someone is paying them to move it, or to lose it.',
-            'Keep it safe, {name}. A caravan master in {cast:rival_town} lost a sealed packet on the road last month. {Cast:caravan.short} may know more.'
+            'A letter under that seal goes ahead of a charter, to say it is coming. So the charter itself was on that road, and robbers do not take such a thing for the wax.',
+            'Someone is paying them to move it, or to lose it.',
+            'Keep the letter safe, {name}. {Cast:caravan}, in {cast:rival_town}, lost a sealed packet to the same road last month. Show {cast:caravan.short} the seal.'
           ],
           options: [{ text: 'I’ll keep it safe.' }]
         },
@@ -172,23 +169,13 @@
       id: 'story_recruiter',
       speaker: '{cast:recruiter}',
       cast: 'recruiter',
-      start: [{ if: [{ quest: 'q1', stage: 'q1_recruits' }, { not: { flag: 'q1_brun_advance' } }], node: 'q1' }, 'talk'],
+      start: 'talk',
       nodes: {
-        q1: {
-          services: false,
-          text: [
-            'So {cast:elder.short} sent you. Good. I need three strong backs before the Reavers grow bolder.',
-            'Hire them here. I’ll put fifteen crowns toward the first, and you can drill them on the road.'
-          ],
-          options: [{ text: 'Thank you.', do: [{ gold: 15 }, { set: 'q1_brun_advance' }], next: 'talk' }]
-        },
         talk: {
           cycle: true,
           text: [
             'Strong backs and steady hands wanted. Coin up front.',
-            'A levy with a full belly fights twice as hard.',
-            { if: { quest: 'q1', stage: 'q1_recruits' }, text: 'Three, {cast:elder.short} said. You have hired {flag:q1_hired} so far.' },
-            { if: { quest: 'q1', stage: 'q1_drill' }, text: 'Now take them out and win a fight. Nothing teaches like the first one.' }
+            'A levy with a full belly fights twice as hard.'
           ],
           options: [
             { text: 'Any advice for a growing company?', if: [{ soldiers: 3 }, { quest: 'sq_larders', is: 'unstarted' }], next: 'sq_larders_offer' },
@@ -219,6 +206,71 @@
         }
       }
     },
+    // ---- P13-04: the opening's people (data/factions.js story.opening, cast from your realm).
+    // The giver, in the start village's Talk to list: the witness joins you and the giver pays for two more.
+    opening_giver: {
+      id: 'opening_giver',
+      speaker: '{cast:giver}',
+      cast: 'giver',
+      place: '@start',
+      visible: { not: { quest: 'q0', is: 'unstarted' } },
+      start: [{ if: { quest: 'q0', stage: 'q0_ask' }, node: 'ask' }, { if: { quest: 'q0', stage: 'q0_gather' }, node: 'gather' }, { if: { quest: 'q0', is: 'active' }, node: 'go' }, 'after'],
+      nodes: {
+        ask: {
+          services: false,
+          text: [
+            'You there, with the sword. {Cast:driver} took the carts out at dawn for {cast:home} and never came there. Robbers had {cast:driver.him}.',
+            '{Cast:witness} saw them drag {cast:driver.him} off to {cast:hideout}. Two of them, maybe more.',
+            'Take {cast:witness.short}: {cast:witness.he} knows the way. And here is a purse for two more men. They will follow a sword when the fee is paid.'
+          ],
+          options: [
+            {
+              text: 'I’ll bring {cast:driver.short} back.',
+              do: [{ recruit: '@crown', name: '@witness', if: { not: { flag: 'q0_witness' } } }, { set: 'q0_witness' }, { stage: 'q0_gather', quest: 'q0' }, { stage: 'q0_mill', quest: 'q0', if: { soldiers: 3 } }],
+              next: 'sent'
+            }
+          ]
+        },
+        sent: {
+          services: false,
+          text: ['{Cast:witness.short} is with you. Enlist the others here: the purse pays. Then go, before they move {cast:driver.him}.'],
+          options: [{ text: 'I’ll see to it.' }]
+        },
+        gather: {
+          services: false,
+          text: ['Not alone, and not with so few. Enlist the men the purse pays for, then go.'],
+          options: [{ text: 'I will.' }]
+        },
+        go: {
+          services: false,
+          cycle: true,
+          text: ['{Cast:hideout}. {Cast:witness.short} knows the way. Bring {cast:driver.him} home.', 'Every hour they keep {cast:driver.short}, the worse for {cast:driver.him}.'],
+          options: [{ text: 'On my way.' }]
+        },
+        after: {
+          cycle: true,
+          text: ['{Cast:driver.short} is home and mending. {Cast:start} will not forget it.', 'The road is quieter since you went out to {cast:hideout}. A little.'],
+          options: [{ text: 'Glad to help.' }]
+        }
+      }
+    },
+    // The driver, freed at the hideout (a stage's scene): the sealed letter, and who it is for.
+    opening_driver: {
+      id: 'opening_driver',
+      speaker: '{cast:driver}',
+      cast: 'driver',
+      start: 'free',
+      nodes: {
+        free: {
+          services: false,
+          text: [
+            '{Cast:driver.short} rubs the rope burns on {cast:driver.his} wrists. “They took the carts, and the post with them, on to their camp on the {cast:rival_town} road. All but this. I had it sewn in my coat.”',
+            'A letter, sealed under the old imperial eagle. “It is for {cast:recipient} in {cast:home}. I am in no state to take it. Will you?”'
+          ],
+          options: [{ text: 'I’ll take it to {cast:home}.', do: [{ give: 'sealed_letter' }, { note: '{Cast:driver.short} gave you a sealed letter for {cast:recipient} in {cast:home}.', quest: 'q0' }, { complete: 'q0' }, { start: 'q1' }] }]
+        }
+      }
+    },
     // ---- P10-05: the origins' people (data/origins.js, the opening quests in data/quests.js).
     // The unhorsed traveller's innkeeper: your start town's own, while the opening quest needs them.
     origin_innkeeper: {
@@ -243,7 +295,7 @@
             'Is that your horse at my trough? Ha! Then the road has a new captain on it.',
             'If you want work, {cast:elder} has more of it than hands. Go and see. And you will hear the map can run faster, if you are in a hurry: the button by the zoom.'
           ],
-          options: [{ text: 'I’ll go and see.', do: [{ set: 'origin_done' }, { complete: 'o_traveller' }, { start: 'q1' }] }]
+          options: [{ text: 'I’ll go and see.', do: [{ set: 'origin_done' }, { complete: 'o_traveller' }, { start: 'q0' }] }]
         }
       }
     },
@@ -269,7 +321,7 @@
             'Broken, or run off? Either way the road is ours again, and you found them faster than anyone I have sent. You have quick feet and quicker eyes. Keep them.',
             'There is more work in town than I can fill. {Cast:elder} has the most of it. And the map runs faster if you are in a hurry: the button by the zoom.'
           ],
-          options: [{ text: 'I’ll go and see.', do: [{ attribute: 'agi', by: 1 }, { note: 'The road taught you something: +1 Agility.', quest: 'o_scout' }, { set: 'origin_done' }, { complete: 'o_scout' }, { start: 'q1' }] }]
+          options: [{ text: 'I’ll go and see.', do: [{ attribute: 'agi', by: 1 }, { note: 'The road taught you something: +1 Agility.', quest: 'o_scout' }, { set: 'origin_done' }, { complete: 'o_scout' }, { start: 'q0' }] }]
         }
       }
     },
@@ -295,7 +347,7 @@
             'The grain is in, and the price came down a little for it. That is trade. Here: the rest of what I promised.',
             'If you want more than grain, {cast:elder} has work for a band with guards. And the map runs faster if you are in a hurry: the button by the zoom.'
           ],
-          options: [{ text: 'I’ll go and see.', do: [{ gold: 45 }, { note: 'The merchant paid you for the deal.', quest: 'o_peddler' }, { set: 'origin_done' }, { complete: 'o_peddler' }, { start: 'q1' }] }]
+          options: [{ text: 'I’ll go and see.', do: [{ gold: 45 }, { note: 'The merchant paid you for the deal.', quest: 'o_peddler' }, { set: 'origin_done' }, { complete: 'o_peddler' }, { start: 'q0' }] }]
         }
       }
     },
@@ -330,7 +382,7 @@
             'You brought him home. Your father would have wept to see it.',
             'Take this. It hung over his hearth: your grandfather’s axe. Older than the debt and worth more than it, to us. Now go and make the name worth something again. {Cast:elder} in the town square is always looking for a sword.'
           ],
-          options: [{ text: 'I will.', do: [{ equip: 'hand_axe' }, { note: 'Old Tam gave you your grandfather’s axe.', quest: 'o_noble' }, { set: 'origin_done' }, { complete: 'o_noble' }, { start: 'q1' }] }]
+          options: [{ text: 'I will.', do: [{ equip: 'hand_axe' }, { note: 'Old Tam gave you your grandfather’s axe.', quest: 'o_noble' }, { set: 'origin_done' }, { complete: 'o_noble' }, { start: 'q0' }] }]
         }
       }
     },
@@ -407,8 +459,8 @@
         intro: {
           text: [
             '{Cast:caravan.short}, master of the {cast:rival_town} caravans — what is left of them. Reavers hit my wagons on the road and took a courier’s packet sealed with the old imperial eagle.',
-            { if: { has: 'charter_fragment' }, text: 'Wait — that scrap you carry. The same eagle, the same wax. Where did you find that?' },
-            { if: { not: { has: 'charter_fragment' } }, text: 'Whoever sealed it wanted it to reach {cast:fort.place}. Whoever took it wanted it not to.' },
+            { if: { has: 'sealed_letter' }, text: 'Wait — that letter you carry. The same eagle, the same wax. It was meant to go ahead of the packet.' },
+            { if: { not: { has: 'sealed_letter' } }, text: 'Whoever sealed it wanted it to reach {cast:fort.place}. Whoever took it wanted it not to.' },
             'Bring it back and I will pay eighty crowns, no questions.'
           ],
           options: [

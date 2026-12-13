@@ -29,7 +29,7 @@ test('forged pieces are items of their own, made from the rules; no armoury sell
   assert.equal(CL.content.item('heater_shield+1').stats.block, true, 'a shield still blocks');
   assert.equal(items['arming_sword+3'], undefined, 'twice at most');
   assert.equal(items['nag+1'], undefined, 'horses are not forged');
-  assert.equal(items['charter_fragment+1'], undefined, 'nor quest items');
+  assert.equal(items['sealed_letter+1'], undefined, 'nor quest items');
   for (const s of Object.values(CL.content.table('settlements'))) for (const g of s.gear || []) assert.equal(CL.content.item(g).forgedFrom, undefined, `${s.id} sells ${g}`);
   assert.deepEqual(Array.from(CL.content.validate()), []);
 });

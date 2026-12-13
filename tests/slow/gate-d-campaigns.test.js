@@ -7,6 +7,8 @@
 // run must reach an ending, and together they must reach every ending, every quest stage and every
 // authored branch. P10-04: the seeds are split across the kingdoms (7 each), the story cast from each,
 // and every kingdom's runs must reach an ending.   npm run test:slow
+// P13-04: the plain start begins right after the rescue (the sealed letter, Q1's delivery); the rescue
+// itself is played by tests/slow/origins.test.js, from every origin and kingdom.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { newCampaign, mulberry } = require('../../scripts/simulate-campaign');
@@ -46,7 +48,7 @@ function playOne(seed, realm) {
 }
 
 test(`no quest soft-locks, every ending reachable: ${SEEDS} randomized campaigns from a fresh start, ${PER_REALM} in each kingdom`, () => {
-  const seen = { stages: new Set(), endings: new Set(), q1: new Set(), q2_choice: new Set(), q2_how: new Set(), q3_side: new Set(), mara: new Set() };
+  const seen = { stages: new Set(), endings: new Set(), q2_choice: new Set(), q2_how: new Set(), q3_side: new Set(), mara: new Set() };
   let reloads = 0;
   let CL0 = null;
   const ended = {};
@@ -62,7 +64,6 @@ test(`no quest soft-locks, every ending reachable: ${SEEDS} randomized campaigns
     const f = CL.story.state(CL.campaign).flags;
     for (const s of r.stats.stages) seen.stages.add(s);
     seen.endings.add(f.ending);
-    seen.q1.add(f.q1_wagon_safe || f.q1_wagon_slipped ? 'wagon' : f.q1_hired ? 'recruits' : 'bandits');
     for (const k of ['q2_choice', 'q2_how', 'q3_side']) seen[k].add(f[k]);
     seen.mara.add(f.mara_saved ? 'saved' : f.mara_gone || 'unharmed');
     reloads += r.stats.reloads;
@@ -77,7 +78,7 @@ test(`no quest soft-locks, every ending reachable: ${SEEDS} randomized campaigns
     'every quest stage is reached',
   );
   assert.deepEqual([...seen.endings].sort(), Object.keys(CL.content.get('quests', 'q4').endings).sort(), 'all three endings');
-  assert.deepEqual([...seen.q1].sort(), ['bandits', 'recruits', 'wagon'], 'all three Q1 routes');
+  // P13-04: Q1 is the delivery of the rescue's letter (one stage); its grain wagon is an errand, the bot leaves it.
   // The two ways to sell one side's plans to the other mirror each other and are rare for a random
   // player (hear one side out, then pick the sale from the other: about 1 run in 20, the Crown's way
   // about 1 in 100). Here they count as one branch; tests/q3.test.js walks both every time. (W-07

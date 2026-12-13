@@ -82,7 +82,7 @@
     food_3_days: {id:'food_3_days',name:'Three Days of Food',type:'consumable',slot:null,tier:1,rarity:'common',value:24,weight:3,stats:{food:3},questItem:false},
     smoked_meat: {id:'smoked_meat',name:'Smoked Meat',type:'consumable',slot:null,tier:2,rarity:'common',value:45,weight:3,stats:{food:6},questItem:false},
     // Quest items (protected from sale and capture)
-    charter_fragment: {id:'charter_fragment',name:'Charter Fragment',type:'quest',slot:null,tier:0,rarity:'quest',value:0,weight:0,stats:{},questItem:true},
+    sealed_letter: {id:'sealed_letter',name:'Sealed Letter',type:'quest',slot:null,tier:0,rarity:'quest',value:0,weight:0,stats:{},questItem:true}, // P13-04: the driver's letter under the old imperial eagle (D-P13b)
     courier_packet: {id:'courier_packet',name:'Courier Packet',type:'quest',slot:null,tier:0,rarity:'quest',value:0,weight:1,stats:{},questItem:true},
     mara_token: {id:'mara_token',name:"Mara's Token",type:'quest',slot:null,tier:0,rarity:'quest',value:0,weight:0,stats:{},questItem:true}
   };

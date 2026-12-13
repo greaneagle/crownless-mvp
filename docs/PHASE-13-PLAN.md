@@ -175,7 +175,7 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 
 ---
 
-### P13-04 · The rescue and the handoff (M–L) — 7.4.0
+### P13-04 · The rescue and the handoff (M–L) — 7.4.0; ✅ Done in 7.4.0
 
 **Outcome.** The opening quest `q0`, "The Missing Driver", cast for all six realms, in `data/quests.js` and `data/dialogue.js`:
 1. **Speak to {giver} in {start}.** `guide` points to them; `hold` keeps the player in the village.
@@ -200,6 +200,22 @@ Then:
 **Out.** The origins' own lines (P13-05).
 
 **Brief.** Start from `data/quests.js` (`q1`, `q2`, the origins' quests), `data/dialogue.js` (`story_elder`, `caravan_master`), `data/items.js`. Run `npm test`, lint, `opening.spec.js`, `story.spec.js`; slow `gate-d-campaigns`, `origins`.
+
+**Done (2026-12-13).**
+- **The rescue, `q0` "The Missing Driver"**, cast for all six realms. It is the common quest, and `opening: true` keeps it out of Gate D's four. Its stages:
+  1. **Speak to the giver** in the start village. The giver is on the village's Talk to list; the guide card points there; Leave is held; the village is marked.
+  2. **Gather three.** The witness joins, named (`{ recruit, name: '@witness' }`, once, by a flag), and the giver's purse pays for the rest (`volunteers`). The hold lifts at three.
+  3. **Ride to the hideout and free the driver.** This is one stage, not two: the robbers stand on the hideout, so riding there is meeting them. The hideout is marked, and the ride is leashed with the witness's words ("“Not this way,” says Tam. “The old mill lies east.”", by a new `{compass}`). The band is the first fight (`tutorial`, on `tourney_lists`). It stays on its spot: story bands otherwise roam 4 units, which broke the ring and the route. A tap on a story band's own point now rides to the band.
+  4. **The driver speaks** right after the fight, on the map, through a new stage field `scene` (a conversation that opens while the stage is current, again after a reload). He hands over the **Sealed Letter** (it replaces the Charter Fragment) and names the recipient in the home town. The quest ends; every hold, route and mark lifts.
+- **Q1 is the delivery** (D-P13c): "Take the sealed letter to {recipient} in {home}", marked on the map, no deadline. The elder or official knows the seal, pays the wage (50 crowns, 15 renown, +10 with the crown) and sends you to the caravan master; Q2 is unchanged, and the caravan master notices the letter. The grain wagon is the errand `sq_wagon`, offered after the delivery; the outlaws and recruiter routes and the recruiter's advance are retired.
+- **Until P13-05**, the five origins' quests hand into the rescue (not Q1), and the giver waits in the village. The **plain start** (bots, scripts, most browser tests) is the state right after the rescue, through a quest's new `skip` effects: the letter, Q1 begun, no extra men.
+- **Tuning (two tries):** three robbers lost about half the time to a scripted first-timer who only rushes and strikes; two lose now and then on a phone's stick. Two shipped. A loss is safe and the browser test retries it. Whether two is right for a real new player is for M8.
+- Small fixes on the way: a conversation held on the map returns to the map; the speaker's portrait no longer needs a place.
+- **Tests:**
+  - `tests/story.test.js`: the rescue walked through all six realms' casts, each grant once, the band staying on the hideout, a reload in the scene, every word cast; the plain start; checks for `scene`, `skip` and a recruit's name.
+  - `tests/q1.test.js` rewritten: the delivery, the wagon errand, the retired routes. `cast`, `origins`, `gate-d`, `errands`, `town` and `q2` follow the change.
+  - Browser: `opening.spec.js` plays the whole opening in Valedorn by real input at desktop and phone size, 16 of 16 in a row (there is no `story.spec.js`). `save-export.spec.js` re-signs its 4.2 save with the letter in place of the fragment.
+  - Slow: `origins` (25 runs, every origin and realm) now also plays the rescue by the story bot to one sealed letter and Q1, and passes in 46 s. `gate-d-campaigns` (about 41 minutes) waits for the owner's run: `docs/PENDING-CHECKS.md`.
 
 ---
 

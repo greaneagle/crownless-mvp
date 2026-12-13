@@ -1,7 +1,7 @@
 // A randomized story player for the Gate D acceptance check ("each ending is reachable, no quest
 // soft-locks"). It plays the real game logic from a fresh GDD start. Each step it does one of:
 //   - work on the current quest stage's triggers: ride to the place, find the band, win (or lose)
-//     the fight, threaten or pay, recruit
+//     the fight, threaten or pay, recruit (P13-04: a stage's volunteers first; its scene is answered)
 //   - ride to someone it may talk to and answer at random
 //   - wait a while (so deadlines can run out)
 //   - ride somewhere at random
@@ -119,6 +119,8 @@ function makeStoryBot(CL, rnd, { winChance = 0.85, reloadChance = 0.04, until = 
       for (const t of here) if (!out.some((o) => o.id === t.id)) out.push({ id: t.id, at: sid });
     }
     if (CL.companion.has(c())) out.push({ id: c().companion.id, at: null }); // she rides with you
+    const sc = CL.story.scene(c()); // P13-04: a stage's scene (the freed driver) is spoken where you are
+    if (sc) out.push({ id: sc, at: null });
     return out;
   }
 
@@ -173,6 +175,16 @@ function makeStoryBot(CL, rnd, { winChance = 0.85, reloadChance = 0.04, until = 
       return true;
     }
     if (t.event === 'recruit') {
+      // P13-04: a stage's volunteers (the rescue's), where it offers them, before the home town's hiring.
+      const v = st.volunteers;
+      if (v) {
+        const sid = CL.story.resolve(v.at || st.hold?.place || '@start', c());
+        if (!goTo(sid)) return true;
+        if (CL.story.enlist(c())) {
+          note(`enlist a volunteer for ${st.id}`);
+          return true;
+        }
+      }
       if (!goTo(CL.story.castOf(c()).home)) return true;
       const id = pick(CL.party.recruitsHere());
       if (id) CL.party.recruit(id);
@@ -235,6 +247,7 @@ function makeStoryBot(CL, rnd, { winChance = 0.85, reloadChance = 0.04, until = 
     const r = CL.story.state(c()).quests[focus];
     const st = r?.status === 'active' && CL.content.get('quests', focus).stages.find((s) => s.id === r.stage);
     if (!st) return;
+    if (st.scene) return converse({ id: st.scene, at: null }); // P13-04: the freed driver speaks
     if (work(st)) return;
     const giver = CL.content.get('quests', focus).giver;
     const who = people().find((p) => p.id === giver);

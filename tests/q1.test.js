@@ -1,4 +1,5 @@
-// Q1 "A Stranger's Wage" (GDD §4 onboarding; Gate D 4.8): three routes, one destination.
+// Q1 "A Stranger's Wage" (GDD §4 onboarding; Gate D 4.8). P13-04 (D-P13c): the delivery of the rescue's
+// sealed letter; its old grain wagon route is the errand sq_wagon, the outlaws and the recruiter retired.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers/load');
@@ -25,46 +26,86 @@ function fightAndWin(CL) {
   CL.world.returnToMap();
 }
 
-const stage = (CL) => CL.story.state(CL.campaign).quests.q1?.stage;
+const stage = (CL, q = 'sq_wagon') => CL.story.state(CL.campaign).quests[q]?.stage;
 
-function takeWork(CL, route) {
-  let v = CL.story.talk('story_elder');
-  v = say(CL, v, /work for me/);
-  assert.equal(v.node, 'q1_work');
-  return say(CL, v, route);
+/** P13-04: the rescue is done (as the plain start gives it): the letter in hand, Q1 begun. */
+function rescued(CL) {
+  CL.story.skipQuest(CL.campaign, 'q0');
+  assert.equal(CL.story.questStatus(CL.campaign, 'q1'), 'active');
+  assert.equal(CL.campaign.inventory.sealed_letter, 1);
 }
 
-/** Report to the Elder and collect. */
-function report(CL) {
+/** Deliver the letter to the Elder and collect. */
+function deliver(CL) {
   const c = CL.campaign;
   const before = { gold: c.gold, renown: c.renown, rep: c.reputation.valedorn };
   let v = CL.story.talk('story_elder');
-  assert.equal(v.node, 'q1_report');
-  const text = v.text;
-  v = say(CL, v, /What is it/);
+  assert.equal(v.node, 'q1_deliver');
+  assert.match(v.text, /Hob home from the old mill/);
+  assert.match(v.text, /old imperial eagle/);
+  v = say(CL, v, /What does it mean/);
   assert.equal(v.node, 'q1_charter');
-  assert.match(v.text, /Eastwatch/, 'points the way to Q2');
+  assert.match(v.text, /Caravan Master Oswin, in Eastwatch/, 'points the way to Q2');
   assert.equal(CL.story.questStatus(c, 'q1'), 'done');
   assert.equal(c.gold, before.gold + 50);
   assert.equal(c.renown, before.renown + 15, 'GDD: major story resolution +15 renown');
   assert.equal(c.reputation.valedorn, before.rep + 10, 'GDD: helping a faction +10');
-  assert.equal(c.inventory.charter_fragment, 1);
+  assert.equal(c.inventory.sealed_letter, 1, 'the letter stays with you, for the caravan master');
   assert.equal(CL.story.state(c).flags.knows_charter, true);
+}
+
+function takeWagon(CL) {
+  let v = CL.story.talk('story_elder');
+  v = say(CL, v, /work for me/);
+  assert.equal(v.node, 'sq_wagon_offer');
+  return say(CL, v, /grain wagon/);
+}
+
+function report(CL) {
+  const c = CL.campaign;
+  const gold = c.gold;
+  const v = CL.story.talk('story_elder');
+  assert.equal(v.node, 'sq_wagon_report');
+  const text = v.text;
+  say(CL, v, /Glad to help/);
+  assert.equal(CL.story.questStatus(c, 'sq_wagon'), 'done');
+  assert.equal(c.gold, gold + 40);
   return text;
 }
 
-test('route 1, the wagon: Oakford, the ambush on the road home, then the Elder', () => {
+test('Q1 is the delivery: the sealed letter to the Elder in Stonebridge, marked on the map, no deadline', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
-  const v = takeWork(CL, /grain wagon/);
+  rescued(CL);
+  const q = CL.story.currentQuest(c);
+  assert.equal(q.objective, 'Take the sealed letter to Elder Maren in Stonebridge.');
+  assert.deepEqual([...CL.story.marks(c).map((m) => m.id)], ['stonebridge']);
+  assert.equal(CL.content.get('quests', 'q1').stages[0].deadline, undefined);
+  CL.party.advanceDays(20);
+  assert.equal(CL.story.questStatus(c, 'q1'), 'active', 'it waits');
+  deliver(CL);
+  assert.equal(CL.story.marks(c).length, 0, 'every restriction and mark lifts');
+  // Shown to the caravan master, the letter is known.
+  c.world.location = 'eastwatch';
+  assert.match(CL.story.talk('caravan_master').text, /that letter you carry\. The same eagle/);
+});
+
+test('the grain wagon is an errand after the delivery: Oakford, the ambush on the road home, then the Elder', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  rescued(CL);
+  assert.equal(CL.story.talk('story_elder').options.some((o) => /work for me/.test(o.text)), false, 'not before the letter');
+  deliver(CL);
+  const v = takeWagon(CL);
   assert.match(v.text, /Oakford/);
-  assert.equal(stage(CL), 'q1_wagon_go');
+  assert.equal(CL.content.get('quests', 'sq_wagon').side, true);
+  assert.equal(stage(CL), 'sq_wagon_go');
   assert.equal(c.parties.some((p) => p.questTag), false, 'no ambush yet');
 
   travel(CL, 'oakford');
   assert.equal(c.world.location, 'oakford');
-  assert.equal(stage(CL), 'q1_wagon_back');
-  const band = c.parties.find((p) => p.questTag === 'q1_ambush');
+  assert.equal(stage(CL), 'sq_wagon_back');
+  const band = c.parties.find((p) => p.questTag === 'sq_wagon_ambush');
   assert.ok(band, 'the ambush is waiting');
   assert.deepEqual({ ...band.troops }, { looter: 3 });
 
@@ -72,42 +113,46 @@ test('route 1, the wagon: Oakford, the ambush on the road home, then the Elder',
   assert.equal(CL.game.partyId, band.id, 'the Reavers stop the wagon');
   assert.match(CL.parties.current().text, /grain wagon/, 'the ambush has its own words');
   fightAndWin(CL);
-  assert.equal(stage(CL), 'q1_report');
+  assert.equal(stage(CL), 'sq_wagon_report');
   assert.equal(c.parties.some((p) => p.questTag), false);
   travel(CL, 'stonebridge');
   assert.match(report(CL), /broke the ambush/);
 });
 
-test('route 1 variant: slipping past the ambush still finishes the job', () => {
+test('the wagon: slipping past the ambush still finishes the job', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
-  takeWork(CL, /grain wagon/);
+  rescued(CL);
+  deliver(CL);
+  takeWagon(CL);
   travel(CL, 'oakford');
-  const band = c.parties.find((p) => p.questTag === 'q1_ambush');
+  const band = c.parties.find((p) => p.questTag === 'sq_wagon_ambush');
   band.ignoreUntil = 99; // they never notice us
   travel(CL, 'stonebridge');
   assert.equal(c.world.location, 'stonebridge');
-  assert.equal(stage(CL), 'q1_report');
+  assert.equal(stage(CL), 'sq_wagon_report');
   assert.equal(c.parties.includes(band), false, 'the ambush packs up');
   assert.match(report(CL), /slipped past/);
 });
 
-test('route 1: losing to the ambush or losing the band does not soft-lock the quest', () => {
+test('the wagon: losing to the ambush or losing the band does not soft-lock it', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
-  takeWork(CL, /grain wagon/);
+  rescued(CL);
+  deliver(CL);
+  takeWagon(CL);
   travel(CL, 'oakford');
-  let band = c.parties.find((p) => p.questTag === 'q1_ambush');
+  let band = c.parties.find((p) => p.questTag === 'sq_wagon_ambush');
   CL.game.partyId = band.id;
   CL.parties.attack();
   CL.debugTools.endBattleNow(false);
   CL.world.returnToMap();
-  assert.equal(stage(CL), 'q1_wagon_back');
-  assert.ok(c.parties.some((p) => p.questTag === 'q1_ambush'), 'still waiting');
-  // Gone some other way (an old save, say): it comes back.
+  assert.equal(stage(CL), 'sq_wagon_back');
+  assert.ok(c.parties.some((p) => p.questTag === 'sq_wagon_ambush'), 'still waiting');
+  // Gone some other way: it comes back.
   c.parties = c.parties.filter((p) => !p.questTag);
   CL.parties.ensure(c);
-  band = c.parties.find((p) => p.questTag === 'q1_ambush');
+  band = c.parties.find((p) => p.questTag === 'sq_wagon_ambush');
   assert.ok(band);
   // Patrols leave it alone and it fights nobody off-screen.
   const patrol = CL.parties.spawn(c, 'valedorn_patrol');
@@ -117,74 +162,21 @@ test('route 1: losing to the ambush or losing the band does not soft-lock the qu
   assert.ok(c.parties.includes(band));
   // Saved and reloaded, it keeps its tag.
   const s = CL.save.sanitize(JSON.parse(JSON.stringify(c)));
-  assert.equal(s.parties.find((p) => p.id === band.id).questTag, 'q1_ambush');
+  assert.equal(s.parties.find((p) => p.id === band.id).questTag, 'sq_wagon_ambush');
 });
 
-test('route 2, the Reavers: any band or the Looter Camp will do', () => {
-  for (const how of ['band', 'camp']) {
-    const { CL } = loadGame({ random: () => 0.99 });
-    const c = CL.campaign;
-    takeWork(CL, /Reavers/);
-    assert.equal(stage(CL), 'q1_bandits');
-    if (how === 'band') {
-      const p = CL.parties.spawn(c, 'bandits');
-      CL.parties.open(p.id);
-    } else {
-      CL.game.siteId = 'looter_camp';
-      CL.game.partyId = null;
-      CL.ui.changeMode('encounter');
-    }
-    fightAndWin(CL);
-    assert.equal(stage(CL), 'q1_report', how);
-    assert.match(report(CL), /think twice/);
-  }
-});
-
-test('route 3, the recruiter: Brun’s advance, three hires, one won fight', () => {
+test('the old routes are retired: no outlaws or recruiter work, and the recruiter only talks trade', () => {
   const { CL } = loadGame();
-  const c = CL.campaign;
-  takeWork(CL, /Sergeant Brun/);
-  assert.equal(stage(CL), 'q1_recruits');
-  let v = CL.story.talk('story_recruiter');
-  assert.equal(v.node, 'q1');
-  const gold = c.gold;
-  v = say(CL, v, /Thank you/);
-  assert.equal(c.gold, gold + 15);
-  assert.equal(CL.story.talk('story_recruiter').node, 'talk', 'the advance is paid once');
-  c.gold = 500;
-  CL.party.recruit('levy');
-  CL.party.recruit('levy');
-  assert.equal(stage(CL), 'q1_recruits');
-  assert.match(CL.story.currentQuest().objective, /2\/3/);
-  CL.party.recruit('hunter');
-  assert.equal(stage(CL), 'q1_drill');
-  const p = CL.parties.spawn(c, 'bandits');
-  CL.parties.open(p.id);
-  fightAndWin(CL);
-  assert.equal(stage(CL), 'q1_report');
-  assert.match(report(CL), /recruits held their line/);
-});
-
-test('“let me think on it” keeps the quest open; the Elder offers the work again', () => {
-  const { CL } = loadGame();
-  let v = CL.story.talk('story_elder');
-  v = say(CL, v, /work for me/);
-  assert.equal(say(CL, v, /think on it/), null);
-  assert.equal(stage(CL), 'q1_choose_work');
-  v = CL.story.talk('story_elder');
-  assert.equal(v.node, 'again');
-  v = say(CL, v, /About that work/);
-  assert.equal(v.node, 'q1_work');
-  v = say(CL, v, /Reavers/);
-  assert.equal(stage(CL), 'q1_bandits');
-  v = CL.story.talk('story_elder');
-  assert.equal(say(CL, v, /About that work/).node, 'q1_progress');
+  const q1 = CL.content.get('quests', 'q1');
+  assert.deepEqual([...q1.stages.map((s) => s.id)], ['q1_deliver']);
+  assert.equal(q1.common, undefined, 'the rescue is the common quest now');
+  assert.equal(CL.content.get('quests', 'q0').common, true);
+  assert.equal(CL.story.talk('story_recruiter').node, 'talk');
 });
 
 test('Q1 is optional: the sandbox runs without it and the Elder can wait', () => {
   const { CL } = loadGame();
   CL.party.advanceDays(20);
   assert.equal(CL.story.questStatus(CL.campaign, 'q1'), 'unstarted');
-  const v = CL.story.talk('story_elder');
-  assert.ok(v.options.some((o) => /work for me/.test(o.text)));
+  assert.equal(CL.story.talk('story_elder').node, 'first');
 });

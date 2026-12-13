@@ -156,7 +156,7 @@ test('F-3: the menu reaches the people in the streets; a place can still choose 
   CL.campaign.world.location = 'stonebridge';
   CL.town.enterPlace();
   const v = CL.story.talk('story_elder');
-  assert.ok(v.options.some((o) => /work for me/.test(o.text)), 'the Elder offers work from the menu');
+  assert.ok(v.options.some((o) => /What troubles/.test(o.text)), 'the Elder speaks from the menu');
   CL.town.backToPlace();
   assert.equal(CL.game.mode, 'settlement');
   // Content can make a walkable place open on its streets instead.

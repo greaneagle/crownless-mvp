@@ -56,8 +56,8 @@ test('a story band is named on the map by its own name', async ({ page }) => {
   await newGame(page);
   const names = await game(page, (CL) => {
     const c = CL.campaign;
-    CL.story.apply([{ start: 'q1' }, { stage: 'q1_wagon_back', quest: 'q1' }], c, { quest: 'q1' });
-    const p = c.parties.find((x) => x.questTag === 'q1_ambush');
+    CL.story.apply([{ start: 'sq_wagon' }, { stage: 'sq_wagon_back', quest: 'sq_wagon' }], c, { quest: 'sq_wagon' });
+    const p = c.parties.find((x) => x.questTag === 'sq_wagon_ambush');
     return [CL.render.questName(p)];
   });
   expect(names).toEqual(['Reaver Ambush']);

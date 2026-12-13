@@ -151,12 +151,12 @@ test('P10-04: choose your kingdom: six realms on the new-game screen; Ostrand be
   await expect(realms.nth(4)).toHaveAttribute('aria-checked', 'true');
   await expect(realms.nth(4)).toContainText('from Harrowgate');
   await expect(page.locator('#realmNote')).toContainText('Kingdom of Ostrand');
-  await game(page, (CL) => (CL.game.plainStart = true)); // the common quest at once (the origins have their own tests)
+  await game(page, (CL) => (CL.game.plainStart = true)); // right after the rescue (P13-04; the origins have their own tests)
   await press(page, '#primaryBtn'); // Begin
   await waitMode(page, 'settlement');
   await expect(page.locator('#overlayTitle')).toHaveText('HARROWGATE');
   const s = await game(page, (CL) => ({ realm: CL.campaign.startRealm, at: CL.campaign.world.location, quest: CL.story.currentQuest()?.objective }));
-  expect(s).toEqual({ realm: 'ostrand', at: 'harrowgate', quest: 'Find work: talk to Steward Liv in Harrowgate.' });
+  expect(s).toEqual({ realm: 'ostrand', at: 'harrowgate', quest: 'Take the sealed letter to Steward Liv in Harrowgate.' }); // P13-04: the plain start is the state after the rescue
   await expect(page.locator('#peopleHere')).toContainText('Talk to Steward Liv');
   await expect(page.locator('#peopleHere')).toContainText('Talk to Marshal Hakon');
 });

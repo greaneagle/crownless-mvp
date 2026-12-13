@@ -97,7 +97,7 @@
     if (!npc) return null;
     if (npc.companion || CL.content.table('companions')[npc.id]) return G.fig.companionLook(npc.companion || npc.id);
     if (npc.person && c?.people?.[npc.person]) return lordLook(c, npc.person);
-    const realm = CL.realm.owner?.(c?.world?.location, c) || 'valedorn';
+    const realm = (c?.world?.location && CL.realm.owner?.(c.world.location, c)) || c?.startRealm || 'valedorn'; // P13-04: a scene on the map has no place
     const role = G.town?.ROLE_LOOK?.[npc.role] || npc.role || 'townsman';
     if (!G.fig.ROLE_LOOKS[role]) return null;
     if (G.town?.personLook) return { ...G.town.personLook(npc, realm) }; // P11-12b: the streets' own look

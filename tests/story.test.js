@@ -53,7 +53,7 @@ test('conditions: flags, numbers, quests, kingdoms, the hero and the world', () 
   const S = CL.story;
   const c = CL.campaign;
   c.gold = 100;
-  c.inventory.charter_fragment = 1;
+  c.inventory.sealed_letter = 1;
   S.state(c).flags.seen = 'yes';
   const yes = [
     { flag: 'seen' },
@@ -67,7 +67,7 @@ test('conditions: flags, numbers, quests, kingdoms, the hero and the world', () 
     { rep: 'valedorn', gte: 0 },
     { standing: 'aurelian', is: 'neutral' },
     { origin: 'farmhand' },
-    { has: 'charter_fragment' },
+    { has: 'sealed_letter' },
     { has: 'worn_sword' }, // equipped counts
     { owner: 'greywall_fort', is: 'valedorn' },
     { at: 'stonebridge' },
@@ -173,9 +173,9 @@ test('Elder Maren: background lines compose, choices set flags, the start node f
   assert.doesNotMatch(v.text, /peddler/);
   assert.deepEqual(
     Array.from(v.options.map((o) => o.text)),
-    ['Is there work for me?', 'What troubles Stonebridge?', 'Only passing through.'],
+    ['What troubles Stonebridge?', 'Only passing through.'], // P13-04: work (the grain wagon) comes after the letter
   );
-  v = S.choose(v, 1);
+  v = S.choose(v, v.options[0].index);
   assert.equal(v.node, 'troubles');
   assert.equal(v.services, false, 'no shop menu during the story beat');
   assert.equal(S.state(c).flags.met_elder, true);
@@ -607,4 +607,149 @@ test('P13-02: the way is 1.5 times the direct ride, never further from the goal 
   CL.story.validate(C, (e) => errors.push(e));
   for (const want of [/bad\.a: route needs a place role to ride to, not oakford/, /bad\.a: route from needs a place role/, /bad\.a: route slack/, /bad\.a: route text/]) assert.ok(errors.some((e) => want.test(e)), `${want} in ${errors.join(' | ')}`);
   assert.ok(!errors.some((e) => /bad\.b/.test(e)));
+});
+
+// ---- P13-04: the rescue (q0, "The Missing Driver") and the handoff to Q1 ----
+
+/** A new game from `realm` standing in its start village, the rescue just begun (as an origin hands into it). */
+function rescueFrom(realm, seed = 1) {
+  const { newCampaign } = require('../scripts/simulate-campaign');
+  const env = newCampaign(seed, 'farmhand', { realm });
+  const { CL } = env;
+  const c = CL.campaign;
+  c.story.quests = {}; // the plain start skipped the rescue: play it instead
+  delete c.inventory.sealed_letter;
+  c.roster = [];
+  const k = c.story.cast;
+  const s = CL.content.get('settlements', k.start);
+  Object.assign(c.world, { location: k.start, x: s.mapX, y: s.mapY });
+  CL.story.start(c, 'q0');
+  return { ...env, c, k };
+}
+
+const opt = (_CL, conv, re) => {
+  const o = conv.options.find((x) => re.test(x.text));
+  assert.ok(o, `no option ${re} in ${conv.options.map((x) => x.text).join(' | ')}`);
+  return o;
+};
+
+test('P13-04: the rescue walks through every realm’s cast: the giver, three gathered, the hideout, the driver, the letter to the recipient', () => {
+  const realms = Array.from(loadGame().CL.story.startRealms());
+  assert.equal(realms.length, 6);
+  realms.forEach((realm, i) => {
+    const { CL, c, k, messages } = rescueFrom(realm, i + 1);
+    const S = CL.story;
+    const at = `${realm}`;
+    const op = CL.content.get('factions', realm).story.opening;
+    const stage = () => S.state(c).quests.q0?.stage;
+    const words = [];
+    // 1. Speak to the giver, held in the village, the card pointing at them.
+    assert.equal(stage(), 'q0_ask', at);
+    assert.equal(S.guide(c).point, '@giver');
+    assert.ok(S.holdAt(c, k.start), `${at}: held in ${k.start}`);
+    assert.equal(S.refuseLeave(c), true);
+    assert.ok(S.peopleAt(k.start, c).some((t) => t.id === 'opening_giver'), `${at}: on the village's Talk to list`);
+    let v = S.talk('opening_giver', c);
+    assert.equal(v.node, 'ask');
+    assert.equal(v.speaker, op.giver.name);
+    for (const who of [op.driver.name, op.witness.name, op.hideout]) assert.ok(v.text.includes(who), `${at}: the giver names ${who}`);
+    words.push(v.text);
+    const go = opt(CL, v, /bring .+ back/);
+    v = S.choose(v, go.index);
+    words.push(v.text);
+    // 2. The witness joins, named; the purse pays two more; the hold lifts at three.
+    assert.equal(c.roster.length, 1);
+    assert.equal(c.roster[0].name, op.witness.name, `${at}: the witness rides with you`);
+    assert.equal(stage(), 'q0_gather');
+    S.apply(go.do, c, { quest: 'q0' }); // the same answer again (a reload, say): the witness joins once
+    assert.equal(c.roster.length, 1, `${at}: the witness joins once`);
+    assert.equal(S.talk('opening_giver', c).node, 'gather');
+    const gold = c.gold;
+    assert.deepEqual({ ...S.volunteers(c, k.start), quest: 'q0' }, { quest: 'q0', troop: CL.content.get('factions', realm).recruits[0], left: 2, fee: 0 });
+    assert.equal(S.enlist(c), true);
+    assert.equal(stage(), 'q0_gather');
+    assert.ok(S.holdAt(c, k.start), 'still held at two');
+    assert.equal(S.enlist(c), true);
+    assert.equal(c.gold, gold, `${at}: the giver's purse paid`);
+    assert.equal(stage(), 'q0_mill');
+    assert.equal(S.enlist(c), false, 'no more volunteers');
+    assert.equal(S.holdAt(c, k.start), null, 'free to go');
+    // 3. The hideout: marked, the ride leashed, the robbers on the hideout itself, the first fight.
+    assert.equal(S.guide(c).point, '@hideout');
+    assert.deepEqual([...S.marks(c).map((m) => m.id)], ['hideout']);
+    const rt = S.route(c);
+    assert.deepEqual([rt.to.x, rt.to.y, rt.from.x, rt.from.y], [k.hideout.x, k.hideout.y, CL.content.get('settlements', k.start).mapX, CL.content.get('settlements', k.start).mapY]);
+    assert.match(rt.text, new RegExp(`^“Not this way,” says ${op.witness.short}\\. “${op.hideout.replace(/^t/, 'T')} lies (north|south|east|west)`));
+    const band = c.parties.find((p) => p.questTag === 'q0_robbers');
+    assert.ok(band, `${at}: the robbers wait`);
+    assert.deepEqual([band.x, band.y], [k.hideout.x, k.hideout.y], `${at}: at the hideout`);
+    assert.ok(band.camp, 'they hold their ground');
+    for (let t = 0; t < 20; t++) CL.parties.tick(c, 0.05);
+    assert.deepEqual([band.x, band.y], [k.hideout.x, k.hideout.y], `${at}: and stay on the hideout`);
+    CL.game.partyId = band.id;
+    const e = CL.parties.current();
+    assert.deepEqual([...CL.parties.choices(c, e)], ['attack'], 'the first fight: Attack alone');
+    assert.equal(e.def.map, 'tourney_lists');
+    assert.ok(e.text.includes(op.driver.name));
+    CL.game.partyId = null;
+    S.emit('battle', { win: true, tag: 'q0_robbers' }, c);
+    // 4. The driver, freed, speaks on the map (again after a reload) and hands over the letter.
+    assert.equal(stage(), 'q0_free');
+    assert.equal(S.scene(c), 'opening_driver');
+    assert.equal(c.parties.some((p) => p.questTag === 'q0_robbers'), false, 'the robbers are gone');
+    CL.save.write();
+    CL.campaign = CL.save.load();
+    const c2 = CL.campaign;
+    assert.equal(S.scene(c2), 'opening_driver', `${at}: the scene survives a reload`);
+    v = S.talk('opening_driver', c2);
+    assert.equal(v.speaker, op.driver.name);
+    const recipient = S.person('recipient', c2).name;
+    const home = CL.content.get('settlements', k.home).name;
+    assert.ok(v.text.includes(`${recipient} in ${home}`), `${at}: the letter is for ${recipient} in ${home}`);
+    words.push(v.text);
+    assert.equal(S.choose(v, opt(CL, v, /take it/).index), null);
+    // The rescue ends, every restriction lifts, the delivery begins: one letter, marked home, no deadline.
+    assert.equal(S.questStatus(c2, 'q0'), 'done');
+    assert.equal(S.questStatus(c2, 'q1'), 'active');
+    assert.equal(c2.inventory.sealed_letter, 1, `${at}: one letter`);
+    assert.equal(S.scene(c2), null);
+    assert.equal(S.route(c2), null);
+    assert.equal(S.holdAt(c2, k.start), null);
+    assert.equal(S.currentQuest(c2).objective, `Take the sealed letter to ${recipient} in ${home}.`);
+    assert.deepEqual([...S.marks(c2).map((m) => m.id)], [k.home]);
+    assert.equal(S.talk('opening_giver', c2).node, 'after');
+    // The recipient knows the seal, pays and sends you on.
+    v = S.talk('story_elder', c2);
+    assert.equal(v.node, 'q1_deliver');
+    assert.equal(v.speaker, recipient);
+    words.push(v.text);
+    v = S.choose(v, opt(CL, v, /What does it mean/).index);
+    words.push(v.text);
+    assert.equal(S.questStatus(c2, 'q1'), 'done');
+    assert.equal(c2.inventory.sealed_letter, 1, 'kept for the caravan master');
+    for (const w of [...words, ...messages]) assert.doesNotMatch(w, /\{|\}|undefined/, `${at}: every word cast: ${w}`);
+  });
+});
+
+test('P13-04: the plain start skips the rescue (bots, scripts); a lost first fight leaves the rescue whole', () => {
+  const { newCampaign } = require('../scripts/simulate-campaign');
+  const { CL } = newCampaign(2, 'farmhand');
+  const c = CL.campaign;
+  assert.equal(CL.story.questStatus(c, 'q0'), 'done');
+  assert.equal(CL.story.questStatus(c, 'q1'), 'active');
+  assert.equal(c.inventory.sealed_letter, 1);
+  assert.equal(c.roster.length, 0, 'the bare start keeps its company');
+  assert.equal(CL.story.skipQuest(c, 'q0'), false, 'once');
+  assert.equal(c.inventory.sealed_letter, 1);
+  // The content checks name a bad scene, skip and recruit name.
+  const C = loadContent();
+  C.quests.q0.stages[3].scene = 'nobody';
+  C.quests.q0.skip = [{ give: 'nothing' }];
+  C.dialogue.opening_giver.nodes.ask.options[0].do[0].name = 'witness';
+  const errors = [];
+  CL.story.validate(C, (e) => errors.push(e));
+  const errs = errors.join('\n');
+  assert.match(errs, /q0\.q0_free: scene needs a dialogue, not nobody/);
+  assert.match(errs, /quest q0 skip: unknown item nothing/);
+  assert.match(errs, /recruit name needs a person role, not witness/);
 });

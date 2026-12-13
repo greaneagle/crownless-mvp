@@ -299,7 +299,7 @@ test('P13-03: the first fight offers Attack alone; auto-resolve, a toll and retr
 test('P13-03: a lost first fight takes nothing, nobody falls, sets the company back at the start; the band waits whole', () => {
   const { CL, c, p } = firstFight({ random: () => 0.01 }); // every roll goes against you: a capture would take all it could
   for (let i = 0; i < 2; i++) CL.save.addSoldier(c, 'levy');
-  c.inventory.charter_fragment = 1;
+  c.inventory.sealed_letter = 1;
   c.medicine = 4;
   const before = { gold: c.gold, roster: c.roster.length, inventory: JSON.stringify(c.inventory), medicine: c.medicine, morale: c.morale };
   CL.parties.attack();

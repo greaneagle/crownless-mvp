@@ -218,6 +218,7 @@
 
   /** Back to the place you were in: the town streets or the settlement menu. */
   function backToPlace() {
+    if (!CL.campaign.world.location) return CL.ui.changeMode('map'); // P13-04: a scene held on the map
     if (g().placeMode === 'town' && g().town) {
       g().town.npcs = g().town.npcs.filter((n) => CL.story.test(n.visible)); // e.g. Mara, once she has joined
       CL.ui.changeMode('town');

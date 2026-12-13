@@ -10,59 +10,67 @@
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
   var C = root.CROWNLESS_CONTENT;
   C.quests = {
-    // GDD §4 Q1 (onboarding): escort a grain wagon, clear nearby bandits or help a recruiter.
-    // Every route ends at the elder with the charter fragment, so no branch locks later story.
-    // P10-04: the main story is cast from the kingdom you begin in ('@role' and {cast:role}, js/story.js);
-    // begun in Valedorn it is the Border March's. Q1 is the common quest: a new game begins with it
-    // (`common`), and every origin leads into it (P10-05). After it the story can be followed or left.
+    // P13-04 (docs/PHASE-13-PLAN.md, D-P13a–g): the guided opening. A new game begins with it (`common`)
+    // in your realm's village (`@start`): a carter is missing, the witness saw where he was taken, and
+    // the giver pays for two more men. The ride to the hideout is leashed, the fight there is the first
+    // fight (a tutorial: Attack alone, the steps taught one by one, a loss sets you back whole), and the
+    // freed driver hands over the sealed letter that starts Q1. `skip` is the plain start for bots and
+    // scripts: the state right after the rescue. `opening` keeps it out of Gate D's four story quests.
+    q0: {
+      id: 'q0',
+      title: 'The Missing Driver',
+      giver: 'opening_giver',
+      common: true,
+      opening: true,
+      summary: '{Cast:driver} never came back from the road. {Cast:witness.short} saw where the robbers took {cast:driver.him}.',
+      skip: [{ give: 'sealed_letter' }, { start: 'q1' }],
+      stages: [
+        {
+          id: 'q0_ask',
+          journal: 'Speak to {cast:giver} in {cast:start}.',
+          mark: '@start',
+          guide: { text: '{Cast:giver} is asking for help. Talk to {cast:giver.him}.', point: '@giver' },
+          hold: { place: '@start', text: '“Wait,” calls {cast:giver.short}. “Hear me first. Someone is missing.”' }
+        },
+        {
+          id: 'q0_gather',
+          journal: 'Gather three for the company: {cast:witness.short} rides with you, and {cast:giver.short}’s purse pays for the rest.',
+          guide: { text: 'Enlist men until there are three. {Cast:giver.short}’s purse pays their fee.', point: '#volunteersBtn' },
+          hold: { place: '@start', until: { soldiers: 3 }, text: '“Not with so few,” says {cast:giver.short}. “Three at least, or they will cut you down.”' },
+          volunteers: { troop: '@crown', n: 3, fee: 'giver' },
+          on: [{ event: 'recruit', if: { soldiers: 3 }, do: [{ stage: 'q0_mill' }, { message: 'Three at your back. {Cast:witness.short} knows the way to {cast:hideout}.' }] }]
+        },
+        {
+          id: 'q0_mill',
+          journal: 'Ride to {cast:hideout} and free {cast:driver}.',
+          mark: '@hideout',
+          guide: { text: 'Ride to {cast:hideout}: tap it on the map.', point: '@hideout' },
+          route: { to: '@hideout', text: '“Not this way,” says {cast:witness.short}. “{Cast:hideout} lies {compass}.”' },
+          band: {
+            template: 'bandits',
+            name: 'Cart Robbers',
+            tag: 'q0_robbers',
+            near: '@hideout',
+            troops: { looter: 2 }, // P13-04: two, so a first-timer who only rushes and strikes mostly wins (three lost about half the time)
+            camp: true,
+            tutorial: { field: 'tourney_lists', steps: ['move', 'attack', 'block', 'order'] },
+            text: 'Two robbers round a fire at {cast:hideout}, and {cast:driver} tied to a post behind them. They reach for their clubs.'
+          },
+          on: [{ event: 'battle', match: { win: true, tag: 'q0_robbers' }, do: [{ stage: 'q0_free' }, { note: 'The robbers at {cast:hideout} are broken.' }] }]
+        },
+        { id: 'q0_free', journal: 'Free {cast:driver} and hear what {cast:driver.he} has to say.', scene: 'opening_driver' }
+      ],
+      rewards: { renown: 3, xp: 30 }
+    },
+    // GDD §4 Q1, from P13-04 (D-P13c) the delivery: the driver's sealed letter goes to the elder or official
+    // of your start town, who knows the seal, pays the wage and points to the caravan master (Q2).
+    // Its old routes: the grain wagon is the errand sq_wagon; the outlaws and the recruiter are retired.
     q1: {
       id: 'q1',
       title: "A Stranger's Wage",
       giver: 'story_elder',
-      common: true,
-      summary: '{Cast:home} needs a sword for hire: fetch the grain wagon, break the Reavers or help the recruiter.',
-      stages: [
-        { id: 'q1_choose_work', journal: 'Find work: talk to {cast:elder} in {cast:home}.' },
-        // Route 1: the grain wagon.
-        {
-          id: 'q1_wagon_go',
-          journal: 'Meet the grain wagon at {cast:village}, {cast:village.dir} along the road.',
-          on: [{ event: 'enter', match: { settlement: '@village' }, do: [{ stage: 'q1_wagon_back' }, { note: 'The wagon is loaded at {cast:village}. Reavers were seen on the road home.' }, { message: 'The grain wagon creaks out of {cast:village} behind you.' }] }]
-        },
-        {
-          id: 'q1_wagon_back',
-          journal: 'Bring the wagon home to {cast:home}. Reavers lie in wait on the {cast:village} road.',
-          band: { template: 'bandits', name: 'Reaver Ambush', tag: 'q1_ambush', between: ['@village', '@home'], troops: { looter: 3 }, text: 'Reavers burst from the ditch and run for the grain wagon, blades out!' },
-          on: [
-            { event: 'battle', match: { win: true, tag: 'q1_ambush' }, do: [{ set: 'q1_wagon_safe' }, { stage: 'q1_report' }, { note: 'You broke the ambush. One of the Reavers carried a scrap of sealed parchment.' }] },
-            { event: 'enter', match: { settlement: '@home' }, do: [{ set: 'q1_wagon_slipped' }, { stage: 'q1_report' }, { note: 'You slipped the wagon past the ambush and into {cast:home}.' }] }
-          ]
-        },
-        // Route 2: the outlaws.
-        {
-          id: 'q1_bandits',
-          journal: 'Break a band of outlaws on the map, or clear the {cast:camp} {cast:camp.dir} of {cast:home}.',
-          on: [
-            { event: 'battle', match: { win: true, site: '@camp' }, do: [{ stage: 'q1_report' }, { note: 'The {cast:camp} is cleared. Among the spoils: a scrap of sealed parchment.' }] },
-            { event: 'battle', match: { win: true, kind: 'bandit' }, do: [{ stage: 'q1_report' }, { note: 'The outlaws are broken. Their leader carried a scrap of sealed parchment.' }] }
-          ]
-        },
-        // Route 3: the recruiter.
-        {
-          id: 'q1_recruits',
-          journal: 'Help {cast:recruiter}, the recruiter in {cast:home}: hire three soldiers ({flag:q1_hired}/3 so far).',
-          on: [
-            { event: 'recruit', if: { flag: 'q1_hired', gte: 2 }, do: [{ add: 'q1_hired' }, { stage: 'q1_drill' }, { message: 'Three new soldiers. Now see how they fight.' }] },
-            { event: 'recruit', do: [{ add: 'q1_hired' }] }
-          ]
-        },
-        {
-          id: 'q1_drill',
-          journal: 'Lead your new soldiers to victory in a fight — any fight.',
-          on: [{ event: 'battle', match: { win: true }, do: [{ stage: 'q1_report' }, { note: 'Your recruits held. In the loot, {cast:recruiter.short} found a scrap of sealed parchment.' }] }]
-        },
-        { id: 'q1_report', journal: 'Report back to {cast:elder} in {cast:home}.' }
-      ],
+      summary: '{Cast:driver.short} gave you a letter under the old imperial eagle, for {cast:recipient} in {cast:home}.',
+      stages: [{ id: 'q1_deliver', journal: 'Take the sealed letter to {cast:recipient} in {cast:home}.', mark: '@home' }],
       rewards: { gold: 50, renown: 15, xp: 60, rep: { '@crown': 10 } }
     },
     // GDD §4 Q2 (investigation): recover a courier's packet by fighting, paying an informant or
@@ -231,7 +239,7 @@
       }
     },
     // ---- P10-05: the origins' opening quests (data/origins.js). Each is a small tutorial, cast like
-    // the main story from the kingdom you began in, and ends by starting the common quest (Q1). Its
+    // the main story from the kingdom you began in, and ends by starting the common quest (Q0 from P13-04; P13-05 retires them). Its
     // last step sets `origin_done` (the speed hint shows then) and gives the origin's edge.
 
     // The unhorsed traveller: the innkeeper, two hires, the horse thieves, the innkeeper again.
@@ -382,7 +390,7 @@
         {
           id: 'o_farm_town',
           journal: 'Ride to {cast:home}, the town nearest the village, and look for work there. A company needs feeding.',
-          on: [{ event: 'enter', match: { settlement: '@home' }, do: [{ set: 'origin_done' }, { complete: 'o_farmhand' }, { start: 'q1' }] }]
+          on: [{ event: 'enter', match: { settlement: '@home' }, do: [{ set: 'origin_done' }, { complete: 'o_farmhand' }, { start: 'q0' }] }]
         }
       ],
       rewards: { renown: 3, xp: 30 }
@@ -407,6 +415,32 @@
         { id: 'sq_home_report', journal: 'Tell {cast:elder} in {cast:home} the grain is bought.' }
       ],
       rewards: { renown: 10, xp: 30, rep: { '@crown': 5 } }
+    },
+    // P13-04 (D-P13c): the grain wagon, once Q1's first route, is an errand the elder offers after the delivery.
+    sq_wagon: {
+      id: 'sq_wagon',
+      title: 'The Grain Wagon',
+      giver: 'story_elder',
+      side: true,
+      summary: 'A grain wagon waits at {cast:village}, and {cast:home} needs it brought home past the Reavers.',
+      stages: [
+        {
+          id: 'sq_wagon_go',
+          journal: 'Meet the grain wagon at {cast:village}, {cast:village.dir} along the road.',
+          on: [{ event: 'enter', match: { settlement: '@village' }, do: [{ stage: 'sq_wagon_back' }, { note: 'The wagon is loaded at {cast:village}. Reavers were seen on the road home.' }, { message: 'The grain wagon creaks out of {cast:village} behind you.' }] }]
+        },
+        {
+          id: 'sq_wagon_back',
+          journal: 'Bring the wagon home to {cast:home}. Reavers lie in wait on the {cast:village} road.',
+          band: { template: 'bandits', name: 'Reaver Ambush', tag: 'sq_wagon_ambush', between: ['@village', '@home'], troops: { looter: 3 }, text: 'Reavers burst from the ditch and run for the grain wagon, blades out!' },
+          on: [
+            { event: 'battle', match: { win: true, tag: 'sq_wagon_ambush' }, do: [{ set: 'sq_wagon_safe' }, { stage: 'sq_wagon_report' }, { note: 'You broke the ambush and kept the grain.' }] },
+            { event: 'enter', match: { settlement: '@home' }, do: [{ stage: 'sq_wagon_report' }, { note: 'You slipped the wagon past the ambush and into {cast:home}.' }] }
+          ]
+        },
+        { id: 'sq_wagon_report', journal: 'Tell {cast:elder} in {cast:home} the grain is in.' }
+      ],
+      rewards: { gold: 40, renown: 5, xp: 40 }
     },
     // The quartermaster (V2-11).
     sq_larders: {

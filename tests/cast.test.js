@@ -92,9 +92,11 @@ test('a new game begins in the chosen kingdom’s start town, its story cast and
   assert.equal(c.world.location, 'harrowgate');
   const k = c.story.cast;
   assert.equal(k.rival, 'saltreach');
-  // The common quest is under way: the journal points at the elder.
+  // P13-04: the plain start is the state right after the rescue: the letter in hand, the delivery begun.
+  assert.equal(CL.story.questStatus(c, 'q0'), 'done');
+  assert.equal(c.inventory.sealed_letter, 1);
   assert.equal(CL.story.questStatus(c, 'q1'), 'active');
-  assert.equal(CL.story.currentQuest(c).objective, 'Find work: talk to Steward Liv in Harrowgate.');
+  assert.equal(CL.story.currentQuest(c).objective, 'Take the sealed letter to Steward Liv in Harrowgate.');
   // The story's two realms are held in tension (begun at war on the coast), and its forts are locked.
   assert.equal(CL.realm.relation(c, 'ostrand', 'saltreach'), 'tension');
   assert.equal(CL.realm.storyHeld(c, 'ostrand', 'saltreach'), true);
@@ -133,37 +135,39 @@ test('in the start town’s streets the elder and recruiter speak the story; the
   const east = plain(CL.town.streetPeople('eastwatch').map((p) => p.id).sort());
   assert.deepEqual(east, ['caravan_master', 'rival_agent']);
   assert.equal(CL.town.peopleOf('eastwatch').find((n) => n.id === 'caravan_master').name, 'Caravan Master Oswin');
-  // The elder speaks the story's opening, in Hrothgard's words.
+  // The elder takes the sealed letter, then speaks in Hrothgard's words and offers the grain wagon.
   let v = CL.story.talk('story_elder', c);
   assert.equal(v.speaker, 'Gudrun Lawspeaker');
+  assert.equal(v.node, 'q1_deliver');
+  assert.match(v.text, /Thora home from the charcoal burners’ hut\? Then Eldmoor owes you, and so does Hrothgard/);
+  say(CL, v, /What does it mean/);
+  v = CL.story.talk('story_elder', c);
   assert.match(v.text, /^Welcome to Hrothgard/);
   v = say(CL, v, /work for me/);
   assert.match(v.text, /A grain wagon waits at Eldmoor/);
-  assert.match(v.text, /Reavers out of the Raider Steading/);
-  assert.ok(v.options.some((o) => o.text === 'I’ll help Halvar Axehand.'));
 });
 
-test('Q1 from another kingdom: the wagon from its own village, the ambush on its own road, its realm’s thanks', () => {
+test('Q1 from another kingdom: the letter to its own elder, its realm’s thanks; then the wagon on its own road', () => {
   const { CL } = newCampaign(5, 'farmhand', { realm: 'saltreach' });
   const c = CL.campaign;
   const k = c.story.cast;
-  let v = say(CL, CL.story.talk('story_elder', c), /work for me/);
-  say(CL, v, /grain wagon from Marlow/);
-  assert.equal(CL.story.state(c).quests.q1.stage, 'q1_wagon_go');
-  CL.story.emit('enter', { settlement: 'marlow' }, c);
-  assert.equal(CL.story.state(c).quests.q1.stage, 'q1_wagon_back');
-  const band = c.parties.find((p) => p.questTag === 'q1_ambush');
-  const [a, b] = ['marlow', 'calder'].map((id) => CL.content.get('settlements', id));
-  assert.ok(Math.abs(band.x - (a.mapX + b.mapX) / 2) < 0.01 && Math.abs(band.y - (a.mapY + b.mapY) / 2) < 0.01, 'on the road home');
-  CL.story.emit('battle', { win: true, tag: 'q1_ambush' }, c);
-  assert.equal(CL.story.state(c).quests.q1.stage, 'q1_report');
   const rep = c.reputation.saltreach;
-  v = CL.story.talk('story_elder', c);
-  assert.equal(v.node, 'q1_report');
-  v = say(CL, v, /What is it/);
+  let v = CL.story.talk('story_elder', c);
+  assert.equal(v.node, 'q1_deliver');
+  v = say(CL, v, /What does it mean/);
   assert.equal(CL.story.questStatus(c, 'q1'), 'done');
   assert.equal(c.reputation.saltreach, rep + 10, 'the reward goes to your own realm');
-  assert.match(v.text, /A caravan master in Harrowgate/);
+  assert.match(v.text, /Caravan Master Arne, in Harrowgate/);
+  v = say(CL, CL.story.talk('story_elder', c), /work for me/);
+  say(CL, v, /grain wagon from Marlow/);
+  assert.equal(CL.story.state(c).quests.sq_wagon.stage, 'sq_wagon_go');
+  CL.story.emit('enter', { settlement: 'marlow' }, c);
+  assert.equal(CL.story.state(c).quests.sq_wagon.stage, 'sq_wagon_back');
+  const band = c.parties.find((p) => p.questTag === 'sq_wagon_ambush');
+  const [a, b] = ['marlow', 'calder'].map((id) => CL.content.get('settlements', id));
+  assert.ok(Math.abs(band.x - (a.mapX + b.mapX) / 2) < 0.01 && Math.abs(band.y - (a.mapY + b.mapY) / 2) < 0.01, 'on the road home');
+  CL.story.emit('battle', { win: true, tag: 'sq_wagon_ambush' }, c);
+  assert.equal(CL.story.state(c).quests.sq_wagon.stage, 'sq_wagon_report');
   // The journal says where the story goes on, and that it can be left.
   const row = CL.story.journal(c).find((r) => r.id === 'q1');
   assert.match(row.notes.join(' '), /The story goes on with Caravan Master Arne in Harrowgate, if you want it\. Or leave it/);

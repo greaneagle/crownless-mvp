@@ -24,10 +24,10 @@ function accept(CL) {
   return CL.campaign.parties.find((p) => p.questTag === 'q2_thieves');
 }
 
-test('Oswin’s offer notices the charter fragment from Q1', () => {
+test('Oswin’s offer notices the sealed letter from the rescue', () => {
   const { CL } = loadGame();
   assert.doesNotMatch(CL.story.talk('caravan_master').text, /same eagle/);
-  CL.campaign.inventory.charter_fragment = 1;
+  CL.campaign.inventory.sealed_letter = 1;
   assert.match(CL.story.talk('caravan_master').text, /same eagle/);
 });
 

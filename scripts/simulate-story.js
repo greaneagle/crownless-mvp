@@ -22,7 +22,6 @@ function run(seed, realm) {
     realm: CL.campaign.startRealm,
     ending: r.finished ? f.ending : 'STUCK',
     day: Math.round(CL.campaign.day * 10) / 10,
-    q1: f.q1_wagon_safe || f.q1_wagon_slipped ? 'wagon' : f.q1_hired ? 'recruits' : 'bandits',
     q2: `${f.q2_how}/${f.q2_choice}`,
     q3: f.q3_side,
     mara: f.mara_saved ? 'saved' : f.mara_gone || 'unharmed',
@@ -43,7 +42,7 @@ if (require.main === module) {
   const days = [];
   for (let seed = 1; seed <= seeds; seed++) {
     const r = run(seed, realms ? realms[(seed - 1) % realms.length] : realm);
-    for (const k of ['realm', 'ending', 'q1', 'q2', 'q3', 'mara']) tally[`${k}: ${r[k]}`] = (tally[`${k}: ${r[k]}`] || 0) + 1;
+    for (const k of ['realm', 'ending', 'q2', 'q3', 'mara']) tally[`${k}: ${r[k]}`] = (tally[`${k}: ${r[k]}`] || 0) + 1;
     days.push(r.day);
     if (r.trace) console.log(`seed ${seed} STUCK\n${r.trace.join('\n')}`);
   }
