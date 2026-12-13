@@ -536,6 +536,7 @@
   }
 
   function leaveSettlement() {
+    if (CL.story?.refuseLeave(CL.campaign)) return false; // P13-01: a story stage holds you here
     world().location = null;
     Object.assign(CL.game, { town: null, talk: null });
     CL.ui.changeMode('map');

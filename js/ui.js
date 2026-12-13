@@ -3256,6 +3256,15 @@
       b.disabled = !hire.ok || !p.canRecruit(c, id);
       b.title = hire.ok ? '' : hire.why;
     });
+    // P13-01: a story stage's volunteers, paid by the quest or at a fixed fee, outside the place's own men.
+    const vol = CL.story.volunteers(c, c.world.location);
+    const vb = $('#volunteersBtn');
+    vb.classList.toggle('hidden', !vol?.left);
+    if (vol?.left) {
+      const t = CL.content.troop(vol.troop);
+      vb.replaceChildren(troopImg(vol.troop, null, 'troopFig btn'), `Enlist a ${t.name} · ${vol.fee ? `${vol.fee} crowns` : 'paid for you'} (${vol.left} more)`);
+      vb.disabled = p.headcount(c) >= p.partyCap(c) || c.gold < vol.fee;
+    }
     $('#restBtn').classList.toggle('hidden', !p.canRest());
     $('#tradeBtn').classList.toggle('hidden', !CL.trade.hasMarket(c.world.location));
     const board = CL.contracts.offersContracts(c.world.location);
@@ -3274,6 +3283,9 @@
       ...people.map((t) => {
         const b = Object.assign(document.createElement('button'), { type: 'button', textContent: `Talk to ${t.name}` });
         b.onclick = () => talkTo(t.id);
+        const cast = CL.content.table('dialogue')[t.id]?.cast;
+        if (typeof cast === 'string') b.dataset.cast = cast; // P13-01: a guide may point at this person
+        if (t.npc) b.dataset.npc = t.npc;
         return b;
       }),
       ...CL.training.here(c, c.world.location).map((m) => el('button', {
@@ -3292,6 +3304,24 @@
       : offers.length
         ? p.offerWords(c, c.world.location) // P12-17: how many are left, and when more will come
         : 'No one here is looking to take up arms.';
+    pointGuide();
+  }
+
+  /**
+   * P13-01: the story guide's pulse on what to tap: a button, or the Talk to button of a person. With
+   * reduced effects, a still frame instead. The streets and the map draw their own (js/render.js).
+   */
+  function pointGuide() {
+    const g = CL.campaign && CL.story.guide(CL.campaign);
+    const p = g?.point;
+    const npc = p?.[0] === '@' ? CL.story.person(p.slice(1), CL.campaign)?.npc : null; // a town's own person (the recipient)
+    const target = !p ? null : p[0] === '#' ? $(p) : document.querySelector(`#peopleHere button[data-cast="${p.slice(1)}"]`) || (npc ? document.querySelector(`#peopleHere button[data-npc="${npc}"]`) : null);
+    const cls = CL.settings?.get('reducedEffects') ? 'guideFrame' : 'guidePulse';
+    for (const e of document.querySelectorAll('.guidePulse, .guideFrame')) if (e !== target) e.classList.remove('guidePulse', 'guideFrame');
+    if (target) {
+      target.classList.remove(cls === 'guidePulse' ? 'guideFrame' : 'guidePulse');
+      target.classList.add(cls);
+    }
   }
 
   /**
@@ -4170,6 +4200,7 @@
         card.append(el('h3', '', `${r.title}${r.side ? ' (errand)' : ''} — ${label[r.status]}`));
         if (r.summary) card.append(el('p', '', r.summary));
         if (r.objective) card.append(el('p', 'objective', `▸ ${r.objective}`));
+        if (r.mark) card.append(el('p', 'objective questMark', r.mark)); // P13-01: the map's mark, in the same words
         if (r.notes.length) {
           const ul = el('ul');
           for (const n of r.notes) ul.append(el('li', '', n));
@@ -4337,6 +4368,7 @@
     // and the whole guide can be skipped.
     $('#tipTitle').textContent = t.guide ? `${t.title} · guide` : t.title;
     $('#tipSkip').classList.toggle('hidden', !t.guide);
+    $('#tipMore').classList.toggle('hidden', !t.help); // P13-01: a story guide's card has no help topic
     $('#tipText').textContent = t.text;
     $('#tipMore').dataset.topic = t.help;
     $('#tipCard').classList.remove('hidden');
@@ -4447,6 +4479,7 @@
     showStale,
     showTip,
     hideTip,
+    pointGuide,
     openHelp,
     closeHelp,
     bindHelp,

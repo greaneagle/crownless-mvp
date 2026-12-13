@@ -72,7 +72,19 @@
  * {Cast:…} capitalizes it. A dialogue with `cast: 'elder' | 'recruiter'` is spoken by that person in
  * the home town's streets; one whose `place` is a role is also met in its town's streets (a hub's
  * `spots`). The contested forts stay locked and the two realms in tension until an ending.
- * A quest with side: true is an errand (V2-Q): optional, shown as such in the Journal. Story state lives in `campaign.story`. */
+ * A quest with side: true is an errand (V2-Q): optional, shown as such in the Journal. Story state lives in `campaign.story`.
+ *
+ * Guidance (P13-01): a stage may also lead the player, each part ending with its stage.
+ *   guide: { text, point }   a card naming the action, with a pulse on what to tap: a button ('#recruitA'),
+ *                            a person ('@giver': the Talk to button, or the person in the streets) or a
+ *                            map place ('@hideout'). Shown when the stage begins and after a refused action.
+ *   hold: { place, until?, text }   Leave (and the streets' gate) is refused there, with `text` and the
+ *                            card again, until the condition `until` holds.
+ *   mark: '@role'            the settlement, site or hideout is marked on the map, in the Journal and in
+ *                            Where you stand.
+ *   volunteers: { troop, n, fee, at? }   men on offer at `at` (else the hold's place, else @start), outside
+ *                            the place's own: enough to bring the company to n. `troop` a troop or a realm
+ *                            role (its first recruit); `fee` 'giver' (the quest pays) or crowns each. */
 (function (root) {
   'use strict';
   const CL = root.Crownless;
@@ -92,6 +104,8 @@
   // clear of every place. The ride aimed for, then the others, nearest first.
   const HIDEOUT = { hours: [1, 0.75, 1.25, 0.5, 1.5], least: 0.5, most: 1.5, clear: 2.5, step: 0.05, dirs: 16 };
   const OPEN_GROUND = ['road', 'grass', 'forest', 'hills', 'ford', 'bridge'];
+  // P13-01: the buttons a stage's guide may point at (the settlement menu's and the HUD's).
+  const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#gearBtn', '#placeJournalBtn', '#primaryBtn', '#secondaryBtn', '#journalBtn', '#partyBtn', '#waitBtn'];
   const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower'];
   const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue'];
 
@@ -720,6 +734,105 @@
     return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || 'townsman', companion: t.companion || null, gender: (realmP?.he || p?.he) === 'she' ? 'female' : null };
   }
 
+  // ---- Guidance (P13-01) ----
+
+  /** The current stage of every active quest: [{ id, r, st }]. */
+  function currentStages(c = camp()) {
+    if (!c?.story) return [];
+    const out = [];
+    for (const [id, r] of Object.entries(c.story.quests)) {
+      if (r.status !== 'active') continue;
+      const st = quest(id)?.stages.find((x) => x.id === r.stage);
+      if (st) out.push({ id, r, st });
+    }
+    return out;
+  }
+
+  /** A place's map point and name: a settlement, a site, or the hideout ({ id, x, y, name }), or null. */
+  function spotOf(v, c = camp()) {
+    const id = resolve(v, c);
+    if (id && typeof id === 'object') {
+      const n = F(castOf(c)?.crown)?.story?.opening?.hideout || 'the hideout';
+      return { id: 'hideout', x: id.x, y: id.y, name: n.charAt(0).toUpperCase() + n.slice(1) };
+    }
+    const s = CL.content.table('settlements')[id] || CL.world.map().sites?.[id];
+    return s ? { id, x: s.mapX, y: s.mapY, name: s.name } : null;
+  }
+
+  /** The guide of the current stage, if any: { quest, text, point, due } (due: the card is to be shown). */
+  function guide(c = camp()) {
+    const hit = currentStages(c).find((x) => x.st.guide);
+    if (!hit) return null;
+    const g = hit.st.guide;
+    return { quest: hit.id, title: format(quest(hit.id).title, c), text: format(g.text, c), point: g.point || null, due: hit.r.cue !== hit.r.stage };
+  }
+
+  /** The guide's card has been shown: not again until the next stage, or the next refusal. */
+  function cueShown(c = camp()) {
+    for (const { r, st } of currentStages(c)) if (st.guide) r.cue = r.stage;
+  }
+
+  /** A refused action: the card comes up once more. */
+  function remind(c = camp()) {
+    for (const { r, st } of currentStages(c)) if (st.guide) delete r.cue;
+    CL.tips?.cue?.();
+  }
+
+  /** The hold on a settlement, if a current stage keeps the player there: { quest, text }, or null. */
+  function holdAt(c, sid) {
+    const hit = currentStages(c).find(({ st }) => st.hold && resolve(st.hold.place, c) === sid && !(st.hold.until && test(st.hold.until, c)));
+    return hit ? { quest: hit.id, text: format(hit.st.hold.text, c) } : null;
+  }
+
+  /** Leaving `sid`: refused while a stage holds the player there (with its words and the card). */
+  function refuseLeave(c = camp(), sid = c?.world?.location) {
+    const h = sid ? holdAt(c, sid) : null;
+    if (!h) return false;
+    CL.ui.message(h.text);
+    CL.diag.log('info', 'Leave refused', { quest: h.quest, settlement: sid });
+    remind(c);
+    return true;
+  }
+
+  /** The places the current stages mark on the map: [{ quest, id, x, y, name }]. */
+  function marks(c = camp()) {
+    return currentStages(c).flatMap(({ id, st }) => {
+      const s = st.mark ? spotOf(st.mark, c) : null;
+      return s ? [{ quest: id, ...s }] : [];
+    });
+  }
+
+  /** A mark's words, the same in the Journal and Where you stand. */
+  const markWords = (m) => `Marked on the map: ${m.name}.`;
+
+  /**
+   * The volunteers on offer at `sid` for a current stage: { quest, troop, left, fee } (fee in crowns,
+   * 0 when the quest pays), or null. Enough to bring the company to n; followers count.
+   */
+  function volunteers(c, sid) {
+    for (const { id, st } of currentStages(c)) {
+      const v = st.volunteers;
+      if (!v || resolve(v.at || st.hold?.place || '@start', c) !== sid) continue;
+      const troop = isRole(v.troop) ? F(resolve(v.troop, c))?.recruits?.[0] : v.troop;
+      if (!troop || !CL.content.table('troops')[troop]) continue;
+      return { quest: id, troop, left: Math.max(0, v.n - c.roster.length), fee: v.fee === 'giver' ? 0 : v.fee };
+    }
+    return null;
+  }
+
+  /** Enlist one volunteer here, if there is one, room and the fee. Not from the place's own men. */
+  function enlist(c = camp()) {
+    const sid = c.world?.location;
+    const v = sid ? volunteers(c, sid) : null;
+    if (!v || v.left < 1 || CL.party.headcount(c) >= CL.party.partyCap(c) || c.gold < v.fee) return false;
+    if (v.fee) CL.accounts.spend(c, v.fee, `hiring a ${CL.content.troop(v.troop).name}`);
+    const s = CL.save.addSoldier(c, v.troop);
+    CL.events.emit(c, 'SoldierRecruited', { soldierId: s.id, troop: v.troop, settlement: sid, via: 'volunteer' });
+    CL.diag.log('info', 'Volunteer enlisted', { quest: v.quest, troop: v.troop, fee: v.fee });
+    emit('recruit', { troop: v.troop, settlement: sid }, c);
+    return true;
+  }
+
   // ---- Journal ----
 
   /** Quest Journal rows (GDD screen 10): active first, then finished. */
@@ -731,7 +844,8 @@
       const stage = q.stages.find((st) => st.id === r.stage);
       const left = deadlineLeft(c, id);
       const objective = stage ? format(stage.journal, c) + (left !== null ? ` (${Math.max(0, left).toFixed(1)} days left)` : '') : null;
-      rows.push({ id, title: format(q.title, c), status: r.status, objective, notes: r.notes.slice(), summary: format(q.summary || '', c), side: Boolean(q.side) });
+      const m = stage?.mark && r.status === 'active' ? spotOf(stage.mark, c) : null;
+      rows.push({ id, title: format(q.title, c), status: r.status, objective, mark: m ? markWords(m) : null, notes: r.notes.slice(), summary: format(q.summary || '', c), side: Boolean(q.side) });
     }
     const order = { active: 0, done: 1, failed: 2 };
     return rows.sort((a, b) => order[a.status] - order[b.status]);
@@ -857,6 +971,30 @@
     }
   }
 
+  /** P13-01: a stage's guide, hold, mark and volunteers name things that exist. */
+  function checkGuidance(st, C, where, err) {
+    const mapSpot = (v) => v === '@hideout' || spotKnown(v, C);
+    if (st.guide) {
+      const p = st.guide.point;
+      if (typeof st.guide.text !== 'string' || !st.guide.text) err(`${where}: guide needs text`);
+      const ok = p == null || GUIDE_BUTTONS.includes(p) || (isRole(p) && (PEOPLE_ROLES.includes(roleOf(p)) || mapSpot(p)));
+      if (!ok) err(`${where}: guide points at unknown ${p}`);
+    }
+    if (st.hold) {
+      if (!placeKnown(st.hold.place, C)) err(`${where}: hold needs a known place, not ${st.hold.place}`);
+      if (typeof st.hold.text !== 'string' || !st.hold.text) err(`${where}: hold needs text`);
+      checkCond(st.hold.until, C, `${where} hold`, err);
+    }
+    if (st.mark != null && !(isRole(st.mark) && mapSpot(st.mark))) err(`${where}: mark needs a place role, not ${st.mark}`);
+    const v = st.volunteers;
+    if (v) {
+      if (!(C.troops?.[v.troop] || (isRole(v.troop) && realmKnown(v.troop, C)))) err(`${where}: volunteers need a troop or a realm role, not ${v.troop}`);
+      if (!(Number.isInteger(v.n) && v.n > 0)) err(`${where}: volunteers need a number of men`);
+      if (!(v.fee === 'giver' || (Number.isFinite(v.fee) && v.fee >= 0))) err(`${where}: volunteers' fee is 'giver' or crowns`);
+      if (!placeKnown(v.at || st.hold?.place || '@start', C)) err(`${where}: volunteers need a known place`);
+    }
+  }
+
   function validate(C, err) {
     // P10-04: every realm that can be cast has its story people, banner and forces.
     for (const f of Object.values(C.factions || {})) {
@@ -937,6 +1075,7 @@
             if (!C.troops?.[tid] || !(Number.isInteger(n) && n > 0)) err(`${w}.${st.id}: bad band troop ${tid}`);
           }
         }
+        checkGuidance(st, C, `${w}.${st.id}`, err);
         for (const t of st.on || []) {
           if (!EVENTS.includes(t.event)) err(`${w}.${st.id}: unknown event ${t.event}`);
           checkCond(t.if, C, `${w}.${st.id}`, err);
@@ -978,6 +1117,7 @@
         stageDay: day(r.stageDay ?? r.startedDay),
       };
       if (r.status === 'active' && r.expired === stage) s.story.quests[id].expired = stage;
+      if (r.status === 'active' && r.cue === stage) s.story.quests[id].cue = stage; // P13-01: the guide's card was shown
       if (r.status !== 'active') s.story.quests[id].endedDay = day(r.endedDay);
     }
     CL.training?.sanitize(s, src.training);
@@ -1026,6 +1166,17 @@
     peopleAt,
     journal,
     currentQuest,
+    guide,
+    cueShown,
+    remind,
+    holdAt,
+    refuseLeave,
+    marks,
+    markWords,
+    spotOf,
+    volunteers,
+    enlist,
+    GUIDE_BUTTONS,
     validate,
     checkCondition: checkCond,
     sanitize,

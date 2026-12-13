@@ -83,7 +83,7 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 
 ---
 
-### P13-01 · Guidance primitives for a story stage (M) — 7.1.0
+### P13-01 · Guidance primitives for a story stage (M) — 7.1.0 ✅ Done
 
 **Problem.** The interpreter can tell the player what to do only in the Journal. The opening needs a pointer, a gate, a marker and reliable recruits, all of them ending with the stage.
 
@@ -105,6 +105,14 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 **Out.** The route leash (P13-02), the fight (P13-03).
 
 **Brief.** Start from `js/story.js` (stages, `apply`, `begin`), `js/town.js` `leave`, `js/render.js` (quest marks), `js/tips.js` (the card's look), `js/journal.js` `glance`. Run `npm test`, lint, `opening.spec.js`, `settlement.spec.js`, `layout.spec.js`.
+
+**Done (2026-12-13).**
+- The four fields work for any quest's stage, and each ends with its stage.
+- **The guide's card** uses the tip card's look. It shows when the stage begins and after a refused action, only on the screen where its point can be tapped (a map place on the map, a person or a menu button in the place). It is kept in the campaign and shows even with tips off. The pulse is a gold glow on the button, or a gold ring on the person in the streets or the place on the map; with reduced effects it is a still frame.
+- **A hold** refuses Leave and the streets' gate, with its words and the card; `until` lifts it early.
+- **A mark** gives a settlement, a site or the hideout the gold ring, the edge arrow and its name first. The Journal and Where you stand say "Marked on the map: …".
+- **Volunteers** are an Enlist button in the place's menu. They bring the company to `n`, followers counting, from outside the place's own men; the quest pays, or a fixed fee.
+- Content checks name a bad point, place, mark or volunteer. No quest uses the fields yet (P13-04 will). Tests: five in `tests/story.test.js`, and the new `opening.spec.js` at desktop and phone size.
 
 ---
 

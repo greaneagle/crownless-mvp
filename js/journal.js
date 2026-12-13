@@ -59,8 +59,10 @@
     }
 
     // The story's next step (the latest quest begun).
-    const q = (CL.story?.journal(c) || []).find((r) => r.status === 'active' && r.objective);
-    if (q) add('story', `${q.title}: ${q.objective}`);
+    const rows = (CL.story?.journal(c) || []).filter((r) => r.status === 'active' && r.objective);
+    const q = rows[0];
+    if (q) add('story', `${q.title}: ${q.objective}${q.mark ? ` ${q.mark}` : ''}`); // P13-01: and its mark, in the Journal's words
+    for (const r of rows.slice(1)) if (r.mark) add('story', `${r.title}: ${r.objective} ${r.mark}`); // another quest's mark
 
     // The lists: a bout to fight, or a tournament open.
     const t = CL.tourney?.state(c);

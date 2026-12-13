@@ -106,6 +106,12 @@
     ctx.imageSmoothingEnabled = true;
     CL.gfx.town.draw(ctx, g.town, { font, verbs: TALK_VERB, k: backing, canBlock: CL.character?.heroCombat?.(CL.campaign, CL.campaign?.equipment)?.canBlock ?? true });
     ctx.imageSmoothingEnabled = false;
+    // P13-01: the story guide's person in the streets: a gold ring at their feet.
+    const point = CL.story.guide(CL.campaign)?.point;
+    const role = point?.[0] === '@' ? point.slice(1) : null;
+    const npc = role && CL.story.person(role, CL.campaign)?.npc; // a town's own person (the recipient: its elder)
+    const n = role && g.town.npcs.find((x) => (npc && x.id === npc) || (x.dialogue && CL.content.table('dialogue')[x.dialogue]?.cast === role));
+    if (n) guideRing(n.x, n.y + 2, 18);
     updateMapHud();
   }
 
@@ -174,7 +180,42 @@
     }
     ctx.restore();
     // Far out, only towns and capitals keep their names (W-02; from "fit" on today's map, all do).
-    if (s.type === 'town' || s.capital || CL.mapView.showMinorLabels()) label(s.name, x, y + below(24, m), undefined, { prio: LABEL_PRIORITY.settlement, iy: y - above(m) });
+    const marked = storyMarks.some((k) => k.id === s.id); // P13-01: a story mark: its name first, in gold
+    if (marked || s.type === 'town' || s.capital || CL.mapView.showMinorLabels()) label(s.name, x, y + below(24, m), marked ? '#ffd34d' : undefined, { prio: marked ? LABEL_PRIORITY.quest : LABEL_PRIORITY.settlement, iy: y - above(m) });
+  }
+
+  /** P13-01: the guide's ring, pulsing (a still ring with reduced effects). */
+  function guideRing(x, y, r) {
+    const still = CL.settings?.get('reducedEffects');
+    ctx.save();
+    ctx.strokeStyle = '#ffd34d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, r + (still ? 0 : Math.sin(performance.now() / 250) * 2), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** The story's marks this frame (P13-01): settlements, sites and the hideout, from the current stages. */
+  let storyMarks = [];
+
+  /** P13-01: a marked place on the map: the gold ring of a quest band, and for a point with no icon (the hideout), its name. */
+  function drawStoryMark(k) {
+    if (!CL.mapView.inView(k.x, k.y, 60)) return;
+    const [x, y] = CL.mapView.toScreen(k.x, k.y);
+    guideRing(x, y - 2, 19);
+    if (k.id === 'hideout') {
+      ctx.save();
+      ctx.fillStyle = '#ffd34d';
+      ctx.strokeStyle = '#1b1208';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y - 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      label(k.name, x, y + below(24, 1), '#ffd34d', { prio: LABEL_PRIORITY.quest, iy: y });
+    }
   }
 
   function drawSite(st) {
@@ -363,6 +404,7 @@
       const at = CL.sight.shown(CL.campaign, p); // where you know it is (P7-04)
       if (at) marks.push([at.x, at.y, '#ffd34d']);
     }
+    for (const k of storyMarks) marks.push([k.x, k.y, '#ffd34d']); // P13-01: the story's marked places
     marks.push([w.x, w.y, '#fff3cf']);
     for (const [mx, my, color] of marks) {
       const e = V.edgeMarker(mx, my);
@@ -454,7 +496,12 @@
     // W-07: only what the camera can see (with room for labels and banners at the edge).
     const seen = (x, y) => V.inView(x, y, 90);
     for (const st of Object.values(m.sites)) if (seen(st.mapX, st.mapY)) drawSite(st);
+    storyMarks = CL.story.marks(CL.campaign);
+    const pointAt = CL.story.guide(CL.campaign)?.point; // P13-01: a guide pointing at a map place pulses it too
+    const pointed = pointAt?.[0] === '@' ? CL.story.spotOf(pointAt, CL.campaign) : null;
+    if (pointed && !storyMarks.some((k) => k.id === pointed.id)) storyMarks.push({ quest: null, ...pointed });
     for (const s of Object.values(CL.content.table('settlements'))) if (seen(s.mapX, s.mapY)) drawSettlement(s, s.id === w.location);
+    for (const k of storyMarks) drawStoryMark(k);
     // P7-04: the parties the company can see, and a faded mark where it last saw the others.
     for (const p of CL.campaign.parties || []) {
       const at = CL.sight.shown(CL.campaign, p);

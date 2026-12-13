@@ -89,7 +89,7 @@
 
   /** People in a walkable place's streets who have a conversation, for its menu ("Talk to …"). */
   function streetPeople(sid = CL.campaign.world.location) {
-    return peopleOf(sid).filter((n) => n.dialogue && CL.story.test(n.visible)).map((n) => ({ id: n.dialogue, name: n.name }));
+    return peopleOf(sid).filter((n) => n.dialogue && CL.story.test(n.visible)).map((n) => ({ id: n.dialogue, name: n.name, npc: n.id }));
   }
 
   function npcAt(px, py) {
@@ -200,6 +200,16 @@
   }
 
   function leave() {
+    // P13-01: a story stage holds you in this place: back from the gate, with its words and the guide's card.
+    if (CL.story.holdAt(CL.campaign, CL.campaign.world.location)) {
+      const t = g().town;
+      if (t) {
+        [t.hero.x, t.hero.y] = [t.hub.spawn.x, t.hub.spawn.y];
+        t.walkTo = null;
+      }
+      CL.story.refuseLeave(CL.campaign);
+      return false;
+    }
     g().town = null;
     g().talk = null;
     g().battleMap = null;

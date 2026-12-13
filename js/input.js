@@ -106,6 +106,12 @@
     bindSaves($);
     $('#gearBtn').onclick = ui.openSheet;
     for (const sel of ['#recruitA', '#recruitB', '#recruitC']) $(sel).onclick = (e) => party.recruit(e.currentTarget.dataset.troop);
+    // P13-01: a story stage's volunteers, outside the place's own men.
+    $('#volunteersBtn').onclick = () => {
+      if (!CL.story.enlist(CL.campaign)) return;
+      CL.save.write();
+      ui.refreshRoster();
+    };
     for (const sel of ['#buyFoodA', '#buyFoodB']) {
       $(sel).onclick = (e) => {
         if (CL.upkeep.buyFood(CL.campaign, Number(e.currentTarget.dataset.rations))) CL.save.write();
