@@ -58,6 +58,7 @@ test('every realm can be chosen, and its cast resolves to its own places, a neig
   assert.deepEqual(plain(CL.story.castFor('valedorn')), {
     crown: 'valedorn', rival: 'aurelian', home: 'stonebridge', village: 'oakford', border: 'brackenfield', fort: 'greywall_fort',
     rival_fort: 'ashgate_fort', rival_town: 'eastwatch', fence_town: 'highmere', camp: 'looter_camp',
+    start: 'oakford', hideout: { x: 85, y: 118.12, hours: 1 }, // P13-00: the opening's village and hideout
   });
   assert.equal(CL.story.defaultRealm(), 'valedorn', 'the realm holding the world’s start');
   assert.deepEqual(Array.from(CL.content.validate()), []);

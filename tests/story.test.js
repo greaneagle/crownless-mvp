@@ -282,3 +282,71 @@ test('content checks catch broken dialogue and quests', () => {
   }
   assert.deepEqual(Array.from(CL.content.validate()), [], 'the shipped content is clean');
 });
+
+test('P13-00: every start realm casts the opening: a village that hires, a hideout an hour away, its people', () => {
+  const { CL } = loadGame();
+  const S = CL.content.table('settlements');
+  const m = CL.world.map();
+  const k = m.aspect ?? CL.world.MAP_ASPECT_DEFAULT;
+  const realms = CL.story.startRealms();
+  assert.deepEqual([...realms].sort(), ['aurelian', 'hrothmark', 'ostrand', 'saltreach', 'valedorn', 'vessaro']);
+  for (const realm of realms) {
+    const cast = CL.story.castFor(realm);
+    const c = { story: { cast } };
+    assert.equal(cast.start, cast.village, `${realm}: the opening starts at the village (D-P13a)`);
+    assert.ok(S[cast.start].services.includes('recruit'), `${realm}: the start offers hiring`);
+    // The hideout: off the road, clear of every place, a ride of 0.5–1.5 hours over open ground.
+    const h = cast.hideout;
+    assert.ok(h, `${realm}: a hideout`);
+    const st = S[cast.start];
+    let hours = 0;
+    for (let i = 0; i < 200; i++) {
+      const [ax, ay] = [st.mapX + ((h.x - st.mapX) * i) / 200, st.mapY + ((h.y - st.mapY) * i) / 200];
+      const [bx, by] = [st.mapX + ((h.x - st.mapX) * (i + 1)) / 200, st.mapY + ((h.y - st.mapY) * (i + 1)) / 200];
+      const t = CL.world.terrainOn(m, S, (ax + bx) / 2, (ay + by) / 2);
+      assert.ok(['road', 'grass', 'forest', 'hills', 'ford', 'bridge'].includes(t), `${realm}: open ground on the way (${t})`);
+      hours += Math.hypot(bx - ax, (by - ay) * k) / (m.baseSpeed * m.terrain[t]);
+    }
+    assert.ok(hours >= 0.5 && hours <= 1.5, `${realm}: the ride is ${hours.toFixed(2)} hours`);
+    assert.notEqual(CL.world.terrainOn(m, S, h.x, h.y), 'road', `${realm}: the hideout is off the road`);
+    for (const s of [...Object.values(S), ...Object.values(m.sites)]) assert.ok(Math.hypot(s.mapX - h.x, (s.mapY - h.y) * k) >= 2.5, `${realm}: the hideout is clear of ${s.id}`);
+    // The people: the realm's giver, witness and driver; the recipient is home's elder or official.
+    for (const role of ['giver', 'witness', 'driver']) {
+      const p = CL.story.person(role, c);
+      assert.ok(p?.name && p.short && ['he', 'she', 'they'].includes(p.he), `${realm}: ${role}`);
+    }
+    assert.equal(CL.story.person('recipient', c)?.npc, CL.town.cast(cast.home, 'elder').id, `${realm}: the recipient is met in ${cast.home}`);
+    assert.equal(CL.story.format('{cast:hideout}', c), CL.realm.faction(realm).story.opening.hideout);
+  }
+  // Valedorn's, as the plan names them: Oakford, the old mill, Elder Maren in Stonebridge.
+  const v = { story: { cast: CL.story.castFor('valedorn') } };
+  assert.equal(CL.story.format('{cast:start} · {Cast:hideout} · {cast:recipient}', v), 'Oakford · The old mill · Elder Maren');
+  assert.equal(JSON.stringify(CL.story.castFor('valedorn')), JSON.stringify(CL.story.castFor('valedorn')), 'the same cast every time');
+});
+
+test('P13-00: content checks catch a broken opening', () => {
+  const { CL } = loadGame();
+  const C = loadContent();
+  const errorsOf = (C2) => {
+    const errors = [];
+    CL.story.validate(C2, (e) => errors.push(e));
+    return errors;
+  };
+  assert.deepEqual(errorsOf(C), [], 'the shipped opening is clean');
+  const broken = loadContent();
+  delete broken.factions.valedorn.story.opening.witness;
+  broken.factions.aurelian.story.opening.hideout = '';
+  broken.settlements.oakford.services = ['trade', 'rest'];
+  broken.town_hubs.stonebridge.npcs = broken.town_hubs.stonebridge.npcs.filter((n) => !['elder', 'official'].includes(n.role));
+  // Hrothmark's village walled in by mountains: no hideout within a ride.
+  const eld = broken.settlements.eldmoor;
+  const map = Object.values(broken.world_map)[0];
+  map.areas = [...(map.areas || []), { kind: 'mountain', poly: [[eld.mapX - 8, eld.mapY - 14], [eld.mapX + 8, eld.mapY - 14], [eld.mapX + 8, eld.mapY + 14], [eld.mapX - 8, eld.mapY + 14]] }];
+  const errors = errorsOf(broken);
+  for (const want of [/valedorn: story opening witness needs a name/, /aurelian: story opening needs a hideout name/, /opening of valedorn: the start oakford offers no hiring/, /opening of valedorn: no recipient/, /opening of hrothmark: no hideout/]) {
+    assert.ok(
+      errors.some((e) => want.test(e)),
+      `${want} in ${errors.join(' | ')}`,
+    );
+  }
+});

@@ -81,11 +81,17 @@
   const QUEST_STATUS = ['active', 'done', 'failed'];
   const MAX_FLAGS = 200;
   const MAX_NOTES = 20;
-  const PLACE_ROLES = ['home', 'village', 'border', 'fort', 'rival_fort', 'rival_town', 'fence_town'];
+  const PLACE_ROLES = ['home', 'village', 'border', 'fort', 'rival_fort', 'rival_town', 'fence_town', 'start'];
   const REALM_ROLES = ['crown', 'rival'];
-  const PEOPLE_ROLES = ['elder', 'recruiter', 'innkeeper', 'merchant', 'crown_agent', 'rival_agent', 'caravan'];
+  const OPENING_PEOPLE = ['giver', 'witness', 'driver']; // P13-00: the opening's people, data/factions.js story.opening
+  const PEOPLE_ROLES = ['elder', 'recruiter', 'innkeeper', 'merchant', 'crown_agent', 'rival_agent', 'caravan', ...OPENING_PEOPLE, 'recipient'];
   const STREET_ROLES = ['elder', 'recruiter', 'innkeeper', 'merchant']; // spoken in person by your start town's people
-  const ROLES = [...REALM_ROLES, ...PLACE_ROLES, 'camp', ...PEOPLE_ROLES];
+  const ROLES = [...REALM_ROLES, ...PLACE_ROLES, 'camp', 'hideout', ...PEOPLE_ROLES];
+  // P13-00 (D-P13a): the rescue's hideout is a ride of 0.5–1.5 game hours from the start for a new hero
+  // alone, over open ground (no river away from its crossings, no mountain or marsh), off the road and
+  // clear of every place. The ride aimed for, then the others, nearest first.
+  const HIDEOUT = { hours: [1, 0.75, 1.25, 0.5, 1.5], least: 0.5, most: 1.5, clear: 2.5, step: 0.05, dirs: 16 };
+  const OPEN_GROUND = ['road', 'grass', 'forest', 'hills', 'ford', 'bridge'];
   const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower'];
   const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue'];
 
@@ -107,18 +113,18 @@
   // ---- The cast (P10-04) ----
 
   const F = (id) => CL.realm.faction(id); // P9-03: every realm through CL.realm
-  const realmsOf = () => {
-    const m = CL.world.map();
-    return (m.factions || []).filter((f) => F(f) && !F(f).freeCity && f !== m.outlaws);
-  };
-  const settlements = () => Object.values(CL.content.table('settlements'));
+  /** What the cast is read from: the live world (CL), or a content table set and one of its maps (content checks). */
+  const liveWorld = () => ({ S: CL.content.table('settlements'), map: CL.world.map(), faction: F });
+  const worldOf = (C, map) => ({ S: C.settlements || {}, map, faction: (id) => C.factions?.[id] || null });
+  const realmsIn = (w) => (w.map.factions || []).filter((f) => w.faction(f) && !w.faction(f).freeCity && f !== w.map.outlaws);
+  const realmsOf = () => realmsIn(liveWorld());
   /** A realm's start town: its `start` (data/factions.js), else its first town, else the world's start. */
-  function startOf(realm) {
-    const f = F(realm);
-    const S = CL.content.table('settlements');
-    if (f?.start && S[f.start]) return S[f.start];
-    return settlements().find((s) => s.ownerFaction === realm && s.type === 'town') || null;
+  function startIn(w, realm) {
+    const f = w.faction(realm);
+    if (f?.start && w.S[f.start]) return w.S[f.start];
+    return Object.values(w.S).find((s) => s.ownerFaction === realm && s.type === 'town') || null;
   }
+  const startOf = (realm) => startIn(liveWorld(), realm);
   /** The kingdoms a new game may begin in: every realm of the world with a start town. */
   const startRealms = () => realmsOf().filter((f) => startOf(f));
   /** The realm a new game begins in when none is chosen: the one holding the world's start. */
@@ -131,24 +137,29 @@
    */
   function castFor(realm) {
     if (!CL.world || !CL.content.table('settlements')) return null;
-    if (!realm) realm = defaultRealm();
-    const home = startOf(realm);
+    return castIn(liveWorld(), realm || defaultRealm());
+  }
+
+  /** The cast in a world `w` (liveWorld or worldOf): castFor's rules, for the live game and for content checks. */
+  function castIn(w, realm) {
+    const home = startIn(w, realm);
     if (!home) return null;
+    const all = Object.values(w.S);
     const d = (a, b) => Math.hypot(a.mapX - b.mapX, a.mapY - b.mapY);
     const nearest = (list, score) => list.slice().sort((a, b) => score(a) - score(b) || (a.id < b.id ? -1 : 1))[0] || null;
-    const own = (f, type) => settlements().filter((s) => s.ownerFaction === f && s.type === type);
-    const rival = nearest(realmsOf().filter((f) => f !== realm && startOf(f)).map((id) => ({ id, town: startOf(id) })), (r) => d(home, r.town));
+    const own = (f, type) => all.filter((s) => s.ownerFaction === f && s.type === type);
+    const rival = nearest(realmsIn(w).filter((f) => f !== realm && startIn(w, f)).map((id) => ({ id, town: startIn(w, id) })), (r) => d(home, r.town));
     if (!rival) return null;
     const rt = rival.town;
     // Each side's fort nearest the other's land: the one it holds against it.
-    const facing = (f) => (s) => Math.min(...settlements().filter((x) => x.ownerFaction === f).map((x) => d(s, x)));
+    const facing = (f) => (s) => Math.min(...all.filter((x) => x.ownerFaction === f).map((x) => d(s, x)));
     const fort = nearest(own(realm, 'fort'), facing(rival.id));
     const rivalFort = nearest(own(rival.id, 'fort'), facing(realm));
     const village = nearest(own(realm, 'village'), (s) => d(s, home));
     if (!fort || !rivalFort || !village) return null;
-    const fence = nearest(settlements().filter((s) => s.type === 'village' && s.id !== village.id), (s) => d(s, rt));
+    const fence = nearest(all.filter((s) => s.type === 'village' && s.id !== village.id), (s) => d(s, rt));
     const border = nearest(own(realm, 'village').filter((s) => s.id !== village.id && s.id !== fence?.id), (s) => d(s, fort)) || village;
-    const sites = Object.values(CL.world.map().sites || {}).filter((s) => s.encounter);
+    const sites = Object.values(w.map.sites || {}).filter((s) => s.encounter);
     const lair = nearest(sites, (s) => d(s, home));
     return {
       crown: realm,
@@ -161,9 +172,48 @@
       rival_town: rt.id,
       fence_town: (fence || village).id,
       camp: lair?.id || null,
+      // P13-00: the opening (D-P13a): it starts at the village; the hideout is a point near it.
+      start: village.id,
+      hideout: hideoutNear(w, village),
     };
   }
 
+  /**
+   * P13-00: where the rescue band waits: a point a ride of about an hour from `start` for a new hero
+   * alone (HIDEOUT), found the same way every time. Null if no direction gives one.
+   * @returns {{ x: number, y: number, hours: number } | null}
+   */
+  function hideoutNear(w, start) {
+    const m = w.map;
+    const k = m.aspect ?? CL.world.MAP_ASPECT_DEFAULT;
+    const speed = m.baseSpeed > 0 ? m.baseSpeed : 3.2;
+    const bounds = m.bounds || { w: 100, h: 100 };
+    const ground = (x, y) => CL.world.terrainOn(m, w.S, x, y);
+    const spots = [...Object.values(w.S), ...Object.values(m.sites || {})];
+    const clear = (x, y) => spots.every((s) => Math.hypot(s.mapX - x, (s.mapY - y) * k) >= HIDEOUT.clear);
+    let best = null;
+    for (let i = 0; i < HIDEOUT.dirs; i++) {
+      const a = (i / HIDEOUT.dirs) * 2 * Math.PI;
+      const [ux, uy] = [Math.cos(a), Math.sin(a) / k]; // a unit of gameplay distance in this direction
+      let hours = 0;
+      let open = true;
+      for (let r = HIDEOUT.step; r < 12 && open; r += HIDEOUT.step) {
+        const [x, y] = [start.mapX + ux * r, start.mapY + uy * r];
+        const t = ground(x, y);
+        if (!OPEN_GROUND.includes(t) || x < 0 || y < 0 || x > bounds.w || y > bounds.h) open = false;
+        else hours += HIDEOUT.step / (speed * m.terrain[t]);
+        if (!open || hours < HIDEOUT.least) continue;
+        if (hours > HIDEOUT.most) break;
+        if (t === 'road' || !clear(x, y)) continue;
+        const rank = HIDEOUT.hours.findIndex((h) => hours >= h - 0.125 && hours <= h + 0.125);
+        const score = (rank < 0 ? HIDEOUT.hours.length : rank) * 10 + Math.abs(hours - 1) + (t === 'forest' ? 0 : 0.5);
+        if (!best || score < best.score) best = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, hours: Math.round(hours * 100) / 100, score };
+      }
+    }
+    return best && { x: best.x, y: best.y, hours: best.hours };
+  }
+
+  /** @returns {Record<string, any> | null} role → id (P13-00: the hideout a point) */
   const castOf = (c = camp()) => c?.story?.cast || null;
   const isRole = (v) => typeof v === 'string' && v[0] === '@';
   /** A value with its role resolved: '@fort' → 'greywall_fort'. Anything else is itself. */
@@ -177,14 +227,19 @@
   function person(role, c = camp()) {
     const k = castOf(c);
     if (!k) return null;
-    if (STREET_ROLES.includes(role)) {
-      const n = CL.town?.cast(k.home, role);
+    if (STREET_ROLES.includes(role) || role === 'recipient') {
+      const n = CL.town?.cast(k.home, role === 'recipient' ? 'elder' : role); // P13-00: the recipient is home's elder or official
       return n ? { name: n.name, short: n.short || n.name, he: 'they', his: 'their', him: 'them', npc: n.id } : null;
     }
-    const realm = role === 'crown_agent' ? k.crown : k.rival;
-    const p = F(realm)?.story?.[role === 'caravan' ? 'caravan' : 'agent'];
+    const p = realmPerson(k, role);
     const words = { he: ['he', 'his', 'him'], she: ['she', 'her', 'her'], they: ['they', 'their', 'them'] }[p?.he] || ['they', 'their', 'them'];
     return p ? { ...p, he: words[0], his: words[1], him: words[2] } : null;
+  }
+
+  /** A role's person in the realms' story data: an envoy, a caravan master, or (P13-00) one of your realm's opening people. */
+  function realmPerson(k, role) {
+    if (OPENING_PEOPLE.includes(role)) return F(k.crown)?.story?.opening?.[role] || null;
+    return F(role === 'crown_agent' ? k.crown : k.rival)?.story?.[role === 'caravan' ? 'caravan' : 'agent'] || null;
   }
 
   const COMPASS = ['east', 'north-east', 'north', 'north-west', 'west', 'south-west', 'south', 'south-east'];
@@ -205,8 +260,10 @@
       if (field === 'a') return `${/^[AEIOU]/.test(f.short) ? 'an' : 'a'} ${f.short}`;
       return f.short;
     }
-    const s = role === 'camp' ? CL.world.map().sites?.[id] : CL.content.table('settlements')[id];
-    if (!s) return role;
+    // P13-00: the hideout is a point, named by your realm's opening ("the old mill").
+    const hideout = () => id && { mapX: id.x, mapY: id.y, name: F(k.crown)?.story?.opening?.hideout };
+    const s = role === 'hideout' ? hideout() : role === 'camp' ? CL.world.map().sites?.[id] : CL.content.table('settlements')[id];
+    if (!s?.name) return role;
     if (field === 'dir') {
       const h = CL.content.table('settlements')[k.home];
       const a = Math.atan2(-(s.mapY - h.mapY), s.mapX - h.mapX);
@@ -659,7 +716,7 @@
    */
   function lookOf(t, c = camp()) {
     const p = typeof t.cast === 'string' ? person(t.cast, c) : null;
-    const realmP = typeof t.cast === 'string' && !STREET_ROLES.includes(t.cast) ? F(t.cast === 'crown_agent' ? castOf(c)?.crown : castOf(c)?.rival)?.story?.[t.cast === 'caravan' ? 'caravan' : 'agent'] : null;
+    const realmP = typeof t.cast === 'string' && !STREET_ROLES.includes(t.cast) && t.cast !== 'recipient' && castOf(c) ? realmPerson(castOf(c), t.cast) : null;
     return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || 'townsman', companion: t.companion || null, gender: (realmP?.he || p?.he) === 'she' ? 'female' : null };
   }
 
@@ -776,6 +833,30 @@
     }
   }
 
+  /**
+   * P13-00: every start realm of a story world casts the opening: the start (a village that hires),
+   * a hideout a short ride from it over open ground, and a recipient met in the home town's streets.
+   */
+  function checkOpening(C, err) {
+    if (!CL.world?.terrainOn) return;
+    for (const map of Object.values(C.world_map || {})) {
+      if (map.sandbox || !C.quests || !Object.keys(C.quests).length) continue;
+      const w = worldOf(C, map);
+      for (const realm of realmsIn(w).filter((f) => startIn(w, f))) {
+        const at = `opening of ${realm}`;
+        const k = castIn(w, realm);
+        if (!k) {
+          err(`${at}: the story cannot be cast (no rival, fort or village)`);
+          continue;
+        }
+        if (!(w.S[k.start]?.services || []).includes('recruit')) err(`${at}: the start ${k.start} offers no hiring`);
+        if (!k.hideout) err(`${at}: no hideout within a ride of ${HIDEOUT.least}–${HIDEOUT.most} hours over open ground from ${k.start}`);
+        const hub = Object.values(C.town_hubs || {}).find((h) => h.settlement === k.home);
+        if (!(hub?.npcs || []).some((n) => !n.visible && ['elder', 'official'].includes(n.role))) err(`${at}: no recipient (an elder or official) in ${k.home}'s streets`);
+      }
+    }
+  }
+
   function validate(C, err) {
     // P10-04: every realm that can be cast has its story people, banner and forces.
     for (const f of Object.values(C.factions || {})) {
@@ -785,12 +866,17 @@
       if (!st.banner || !st.colour || !st.court) err(`faction ${f.id}: story needs a banner, a colour and a court`);
       if (/s$/.test(st.banner || '')) err(`faction ${f.id}: story banner is one thing ("the Crown"), for the text's verbs`);
       if (!st.agent?.title) err(`faction ${f.id}: story agent needs a title`);
+      // P13-00: the opening's people and the hideout's name.
+      const op = st.opening;
+      for (const k of OPENING_PEOPLE) if (!op?.[k]?.name || !op[k].short || !['he', 'she', 'they'].includes(op[k].he)) err(`faction ${f.id}: story opening ${k} needs a name, short and he/she/they`);
+      if (typeof op?.hideout !== 'string' || !op.hideout) err(`faction ${f.id}: story opening needs a hideout name`);
       if (C.party_templates?.[st.patrol]?.kind !== 'patrol' || C.party_templates[st.patrol].faction !== f.id) err(`faction ${f.id}: story patrol must be its own patrol`);
       for (const force of ['column', 'host']) {
         const t = st[force] || {};
         if (!Object.keys(t).length || Object.entries(t).some(([id, n]) => !C.troops?.[id] || !(Number.isInteger(n) && n > 0))) err(`faction ${f.id}: bad story ${force}`);
       }
     }
+    checkOpening(C, err);
     for (const [id, t] of Object.entries(C.dialogue || {})) {
       const w = `dialogue ${id}`;
       if (t.id !== id) err(`${w}: id is '${t.id}'`);
