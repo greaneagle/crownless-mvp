@@ -512,3 +512,99 @@ test('P13-01: in the streets, the gate is refused while a stage holds the player
   CL.town.leave();
   assert.equal(c.world.location, null, 'the gate opens with the quest done');
 });
+
+/** P13-02: ride with the map's own travel until it stops (arrived, or halted). Returns the hours ridden. */
+function ride(CL, x, y) {
+  CL.game.mode = 'map';
+  CL.world.travelTo({ type: 'point', id: null, x, y });
+  let hours = 0;
+  for (let i = 0; i < 5000 && CL.game.travel; i++) hours += CL.world.update(0.1);
+  return hours;
+}
+
+/** The guidance fixture with a route stage, the company at Oakford on the map. */
+function withRoute() {
+  const env = withGuidance();
+  const { CL } = env;
+  CL.content.table('quests').gq.stages[2].route = { to: '@hideout' };
+  const c = CL.campaign;
+  const s = CL.content.table('settlements').oakford;
+  Object.assign(c.world, { location: null, x: s.mapX, y: s.mapY });
+  CL.story.start(c, 'gq');
+  CL.story.setStage(c, 'gq', 'ride');
+  return env;
+}
+
+test('P13-02: a straight ride and a small detour reach the hideout; a stray is stopped once, and the next tap rides on', () => {
+  const { CL, uiCalls } = withRoute();
+  const c = CL.campaign;
+  const S = CL.story;
+  const h = S.castOf(c).hideout;
+  const o = CL.content.table('settlements').oakford;
+  // Straight there.
+  ride(CL, h.x, h.y);
+  assert.deepEqual([c.world.x, c.world.y], [h.x, h.y], 'arrived');
+  assert.ok(!uiCalls.some(([k, m]) => k === 'message' && /Wrong road/.test(m)), 'never stopped');
+  // A small detour: a little to the side of the line, then on.
+  Object.assign(c.world, { x: o.mapX, y: o.mapY });
+  const [mx, my] = [(o.mapX + h.x) / 2, (o.mapY + h.y) / 2];
+  const [dx, dy] = [h.x - o.mapX, h.y - o.mapY];
+  ride(CL, mx - dy * 0.2, my + dx * 0.2);
+  ride(CL, h.x, h.y);
+  assert.deepEqual([c.world.x, c.world.y], [h.x, h.y], 'the detour arrives too');
+  assert.ok(!uiCalls.some(([k, m]) => k === 'message' && /Wrong road/.test(m)));
+  // A stray: away from the hideout. Stopped once, near the start, with the words and the card.
+  Object.assign(c.world, { x: o.mapX, y: o.mapY });
+  const away = [o.mapX - dx * 3, o.mapY - dy * 3];
+  S.cueShown(c);
+  ride(CL, ...away);
+  assert.equal(CL.game.travel, null, 'stopped');
+  const direct = CL.world.mapDist(o.mapX, o.mapY, h.x, h.y);
+  assert.ok(CL.world.mapDist(c.world.x, c.world.y, o.mapX, o.mapY) < direct * 0.25, `soon after setting off the wrong way (${CL.world.mapDist(c.world.x, c.world.y, o.mapX, o.mapY).toFixed(2)} of ${direct.toFixed(2)})`);
+  const told = uiCalls.filter(([k, m]) => k === 'message' && /^Wrong road\. The old mill lies \w/.test(m));
+  assert.equal(told.length, 1, 'the guide\'s line');
+  assert.equal(CL.tips.showing()?.text, 'Ride to the mill.', 'the card again, at once on the map');
+  CL.tips.dismiss();
+  assert.ok(S.route(c).r.strayed);
+  // The next tap rides on, wherever the player chooses, and is not stopped again on this stray.
+  ride(CL, ...away);
+  assert.deepEqual([c.world.x, c.world.y], away, 'rode on');
+  assert.equal(uiCalls.filter(([k, m]) => k === 'message' && /^Wrong road/.test(m)).length, 1, 'once for the stray');
+  // Back on the way, a new stray is told again.
+  Object.assign(c.world, { x: o.mapX, y: o.mapY });
+  ride(CL, h.x, h.y);
+  assert.equal(S.route(c).r.strayed, undefined, 'back on the way');
+  Object.assign(c.world, { x: o.mapX, y: o.mapY });
+  ride(CL, ...away);
+  assert.equal(uiCalls.filter(([k, m]) => k === 'message' && /^Wrong road/.test(m)).length, 2, 'a new stray, a new reminder');
+  // The leash ends with its stage.
+  S.finish(c, 'gq', 'done');
+  Object.assign(c.world, { x: o.mapX, y: o.mapY });
+  ride(CL, ...away);
+  assert.deepEqual([c.world.x, c.world.y], away, 'no leash after the stage');
+});
+
+test('P13-02: the way is 1.5 times the direct ride, never further from the goal than the start; a reload keeps a told stray', () => {
+  const { CL } = withRoute();
+  const c = CL.campaign;
+  const S = CL.story;
+  const rt = S.route(c);
+  const [fx, fy, tx, ty] = [rt.from.x, rt.from.y, rt.to.x, rt.to.y];
+  assert.equal(rt.slack, 1.5);
+  assert.ok(S.onTheWay(rt, (fx + tx) / 2, (fy + ty) / 2), 'halfway');
+  assert.ok(S.onTheWay(rt, tx, ty), 'the goal');
+  assert.ok(!S.onTheWay(rt, fx - (tx - fx) * 0.3, fy - (ty - fy) * 0.3), 'behind the start');
+  // Far to the side of halfway: the way there and on is more than 1.5 times the ride.
+  const [dx, dy] = [tx - fx, ty - fy];
+  assert.ok(!S.onTheWay(rt, (fx + tx) / 2 - dy * 0.8, (fy + ty) / 2 + dx * 0.8), 'too far aside');
+  rt.r.strayed = true;
+  const back = CL.save.sanitize(JSON.parse(JSON.stringify(c)));
+  assert.equal(back.story.quests.gq.strayed, true);
+  // Content checks.
+  const C = loadContent();
+  C.quests.bad = { id: 'bad', title: 'Bad', giver: 'story_elder', stages: [{ id: 'a', journal: 'x', route: { to: 'oakford', from: '@giver', slack: 0.5, text: '' } }, { id: 'b', journal: 'x', route: { to: '@hideout', slack: 2, text: 'East.' } }] };
+  const errors = [];
+  CL.story.validate(C, (e) => errors.push(e));
+  for (const want of [/bad\.a: route needs a place role to ride to, not oakford/, /bad\.a: route from needs a place role/, /bad\.a: route slack/, /bad\.a: route text/]) assert.ok(errors.some((e) => want.test(e)), `${want} in ${errors.join(' | ')}`);
+  assert.ok(!errors.some((e) => /bad\.b/.test(e)));
+});

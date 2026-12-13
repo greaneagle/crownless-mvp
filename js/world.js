@@ -458,6 +458,7 @@
       }
     }
     const remaining = mapDist(w.x, w.y, t.x, t.y);
+    const [px, py] = [w.x, w.y]; // where this stretch began (P13-02: the leash stops where the way was left)
     const speed = speedAt(w.x, w.y);
     let hours = Math.min(dt, 0.1) * rate();
     const step = speed * hours;
@@ -474,6 +475,12 @@
     CL.clock.advance(CL.campaign, hours, 'travel');
     CL.save.autosave(); // once per game day on the map
     if (checkContact()) return hours;
+    const off = CL.story.leash(CL.campaign, w.x, w.y, px, py);
+    if (off) {
+      [w.x, w.y] = [off.x, off.y]; // P13-02: off the opening's way: stopped once, where it left it; the next tap rides on
+      g.travel = null;
+      return hours;
+    }
     if (w.x === t.x && w.y === t.y && t.type !== 'army') arrive(t);
     return hours;
   }

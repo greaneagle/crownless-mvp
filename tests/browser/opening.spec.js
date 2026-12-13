@@ -1,7 +1,7 @@
 // P13-01: the guidance a story stage gives (docs/PHASE-13-PLAN.md): the guide's card and its pulse on
 // what to tap, a refused Leave, volunteers, and a place marked on the map, at desktop and phone size.
 // The quest is a test fixture in Valedorn's opening (Oakford, the old mill); P13-04 writes the real one.
-const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, mapToPage, newGame } = require('./helpers');
 
 /** Add the fixture quest and stand the company in Oakford's menu, the quest begun. */
 async function guided(page) {
@@ -12,7 +12,7 @@ async function guided(page) {
       giver: 'story_elder',
       stages: [
         { id: 'gather', journal: 'Gather three.', guide: { text: 'Enlist two men with the purse.', point: '#volunteersBtn' }, hold: { place: '@start', until: { soldiers: 3 }, text: 'Not yet: gather three first.' }, volunteers: { troop: '@crown', n: 3, fee: 'giver' } },
-        { id: 'ride', journal: 'Ride to {cast:hideout}.', mark: '@hideout', guide: { text: 'Ride to the old mill.', point: '@hideout' } },
+        { id: 'ride', journal: 'Ride to {cast:hideout}.', mark: '@hideout', guide: { text: 'Ride to the old mill.', point: '@hideout' }, route: { to: '@hideout', text: 'Wrong road. The mill is {cast:hideout.dir} of Stonebridge.' } },
       ],
     };
     const c = CL.campaign;
@@ -106,4 +106,52 @@ test('a marked place: the gold ring on the map, and the same words in the Journa
   await waitMode(page, 'journal');
   await expect(page.locator('#journalScreen .questMark')).toHaveText('Marked on the map: The old mill.');
   await expect(page.locator('#journalScreen .glanceCard')).toContainText('Guided: Ride to the old mill. Marked on the map: The old mill.');
+});
+
+test('P13-02: a wrong road stops the ride once, with the guide\'s line; the next tap rides on, and the right road arrives', async ({ page }) => {
+  await game(page, (CL) => {
+    for (let i = 0; i < 2; i++) CL.story.enlist(CL.campaign);
+    CL.story.setStage(CL.campaign, 'gq', 'ride');
+    CL.ui.refreshRoster();
+  });
+  await press(page, page.locator('#primaryBtn', { hasText: 'Leave' }));
+  await waitMode(page, 'map');
+  await expect(page.locator('#tipText')).toHaveText('Ride to the old mill.');
+  await press(page, '#tipOk');
+  const { away, mill, start } = await game(page, (CL) => {
+    const h = CL.story.castOf(CL.campaign).hideout;
+    const o = CL.content.table('settlements').oakford;
+    // A bare spot the wrong way, in view and clear of any place (a tap there rides to the spot itself).
+    let away = null;
+    for (const k of [2.5, 2, 3, 1.6, 3.5]) {
+      const p = [o.mapX - (h.x - o.mapX) * k, o.mapY - (h.y - o.mapY) * k];
+      const [sx, sy] = CL.world.toScreen(...p);
+      if (CL.mapView.inView(p[0], p[1], -40) && CL.world.targetAt(sx, sy).type === 'point') {
+        away = p;
+        break;
+      }
+    }
+    return { away, mill: [h.x, h.y], start: [o.mapX, o.mapY] };
+  });
+  // The wrong way: stopped soon, with the line and the card again.
+  let at = await mapToPage(page, ...away);
+  await pressAt(page, at.x, at.y);
+  await expect(page.locator('#message')).toHaveText(/^Wrong road\. The mill is [a-z-]+ of Stonebridge\.$/);
+  await expect.poll(() => game(page, (CL) => CL.game.travel)).toBe(null);
+  await expect(page.locator('#tipText')).toHaveText('Ride to the old mill.');
+  const stopped = await game(page, (CL) => [CL.campaign.world.x, CL.campaign.world.y]);
+  expect(Math.hypot(stopped[0] - start[0], stopped[1] - start[1])).toBeLessThan(Math.hypot(mill[0] - start[0], mill[1] - start[1]));
+  await press(page, '#tipOk');
+  // The next tap rides on the same wrong way: not stopped again.
+  at = await mapToPage(page, ...away);
+  await pressAt(page, at.x, at.y);
+  await expect.poll(() => game(page, (CL) => Boolean(CL.game.travel))).toBe(true);
+  await expect.poll(() => game(page, (CL) => CL.game.travel), { timeout: 15000 }).toBe(null);
+  const there = await game(page, (CL) => [CL.campaign.world.x, CL.campaign.world.y]);
+  expect(Math.hypot(there[0] - away[0], there[1] - away[1])).toBeLessThan(0.6);
+  // Then the right road: a tap on the mill rides there.
+  at = await mapToPage(page, ...mill);
+  await pressAt(page, at.x, at.y);
+  await expect.poll(() => game(page, (CL, [x, y]) => CL.game.travel === null && Math.hypot(CL.campaign.world.x - x, CL.campaign.world.y - y) < 0.3, mill), { timeout: 20000 }).toBe(true);
+  expect(await game(page, (CL) => CL.story.route(CL.campaign).r.strayed)).toBeUndefined(); // back on the way
 });

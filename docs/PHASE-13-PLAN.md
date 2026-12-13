@@ -116,7 +116,7 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 
 ---
 
-### P13-02 · The route leash (S–M) — 7.2.0
+### P13-02 · The route leash (S–M) — 7.2.0; ✅ Done in 7.2.0
 
 **Outcome.** A stage field `route: { to: '@hideout', slack }`.
 - While the stage is current, travel that strays outside the slack (D-P13f) stops the party. The guide's line comes up ("Wrong road. The mill is east, past the ford."), and the destination pulses on the map.
@@ -128,6 +128,13 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 **Out.** The world's own encounters on the way: see §5, a quiet road.
 
 **Brief.** Start from `js/world.js` `travelTo` and the travel step, `js/mapview.js` `edgeMarker`. Run `npm test`, lint, `opening.spec.js`, `world-map.spec.js`, `map-camera.spec.js`.
+
+**Done (2026-12-13).**
+- A stage's `route: { to, from?, slack?, text? }` watches the ride. The way runs from `from` (else `@start`) to `to`. It is within `slack` (1.5) times the direct distance, and never further from `to` than `from` is, with 5% room at the start (D-P13f).
+- A stray stops the company where it left the way, at any map speed. The route's line comes up (else "Wrong road. {place} lies {compass}."), with the guide's card, and the goal pulses on the map.
+- The next tap rides on, wherever it points. That stray is not told again; back on the way, the next one is. The told stray is kept in the quest record, so a reload doesn't tell it twice.
+- Only a stage with a route is leashed, and only while it is current. Content checks name a bad goal, start, slack or text.
+- Tests: two in `tests/story.test.js` (rides by the map's own travel, the way's shape, reload, checks); `opening.spec.js` a wrong road and the corrected tap at desktop and phone size.
 
 ---
 

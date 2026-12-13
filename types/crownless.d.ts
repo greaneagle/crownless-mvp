@@ -136,6 +136,8 @@ declare global {
     expired?: string;
     /** P13-01: the stage whose guide card has been shown (shown again after a refused action). */
     cue?: string;
+    /** P13-02: the company is off the route's way and has been told once. */
+    strayed?: boolean;
   }
 
   interface StoryState {
