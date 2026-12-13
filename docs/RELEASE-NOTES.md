@@ -1,3 +1,8 @@
+## v7.1.0 — Guidance for the story (P13-01) · 2026-12-13
+
+### Under the hood
+- Story quests can now guide the player: a card that says what to do next, with a gold pulse on the button, person or map place to tap. They can also keep the player in a village until they are ready, mark a place on the map (and in the Journal), and offer men to enlist for the quest. The guided opening (coming next) is built from these.
+
 ## v7.0.1 — The opening's cast (P13-00) · 2026-12-13
 
 ### Changed

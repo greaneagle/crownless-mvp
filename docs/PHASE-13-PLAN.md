@@ -83,7 +83,7 @@ Order: P13-00 → P13-01 → P13-02 and P13-03 side by side (their files don't o
 
 ---
 
-### P13-01 · Guidance primitives for a story stage (M) — 7.1.0 ✅ Done
+### P13-01 · Guidance primitives for a story stage (M) — 7.1.0; ✅ Done in 7.1.0
 
 **Problem.** The interpreter can tell the player what to do only in the Journal. The opening needs a pointer, a gate, a marker and reliable recruits, all of them ending with the stage.
 
