@@ -1,3 +1,14 @@
+## v7.5.0 — The origins in the opening (P13-05) · 2026-12-13
+
+### The story
+- Every origin now begins the same way: in your kingdom's village, with the rescue. Each keeps its own situation, a line of its own from the one who asks for help, and its edge. The farmhand's two men and the noble's axe come at the start, the traveller finds a horse tethered at the hideout, and the scout's Agility and the peddler's 45 crowns come when the letter is handed over.
+- The five old opening quests are retired.
+
+### Getting started
+- The beginner guide keeps its food and saving cards; the opening now teaches the town, hiring, the map, the encounter and the first battle.
+- Once you have played the opening on a device, a new game offers **Skip the opening**: you begin right after the rescue, with the letter, three men and your origin's edge.
+- How to Play and the creation screen say how a game begins.
+
 ## v7.4.0 — The rescue and the handoff (P13-04) · 2026-12-13
 
 ### The story
