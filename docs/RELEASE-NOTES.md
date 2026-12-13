@@ -1,3 +1,12 @@
+## v7.0.1 — The opening's cast (P13-00) · 2026-12-13
+
+### Changed
+- The village next to each kingdom's start town now has men to hire (Oakford, Redfield, Eldmoor, Fenwick and Marlow; Marenna already did). The coming guided opening starts there.
+
+### Under the hood
+- The story knows each kingdom's opening: the village, the hideout an hour's ride away and who waits there, the person who asks for help, the witness and the missing driver, and who receives the sealed packet in the town. Content checks make sure every kingdom has them.
+- A new script measures today's openings, from a new game to the first fight, for comparison with the guided opening.
+
 ## v7.0.0 — The Living World (Phase 12, P12-T) · 2026-12-13
 
 Phase 12 makes the existing game more enjoyable, readable and rewarding, without new systems: honest battle deployment and a real battle size, daylight by default, miniatures to scale on the map, a slower Relaxed map speed, times of day on the clock, your own look, levels to 99 with skills and attributes to 20, sight and movement rebalanced, a safer opening, fewer cleaving blows and a melee accuracy, slower battles, an archery aiming area, a calmer world, men that run out where you hire, trade that pays, contracts by the ride, your company's people shown, politics and fiefs explained, tournaments at your level, a Journal that says where you stand, and experience that grows with your deeds.
