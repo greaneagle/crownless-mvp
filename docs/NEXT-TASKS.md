@@ -7337,3 +7337,28 @@ _Opened 2026-12-12 with P12-26's merge, from what it left open (`docs/PHASE-12-V
 - **Play:** M7.
 - **Explain:** How to Play reviewed whole once.
 - **Not here:** Phase 13.
+
+**Done so far (2026-12-10; the night run done, waiting on M7).** Built in the Brief's order up to the night run. The decisions table: all twenty met, none changed, none yet confirmed by play. The open numbers are listed in `docs/changes/p12-t.md`, to go into `docs/PHASE-12-VALIDATION.md` at merge.
+
+The integrated measurements against P12-00's baseline: travel, sight, the economy, parity, durations, kingdom balance, XP by career and saves. Every run was under 20 minutes.
+
+`tests/helpers/campaign-bot.js` has three new styles, which `scripts/prototype-g.js` runs and reports XP by source for:
+- `merchant`: never fights, trades market to market with a guard of 10;
+- `fighter`: the expert without trade;
+- `noble`: auto-resolves, serves and swears, delegates.
+
+The findings:
+- **Every career levels by its own activity:** the merchant reaches level 9 by day 180 on trade alone, the noble 20–21.
+- **The in-person bots stall** on one or two seeds in three (presets, expert, fighter), against 6.0.0's healthy medians.
+- **Parity's lone hero** is 30 points under the odds, and outnumbered 49 under. These are the owner's call at M7.
+- **No pilot was caught and beaten in week 1.**
+
+The rest:
+- The scenario matrix SC-74 to SC-96.
+- How to Play read whole: one line added, on the men each place offers.
+- README's phase line and progression bullet.
+- The sample pack's range raised to `<8.0.0`.
+
+Re-measured on 6.27.0 (2026-12-13), after P12-24 to P12-27: the lone hero's parity is mended (65 against 54), the in-person bots no longer stall (573–576 won, 5–7 lost in Prototype G), and the careful pilot loses one fight in week 1 in half its starts. One merchant seed ends broke because of a weak spot in the bot: two tries did not mend it, so it stays open.
+
+Next: the night run (asked), the owner's M7, then 7.0.0 at merge. The night run (2026-12-09/10): seed 3's 30 years held every invariant, seed 1's realm still runs away; Prototype G and the early game hold; `battle-parity` fails alone on the siege assault (0% against 35) and the big close battle (5% against 77), not this branch's code; the full list is in the change note.
