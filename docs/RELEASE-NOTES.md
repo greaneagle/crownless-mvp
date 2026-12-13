@@ -1,3 +1,10 @@
+## v7.0.0 — The Living World (Phase 12, P12-T) · 2026-12-13
+
+Phase 12 makes the existing game more enjoyable, readable and rewarding, without new systems: honest battle deployment and a real battle size, daylight by default, miniatures to scale on the map, a slower Relaxed map speed, times of day on the clock, your own look, levels to 99 with skills and attributes to 20, sight and movement rebalanced, a safer opening, fewer cleaving blows and a melee accuracy, slower battles, an archery aiming area, a calmer world, men that run out where you hire, trade that pays, contracts by the ride, your company's people shown, politics and fiefs explained, tournaments at your level, a Journal that says where you stand, and experience that grows with your deeds.
+
+### Changed
+- How to Play says how many men each place has to hire and how they come back.
+
 ## v6.27.0 — The opening under honest odds (P12-27) · 2026-12-13
 
 ### Changed

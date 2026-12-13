@@ -372,7 +372,7 @@ Every Phase 9 task is **Specified** (2026-11-22; NEXT-TASKS has each in full). T
 | **P11-20** ✅ | **Auto-resolve, military balance and the world:** troop power from profiles, measured composition effects, honest odds in words, parity, `landed`, the economy | M–L | P11-14, P11-18, P11-19 |
 | **P11-T** ✅ | **Tuning and acceptance** (M6): plan §19's criteria, SC-53 onward, the night run, the owner's sessions, the sample pack's range; shipped **6.0.0** | M | all above |
 
-## 6d. Phase 12 — "The Living World" (planned for 7.0.0)
+## 6d. Phase 12 — "The Living World" (shipped in 7.0.0, 2026-12-13) ✅
 
 **Specified 2026-11-28 at 5.19.0 (commit ae80c6d), from the owner's Phase 12 assignment; planning only, nothing built.** It starts after 6.0.0, with the baseline P12-00. The aim: make the existing game enjoyable, understandable, responsive, rewarding, balanced and worth returning to, **without new independent systems** (D-P12a). The design, the verified starting points (with the places where the assignment's figures differ from the code), the provisional numbers, the debug policy, the boundary with Phases 11 and 13, the open questions and what became of the preliminary roadmap's areas are in [`PHASE-12-ROADMAP.md`](PHASE-12-ROADMAP.md) (the preliminary roadmap of 2026-11-26 kept there as Appendix A); each task's specification and Brief in NEXT-TASKS ("Phase 12"). Authored narrative is Phase 13's, preliminary ([`PHASE-13-ROADMAP.md`](PHASE-13-ROADMAP.md), D-P12b). Seven milestones the owner plays (M0–M7, plan §6). The numbers in the tasks are the owner's provisional starting values unless marked decided.
 
@@ -406,7 +406,7 @@ Every Phase 9 task is **Specified** (2026-11-22; NEXT-TASKS has each in full). T
 | **P12-25** | **Fought fights against the odds: the open rows** (opened 2026-12-11 from P12-24): `battle-parity`'s four open rows, the careful first week, Auto in even fights | M–L | P12-24 |
 | **P12-26** | **Strength sums against fought fights** (opened 2026-12-12 from P12-25): the lone hero, close, outnumbered and the siege attack valued as they fight; the careful first week; Auto in even fights | M–L | P12-25 |
 | **P12-27** | **The opening under honest odds** (opened 2026-12-12 from P12-26): fighters counted in the odds, with the opening's bands, first contract and recruits tuned so a lone new hero has fights they can win; the careful first week; the Gate C bot | M–L | P12-26 |
-| **P12-T** | **Integrated validation and acceptance** (M7): the whole game against the baseline, the night run, the owner's sessions; ships **7.0.0** | M–L | all above |
+| **P12-T** ✅ | **Integrated validation and acceptance** (M7): the whole game against the baseline, the night run, the owner's sessions (M7 deferred, 2026-12-13); shipped **7.0.0** | M–L | all above |
 
 ## 7. Order, versions, saves and the per-task contract
 
@@ -430,7 +430,7 @@ Every Phase 9 task is **Specified** (2026-11-22; NEXT-TASKS has each in full). T
 ### Versions (owner decision D-V1)
 - **From D-AG1 (2026-11-27):** a version is given when a task's branch is merged into `main`, the next minor in merge order (the plan's numbers are only the expected order); branches never bump it.
 - Proposed: each finished task bumps the minor version (2.1.0, 2.2.0, …); fixes bump the patch.
-- The end of Phase 8 shipped **3.0.0**, the end of Phase 9 **4.0.0**, the end of Phase 10 **5.0.0**, and the end of Phase 11 **6.0.0** (P11-00 5.0.1, then 5.1.0 to 5.20.0; D-P11l). Phase 12 is planned as **7.0.0** (P12-00 6.0.1, then a minor version a task in merge order; D-P12s). Phase 13 has no version.
+- The end of Phase 8 shipped **3.0.0**, the end of Phase 9 **4.0.0**, the end of Phase 10 **5.0.0**, the end of Phase 11 **6.0.0** (P11-00 5.0.1, then 5.1.0 to 5.20.0; D-P11l), and the end of Phase 12 **7.0.0** (P12-00 6.0.1, then 6.1.0 to 6.27.0; D-P12s). Phase 13 has no version.
 - H-01 and documentation-only work bump the patch.
 
 ### Save schema steps (each with a migration, fixtures from the build before it, and SAVE-FORMAT updated)

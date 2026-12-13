@@ -9,6 +9,18 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.0.0 (owner play, deferred; the owner, 2026-12-13: merged as if played):**
+
+| Run | What to look for |
+|---|---|
+| P12 M7: a fighter's first week | On phone and desktop. Contracts a lone hero can win; Simulate's odds about as fights go; does it now get easy by day 180 (the bots win 573 of 580 fights)? |
+| P12 M7: a merchant who never fights | Trade market to market with a small guard. Does it pay, and can a run of bad luck leave you stuck with too little for a load? |
+| P12 M7: a landed noble who delegates | Swear, take a fief, hand it to your people. Do the defaults run it, and do the alerts name only real problems? |
+| P12 M7: a ruler | Found or take a realm and rule it a while. Is it clear and worth doing? |
+| P12 M7: the whole game | Feel and pace across careers, the opening for a lone fighter, and the M0–M6 lists above. Is 7.0.0 a release you are happy with? |
+
+**For 7.0.0 (open from the night run and the re-measure, for later tasks):** `battle-parity`'s siege assault (0 against 18); `battle-extras`' knoll; seed 1's runaway realm in the 30-year run; the merchant bot's broke seed (a bot weak spot); the careful pilot's first week (a defeat in half its starts); the stale texts in `prototype-f` and `gear.spec`; the `surgeon` phone layout; `archery`'s out-of-arrows message.
+
 **For 6.0.0 (owner play, deferred):**
 
 | Run | What to look for |

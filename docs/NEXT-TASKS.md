@@ -7304,7 +7304,7 @@ _Opened 2026-12-12 with P12-26's merge, from what it left open (`docs/PHASE-12-V
 
 ---
 
-### P12-T · Integrated validation and acceptance (M–L) — 7.0.0, Specified — **Milestone M7**
+### P12-T · Integrated validation and acceptance (M–L) — ✅ Done in 7.0.0 (M7 deferred) — **Milestone M7**
 
 **Now.** Every Phase 12 task done, each with its numbers; `docs/PHASE-12-VALIDATION.md` has the baseline, each milestone's notes and the open values.
 
