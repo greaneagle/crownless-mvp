@@ -1,3 +1,12 @@
+## v7.4.0 — The rescue and the handoff (P13-04) · 2026-12-13
+
+### The story
+- A new quest, *The Missing Driver*, opens the story in your realm's village, in all six realms. The giver asks for help and the witness joins you. The giver's purse pays for two more men. You ride to the hideout, fight the first fight there, and the freed driver hands you a sealed letter.
+- *A Stranger's Wage* is now the delivery: take the sealed letter to the elder or official of your start town. They know the seal, pay the wage and send you to the caravan master (*The Broken Seal*, as before). The caravan master notices the letter.
+- The grain wagon is now an errand the elder offers after the delivery. The outlaws and recruiter routes are retired.
+- The robbers at the hideout stay on it, and a tap on a story band's marked point rides to the band.
+- The origins' own quests now lead into the rescue, until P13-05 brings every origin into the one flow. The plain start (bots and scripts) begins right after the rescue.
+
 ## v7.3.0 — The first fight (P13-03) · 2026-12-13
 
 ### Under the hood

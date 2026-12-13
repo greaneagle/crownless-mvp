@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.4.0 (P13-04; needs the owner's yes, about 41 minutes):**
+
+| Run | What to look for |
+|---|---|
+| P13-04: `node --test tests/slow/gate-d-campaigns.test.js` (about 41 minutes) | It passes: every kingdom reaches an ending, every stage of Q1–Q4 is reached (Q1 is now the one delivery stage; the plain start begins with the sealed letter). |
+
 **For 7.0.0 (owner play, deferred; the owner, 2026-12-13: merged as if played):**
 
 | Run | What to look for |
