@@ -1,3 +1,13 @@
+## v6.27.0 — The opening under honest odds (P12-27) · 2026-12-13
+
+### Changed
+- **Simulate counts heads.** Each side's strength counts its fighters as well: three looters strike a lone hero at once. A lone hero, a small band against a big one and a close fight are quoted about as they go when fought. Simulate's explanation and How to Play say so.
+- **Contracts a lone hero can take:** a hunt's or an escort's band may be two, and bands are sized a little smaller against your strength.
+
+### Under the hood
+- Bands, patrols, armies and sieges between others fight by the odds the kingdoms were balanced on; a band still chases only a company it clearly outmatches.
+- Debug: a contract band's least size and strength, the home bands' size, a new campaign's purse and first recruits, and fighters counted on walls.
+
 ## v6.26.0 — Strength sums against fought fights (P12-26) · 2026-12-12
 
 ### Under the hood

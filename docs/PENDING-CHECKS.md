@@ -26,9 +26,16 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 - Prototype G in full: `node scripts/prototype-g.js 60 6` (stopped after 14 minutes with nothing printed on the branch). Look for forced screens a 10 days no higher than on 6.20.0, and for the landed style's warnings once it holds land.
 
-**For 6.24.0, 6.25.0 and 6.26.0 (night run; asks the owner first):**
+**For 6.24.0 to 6.27.0 (night run; asks the owner first):**
 
-- `node --test tests/slow/battle-parity.test.js` alone (about 30 minutes). 6.25.0 and 6.26.0 change no play, so the same: expected to fail four rows, the lone hero (65 against 87), close (100 against 74), outnumbered (5 against 41), the siege attack (0 against 17–25); P12-26 measured them and kept the odds. Every other row within its band; every fight ends.
+- `node --test tests/slow/battle-parity.test.js` alone (about 30 minutes). On 6.27.0 Simulate counts the fighters: expected to fail one row, the siege attack (0 against 18); the lone hero (65/54), close (100/82), outnumbered (5/11) and the big rows within their bands. Every fight ends.
+- The long run (`scripts/long-run.js`): kingdom balance as on 6.26.0, since the world's own fights keep its odds.
+
+**For 6.27.0 (owner play):**
+
+| Run | What to look for |
+|---|---|
+| Phone and desktop | A new lone hero's first contracts: bands of two or three, quoted fairly, won about as often as quoted. |
 
 **For 6.24.0 (owner play, deferred):**
 

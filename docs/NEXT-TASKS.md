@@ -7278,7 +7278,7 @@ _Opened 2026-12-12 with P12-25's merge, from what it left open (`docs/PHASE-12-V
 
 ---
 
-### P12-27 · The opening under honest odds (M–L) — 6.27.0, Specified — before M7 (the owner, 2026-12-12)
+### P12-27 · The opening under honest odds (M–L) — ✅ Done in 6.27.0
 
 _Opened 2026-12-12 with P12-26's merge, from what it left open (`docs/PHASE-12-VALIDATION.md`, P12-26)._
 
