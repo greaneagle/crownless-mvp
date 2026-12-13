@@ -286,7 +286,44 @@ const test = base.test.extend({
   },
 });
 
+/** P13-04: hit the nearest foe until the battle ends, by real input: W A S D and Space, or the stick and ATTACK (a card that pauses is closed). */
+async function fightByHand(page, tries = 160) {
+  const touchy = Boolean(page.crownlessTouch);
+  const joy = touchy ? await page.locator('#joystick').boundingBox() : null;
+  const atk = touchy ? await page.locator('#attackBtn').boundingBox() : null;
+  const t = touchy ? await touch(page) : null;
+  for (let i = 0; i < tries; i++) {
+    const s = await game(page, (CL) => {
+      const g = CL.game;
+      const f = g.enemies.filter((e) => e.alive).sort((a, b) => Math.hypot(a.x - g.hero.x, a.y - g.hero.y) - Math.hypot(b.x - g.hero.x, b.y - g.hero.y))[0];
+      return { mode: g.mode, paused: g.paused, dx: f ? f.x - g.hero.x : 0, dy: f ? f.y - g.hero.y : 0, reach: g.hero.reach || 40 };
+    });
+    if (s.mode !== 'battle') break;
+    if (s.paused) {
+      await press(page, '#tipOk'); // a step's card that pauses
+      continue;
+    }
+    const d = Math.hypot(s.dx, s.dy);
+    if (d > s.reach * 0.8) {
+      if (touchy) {
+        const [cx, cy] = [joy.x + joy.width / 2, joy.y + joy.height / 2];
+        await t.down([{ id: 1, x: cx, y: cy }]);
+        await t.move([{ id: 1, x: cx + (s.dx / d) * joy.width * 0.4, y: cy + (s.dy / d) * joy.height * 0.4 }]);
+        await page.waitForTimeout(250);
+        await t.up();
+      } else {
+        const keys = [s.dx > 8 ? 'KeyD' : s.dx < -8 ? 'KeyA' : null, s.dy > 8 ? 'KeyS' : s.dy < -8 ? 'KeyW' : null].filter(Boolean);
+        for (const k of keys) await page.keyboard.down(k);
+        await page.waitForTimeout(250);
+        for (const k of keys) await page.keyboard.up(k);
+      }
+    } else if (touchy) await pressAt(page, atk.x + atk.width / 2, atk.y + atk.height / 2);
+    else await page.keyboard.press('Space');
+  }
+}
+
 module.exports = {
+  fightByHand,
   test,
   expect,
   TEST_SETTINGS,

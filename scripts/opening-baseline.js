@@ -1,4 +1,5 @@
-// P13-00: the baseline of today's openings, before the guided opening (docs/PHASE-13-PLAN.md). A new
+// P13-00: the baseline of today's openings, before the guided opening (docs/PHASE-13-PLAN.md). P13-T:
+// the same measure of the guided opening, and on to its handoff (the rescue's sealed letter). A new
 // game in each origin, in Valedorn and Aurelian, played as a new player would: its origin's opening
 // quest followed step by step by the story bot (tests/helpers/story-bot.js `focus`), until the first
 // fight is over (through the common quest, Q1, when the origin's quest has no fight). Reports the game hours from creation, the screens entered (every change of screen
@@ -17,15 +18,22 @@ function runOne({ seed = 1, realm = 'valedorn', origin = 'farmhand' } = {}) {
   const screens = {};
   let cards = 0;
   let fought = null;
+  // P13-T: and on to the handoff (the rescue's letter): its screens and cards counted on.
+  const toHandoff = { screens: 0, cards: 0 };
+  let handedAt = null;
   // Every screen the player would be shown, and the guide's cards on it (closed at once, as "Got it").
   const change = CL.ui.changeMode;
   CL.ui.changeMode = (m) => {
     const was = CL.game.mode;
     change(m);
-    if (m === was || fought) return;
-    if (m !== 'map') screens[m] = (screens[m] || 0) + 1;
+    if (m === was || handedAt != null) return;
+    if (m !== 'map') {
+      if (!fought) screens[m] = (screens[m] || 0) + 1;
+      toHandoff.screens++;
+    }
     if (CL.tips.check(m)) {
-      cards++;
+      if (!fought) cards++;
+      toHandoff.cards++;
       CL.tips.dismiss();
     }
   };
@@ -39,6 +47,10 @@ function runOne({ seed = 1, realm = 'valedorn', origin = 'farmhand' } = {}) {
   // P13-04: the common quest is the rescue (q0).
   const r2 = fought || q === 'q0' ? null : makeStoryBot(CL, mulberry(seed * 17 + 3), { focus: 'q0', winChance: 1, reloadChance: 0, until: () => Boolean(fought) }).play(300);
   for (const k of ['talks', 'choices', 'travels', 'waits', 'steps']) r.stats[k] += r2?.stats[k] || 0;
+  // P13-T: then the rescue to its handoff, the same way.
+  const done = () => CL.story.questStatus(c, 'q0') === 'done';
+  if (CL.content.table('quests').q0 && !done()) makeStoryBot(CL, mulberry(seed * 19 + 7), { focus: 'q0', winChance: 1, reloadChance: 0, until: done }).play(300);
+  if (done()) handedAt = (c.day - start) * 24;
   stop();
   const total = Object.values(screens).reduce((a, b) => a + b, 0);
   return {
@@ -57,6 +69,9 @@ function runOne({ seed = 1, realm = 'valedorn', origin = 'farmhand' } = {}) {
     rides: r.stats.travels,
     waits: r.stats.waits,
     steps: r.stats.steps,
+    handoff: handedAt == null ? null : +handedAt.toFixed(1), // P13-T: game hours to the rescue's letter
+    handoffScreens: toHandoff.screens,
+    handoffCards: toHandoff.cards,
   };
 }
 
@@ -90,6 +105,9 @@ function summary(rows) {
         talks: median(r.map((x) => x.talks)),
         choices: median(r.map((x) => x.choices)),
         rides: median(r.map((x) => x.rides)),
+        handoff: median(r.map((x) => x.handoff)),
+        'screens to handoff': median(r.map((x) => x.handoffScreens)),
+        'cards to handoff': median(r.map((x) => x.handoffCards)),
         'screens (all seeds)': Object.entries(screens)
           .sort((a, b) => b[1] - a[1])
           .map(([m, n]) => `${m} ${n}`)
