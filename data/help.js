@@ -9,7 +9,7 @@
  *       reserves, captured, awayFromHome: the party is in a region of the world not marked `home`, atCapital: in a kingdom's capital). text, or
  *       textTouch + textKeys when the controls differ.
  *   help: the How to Play topic its "More help" button opens. pause: a battle waits until it's read.
- * Q1 "A Stranger's Wage" stays the playable tutorial (GDD §4); tips only explain the screens. */
+ * The rescue (q0, P13-04) is the playable tutorial; tips only explain the screens. */
 (function (root) {
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
   var C = root.CROWNLESS_CONTENT;
@@ -22,12 +22,13 @@
       title: 'Getting started',
       body: [
         'You are a wanderer in the Sundered Realm, where six crowns claim the pieces of an empire that is gone. Earn a name with your sword, hire soldiers, and decide who holds the fort two of them are quarrelling over — or whether it belongs to either.',
-        'Choose your kingdom at a new game: you begin in its start town, and the story is told from there. Any kingdom will do; the story keeps its shape, its choices and its three endings, cast from the people and places around you. Begun in Valedorn, it is the story of the Border March, between Stonebridge and Eastwatch, over Greywall.',
+        'Choose your kingdom at a new game: you begin in its village, near its start town, and the story is told from there. Any kingdom will do; the story keeps its shape, its choices and its three endings, cast from the people and places around you. Begun in Valedorn, it is the story of the Border March, between Stonebridge and Eastwatch, over Greywall.',
         'Choose your look: a face, skin, hair and its style, a beard or none, eyes and your cloak, each colour from a list or your own (Custom). The picture shows you bare-headed; Show my gear puts on your origin’s kit. Randomise suggests a look, Reset goes back to the first one. You can change it any time, free, from Party: Appearance. It changes only how you look.',
         'Your strengths: you have five attribute points to place. Each attribute says what it does. Put them where you like, all in one if you wish, or keep some and spend them later from Party. Suggested places them for your origin.',
-        'Then choose who you were before the road: your origin. Each of the five begins with a short quest of its own, a few steps that teach hiring, riding out, a first fight or a first trade, and ends with a small edge: the unhorsed traveller gets a horse back, the impoverished noble their grandfather’s axe, the farmhand three men of the village, the scout a little more agility, the peddler a merchant’s thanks. Every origin ends in about the same place.',
-        'Then the common quest: your start town’s elder has work for a stranger. After it the story can be followed or left: the Journal says where it goes on, and the world goes on without it. The Journal always says what to do next.',
-        'Nothing ends the game. Lose a battle and you are captured, lose some crowns and gear, and are let go near a settlement.',
+        'Then choose who you were before the road: your origin. Each keeps a small edge: the unhorsed traveller finds a horse, the impoverished noble has their grandfather’s axe, the farmhand two men of the village, the scout a little more agility, the peddler a trader’s thanks. Every origin ends the opening in about the same place.',
+        'Every game begins the same way: in your village, someone needs help. A carter is missing. Talk to the one who asks, gather three for your company, ride to where the robbers took him, and fight your first fight there. A card tells you what to tap at each step; until you are ready, the village keeps you, and a wrong road turns you back once. Lose the fight and you lose nothing: you fall back to the village and try again.',
+        'The carter gives you a sealed letter for the elder of your kingdom’s town. From there the story can be followed or left: the Journal says where it goes on, and the world goes on without it. Once you have played the opening on this device, a new game offers Skip the opening.',
+        'Nothing ends the game. Lose a battle (after the first) and you are captured, lose some crowns and gear, and are let go near a settlement.',
         'The whole realm is yours to roam. The story is one road through it, taken up or left as you please; everywhere else you make your own way.'
       ]
     },
@@ -364,14 +365,9 @@
   };
 
   C.tips = {
-    // P10-07: the beginner guide, in its order (guide: true); then the hints.
-    settlement: { id: 'settlement', guide: true, on: 'settlement', help: 'party', title: 'Towns and villages', text: 'Its people are under Talk to: they have work, news and the story. In a town, Walk the streets to meet them face to face. Hiring, food and the market are on this menu too.' },
-    town: { id: 'town', guide: true, on: 'town', help: 'towns', title: 'In the streets', textTouch: 'Tap a person to talk. The town menu sometimes offers Practice. Walk to "To the road" to leave.', textKeys: 'Click a person to talk, or walk with WASD and press Space. The town menu sometimes offers Practice.' },
-    hire: { id: 'hire', guide: true, on: 'settlement', when: 'canHire', help: 'party', title: 'Hiring', text: 'Hire soldiers with the Hire buttons: each costs crowns now, then eats and draws a small weekly wage. Two or three will do to start; Party shows who you have.' },
-    map: { id: 'map', guide: true, on: 'map', help: 'map', title: 'The map', text: 'Tap a place to travel there; time passes as you ride. Your Journal says where your work is.' },
+    // P10-07: the beginner guide, in its order (guide: true); then the hints. P13-05 (D-P13h): the town,
+    // hiring, map, encounter and first-battle steps are retired: the rescue (q0) teaches them.
     lowFood: { id: 'lowFood', guide: true, on: 'map', when: 'lowFood', help: 'party', title: 'Food', text: 'Your company eats every day, a ration for five. Buy food in any town or village (Buy food on its menu): hungry soldiers lose morale and may desert.' },
-    encounter: { id: 'encounter', guide: true, on: 'encounter', help: 'battle', title: 'An encounter', text: 'Attack to fight it yourself, or Auto-resolve to roll it from your strength. You can also pay, threaten or try to slip away — each button shows the odds.' },
-    battle: { id: 'battle', guide: true, on: 'battle', help: 'battle', pause: true, title: 'Your first battle', textTouch: 'Joystick to move, ATTACK to swing, hold BLOCK to raise your shield (front only). ORDERS: pick a group, then Follow, Hold or Charge.', textKeys: 'WASD to move, Space or left click to swing, Shift or right click to block (front only). 1–3 pick a group; F, H, C order Follow, Hold, Charge. Esc pauses.' },
     save: { id: 'save', guide: true, on: 'map', when: 'secondDay', help: 'saving', title: 'Saving', text: 'The game saves itself in this browser as you play. Browsers can clear it, so keep a copy now and then: Settings, then Save & export (it also moves your game to another device).' },
     prepare: { id: 'prepare', on: 'prepare', help: 'battle', title: 'Prepare for battle', text: 'Balanced suits most fights: just press Fight. Simulate settles it from your strength and shows why. Defensive and Aggressive set different starts, and Custom lets you drag each group’s flag inside the green zone.' },
     reserves: { id: 'reserves', on: 'battle', when: 'reserves', help: 'battle', title: 'Reserves', text: 'Not everyone fits on the field at once. The rest wait in reserve and step in as others fall — see Reserves on the HUD.' },

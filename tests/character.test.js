@@ -98,7 +98,7 @@ test('a battle hero uses the character; without a shield block never engages', (
   assert.equal(h.guard, false);
 });
 
-test('starting a new game builds a fresh campaign from the kit and enters Stonebridge', () => {
+test('starting a new game builds a fresh campaign from the kit and enters the village, the rescue begun (P13-05)', () => {
   const { CL, storage, uiCalls } = loadGame({ party: false });
   CL.campaign.gold = 999; // must not survive a new game
   CL.game.newGame = true;
@@ -111,8 +111,9 @@ test('starting a new game builds a fresh campaign from the kit and enters Stoneb
   assert.equal(CL.save.existed, true);
   assert.equal(CL.game.newGame, false);
   assert.equal(JSON.parse(storage.data.crownless_save).character.origin, 'peddler');
-  assert.ok(uiCalls.some((x) => x[0] === 'changeMode' && x[1] === 'settlement'), 'starts at the Stonebridge menu (F-3), the streets one tap away');
-  assert.equal(CL.campaign.world.location, 'stonebridge');
+  assert.ok(uiCalls.some((x) => x[0] === 'changeMode' && x[1] === 'settlement'), 'starts at the village menu (F-3)');
+  assert.equal(CL.campaign.world.location, 'oakford');
+  assert.equal(CL.story.state(c).quests.q0?.stage, 'q0_ask');
 });
 
 test('an older save gains a character without losing its party or gold', () => {

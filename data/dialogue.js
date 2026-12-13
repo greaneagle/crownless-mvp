@@ -26,9 +26,9 @@
           text: [
             'Welcome to {cast:home}, {name}. Strangers are rarer than reavers these days.',
             { if: { origin: 'farmhand' }, text: 'You have a farmer’s hands. Good — we need people who know what a harvest costs.' },
-            { if: [{ origin: 'farmhand' }, { flag: 'origin_done' }], text: 'And word from {cast:village} is that you led its men well.' },
-            { if: [{ origin: 'traveller' }, { flag: 'origin_done' }], text: 'You are the one who walked in at the gate and rode out after your horse. The inn has told half the town.' },
-            { if: [{ origin: 'noble' }, { flag: 'origin_done' }], text: 'An old name, and the moneylender’s men broken on the road. Your father would have been glad of you.' },
+            { if: [{ origin: 'farmhand' }, { flag: 'origin_done' }], text: 'And word from {cast:start} is that you led its men well.' },
+            { if: [{ origin: 'traveller' }, { flag: 'origin_done' }], text: 'You are the one who went to {cast:hideout} on foot and rode back. Half the town has heard it.' },
+            { if: [{ origin: 'noble' }, { flag: 'origin_done' }], text: 'An old name, and an old axe that still bites. Your grandfather would have been glad of you.' },
             { if: { origin: 'scout' }, text: 'You walk like someone who reads the ground. The roads could use eyes like yours.' },
             { if: { origin: 'peddler' }, text: 'A peddler, by the look of that pack. Trade has been thin since the caravans started vanishing.' }
           ],
@@ -221,7 +221,12 @@
           text: [
             'You there, with the sword. {Cast:driver} took the carts out at dawn for {cast:home} and never came there. Robbers had {cast:driver.him}.',
             '{Cast:witness} saw them drag {cast:driver.him} off to {cast:hideout}. Two of them, maybe more.',
-            'Take {cast:witness.short}: {cast:witness.he} knows the way. And here is a purse for two more men. They will follow a sword when the fee is paid.'
+            { if: { origin: 'traveller' }, text: 'On foot, are you? Then you have met these robbers already. Horse thieves, the lot of them.' },
+            { if: { origin: 'noble' }, text: 'That axe has a crest on it. Your family was good to this village once. Be good to it now.' },
+            { if: { origin: 'farmhand' }, text: 'Your two from the farms will go with you, I see. Good: they know these woods.' },
+            { if: { origin: 'scout' }, text: 'You have a scout’s eyes. You will see their watch before they see you.' },
+            { if: { origin: 'peddler' }, text: 'A peddler? {Cast:driver.short} is a trader too. Bring {cast:driver.him} back and {cast:driver.he} will not forget it.' },
+            'Take {cast:witness.short}: {cast:witness.he} knows the way. And here is a purse for more men. They will follow a sword when the fee is paid.'
           ],
           options: [
             {
@@ -267,154 +272,7 @@
             '{Cast:driver.short} rubs the rope burns on {cast:driver.his} wrists. “They took the carts, and the post with them, on to their camp on the {cast:rival_town} road. All but this. I had it sewn in my coat.”',
             'A letter, sealed under the old imperial eagle. “It is for {cast:recipient} in {cast:home}. I am in no state to take it. Will you?”'
           ],
-          options: [{ text: 'I’ll take it to {cast:home}.', do: [{ give: 'sealed_letter' }, { note: '{Cast:driver.short} gave you a sealed letter for {cast:recipient} in {cast:home}.', quest: 'q0' }, { complete: 'q0' }, { start: 'q1' }] }]
-        }
-      }
-    },
-    // ---- P10-05: the origins' people (data/origins.js, the opening quests in data/quests.js).
-    // The unhorsed traveller's innkeeper: your start town's own, while the opening quest needs them.
-    origin_innkeeper: {
-      id: 'origin_innkeeper',
-      speaker: '{cast:innkeeper}',
-      cast: 'innkeeper',
-      visible: { any: [{ quest: 'o_traveller', stage: 'o_trav_inn' }, { quest: 'o_traveller', stage: 'o_trav_back' }] },
-      start: [{ if: { quest: 'o_traveller', stage: 'o_trav_back' }, node: 'back' }, 'arrive'],
-      nodes: {
-        arrive: {
-          services: false,
-          text: [
-            'On foot, and limping? Sit down before you fall down. There is a bed and a bowl for you here, and you can pay me when you have a purse again.',
-            'Your horse? The thieves who ride the {cast:village} road. They camp out there brazen as you like, and nobody goes after them alone.',
-            'Hire a couple of swords from {cast:recruiter.short} and go together. A company is the only way anyone gets anything back on these roads.'
-          ],
-          options: [{ text: 'I’ll get my horse back.', do: [{ food: 2 }, { stage: 'o_trav_hire', quest: 'o_traveller' }, { note: 'The innkeeper fed you and told you where the thieves camp, on the {cast:village} road.', quest: 'o_traveller' }] }]
-        },
-        back: {
-          services: false,
-          text: [
-            'Is that your horse at my trough? Ha! Then the road has a new captain on it.',
-            'If you want work, {cast:elder} has more of it than hands. Go and see. And you will hear the map can run faster, if you are in a hurry: the button by the zoom.'
-          ],
-          options: [{ text: 'I’ll go and see.', do: [{ set: 'origin_done' }, { complete: 'o_traveller' }, { start: 'q0' }] }]
-        }
-      }
-    },
-    // The scout's recruiter: your start town's own, while the opening quest needs them (P10-06).
-    origin_recruiter: {
-      id: 'origin_recruiter',
-      speaker: '{cast:recruiter}',
-      cast: 'recruiter',
-      visible: { any: [{ quest: 'o_scout', stage: 'o_scout_ask' }, { quest: 'o_scout', stage: 'o_scout_back' }] },
-      start: [{ if: { quest: 'o_scout', stage: 'o_scout_back' }, node: 'back' }, 'ask'],
-      nodes: {
-        ask: {
-          services: false,
-          text: [
-            'You are a scout? Then you are what I need. Outlaws are watching the road past {cast:border}, and I will not send recruits down it blind.',
-            'Hire two to ride with you, go to {cast:border} and ask what they have seen, then find them. Break them or send them running, and come back and tell me.'
-          ],
-          options: [{ text: 'I’ll find them.', do: [{ stage: 'o_scout_hire', quest: 'o_scout' }] }]
-        },
-        back: {
-          services: false,
-          text: [
-            'Broken, or run off? Either way the road is ours again, and you found them faster than anyone I have sent. You have quick feet and quicker eyes. Keep them.',
-            'There is more work in town than I can fill. {Cast:elder} has the most of it. And the map runs faster if you are in a hurry: the button by the zoom.'
-          ],
-          options: [{ text: 'I’ll go and see.', do: [{ attribute: 'agi', by: 1 }, { note: 'The road taught you something: +1 Agility.', quest: 'o_scout' }, { set: 'origin_done' }, { complete: 'o_scout' }, { start: 'q0' }] }]
-        }
-      }
-    },
-    // The peddler's merchant: your start town's own, while the opening quest needs them (P10-06).
-    origin_merchant: {
-      id: 'origin_merchant',
-      speaker: '{cast:merchant}',
-      cast: 'merchant',
-      visible: { any: [{ quest: 'o_peddler', stage: 'o_ped_deal' }, { quest: 'o_peddler', stage: 'o_ped_back' }] },
-      start: [{ if: { quest: 'o_peddler', stage: 'o_ped_back' }, node: 'back' }, 'deal'],
-      nodes: {
-        deal: {
-          services: false,
-          text: [
-            'A peddler with an empty pack. I know the look. Here is a deal: {cast:village} has grain from its own fields, and the town is short of it.',
-            'Buy some there and sell it here. Take two guards, mind: a peddler alone on the road is a peddler robbed. Here is something toward the grain, and there is more for you when it is in.'
-          ],
-          options: [{ text: 'You have a deal.', do: [{ gold: 25 }, { stage: 'o_ped_guards', quest: 'o_peddler' }, { note: 'The merchant gave you 25 crowns toward the grain.', quest: 'o_peddler' }] }]
-        },
-        back: {
-          services: false,
-          text: [
-            'The grain is in, and the price came down a little for it. That is trade. Here: the rest of what I promised.',
-            'If you want more than grain, {cast:elder} has work for a band with guards. And the map runs faster if you are in a hurry: the button by the zoom.'
-          ],
-          options: [{ text: 'I’ll go and see.', do: [{ gold: 45 }, { note: 'The merchant paid you for the deal.', quest: 'o_peddler' }, { set: 'origin_done' }, { complete: 'o_peddler' }, { start: 'q0' }] }]
-        }
-      }
-    },
-    // The impoverished noble's retainer, in your start town while the opening quest lasts.
-    origin_retainer: {
-      id: 'origin_retainer',
-      speaker: 'Old Tam',
-      tag: 'Retainer',
-      role: 'elder', // P10-G3: drawn as an old retainer
-      place: '@home',
-      visible: { quest: 'o_noble', is: 'active' },
-      start: [{ if: { quest: 'o_noble', stage: 'o_noble_home' }, node: 'home' }, { if: { quest: 'o_noble', stage: 'o_noble_tam' }, node: 'debt' }, 'waiting'],
-      nodes: {
-        debt: {
-          services: false,
-          text: [
-            'You came. Good. Your father owed a moneylender more than the house was worth, and now he is dead the moneylender wants it paid.',
-            'His men took your brother out to {cast:border} and say they will keep him until the debt is settled. We cannot pay it. But we can settle it another way.',
-            'Here is what is left in the strongbox. Hire three soldiers with it, and go and get him.'
-          ],
-          options: [{ text: 'I will bring him home.', do: [{ gold: 40 }, { stage: 'o_noble_hire', quest: 'o_noble' }] }]
-        },
-        waiting: {
-          services: false,
-          cycle: true,
-          text: ['Your journal knows the way, my lord. I will be here.', 'Hire your soldiers, then go for him. The moneylender’s men will not wait for ever.'],
-          options: [{ text: 'On my way.' }]
-        },
-        home: {
-          services: false,
-          text: [
-            'You brought him home. Your father would have wept to see it.',
-            'Take this. It hung over his hearth: your grandfather’s axe. Older than the debt and worth more than it, to us. Now go and make the name worth something again. {Cast:elder} in the town square is always looking for a sword.'
-          ],
-          options: [{ text: 'I will.', do: [{ equip: 'hand_axe' }, { note: 'Old Tam gave you your grandfather’s axe.', quest: 'o_noble' }, { set: 'origin_done' }, { complete: 'o_noble' }, { start: 'q0' }] }]
-        }
-      }
-    },
-    // The farmhand's headman, in your village while the opening quest lasts.
-    origin_headman: {
-      id: 'origin_headman',
-      speaker: 'The Headman of {cast:village}',
-      place: '@village',
-      visible: { quest: 'o_farmhand', is: 'active' },
-      start: [{ if: { quest: 'o_farmhand', stage: 'o_farm_report' }, node: 'report' }, { if: { quest: 'o_farmhand', stage: 'o_farm_headman' }, node: 'raid' }, 'waiting'],
-      nodes: {
-        raid: {
-          services: false,
-          text: [
-            'They came at dawn, took the grain from the barns and the beasts from the pens, and they are camped not an hour away, sharing it out.',
-            'Three of our men have their flails and their fathers’ old spears, and they will follow you. You always were the one who kept a cool head.'
-          ],
-          options: [{ text: 'We go now.', do: [{ stage: 'o_farm_raiders', quest: 'o_farmhand' }] }]
-        },
-        waiting: {
-          services: false,
-          cycle: true,
-          text: ['The raiders are close. Your journal knows where.', 'Keep the men together and they will hold.'],
-          options: [{ text: 'On my way.' }]
-        },
-        report: {
-          services: false,
-          text: [
-            'The grain is back in the barns. The village will not forget it.',
-            'The men want to keep following you, and there is no living here this winter. Take them to {cast:home}: there is work there for a band that can fight. Mind you feed them.'
-          ],
-          options: [{ text: 'To {cast:home}, then.', do: [{ stage: 'o_farm_town', quest: 'o_farmhand' }] }]
+          options: [{ text: 'I’ll take it to {cast:home}.', do: [{ give: 'sealed_letter' }, { note: '{Cast:driver.short} gave you a sealed letter for {cast:recipient} in {cast:home}.', quest: 'q0' }, { origin: 'handoff' }, { set: 'origin_done' }, { complete: 'q0' }, { start: 'q1' }] }]
         }
       }
     },

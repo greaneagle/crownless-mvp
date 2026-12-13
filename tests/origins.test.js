@@ -1,213 +1,147 @@
-// P10-05: origins replace the backgrounds. Each of the first three has an opening quest, cast from the
-// kingdom you chose, that teaches the basics and leads into the common quest (Q1), ending within the
-// band set in data. tests/slow/origins.test.js plays every origin from every kingdom with the bot.
+// P10-05: origins replace the backgrounds. P13-05 (D-P13d): every origin begins the same way, in your
+// realm's village with the rescue (q0), keeping its situation, a line from the giver and its edge, given
+// once where the owner decided. Each ends the rescue within the band set in data.
+// tests/slow/origins.test.js plays every origin from every kingdom with the bot.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadGame } = require('./helpers/load');
+const { loadGame, loadContent } = require('./helpers/load');
 const { newCampaign } = require('../scripts/simulate-campaign');
 const { endState } = require('./helpers/origins');
 
-const say = (CL, conv, re) => {
+const opt = (conv, re) => {
   const o = conv.options.find((x) => re.test(x.text));
   assert.ok(o, `no option ${re} in ${conv.options.map((x) => x.text).join(' | ')}`);
-  return CL.story.choose(conv, o.index);
+  return o;
 };
 
-/** Ride to the story band with this tag and win the fight, as a player would. */
-function beat(CL, tag) {
-  const c = CL.campaign;
-  const p = c.parties.find((x) => x.questTag === tag);
-  assert.ok(p, `${tag} is on the map`);
-  if (CL.game.mode !== 'map') CL.world.leaveSettlement();
-  Object.assign(c.world, { x: p.x, y: p.y, location: null });
-  CL.parties.open(p.id);
-  CL.parties.attack();
-  CL.debugTools.endBattleNow(true);
-  CL.world.returnToMap();
-}
-
-/** Arrive at a settlement (the `enter` the story listens to). */
-function arrive(CL, sid) {
-  const s = CL.content.get('settlements', sid);
-  if (CL.campaign.world.location && CL.game.mode !== 'map') CL.world.leaveSettlement();
-  CL.world.travelTo({ type: 'settlement', id: sid, x: s.mapX, y: s.mapY });
-  for (let i = 0; i < 20000 && CL.campaign.world.location !== sid; i++) {
-    if (CL.game.mode === 'encounter') {
-      CL.parties.attack();
-      CL.debugTools.endBattleNow(true);
-      CL.world.returnToMap();
-    }
-    if (!CL.game.travel && CL.game.mode === 'map') CL.world.travelTo({ type: 'settlement', id: sid, x: s.mapX, y: s.mapY });
-    CL.world.update(0.1);
-  }
-  assert.equal(CL.campaign.world.location, sid);
-}
-
-function hire(CL, n) {
-  for (let i = 0; i < n; i++) assert.ok(CL.party.recruit(CL.party.recruitsHere()[0]), 'hired');
-}
+const ORIGINS = ['traveller', 'noble', 'farmhand', 'scout', 'peddler'];
 
 function inBand(CL, c, who) {
   const band = CL.content.get('origin_rules', 'band');
   const s = endState(CL, c);
   for (const k of ['gold', 'soldiers', 'gear', 'level', 'renown']) assert.ok(s[k] >= band[k][0] && s[k] <= band[k][1], `${who}: ${k} ${s[k]} outside ${band[k].join('–')}`);
-  assert.equal(CL.story.questStatus(c, 'q0'), 'active', `${who}: into the common quest (P13-04: the rescue)`);
+  assert.equal(CL.story.questStatus(c, 'q0'), 'done', `${who}: the rescue done`);
+  assert.equal(CL.story.questStatus(c, 'q1'), 'active', `${who}: into the delivery`);
   assert.equal(CL.story.state(c).flags.origin_done, true);
   return s;
 }
 
-/** The quests some list of effects completes while starting Q0 (the hand-off into the common quest, P13-04: the rescue). */
-function handOffs(CL) {
-  const out = new Set();
-  const walk = (x) => {
-    if (Array.isArray(x)) {
-      if (x.some((e) => e?.start === 'q0')) for (const e of x) if (e?.complete) out.add(e.complete);
-      x.forEach(walk);
-    } else if (x && typeof x === 'object') Object.values(x).forEach(walk);
-  };
-  walk(CL.content.table('quests'));
-  walk(CL.content.table('dialogue'));
-  return out;
+/** Play the rescue as a player would: the giver, the volunteers, the robbers beaten, the driver heard. */
+function rescue(CL, c) {
+  const S = CL.story;
+  const k = c.story.cast;
+  let v = S.talk('opening_giver', c);
+  const said = v.text;
+  S.choose(v, opt(v, /bring .+ back/).index);
+  while (S.enlist(c));
+  assert.equal(S.state(c).quests.q0.stage, 'q0_mill', 'three gathered');
+  const p = c.parties.find((x) => x.questTag === 'q0_robbers');
+  CL.world.leaveSettlement();
+  Object.assign(c.world, { x: k.hideout.x, y: k.hideout.y, location: null });
+  CL.parties.open(p.id);
+  CL.parties.attack();
+  CL.debugTools.endBattleNow(true);
+  CL.world.returnToMap();
+  assert.equal(S.scene(c), 'opening_driver');
+  v = S.talk('opening_driver', c);
+  S.choose(v, opt(v, /take it/).index);
+  return said;
 }
 
-test('five origins replace the backgrounds; each has an opening quest, each a few steps that end in the common quest', () => {
+test('five origins, one opening: each starts in the village with the rescue, its situation and edge; no opening quests of their own', () => {
   const { CL } = loadGame({ party: false });
   const O = CL.content.table('origins');
-  assert.deepEqual(JSON.parse(JSON.stringify(Object.keys(O))), ['traveller', 'noble', 'farmhand', 'scout', 'peddler']);
+  assert.deepEqual(JSON.parse(JSON.stringify(Object.keys(O))), ORIGINS);
   for (const o of Object.values(O)) {
-    const q = CL.content.get('quests', o.quest);
-    assert.ok(q.opening && q.stages.length >= 3 && q.stages.length <= 5, `${o.id}: 3 to 5 steps`);
-    assert.ok(handOffs(CL).has(o.quest), `${o.id}: leads into Q0`);
+    assert.equal(o.quest, undefined, `${o.id}: no quest of its own`);
+    assert.equal(o.start, '@start', `${o.id}: the village`);
+    assert.ok(o.situation && o.edge, o.id);
   }
-  assert.equal(Object.keys(CL.content.table('backgrounds')).length, 0, 'no backgrounds any more');
+  const quests = Object.keys(CL.content.table('quests'));
+  assert.equal(quests.some((id) => id.startsWith('o_')), false, 'the old opening quests are retired');
+  assert.equal(Object.keys(CL.content.table('dialogue')).some((id) => id.startsWith('origin_')), false, 'and their people');
   assert.deepEqual(Array.from(CL.content.validate()), []);
 });
 
-test('the unhorsed traveller: the innkeeper, two hires, the horse thieves, the innkeeper again; the horse is the edge', () => {
-  const { CL } = newCampaign(11, 'traveller', { realm: 'valedorn', plain: false });
+test('every origin through the rescue in Valedorn and Ostrand: its line, its edge once, within the band', () => {
+  const rows = [];
+  let seed = 11;
+  for (const realm of ['valedorn', 'ostrand']) {
+    for (const origin of ORIGINS) {
+      const who = `${origin} in ${realm}`;
+      const { CL, messages } = newCampaign(seed++, origin, { realm, plain: false });
+      const c = CL.campaign;
+      const k = c.story.cast;
+      const o = CL.content.get('origins', origin);
+      assert.equal(c.world.location, k.start, `${who}: begins in the village`);
+      assert.equal(CL.story.state(c).quests.q0?.stage, 'q0_ask', `${who}: the rescue begun`);
+      assert.ok(messages.some((m) => m.includes(CL.story.format(o.situation, c))), `${who}: its situation`);
+      // The farmhand's two villagers come at the start; the noble's axe is worn from the start.
+      assert.equal(c.roster.length, origin === 'farmhand' ? 2 : 0, `${who}: men at the start`);
+      assert.equal(c.equipment.weapon, origin === 'noble' ? 'hand_axe' : 'worn_sword', `${who}: the weapon`);
+      const before = { gold: c.gold, agi: c.character.attributes.agi };
+      const said = rescue(CL, c);
+      const line = CL.content.get('dialogue', 'opening_giver').nodes.ask.text.find((x) => x.if?.origin === origin);
+      assert.ok(said.includes(CL.story.format(line.text, c)), `${who}: the giver's own line`);
+      assert.equal(c.roster.length, 3, `${who}: three in the company`);
+      assert.equal(c.roster.filter((s) => s.name === CL.story.person('witness', c).name).length, 1, `${who}: the witness among them`);
+      // The edges at the hideout and the handoff.
+      assert.equal(c.equipment.horse || null, origin === 'traveller' ? 'nag' : null, `${who}: the horse`);
+      assert.equal(c.character.attributes.agi, before.agi + (origin === 'scout' ? 1 : 0), `${who}: Agility`);
+      const purse = c.gold - before.gold;
+      // Given once: the same moments again change nothing.
+      CL.story.apply([{ origin: 'hideout' }, { origin: 'handoff' }], c);
+      assert.equal(c.character.attributes.agi, before.agi + (origin === 'scout' ? 1 : 0), `${who}: once`);
+      assert.equal(c.gold - before.gold, purse, `${who}: once`);
+      assert.equal(CL.tips.openingDone(), true, `${who}: this device has played the opening`);
+      const s = inBand(CL, c, who);
+      rows.push({ who, purse, ...s });
+    }
+  }
+  const peddler = rows.find((r) => r.who === 'peddler in valedorn');
+  const scout = rows.find((r) => r.who === 'scout in valedorn');
+  assert.equal(peddler.purse - scout.purse, 45, 'the peddler’s 45 crowns at the handoff');
+});
+
+test('Skip the opening: the state after the rescue, with the company and the edges; the device remembers, the save does not', () => {
+  for (const origin of ORIGINS) {
+    const { CL, messages } = newCampaign(31, origin, { realm: 'valedorn', plain: false, skip: true });
+    const c = CL.campaign;
+    const o = CL.content.get('origins', origin);
+    assert.equal(CL.story.questStatus(c, 'q0'), 'done', origin);
+    assert.equal(CL.story.questStatus(c, 'q1'), 'active', origin);
+    assert.equal(c.inventory.sealed_letter, 1, origin);
+    assert.equal(c.roster.length, 3, `${origin}: the company of three`);
+    assert.equal(c.roster.filter((s) => s.name === 'Tam the cowherd').length, 1, `${origin}: Tam among them`);
+    assert.equal(c.equipment.horse || null, origin === 'traveller' ? 'nag' : null, `${origin}: the horse`);
+    assert.equal(c.gold, 60 + (origin === 'peddler' ? 45 : 0), `${origin}: the purse`);
+    assert.equal(messages.some((m) => m.includes('New quest: The Missing Driver')), false, `${origin}: no rescue begun`);
+    assert.equal(messages.some((m) => m.includes(CL.story.format(o.situation, c))), false, `${origin}: no situation line`);
+    inBand(CL, c, `${origin} skipped`);
+  }
+  // The device flag lives beside the seen tips, not in the save.
+  const { CL } = loadGame({ party: false });
+  assert.equal(CL.tips.openingDone(), false, 'a new device');
+  CL.tips.markOpeningDone();
+  assert.equal(CL.tips.openingDone(), true);
+  assert.equal(JSON.stringify(CL.save.sanitize(JSON.parse(JSON.stringify(CL.campaign)))).includes('opening_done'), false, 'never in the save');
+});
+
+test('bots and tests keep the bare start: right after the rescue, with no men or edges', () => {
+  const { CL } = newCampaign(15, 'farmhand'); // plain
   const c = CL.campaign;
   assert.equal(c.world.location, 'stonebridge');
   assert.equal(c.roster.length, 0);
-  assert.equal(CL.story.state(c).quests.o_traveller.stage, 'o_trav_inn');
-  assert.equal(CL.story.questStatus(c, 'q0'), 'unstarted', 'the common quest waits for the opening one');
-  // The innkeeper speaks the opening in the streets, and is on the menu.
-  assert.ok(CL.town.streetPeople('stonebridge').some((p) => p.id === 'origin_innkeeper' && p.name === 'Hilde the Innkeeper'));
-  let v = CL.story.talk('origin_innkeeper', c);
-  assert.match(v.text, /Oakford road/);
-  say(CL, v, /get my horse back/);
-  hire(CL, 2);
-  assert.equal(CL.story.state(c).quests.o_traveller.stage, 'o_trav_thieves');
-  beat(CL, 'o_trav_thieves');
-  assert.equal(c.equipment.horse, 'nag', 'your horse, back under you');
-  arrive(CL, 'stonebridge');
-  v = CL.story.talk('origin_innkeeper', c);
-  assert.equal(v.node, 'back');
-  say(CL, v, /go and see/);
-  assert.equal(CL.story.questStatus(c, 'o_traveller'), 'done');
-  inBand(CL, c, 'traveller');
-  // The innkeeper is an innkeeper again, and the speed hint is due.
-  assert.equal(CL.town.streetPeople('stonebridge').some((p) => p.id === 'origin_innkeeper'), false);
-  const tip = CL.content.get('tips', 'speed');
-  assert.equal(tip.when, 'originDone');
+  assert.equal(c.gold, 60);
+  assert.equal(CL.story.questStatus(c, 'q1'), 'active');
+  assert.equal(c.inventory.sealed_letter, 1);
 });
 
-test('the impoverished noble, from Aurelia: Old Tam, three hires, the debt collectors, home; the family axe is the edge', () => {
-  const { CL } = newCampaign(12, 'noble', { realm: 'aurelian', plain: false });
-  const c = CL.campaign;
-  assert.equal(c.world.location, 'eastwatch');
-  let v = CL.story.talk('origin_retainer', c);
-  assert.equal(v.speaker, 'Old Tam');
-  assert.match(v.text, /out to Saltmere/);
-  const gold = c.gold;
-  say(CL, v, /bring him home/);
-  assert.equal(c.gold, gold + 40, 'the strongbox');
-  hire(CL, 3);
-  beat(CL, 'o_noble_collectors');
-  arrive(CL, 'eastwatch');
-  v = CL.story.talk('origin_retainer', c);
-  assert.equal(v.node, 'home');
-  say(CL, v, /I will/);
-  assert.equal(c.equipment.weapon, 'hand_axe', 'your grandfather’s axe, in hand');
-  assert.equal(c.inventory.worn_sword, 1, 'the old sword in the pack');
-  inBand(CL, c, 'noble');
-  assert.equal(CL.story.peopleAt('eastwatch', c).some((t) => t.id === 'origin_retainer'), false, 'Old Tam has done his part');
-});
-
-test('the farmhand, from Ostrand: begins in the village with its willing men; the raiders, the headman, the town', () => {
-  const { CL } = newCampaign(13, 'farmhand', { realm: 'ostrand', plain: false });
-  const c = CL.campaign;
-  const k = c.story.cast;
-  assert.equal(c.world.location, k.village);
-  assert.deepEqual(JSON.parse(JSON.stringify(c.roster.map((s) => s.troop))), ['ostrand_levy', 'ostrand_levy', 'ostrand_levy'], 'three of its men, the realm’s own levies');
-  let v = CL.story.talk('origin_headman', c);
-  assert.equal(v.speaker, 'The Headman of Fenwick');
-  say(CL, v, /We go now/);
-  beat(CL, 'o_farm_raiders');
-  arrive(CL, k.village);
-  v = CL.story.talk('origin_headman', c);
-  say(CL, v, /To Harrowgate/);
-  assert.equal(c.roster.length, 3, 'the men stay with you: the farmhand’s edge, soldiers without a fee');
-  arrive(CL, 'harrowgate');
-  assert.equal(CL.story.questStatus(c, 'o_farmhand'), 'done');
-  inBand(CL, c, 'farmhand');
-  assert.match(CL.story.talk('story_elder', c).text, /you led its men well/);
-});
-
-test('P10-06, the scout, from Hrothmark: the recruiter, two hires, the border village, the road watchers; +1 Agility', () => {
-  const { CL } = newCampaign(16, 'scout', { realm: 'hrothmark', plain: false });
-  const c = CL.campaign;
-  const k = c.story.cast;
-  assert.equal(c.world.location, 'hrothgard');
-  assert.ok(CL.town.streetPeople('hrothgard').some((p) => p.id === 'origin_recruiter' && p.name === 'Halvar Axehand'), 'the recruiter speaks the opening, before his own talk');
-  say(CL, CL.story.talk('origin_recruiter', c), /find them/);
-  hire(CL, 2);
-  arrive(CL, k.border);
-  assert.equal(CL.story.state(c).quests.o_scout.stage, 'o_scout_camp');
-  beat(CL, 'o_scout_watchers');
-  arrive(CL, 'hrothgard');
-  const agi = c.character.attributes.agi;
-  say(CL, CL.story.talk('origin_recruiter', c), /go and see/);
-  assert.equal(c.character.attributes.agi, agi + 1, 'the edge');
-  inBand(CL, c, 'scout');
-  assert.equal(CL.town.streetPeople('hrothgard').find((p) => p.name === 'Halvar Axehand').id, 'story_recruiter', 'back to his own talk');
-});
-
-test('P10-06, the peddler, from Vessaro: the merchant, two guards, grain bought in the village and sold in the town', () => {
-  const { CL } = newCampaign(17, 'peddler', { realm: 'vessaro', plain: false });
-  const c = CL.campaign;
-  const k = c.story.cast;
-  let gold = c.gold;
-  say(CL, CL.story.talk('origin_merchant', c), /deal/);
-  assert.equal(c.gold, gold + 25, 'toward the grain: nobody is stuck without the crowns to buy it');
-  hire(CL, 2);
-  arrive(CL, k.village);
-  assert.ok(CL.trade.buy(c, k.village, 'grain', 2).ok);
-  assert.equal(CL.story.state(c).quests.o_peddler.stage, 'o_ped_sell');
-  arrive(CL, 'vessara');
-  assert.ok(CL.trade.sell(c, 'vessara', 'grain', 2).ok);
-  gold = c.gold;
-  say(CL, CL.story.talk('origin_merchant', c), /go and see/);
-  assert.equal(c.gold, gold + 45, 'the edge: a merchant’s thanks');
-  inBand(CL, c, 'peddler');
-});
-
-test('bots and tests keep the bare start', () => {
-  const { CL } = newCampaign(15, 'farmhand'); // plain: the GDD start
-  assert.equal(CL.campaign.world.location, 'stonebridge');
-  assert.equal(CL.campaign.roster.length, 0);
-  assert.equal(CL.campaign.gold, 60);
-  assert.equal(CL.story.questStatus(CL.campaign, 'o_farmhand'), 'unstarted');
-  assert.equal(CL.story.questStatus(CL.campaign, 'q1'), 'active');
-});
-
-test('each opening band can be beaten or cowed: Intimidate moves the quest on too', () => {
+test('the content checks name a bad origin moment', () => {
   const { CL } = loadGame({ party: false });
-  for (const o of Object.values(CL.content.table('origins')).filter((x) => x.quest)) {
-    for (const st of CL.content.get('quests', o.quest).stages.filter((s) => s.band)) {
-      const on = st.on.filter((t) => t.match?.tag === st.band.tag);
-      assert.ok(on.some((t) => t.event === 'battle') && on.some((t) => t.event === 'parley' && t.match.outcome === 'intimidate'), `${o.quest}.${st.id}`);
-      const next = (t) => t.do.find((e) => e.stage)?.stage;
-      assert.equal(next(on.find((t) => t.event === 'parley')), next(on.find((t) => t.event === 'battle')), `${st.id}: the same way on`);
-    }
-  }
+  const C = loadContent();
+  C.origins.scout.handoff = [{ origin: 'market' }];
+  const errors = [];
+  CL.story.validate(C, (e) => errors.push(e));
+  assert.ok(errors.some((e) => /origin scout handoff: origin effect is hideout or handoff/.test(e)), errors.join(' | '));
 });

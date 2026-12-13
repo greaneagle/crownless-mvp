@@ -219,7 +219,7 @@ Then:
 
 ---
 
-### P13-05 · The origins in the opening (M) — 7.5.0
+### P13-05 · The origins in the opening (M) — 7.5.0; ✅ Done in 7.5.0
 
 **Outcome.** The five origins in the one flow (D-P13d):
 - each keeps its situation line, rewritten for the village start, and a line of its own in the giver's conversation;
@@ -235,6 +235,22 @@ The help text, How to Play and `README.md` say how a game begins.
 **Tests.** `tests/origins.test.js` (all five through the opening in two realms, within the band), `tests/tips.test.js`, `tests/gate-e.test.js`. Slow: `origins`.
 
 **Brief.** Start from `data/origins.js`, `js/story.js` `opening`, `data/help.js` tips. Run `npm test`, lint, `opening.spec.js`, `tips.spec.js` (if any), `character.spec.js`; slow `origins`.
+
+**Done (2026-12-13).**
+- **One flow for all five origins** (D-P13d). Every origin begins in the village (`start: '@start'`) with the rescue, and the five old opening quests and their five people are retired. Each keeps:
+  - its situation line, rewritten for the village;
+  - a line of its own in the giver's first words;
+  - its edge, given once where decided. The farmhand's two villagers and the noble's axe come at the start (the axe is in the noble's kit). The traveller's horse is tethered at the hideout. The scout's +1 Agility and the peddler's 45 crowns come at the handoff. Each moment is a new effect, `{ origin: 'hideout' | 'handoff' }`, which applies the origin's own list once, guarded by a flag.
+  - The farmhand starts with two men, so the witness makes three and no volunteers are needed.
+- **The band holds** for every origin from every realm: worth 168–213 (gold + 15 a soldier + gear). The peddler ends with 126 gold, inside the band's 130. No retune.
+- **The beginner guide** (D-P13h) loses its town, streets, hiring, map, encounter and first-battle steps; food and saving stay, as do the hints. An ordinary battle no longer opens on a controls card.
+- **Skip the opening** (D-P13i) shows at character creation only on a device that has finished the rescue once. That is kept in its own storage key, beside the seen tips, never in the save. Skipping gives the state right after the rescue: the letter, Q1 begun, three men with the witness among them, the origin's edges, and the rescue's renown and XP (the quest's `skipKeeps`). The plain start for bots and scripts still skips without the men or edges.
+- The help (Getting started), the creation note and `README.md` say how a game begins. The elder's lines for the origins follow the new opening.
+- **Tests:**
+  - `tests/origins.test.js` rewritten: all five through the rescue in Valedorn and Ostrand, each edge once, within the band; Skip the opening for all five; the device flag; the plain start; the checks.
+  - `tests/guide.test.js` and `tests/tips.test.js` follow the shorter guide; `tests/character.test.js` the village start.
+  - Browser: `startup.spec.js` has the rescue's card on a new game and Skip the opening on a device that played it. There is no `tips.spec.js` or `character.spec.js`; creation is in `startup.spec.js`.
+  - Slow: `origins` (30 runs) plays every origin from every realm through the rescue with the story bot, within the band.
 
 ---
 

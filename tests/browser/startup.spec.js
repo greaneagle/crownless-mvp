@@ -30,7 +30,8 @@ test('character creation: name, presentation, origin and cloak, then the first s
   await page.locator('#heroGender').selectOption('woman');
   const origins = page.locator('#bgChoices button');
   await expect(origins).toHaveCount(5); // P10-05: the traveller, the noble, the farmhand, the scout, the peddler
-  await press(page, origins.nth(3)); // Scout: no opening quest yet (P10-06)
+  await press(page, origins.nth(3)); // Scout
+  await expect(page.locator('#skipOpeningRow')).toBeHidden(); // P13-05: a device that has not played the opening
   const cloaks = page.locator('#cloakChoices button');
   expect(await cloaks.count()).toBeGreaterThan(1);
   await press(page, cloaks.nth(2));
@@ -40,9 +41,9 @@ test('character creation: name, presentation, origin and cloak, then the first s
   expect(ch.name).toBe('Ada Tester');
   expect(ch.gender).toBe('woman');
   expect(ch.origin).toBe('scout');
-  expect(ch.place).toBe('stonebridge');
+  expect(ch.place).toBe('oakford'); // P13-05: every origin begins in the village, with the rescue
   expect(ch.saved).toBe(true);
-  await expect(page.locator('#overlayTitle')).toHaveText('STONEBRIDGE');
+  await expect(page.locator('#overlayTitle')).toHaveText('OAKFORD');
 });
 
 test('P12-07: your look in the creator: a face, hair, beard, a custom skin; Randomise and Reset; kept in the game', async ({ page }) => {
@@ -161,20 +162,33 @@ test('P10-04: choose your kingdom: six realms on the new-game screen; Ostrand be
   await expect(page.locator('#peopleHere')).toContainText('Talk to Marshal Hakon');
 });
 
-test('P10-07: with the guide on, a new game opens on its first step; Skip the guide clears it; off, nothing shows', async ({ page }) => {
+test('P13-05: a new game opens on the rescue’s card, not the old guide steps; tips off still shows the story’s card', async ({ page }) => {
   await open(page, { settings: { tips: true } });
   await newGame(page, { opening: true });
   await expect(page.locator('#tipCard')).toBeVisible();
-  await expect(page.locator('#tipTitle')).toHaveText('Towns and villages · guide');
-  await expect(page.locator('#tipSkip')).toBeVisible();
-  await press(page, '#tipSkip');
-  await expect(page.locator('#tipCard')).toBeHidden();
-  // P12-08: no guide step; on the map only the hint for the five creation points, kept.
-  expect(await game(page, (CL) => ['settlement', 'town', 'map', 'encounter'].map((m) => CL.tips.due(m)?.id || null))).toEqual([null, null, 'points', null]);
-  // Off in Settings (the test default): a new game shows no card at all.
-  await game(page, (CL) => {
-    CL.settings.set('tips', false);
-    CL.tips.reset();
+  await expect(page.locator('#tipTitle')).toHaveText('The Missing Driver');
+  await expect(page.locator('#tipText')).toHaveText('Goodwife Edda is asking for help. Talk to her.');
+  await expect(page.locator('#tipSkip')).toBeHidden();
+  await press(page, '#tipOk');
+  // No guide step anywhere the rescue teaches; on the map only the hint for the five creation points, kept.
+  expect(await game(page, (CL) => ['settlement', 'town', 'map', 'encounter', 'battle'].map((m) => CL.tips.due(m)?.id || null))).toEqual([null, null, 'points', null, null]);
+});
+
+test('P13-05: Skip the opening is offered once this device has played it, and begins after the rescue', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => localStorage.setItem('crownless_opening_done', '1'));
+  await press(page, '#primaryBtn'); // New game
+  await waitMode(page, 'create');
+  await page.locator('#heroName').fill('Returner');
+  await press(page, page.locator('#bgChoices button', { hasText: 'Peddler' }));
+  await expect(page.locator('#skipOpeningRow')).toBeVisible();
+  await page.locator('#skipOpening').check();
+  await press(page, '#primaryBtn'); // Begin
+  await waitMode(page, 'settlement');
+  const s = await game(page, (CL) => {
+    const c = CL.campaign;
+    return { q0: CL.story.questStatus(c, 'q0'), q1: CL.story.currentQuest()?.objective, letter: c.inventory.sealed_letter, men: c.roster.length, tam: c.roster.some((x) => x.name === 'Tam the cowherd'), gold: c.gold, saved: JSON.parse(localStorage.getItem('crownless_save')).story ? 'ok' : 'none' };
   });
-  expect(await game(page, (CL) => CL.tips.due('settlement'))).toBeNull();
+  expect(s).toEqual({ q0: 'done', q1: 'Take the sealed letter to Elder Maren in Stonebridge.', letter: 1, men: 3, tam: true, gold: 105, saved: 'ok' });
+  await expect(page.locator('#tipTitle')).not.toHaveText('The Missing Driver');
 });
