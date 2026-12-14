@@ -22,7 +22,7 @@ Read the task's own section and the files its Brief names, not everything.
 
 - **Gameplay and art stay apart.** A graphical change never changes a rule, timing, hitbox, layout or save; a gameplay change never rides in an art commit.
 - **Old saves are ignored** (D-P10g, D-P11a): no migrations, fixture folders or old-save tests; new saved state gets defaults through `sanitize`.
-- **Art is drawn in code** (D-P10k) in the approved storybook look (D-P11m): no image files, sprites or generated art; `tests/assets.test.js` guards it. Every person has a short neck joining head and collar (owner, 2026-11-27: not a long one).
+- **Art is drawn in code** (D-P10k) in the approved storybook look (D-P11m): no image files or sprites, and nothing raster shipped or requested; `tests/assets.test.js` guards it. **Amended 2026-12-14 (D-P14a):** painted studies may be made with any tool offline and traced into vector records (JSON paths drawn on Canvas, `docs/PHASE-14-PLAN.md`); their source images stay in the local, ignored `art-work/`. Every person has a short neck joining head and collar (owner, 2026-11-27: not a long one).
 - **Long runs need the owner's yes** (D-P10a, D-P10f): nothing over 20 minutes and nothing overnight without asking. A check that needs one is written in `docs/PENDING-CHECKS.md` with exactly what to run and what to look for.
 - **Tests by tier** (NEXT-PLAN "The test tiers"): every task runs `npm test`, `npm run lint` and its own browser specs (desktop and phone); the full browser suite when shared UI changes; only the slow files the task reaches.
 - **Tuning is time-boxed:** two tries a number, then ship the better and record the rest as open.

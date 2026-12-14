@@ -1,0 +1,260 @@
+# Crownless — Phase 14 plan, the painted look
+
+_Drafted 2026-12-14 at build 7.6.0, from the graphics handoff on `codex/p14-graphics-handover` (6879a42, the Stonebridge art lab) and the owner's answers the same day (D-P14a to D-P14h). The owner called the handoff "a great improvement" and asked for detailed planning. Phase 14 runs **before** the rest of Phase 13 (D-P14g)._
+
+## 1. What the handoff gives
+
+The branch adds only `tools/stonebridge-art/` and a change note. It touches no game file, rule or save. It builds a standalone lab: a copy of the 7.6.0 engine, patched by `engine_adapter.py`, with Stonebridge as the start.
+
+| Piece | What it is | Size |
+|---|---|---|
+| **Classic Tempera V02 figures** (`runtime/stonebridge-classic-tempera.js`) | The playing figure redrawn: the stock body, big head, short neck, facings and poses kept; feature shapes, steel, cloth, hair and skin get a painted treatment; role palettes | 42 KB |
+| **Sprite hair, beards and headwear** (`stonebridge-headgear.js`, `stonebridge-beards.js`) | 15 hairstyles, 7 beard styles and 15 headwear pieces in front, profile and back | 15 KB |
+| **Weathered Stonebridge** (`runtime/stonebridge-art.js`) | Worn plaster, mortar, paving, roofs, ruts, stains and clutter over the same buildings, routes, collision and entrances | 8 KB |
+| **Painted portraits** (`stonebridge-portrait-rig.js`, `-hair-colour.js`, `-face-features.js`, `-menu-hair.js`, `-reference-face.js`) | A front-facing painted face built from vector studies: aligned to shared bands, warped for eyes, nose, mouth and expression, hair and beard recoloured from the figure's swatch, headwear fitted with ears clipped | 37 KB |
+| **Vector records** (`artwork/*.json`) | 10 face studies, the fixed auburn hero, 11 hair, 7 beard and 15 headwear records: SVG path strings in painting order, traced offline | **47.5 MiB** |
+| **Workshop** (`stonebridge-workshop.*`) | Generate, alter, zoom and apply a hero; the sprite and the portrait side by side | 31 KB |
+| **Pipeline** (`pipeline/*.py`) | Split a sheet, trace a study with Potrace, fit it to the portrait plane | offline only |
+| **Guide** (`GRAPHICS-HANDOFF.md`) | The feedback that shaped it, the engine hooks, the appearance contract, loading, a suggested order and acceptance checks | |
+
+Checked in the lab on 2026-12-14: the weathered town reads rougher and more used than the original at the same layout; the V02 figures keep the tabletop silhouettes; the painted portrait is far beyond today's bust. The lab's own checks pass at desktop and phone size, and it requests no raster image.
+
+**What it does not cover.** Only Stonebridge and its people. Battle figures are hooked but not measured. No world map, no UI chrome, no other town, no companion, lord or troop portrait, no saved appearance. The adapter's text patches and the palette swap (`G.story.SPAL`) are shortcuts the handoff itself says to replace.
+
+## 2. Decisions (owner, 2026-12-14)
+
+1. **The art rule (D-P14a, amends D-P10k).** Approved painted studies may be made with any tool offline and traced into vector records. The game still ships and requests no raster image: `tests/assets.test.js` and `art.spec.js` keep guarding that. Source images stay in the local, ignored `art-work/`. AGENTS.md §2 and `docs/ART-STYLE.md` say so.
+2. **The old art (D-P14b).** While Phase 14 runs, V02 and Weathered are the default wherever they are built, with a device setting (Settings → Art) to see Original. Original is removed at P14-T, once the owner accepts.
+3. **Reach (D-P14c).** Everything: every walkable town and the villages' scenes; battle figures; painted portraits for everyone with a face (the hero, companions, named townsfolk, lords, troop leaders, soldiers' records); the world map and the UI.
+4. **Size (D-P14d).** The vector records ship at full detail (about 48 MiB, more with new studies) and load lazily: only when a painted portrait is shown. The street, the battle and the map never fetch one.
+5. **Appearance (D-P14e).** The new choices join the saved hero with stable ids, defaults through `sanitize`: hairstyle (15), beard (7), face shape, eyes, nose, mouth, expression and markings. Character creation and Party → Appearance get the controls and a live painted portrait.
+6. **New studies (D-P14f).** The agent makes them with the offline tools (`tools/stonebridge-art/pipeline/`) and the owner reviews the finished records in the lab. If no image tool is on the machine, the task stops and asks.
+7. **Order (D-P14g).** Phase 14 first; the rest of Phase 13 after 8.0.0 (`docs/PHASE-13-PLAN.md` §6).
+8. **Gates (D-P14h).** One owner gate at the end: **M9**, at P14-T. Tasks merge when validated. The owner can always look earlier in the game or the lab.
+
+**Versions.** P14-00 is a patch (7.6.1). P14-01 to P14-12 are minors in merge order (7.7.0 up). P14-T is **8.0.0**.
+
+## 3. Rules for every Phase 14 task
+
+- **Art and gameplay stay apart.** No art task changes a rule, timing, hitbox, layout or save. Two exceptions, each its own task and commit: P14-01 (the saved look) and P14-08 (the creation controls).
+- **Render-only proof.** Each figure or battle task shows the simulation is untouched: the same seeds give the same battle results and campaign state with either art setting (a test runs both).
+- **No adapter.** The lab's patches become real interfaces in `js/art/`. Variants are explicit arguments, never a swapped palette or a guess from a swatch.
+- **Every look in data.** Who wears what (Maren's coif, a troop's helmet) is in data, resolved before the renderer.
+- **Caches carry the style.** Every baked frame, bust and portrait key includes the art setting and the new look fields.
+- **Performance against P14-00.** Each task reports its surface's frame times and memory against the baseline, desktop and a phone profile.
+- **Tests by tier,** as always: `npm test`, lint, the task's browser specs at both sizes; the full browser suite when shared UI changes (P14-02, P14-08, P14-11, P14-T).
+
+## 4. The tasks
+
+Order: P14-00 → P14-01 → then two lanes that can run side by side, their files apart:
+- **Figures and portraits:** P14-02 → P14-03 → P14-06 → P14-07 → P14-08 → P14-09 → P14-10.
+- **Places:** P14-04 → P14-05 → P14-11 → P14-12.
+
+Then P14-T.
+
+---
+
+### P14-00 · Baseline, the handoff landed, the rule amended (S) — 7.6.1
+
+**Outcome.**
+- The lab lands on `main` under `tools/stonebridge-art/` as the reference (merge `codex/p14-graphics-handover`, rebased on the current `main`). Its build and browser check still run.
+- `docs/ART-STYLE.md` and the asset test follow D-P14a (AGENTS.md §2 already says it, from the planning): traced vector records are allowed; raster images stay forbidden; `tools/stonebridge-art/artwork/*.json` and later `art/vectors/*.json` are named as vector data.
+- **A visual baseline** of Original: screenshots of every walkable town, three villages' scenes, the world map at three zooms, Party, Appearance, dialogue, the realm screens, and battles (a skirmish, 100, 200, mounted, a siege). Kept locally, listed in `docs/PHASE-14-VALIDATION.md`.
+- **A performance baseline:** battle frame times in `docs/STORYBOOK-INTEGRATION.md`'s scenarios (40, 100, 150, 200), the town's frame time, the map's, and the time to open Party with 40 soldiers. Desktop and a 4× CPU-throttled phone profile.
+
+**Tests.** `tests/assets.test.js` allows the vector folders and still refuses images. Run `npm test` and lint.
+
+**Brief.** Start from the branch's `GRAPHICS-HANDOFF.md`, `tests/assets.test.js`, `scripts/` benchmarks (port 8139), `docs/STORYBOOK-INTEGRATION.md`.
+
+---
+
+### P14-01 · The appearance contract and the art setting (M) — 7.7.0 (data and save, not art)
+
+**Outcome.**
+- **The look** (`js/character.js`, `data/character.js`) gains, with stable ids and defaults through `sanitizeLook`:
+  - `hairStyle`: the 15 canonical ids (`short`, `crop`, `side-part`, `fringe`, `receding`, `court-curls`, `long`, `bun`, `braid`, `tied`, `braided-crown`, `half-up`, `waves`, `double-braid`, `bald`). Today's six map onto them.
+  - `beardStyle`: `clean`, `stubble`, `moustache`, `short`, `full`, `goatee`, `forked`. Today's `beardKind` maps onto it and is retired.
+  - `face`: `shape` (oval, chiseled, round, square, long, tapered), `eyes`, `nose`, `mouth`, `expression`; today's `brow`, `nose` and `mouth` map onto them.
+  - `markings`: none or a short list (scar, freckles, weathered).
+- `lookSig` includes them; companions', troops' and townsfolk's looks resolve to the same contract (seeded where not set).
+- **The art setting** (Settings → Art: Figures Original / Painted, Setting Original / Weathered), kept on the device beside Sharpness, never in the save. One resolver, `G.art.style()`, that every renderer asks.
+- Nothing is drawn differently yet: the new fields only map to today's art.
+
+**Save.** The look's new fields, defaults through `sanitize`. Old saves are ignored (D-P10g).
+
+**Tests.** `tests/character.test.js`: every id round-trips, bad ids fall back, `lookSig` changes with each field; `tests/art.test.js` or a new `tests/art-style.test.js`: the resolver and its device key.
+
+**Brief.** Start from `js/character.js` (`sanitizeLook`, `lookSig`, `randomLook`), `data/character.js`, `js/art/figures.js` (`heroFrom`, `lookOf`), the handoff's "Appearance contract". Run `npm test`, lint, `startup.spec.js`, `look.spec.js`.
+
+---
+
+### P14-02 · Painted figures in town (M) — 7.8.0
+
+**Outcome.**
+- `js/art/figures-v02.js` (from `stonebridge-classic-tempera.js`, `-headgear.js`, `-beards.js`): the V02 figure in all four facings, idle and walking, with every hairstyle, beard and headwear piece, the role palettes, and the soft lip transition. It reads the P14-01 look.
+- Chosen per figure by `G.art.style()`; Original stays as it is.
+- Every person in every walkable town and every village scene: townsfolk, guards, the hero, companions following. Headwear comes from data (`data/town_hubs.js` people get a `look` where they wear something: Maren's coif; Hilde bare-headed). Gender alone never adds a covering.
+- The small sprite catalogue (front hair and beard masks) is generated from the records into a small JS data file at build time and committed; the street fetches nothing.
+
+**Tests.** A figure test draws every style, beard and headwear in four facings without error and with the style in the key. `art.spec.js`: the town in both settings, no image request. Positions, collision and the Talk targets are identical in both settings (a test compares them).
+
+**Brief.** Start from `js/art/figures.js`, `js/art/town.js`, the lab's `runtime/` files and `engine_adapter.py` `figures()`. Run `npm test`, lint, `art.spec.js`, `settlement.spec.js`, `look.spec.js`, the full browser suite.
+
+---
+
+### P14-03 · Painted figures in battle (M–L) — 7.9.0
+
+**Outcome.**
+- The battle draws V02 for every unit: foot, mounted riders and their horses, every weapon grip, shields, polearms, bows; attack, block, hit, draw, fall and routing poses.
+- Baked frames (`js/art/battle.js` `baked`) carry the style in their key; a big battle's action frames are baked too.
+- Tournaments, sieges and the practice yard use the same.
+- **Performance:** within 10% of the P14-00 baseline's frame time in every scenario on both profiles, or the task records what costs more and the owner decides at M9.
+
+**Tests.** The render-only proof: `battle-timing`, `battle-parity`'s short seeds and a battle test give identical results with either setting. `battle.spec.js`, `battle-size.spec.js`, `art.spec.js`.
+
+**Brief.** Start from `js/art/battle.js`, `js/art/figures.js` `mounted`, the lab's battle hook. Benchmarks on port 8139.
+
+---
+
+### P14-04 · Weathered materials (M) — 7.10.0
+
+**Outcome.**
+- The weathered palette and material painters (from `runtime/stonebridge-art.js`) move into `js/art/story.js` and `js/art/town.js` as an explicit variant: ground, paving, mortar, plaster, timber, stone, slate, tile, thatch, roof wear, ruts and stains, each its own function.
+- Wear in broad bands first, then seeded small marks, so it reads on a phone.
+- Stonebridge fully weathered, matching the lab, with the same buildings, routes, collision and entrances.
+- No palette swap: every call names its variant.
+
+**Tests.** Stonebridge's interactable positions and collision identical in both settings; `art.spec.js` the town at phone size in both settings; screenshots against the baseline in the validation doc.
+
+**Brief.** Start from `js/art/story.js` (`SPAL`, the stamps), `js/art/town.js`, the lab's `town_renderer` and `story_renderer` patches.
+
+---
+
+### P14-05 · Every walkable town and the villages (M–L) — 7.11.0
+
+**Outcome.**
+- The dressing's seeds and placement rules become reusable from hub data: every capital and free city weathered, with materials by culture (Hrothmark timber and thatch, Vessaro tile and plaster, and so on, from `data/town_hubs.js` and the culture sets).
+- The villages' menu scenes weathered.
+- Dressing is drawing only. Anything a player could touch needs its own task.
+
+**Tests.** For every hub: positions, collision and entrances identical in both settings; `settlement.spec.js` and `art.spec.js` over every hub at both sizes.
+
+**Brief.** Start from P14-04's functions, `data/town_hubs.js`, `js/art/town.js`.
+
+---
+
+### P14-06 · The portrait engine and loading (L) — 7.12.0
+
+**Outcome.**
+- `js/art/portrait/` (from the lab's rig, hair colour, face features, menu hair and reference face): the painted portrait of any P14-01 look in a given context (menu, dialogue, list), with a headwear policy.
+- **The records** move to `art/vectors/` (faces, hair, beard, headwear), served as they are (D-P14d), with an id index generated at build time.
+- **Loading:** a record is fetched the first time a painted surface needs it; requests in flight are shared; a failure leaves today's bust and retries on the next open. A settle event redraws only the portraits waiting for it.
+- **Caches, bounded:** base face canvases (16), compiled paths, and final portraits keyed by look, context, headwear, size and device scale; a cap on loaded records with least-recently-used eviction, measured on the phone profile.
+- The street, the battle and the map make **zero** record requests (a test).
+
+**Tests.** Node: the loader's sharing, failure and eviction with a fake fetch. Browser: first open fetches, the second reuses; offline falls back to the bust; no image request.
+
+**Brief.** Start from the lab's `artwork-loader.js` and `stonebridge-portrait-rig.js`, `js/art/ui.js` `portrait`. Measure the first-open latency and memory on the phone profile and record them.
+
+---
+
+### P14-07 · The hero's painted portrait (M) — 7.13.0
+
+**Outcome.**
+- The hero's portrait in Party, dialogue (as the speaker's partner), the Journal and the sheet is painted when the setting says so, the bust otherwise.
+- The Appearance gear toggle shows the same face with or without headwear.
+- Identity holds: the lab's seed 9728740 (braided crown, blond, goatee) reads as the same person in street, battle, menu and dialogue.
+
+**Tests.** Browser: open Party, Appearance and a conversation; the painted portrait appears after the load; back in the street the hero is unchanged.
+
+**Brief.** Start from `js/art/ui.js`, `js/ui.js` (Party, the sheet), the lab's `menus()` patch.
+
+---
+
+### P14-08 · Creation and Appearance controls (M) — 7.14.0 (UI, not art)
+
+**Outcome.**
+- Character creation and Party → Appearance offer the P14-01 choices: hairstyle, beard, face shape, eyes, nose, mouth, expression, markings, beside the existing skin, hair, eye and cloth colours, with the V02 figure and the painted portrait side by side, live.
+- Phone layout at every text size; the existing Randomize covers the new fields.
+
+**Tests.** `startup.spec.js` and `look.spec.js` at both sizes; `layout.spec.js`; the full browser suite.
+
+**Brief.** Start from `js/ui.js` (creation, `lookEditor`), `index.html` `#lookEditor`, the lab's workshop for the controls.
+
+---
+
+### P14-09 · New studies for regional coverage (L) — 7.15.0 (art data)
+
+**Outcome.** The agent makes new studies with the offline pipeline (D-P14f), each traced and fitted like the handoff's:
+- **Faces:** more feminine, older and younger faces, and enough variety that a list of 20 soldiers does not repeat; at least two per culture.
+- **Headwear:** every troop helmet and cap in `data/troops.js` and the culture sets, lords' circlets, a crown.
+- **Hair and beards:** the cultures' common cuts not yet covered.
+
+Each batch is shown in the lab (front, profile, back for the sprite) and listed in `artwork/CATALOGUE.md` with its source and checksum; the source images stay in `art-work/`. The owner reviews them at M9 (or earlier if they wish).
+
+**Tests.** Every record parses and fits; the id index covers every look the game can produce (a test walks the troops, companions and townsfolk).
+
+**Brief.** Start from `tools/stonebridge-art/pipeline/README.md`. If no image tool is available, stop and ask the owner.
+
+---
+
+### P14-10 · Portraits for everyone (L) — 7.16.0
+
+**Outcome.**
+- Painted portraits for companions (Mara, Sigrun, Iacopo, Livia), the story's cast (giver, witness, driver, elders, the caravan master, agents), named townsfolk, lords and ladies (Realm, houses, dialogue), and soldiers' records (their seeded `portrait` id mapped to a look).
+- Lists (Party's troops, the realm's lords) use small cached portraits; a long list draws its visible rows first.
+- Every face in a list of 20 soldiers is different.
+
+**Tests.** Browser: Party with 40 soldiers, the Realm screen, a lord's dialogue; time to open each against P14-00's baseline.
+
+**Brief.** Start from `js/art/ui.js` (`soldierLook`, `portrait`), `js/ui.js` lists, `js/nobles.js` and `js/houses.js` looks.
+
+---
+
+### P14-11 · The world map (M–L) — 7.17.0
+
+**Outcome.**
+- The map in the weathered look: terrain, roads, rivers, forests and hills; towns, forts and villages; the party miniatures in V02 at their scale; night and the fog of sight.
+- Readability first: roads, borders and marks (the gold ring, the edge arrow) as clear as before at every zoom on a phone.
+- Map scale, hitboxes and the travel rules untouched.
+
+**Tests.** `world-map.spec.js`, `map-camera.spec.js`, `art.spec.js`; the map's frame time against the baseline.
+
+**Brief.** Start from `js/art/worldmap.js`, `js/mapview.js`. Make a concept in the lab first, then build it.
+
+---
+
+### P14-12 · The UI (M) — 7.18.0
+
+**Outcome.**
+- Panels, buttons, cards and the HUD in the weathered look: colours, borders and textures in CSS and canvas, never images.
+- Layout, sizes, touch targets and text sizes untouched (`layout.spec.js` stays green as it is).
+
+**Tests.** `layout.spec.js`, `text-size.spec.js`, `art.spec.js`; the full browser suite.
+
+**Brief.** Start from `style.css`, `js/art/ui.js`, `docs/ART-STYLE.md`.
+
+---
+
+### P14-T · Acceptance (M) — 8.0.0, milestone M9
+
+**Outcome.**
+- The handoff's acceptance checks across the whole game (`docs/PHASE-14-VALIDATION.md`): the two settings independent until removal; all four facings and every pose; identity across street, battle, menu and dialogue; colour at five complexions; features and expressions; headwear; loading on a phone, cold and warm.
+- Performance against P14-00 on every surface.
+- The render-only proof over the slow suites that touch battle (`battle-parity` short, `campaign-bots`).
+- **M9, the owner's art gate**, written in `docs/PENDING-CHECKS.md`: the whole game on desktop and phone.
+- **After the owner accepts:** Original and the Settings → Art switch are removed, `docs/ART-STYLE.md` rewritten for the painted look, the Art gallery updated. The removal is the last commit before the merge.
+
+**Tests.** The full browser suite; slow suites as above.
+
+## 5. Risks
+
+- **Size on a phone.** 48 MiB of records, more after P14-09. The cap and eviction (P14-06) keep memory bounded; the first open of a new face costs a fetch. Measured, not guessed.
+- **Battle performance.** V02 costs more per figure. Baked frames carry most of it; P14-03's 10% budget is the check.
+- **Repetition.** Ten face studies across hundreds of soldiers. P14-09 adds studies; the warps add variety; the test for 20 different faces guards it.
+- **Two art paths at once.** Until P14-T, every change is drawn twice. The removal is planned, not left open.
+- **Study production.** P14-09 depends on image tools on the machine; if they are missing it stops and asks.
+
+## 6. Not in Phase 14
+
+No gameplay change, no new interactable in towns, no new animation timings, no rebalancing. The narrative (the rest of Phase 13) waits for 8.0.0.
