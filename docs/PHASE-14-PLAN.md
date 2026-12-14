@@ -217,6 +217,15 @@ Then P14-T.
 
 **Brief.** Start from `js/art/ui.js`, `js/ui.js` (Party, the sheet), the lab's `menus()` patch.
 
+**Done (7.11.0, 2026-12-14; merged fourth in the lane, so 7.11.0, not the plan's 7.13.0).**
+- `G.ui.heroPortrait(ctx, x, y, w, L, { headwear, context, onSettle })` (`js/art/ui.js`): by Settings → Art, the painted face in the hero's role (`G.portrait.draw`, the bust while its records load) or the bust; it says what it drew.
+- `js/ui.js`: one helper draws a portrait into a canvas and, when its records are still loading, redraws only that canvas once they settle, if it is still on screen (`data-portrait`: painted, loading, error or bust, a test hook). Used by Party's sheet (the kit's helmet worn, as before), Appearance on the sheet (Show my gear: the same face, the helmet worn or bare), a conversation (the hero bare-headed, floated across from the speaker's portrait, `#talkHero`) and the Journal (the hero beside "Where you stand", which stays first, P12-22).
+- **The creator keeps the bust** (it shares the Appearance editor): painting it would fetch records at the start of every game, and creation's painted preview is P14-08.
+- **Identity:** the lab's seed 9728740 (braided crown, blond, goatee) shows the same face in the sheet, Appearance, dialogue and the Journal; the street's painted figure is unchanged (its look signature before and after).
+- Tests: `tests/browser/hero-portrait.spec.js` (2, both sizes): Party, Appearance with the gear toggle (a nasal helm with the hero's plume worn, none bare, the same face study, the bare face restored exactly), a conversation and the Journal paint the hero after the load; the street keeps the same hero and asks for no record; Figures Original keeps the bust everywhere and asks for none. `npm test` 1,285 pass; lint clean (the old 2 warnings, 16 infos); the hero-portrait, portrait, layout, art, look, startup, text-size and opening specs 106 pass, 5 skipped; the art tournament test fails as on `main` (the entry needs Riding 7); `text-size` failed 3 tests once under the full parallel load and passes 17 of 17 alone.
+- Screenshots (local): `docs/graphics-demo/p14/p14-07/` (desktop and phone, Painted and Original).
+- **Open:** the speaker across from the hero is still the bust until P14-10; Appearance's figure beside the face stays original until P14-08.
+
 ---
 
 ### P14-08 · Creation and Appearance controls (M) — 7.14.0 (UI, not art)

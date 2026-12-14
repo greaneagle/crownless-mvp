@@ -513,6 +513,10 @@ input[type="checkbox"]{accent-color:var(--gold)}
 .companionPic{float:left;margin:0 8px 4px 0;width:48px;height:48px}
 .retinueCard{overflow:hidden}
 #talkPortrait{float:left;width:calc(64px * var(--ui-scale));height:calc(64px * var(--ui-scale));margin:0 10px 4px 0}
+/* P14-07: the hero across from the speaker, and beside "Where you stand" in the Journal. */
+#talkHero{float:right;width:calc(64px * var(--ui-scale));height:calc(64px * var(--ui-scale));margin:0 0 4px 10px}
+.journalHero{float:right;width:calc(56px * var(--ui-scale));height:calc(56px * var(--ui-scale));margin:0 0 4px 10px}
+.glanceCard{display:flow-root}
 #stage[data-mode="talk"] #overlaySub{overflow:hidden}
 /* The battle HUD and the Prepare panel in the frame (P10-08's look): navy, the double gold border, cream. */
 #topLeft{background:linear-gradient(#18212df2,#121923f2);border:1px solid var(--gold);box-shadow:inset 0 0 0 2px var(--navy),inset 0 0 0 3px var(--gold-lo),0 4px 12px #0008;border-radius:4px;color:var(--ink)}

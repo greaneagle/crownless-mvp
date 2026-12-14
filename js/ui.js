@@ -234,6 +234,7 @@
     $('#savesScreen').classList.toggle('hidden', mode !== 'saves');
     $('#talkOptions').classList.toggle('hidden', mode !== 'talk');
     $('#talkPortrait')?.classList.toggle('hidden', mode !== 'talk');
+    $('#talkHero')?.classList.toggle('hidden', mode !== 'talk');
     $('#ransomOptions').classList.toggle('hidden', !['ransom', 'grant', 'conquest', 'siegeAlarm'].includes(mode)); // the decisions that interrupt the map
     $('#titleExtras').classList.toggle('hidden', mode !== 'title');
     $('#waitScreen').classList.toggle('hidden', mode !== 'wait');
@@ -605,6 +606,41 @@
     talkPortrait(n);
   }
 
+  // ---- The hero's portrait (P14-07): painted by Settings → Art, the bust while its records load ----
+
+  const portraitScale = () => Math.min(3, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
+  /** The hero's look for a portrait: their look in their best loadout, on their cloak's colour. */
+  function heroPortraitLook(c) {
+    const ch = c.character;
+    return { ...CL.gfx.ui.heroLook(ch, c.equipment, { which: CL.gear.bestLoadout(c), campaign: c }), realm: { color: CL.character.lookOf(ch).cloak, dark: '#3a2a22', trim: '#d8b25a', device: 'coin' } };
+  }
+  /**
+   * Draw a portrait into canvas `cv` (w×h CSS px at scale k) with `paint(ctx, again)`; when its painted
+   * records are still loading, `again` redraws it once they are in, if it is still on screen.
+   * `data-portrait` says what it shows: 'painted', 'loading', 'error' or 'bust' (a test hook).
+   */
+  function livePortrait(cv, w, h, k, paint) {
+    const draw = () => {
+      [cv.width, cv.height] = [Math.round(w * k), Math.round(h * k)];
+      const x = cv.getContext('2d');
+      x.setTransform(k, 0, 0, k, 0, 0);
+      x.clearRect(0, 0, w, h);
+      cv.dataset.portrait = paint(x, () => {
+        if (cv.isConnected) draw();
+      });
+    };
+    draw();
+    return cv;
+  }
+  /** The hero's portrait as a canvas (size CSS px square; the stylesheet sizes it on screen). */
+  function heroPortraitCanvas(c, size, opts = {}) {
+    const L = heroPortraitLook(c);
+    const cv = livePortrait(document.createElement('canvas'), size, size, portraitScale(), (x, again) => CL.gfx.ui.heroPortrait(x, 0, 0, size, L, { ...opts, onSettle: again }));
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', `Portrait of ${c.character.name}`);
+    return cv;
+  }
+
   /** P10-G5: who you are talking to, as a portrait beside their name (a companion, a lord, a townsperson). */
   function talkPortrait(n) {
     let img = $('#talkPortrait');
@@ -617,6 +653,13 @@
     const L = CL.gfx.ui.speakerLook({ ...cast, ...n, role: n.role || cast.role, companion: n.companion || cast.companion, gender: n.gender || cast.gender }, CL.campaign);
     img.classList.toggle('hidden', !L);
     if (L) img.src = CL.gfx.ui.portraitUrl(L, 72, { helm: false });
+    // P14-07: and the hero across from them, bare-headed as they are.
+    $('#talkHero')?.remove();
+    if (CL.campaign?.character) {
+      const hero = heroPortraitCanvas(CL.campaign, 96, { headwear: 'bare', context: 'dialogue' });
+      Object.assign(hero, { id: 'talkHero', className: 'portrait' });
+      $('#overlayTitle').before(hero);
+    }
   }
 
   // ---- Save & export (GDD §13) ----
@@ -2145,18 +2188,19 @@
   // ---- Your look (P12-07, D-P12n): one editor for the creator and the character sheet ----
 
   /** Draw the look's preview: the face large (bare-headed unless "Show my gear") and the whole figure. */
-  function drawLook(face, body, L, gear) {
+  function drawLook(face, body, L, gear, painted) {
     const k = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
-    for (const [cv, w, h, paint] of [
-      [face, 120, 120, (x) => CL.gfx.ui.portrait(x, 0, 0, 120, L, { helm: gear })],
-      [body, 80, 120, (x) => CL.gfx.ui.figure(x, 80, 120, gear ? L : { ...L, helmet: null, hat: null })],
-    ]) {
-      [cv.width, cv.height] = [w * k, h * k];
-      const x = cv.getContext('2d');
-      x.setTransform(k, 0, 0, k, 0, 0);
-      x.clearRect(0, 0, w, h);
-      paint(x);
-    }
+    // P14-07: on the sheet the face is painted by Settings → Art, and the gear toggle is the same face with or
+    // without headwear; the creator keeps the bust until P14-08.
+    livePortrait(face, 120, 120, k, (x, again) => {
+      if (painted) return CL.gfx.ui.heroPortrait(x, 0, 0, 120, L, { headwear: gear ? 'worn' : 'bare', onSettle: again });
+      CL.gfx.ui.portrait(x, 0, 0, 120, L, { helm: gear });
+      return 'bust';
+    });
+    livePortrait(body, 80, 120, k, (x) => {
+      CL.gfx.ui.figure(x, 80, 120, gear ? L : { ...L, helmet: null, hat: null });
+      return 'figure';
+    });
   }
 
   /**
@@ -2226,7 +2270,7 @@
     const body = el('canvas', { className: 'lookBody', id: `${idPrefix}heroPreview` });
     body.setAttribute('aria-hidden', 'true');
     const L = CL.gfx.fig.heroFrom({ name: name?.(), gender, look: L0 }, gear ? kit : {}, { campaign });
-    drawLook(face, body, L, gear);
+    drawLook(face, body, L, gear, idPrefix === 'sheet');
     const gearBox = el('input', { type: 'checkbox', checked: Boolean(gear), id: `${idPrefix}lookGear` });
     gearBox.onchange = () => onChange(L0, { gear: gearBox.checked });
     const preview = el('div', { className: 'lookPreview' },
@@ -2459,11 +2503,12 @@
     const cap = CL.party.partyCap(c);
     // P10-08 (reference 04): a framed portrait, the name, level and origin, the road to the next level.
     // P10-G5: the hero's portrait, drawn by the art kit from the creator's choices and what they carry.
-    const heroL = { ...CL.gfx.ui.heroLook(ch, c.equipment, { which: CL.gear.bestLoadout(c), campaign: c }), realm: { color: CL.character.lookOf(ch).cloak, dark: '#3a2a22', trim: '#d8b25a', device: 'coin' } };
-    const portrait = CL.gfx.ui.canvas(64, 80, (x) => {
-      CL.gfx.ui.portrait(x, -8, 0, 80, heroL);
-    });
+    // P14-07: painted by Settings → Art (the bust while its records load), in the kit's helmet.
+    const heroL = heroPortraitLook(c);
+    const portrait = livePortrait(document.createElement('canvas'), 64, 80, portraitScale(), (x, again) => CL.gfx.ui.heroPortrait(x, -8, 0, 80, heroL, { onSettle: again }));
     portrait.className = 'heroPortrait';
+    portrait.setAttribute('role', 'img');
+    portrait.setAttribute('aria-label', `Portrait of ${ch.name}`);
     portrait.dataset.sig = heroL.sig || ''; // P11-04: the kit it is drawn in (a test hook, and nothing else reads it)
     portrait.dataset.look = heroL.lookSig || ''; // P12-07: and the look (a test hook too)
     const origin = CL.content.get('origins', ch.origin);
@@ -4178,7 +4223,11 @@
     }
     // P12-22: where you stand, first: the company, money, food, deadlines, requests (js/journal.js).
     const glance = el('div', 'newsCard glanceCard');
-    glance.append(el('h3', '', 'Where you stand'));
+    // P14-07: whose journal: the hero's portrait beside where they stand.
+    const heroPic = heroPortraitCanvas(CL.campaign, 84);
+    heroPic.id = 'journalHeroPortrait';
+    heroPic.className = 'portrait journalHero';
+    glance.append(heroPic, el('h3', '', 'Where you stand'));
     const gl = el('ul');
     for (const g of CL.journal.glance(CL.campaign)) {
       const li = el('li', g.warn ? 'warn' : '', g.text);
