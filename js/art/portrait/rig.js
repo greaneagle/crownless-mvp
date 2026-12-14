@@ -498,9 +498,11 @@
   const FRAME = { menu: [0.93, 0.94], dialogue: [0.98, 0.98], list: [1.25, 1.25] };
 
   /** Paint a look's portrait into a w×h box at the origin: 'ready', 'loading' (onSettle later) or 'error'. */
+  let lastState = 'ready'; // what the last paint found (draw reports it)
   function paint(ctx, w, h, L, opts = {}) {
     const p = plan(L, opts);
     const state = V().prepare(p.parts, opts.onSettle);
+    lastState = state;
     if (state !== 'ready') return state;
     const F = G.fig.features(L);
     const base = faceBase(p.study, L.skin || '#e2b48c', L.eyes || '#5a6e48');
@@ -606,7 +608,9 @@
       return 'ready';
     }
     G.ui.portrait(ctx, x, y, w, L, { helm: opts.headwear !== 'bare' });
-    return plan(L, opts).parts.every(([g, id]) => V().has(g, id)) ? 'loading' : 'error';
+    // P14-08: what the loader said: 'loading' only when a request is in flight (onSettle will come);
+    // 'error' after a recent failure or for a missing record (a later open asks again).
+    return lastState === 'loading' ? 'loading' : 'error';
   }
 
   /** Cache sizes (for the tests, the benchmark and Debug). */

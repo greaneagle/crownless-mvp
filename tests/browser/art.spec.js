@@ -173,6 +173,7 @@ for (const figures of ['painted', 'original']) {
     });
     await open(page, { settings: { artFigures: figures } });
     await newGame(page);
+    asked.length = 0; // P14-08: the creator's preview paints the face it begins with (its vector records)
     await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
     await waitMode(page, 'town');
     const styles = await page.evaluate(async () => {

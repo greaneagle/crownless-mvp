@@ -2188,18 +2188,15 @@
   // ---- Your look (P12-07, D-P12n): one editor for the creator and the character sheet ----
 
   /** Draw the look's preview: the face large (bare-headed unless "Show my gear") and the whole figure. */
-  function drawLook(face, body, L, gear, painted) {
+  function drawLook(face, body, L, gear) {
     const k = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
-    // P14-07: on the sheet the face is painted by Settings → Art, and the gear toggle is the same face with or
-    // without headwear; the creator keeps the bust until P14-08.
-    livePortrait(face, 120, 120, k, (x, again) => {
-      if (painted) return CL.gfx.ui.heroPortrait(x, 0, 0, 120, L, { headwear: gear ? 'worn' : 'bare', onSettle: again });
-      CL.gfx.ui.portrait(x, 0, 0, 120, L, { helm: gear });
-      return 'bust';
-    });
+    // P14-07/08: the face and the figure side by side, by Settings → Art (the painted portrait and the V02
+    // figure, or the bust and the original figure); the gear toggle is the same face with or without headwear.
+    const painted = CL.gfx.art.style().figures === 'painted';
+    livePortrait(face, 120, 120, k, (x, again) => CL.gfx.ui.heroPortrait(x, 0, 0, 120, L, { headwear: gear ? 'worn' : 'bare', onSettle: again }));
     livePortrait(body, 80, 120, k, (x) => {
-      CL.gfx.ui.figure(x, 80, 120, gear ? L : { ...L, helmet: null, hat: null });
-      return 'figure';
+      CL.gfx.ui.figure(x, 80, 120, gear ? L : { ...L, helmet: null, hat: null }, painted ? { art: 'v02', role: 'hero' } : {});
+      return painted ? 'v02' : 'figure';
     });
   }
 
@@ -2264,13 +2261,39 @@
       ...A.faces.map((p) => choiceButton(p.name, at >= 0 && faceIndex(C.sanitizeLook({ face: p.face }).face) === at, () => set({ face: { ...p.face } }))),
       Object.assign(choiceButton(other >= 0 ? `Other ${other + 1}/${others.length}` : 'Other', other >= 0, () => set({ face: faceAt(others[(other + 1) % others.length]) })), { title: 'Step through the other faces' }),
     ]);
+    // P14-08: a choice whose words another row also uses is named for the screen reader with its row's
+    // ("Nose: Long", as the colours are "Hair: Red"), so every choice has a name of its own.
+    const labelled = (b, label, name) => {
+      b.setAttribute('aria-label', `${label}: ${name}`);
+      return b;
+    };
+    const parts = A.faceParts.map((p) =>
+      row(p.label, `${idPrefix}look-${p.field}`, p.options.map((o) => labelled(choiceButton(o.name, L0.face[p.field] === o.id, () => set({ face: { [p.field]: o.id } })), p.label, o.name))),
+    );
+    // Markings: up to C.MAX_MARKINGS, each on or off; when two are chosen the rest wait.
+    const marks = L0.markings || [];
+    const full = marks.length >= C.MAX_MARKINGS;
+    const markings = el('div', { className: 'lookRow' },
+      el('span', { className: 'lookLabel', textContent: `Markings (up to ${C.MAX_MARKINGS})` }),
+      Object.assign(el('div', { className: 'choiceRow lookChoices', id: `${idPrefix}look-markings` },
+        ...A.markings.map((m) => {
+          const on = marks.includes(m.id);
+          const b = el('button', { type: 'button', textContent: m.name, disabled: !on && full });
+          b.setAttribute('role', 'checkbox');
+          b.setAttribute('aria-checked', String(on));
+          b.setAttribute('aria-label', `Marking: ${m.name}`);
+          if (!on && full) b.title = `Two at most: take one off first`;
+          b.onclick = () => set({ markings: on ? marks.filter((x) => x !== m.id) : [...marks, m.id] });
+          return b;
+        })), { role: 'group', ariaLabel: 'Markings' }),
+    );
     // The preview.
     const face = el('canvas', { className: 'lookFace', id: `${idPrefix}lookFace` });
     face.setAttribute('aria-hidden', 'true');
     const body = el('canvas', { className: 'lookBody', id: `${idPrefix}heroPreview` });
     body.setAttribute('aria-hidden', 'true');
     const L = CL.gfx.fig.heroFrom({ name: name?.(), gender, look: L0 }, gear ? kit : {}, { campaign });
-    drawLook(face, body, L, gear, idPrefix === 'sheet');
+    drawLook(face, body, L, gear);
     const gearBox = el('input', { type: 'checkbox', checked: Boolean(gear), id: `${idPrefix}lookGear` });
     gearBox.onchange = () => onChange(L0, { gear: gearBox.checked });
     const preview = el('div', { className: 'lookPreview' },
@@ -2283,10 +2306,12 @@
     );
     const fields = el('div', { className: 'lookFields' },
       faces,
+      ...parts,
+      markings,
       colours('Skin', 'skin', A.skin),
       colours('Hair', 'hair', A.hair),
-      row('Hair style', '', A.hairStyles.map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
-      row('Beard', '', A.beards.map((s) => choiceButton(s.name, L0.beardStyle === s.id, () => set({ beardStyle: s.id })))),
+      row('Hair style', `${idPrefix}look-hairStyle`, A.hairStyles.map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
+      row('Beard', `${idPrefix}look-beard`, A.beards.map((s) => choiceButton(s.name, L0.beardStyle === s.id, () => set({ beardStyle: s.id })))),
       L0.beardStyle !== 'clean' ? colours('Beard colour', 'beard', A.hair) : null,
       colours('Eyes', 'eyes', A.eyes),
       colours('Cloak', 'cloak', A.cloak, idPrefix ? '' : 'cloakChoices'),
