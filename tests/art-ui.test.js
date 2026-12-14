@@ -181,17 +181,20 @@ test('the icons: the ten stats and every trade good as vectors in the kit’s st
 test('P12-07: one look feeds the portrait and the figure; its signature changes with it, so no stale art', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
-  c.character = CL.character.create({ name: 'Ada', gender: 'woman', origin: 'farmhand', look: { hair: '#b25a32', hairStyle: 'bun', beardKind: 2, eyes: '#638399', skin: '#7a4e33', cloak: '#2e2a2a', face: { shape: 1, brow: 2, nose: 1, mouth: 2 } } });
+  c.character = CL.character.create({ name: 'Ada', gender: 'woman', origin: 'farmhand', look: { hair: '#b25a32', hairStyle: 'bun', beardStyle: 'short', eyes: '#638399', skin: '#7a4e33', cloak: '#2e2a2a', face: { shape: 'oval', eyes: 'almond', nose: 'broad', mouth: 'narrow', expression: 'grim' } } });
   const fig = CL.gfx.fig.heroFrom(c.character, c.equipment, { campaign: c });
   const por = CL.gfx.ui.heroLook(c.character, c.equipment, { campaign: c });
   for (const k of ['skin', 'hair', 'hairStyle', 'eyes', 'cloak', 'beardKind', 'beard', 'lookSig']) assert.equal(por[k], fig[k], k);
-  assert.deepEqual({ ...por.face }, { ...c.character.look.face });
+  assert.deepEqual({ ...por.face }, { ...CL.character.originalOf(c.character.look).face }, 'the original art draws the chosen face');
+  assert.deepEqual(JSON.parse(JSON.stringify(CL.gfx.fig.contractOf(fig))), JSON.parse(JSON.stringify({ hairStyle: 'bun', beardStyle: 'short', face: c.character.look.face, markings: [] })), 'the contract carries the choices');
   // The beard the player chose shows on a woman (a choice, not a rule).
   assert.equal(CL.gfx.fig.features(fig).beardKind, 2);
   // Each field changes the signature (what the map, town, battle and portrait caches are keyed by).
   const sig0 = fig.lookSig;
   const key0 = JSON.stringify(por); // the portrait image is cached by the look as JSON
-  for (const patch of [{ skin: '#f1c9a5' }, { hair: '#2a2421' }, { hairStyle: 'long' }, { beardKind: 0 }, { beard: '#d8d4cc' }, { eyes: '#493427' }, { cloak: '#a8423a' }, { face: { shape: 0, brow: 2, nose: 1, mouth: 2 } }]) {
+  // P14-01: every contract field too, including those the original art doesn't draw (the painted look will).
+  const f0 = c.character.look.face;
+  for (const patch of [{ skin: '#f1c9a5' }, { hair: '#2a2421' }, { hairStyle: 'long' }, { hairStyle: 'braided-crown' }, { beardStyle: 'clean' }, { beardStyle: 'goatee' }, { beard: '#d8d4cc' }, { eyes: '#493427' }, { cloak: '#a8423a' }, { face: { ...f0, shape: 'round' } }, { face: { ...f0, eyes: 'hooded' } }, { face: { ...f0, nose: 'arched' } }, { face: { ...f0, mouth: 'full' } }, { face: { ...f0, expression: 'warm' } }, { markings: ['freckles'] }]) {
     const ch = { ...c.character, look: { ...c.character.look, ...patch } };
     const L = CL.gfx.fig.heroFrom(ch, c.equipment, { campaign: c });
     assert.notEqual(L.lookSig, sig0, JSON.stringify(patch));

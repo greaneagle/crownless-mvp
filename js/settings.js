@@ -39,6 +39,10 @@
   // P10-G1: the canvas's resolution. Sharp: the screen's own pixels (up to 3 a CSS pixel); Balanced: at
   // most 2 a CSS pixel (the default, the phones' sweet spot); Fast: the classic 960×540, scaled up.
   const SHARPNESS = { sharp: 3, balanced: 2, fast: 0 };
+  // P14-01 (D-P14b): the art, on this device only (never in a save). While Phase 14 runs the painted
+  // figures and the weathered places are the default wherever they are built; Original keeps today's.
+  const ART_FIGURES = ['painted', 'original'];
+  const ART_SETTINGS = ['weathered', 'original'];
   const battleZoom = (v, d) => (Number.isFinite(v) ? Math.max(BATTLE_ZOOM.min, Math.min(BATTLE_ZOOM.max, Math.round(v * 100) / 100)) : d);
   const mapZoom = (v, d) => (Number.isFinite(v) ? Math.max(MAP_ZOOM.min, Math.min(MAP_ZOOM.max, Math.round(v * 100) / 100)) : d);
 
@@ -85,7 +89,7 @@
   function defaults() {
     const touch = isTouch();
     // Full screen is on by default on phones, where the address bar costs the most room.
-    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, parry: false, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced' };
+    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, parry: false, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered' };
   }
 
   let current = defaults();
@@ -121,6 +125,8 @@
       battleZoom: battleZoom(r.battleZoom, d.battleZoom),
       ...mapSpeed(r, d),
       sharpness: Object.hasOwn(SHARPNESS, r.sharpness) ? r.sharpness : d.sharpness,
+      artFigures: ART_FIGURES.includes(r.artFigures) ? r.artFigures : d.artFigures,
+      artSetting: ART_SETTINGS.includes(r.artSetting) ? r.artSetting : d.artSetting,
     };
   }
 
@@ -216,5 +222,5 @@
     return true;
   }
 
-  CL.settings = { KEY, BATTLE_SIZES, BATTLE_DEFAULT, SLOW, slowerOffer, BATTLEFIELDS, PREP_PRESETS, TEXT_SIZES, MAP_ZOOM, BATTLE_ZOOM, MAP_SPEEDS, MAP_SPEED_ORDER, SHARPNESS, defaults, sanitize, load, get, all, set, apply, textScale, font };
+  CL.settings = { KEY, BATTLE_SIZES, BATTLE_DEFAULT, SLOW, slowerOffer, BATTLEFIELDS, PREP_PRESETS, TEXT_SIZES, MAP_ZOOM, BATTLE_ZOOM, MAP_SPEEDS, MAP_SPEED_ORDER, SHARPNESS, ART_FIGURES, ART_SETTINGS, defaults, sanitize, load, get, all, set, apply, textScale, font };
 })(typeof window !== 'undefined' ? window : globalThis);

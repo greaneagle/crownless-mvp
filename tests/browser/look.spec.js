@@ -105,10 +105,10 @@ test('P12-07: the sheet changes your look at once, free; the map, a town and a b
   const after = await portrait.getAttribute('data-look');
   expect(after).not.toBe(before);
   const state = await game(page, (CL) => ({ look: CL.campaign.character.look, gold: CL.campaign.gold, saved: JSON.parse(localStorage.getItem('crownless_save')).character.look }));
-  expect(state.look.beardKind).toBe(3);
+  expect(state.look.beardStyle).toBe('full'); // P14-01
   expect(state.look.hair).toBe('#d8d4cc');
   expect(state.gold).toBe(gold);
-  expect(state.saved.beardKind).toBe(3);
+  expect(state.saved.beardStyle).toBe('full');
   // The same look on the map's company, in a town's streets and in a battle.
   await game(page, (CL) => CL.ui.changeMode('settlement'));
   await toMap(page);

@@ -76,7 +76,7 @@ Then P14-T.
 
 ---
 
-### P14-01 · The appearance contract and the art setting (M) — 7.7.0 (data and save, not art)
+### P14-01 · The appearance contract and the art setting (M) — 7.7.0 (data and save, not art); ✅ Done in 7.7.0
 
 **Outcome.**
 - **The look** (`js/character.js`, `data/character.js`) gains, with stable ids and defaults through `sanitizeLook`:
@@ -93,6 +93,15 @@ Then P14-T.
 **Tests.** `tests/character.test.js`: every id round-trips, bad ids fall back, `lookSig` changes with each field; `tests/art.test.js` or a new `tests/art-style.test.js`: the resolver and its device key.
 
 **Brief.** Start from `js/character.js` (`sanitizeLook`, `lookSig`, `randomLook`), `data/character.js`, `js/art/figures.js` (`heroFrom`, `lookOf`), the handoff's "Appearance contract". Run `npm test`, lint, `startup.spec.js`, `look.spec.js`.
+
+**Done (7.7.0, 2026-12-14).**
+- The look keeps `hairStyle` (15), `beardStyle` (7; `beardKind` is no longer written), `face { shape, eyes, nose, mouth, expression }` and `markings` (up to two of freckles, brow-scar, cheek-scar, beauty-mark, sun-lines), the lab's ids, defaults through `sanitizeLook`; a caller's `beardKind` and today's face numbers are read as their ids. `lookSig` covers every field.
+- **Face shapes are eight, not six:** the plan's six plus `heart` and `broad`. The lab draws all eight, and today's "broad" face needs `broad` to come back unchanged.
+- **Today's brow became the expression:** stern → `focused`, soft → `easy`, heavy → `grim` (the lab's expressions move the brows). Nose: button, broad, long; mouth: level → `natural`, wide, small → `narrow`. `face.eyes` is the eyes' shape; their colour stays the look's `eyes`.
+- `CL.character.originalOf(look)` gives today's art its parts (the lab's fallbacks); a test walks all 81 faces × the four beards × the six cuts there and back. `heroFrom` draws through it and carries the chosen ids as `L.contract`; `G.fig.contractOf(L)` gives anyone's ids (companions, troops, townsfolk, soldiers, seeded eyes).
+- The appearance presets (`data/character.js`) are the same ten faces in ids; the beards are style ids. The editor keeps its 81 faces and writes `beardStyle`. Randomise picks among all 15 cuts and 7 beards (drawn as their nearest classic ones until P14-02).
+- **Settings → Art:** Figures (Painted, Original) and Places (Weathered, Original), device settings `artFigures` and `artSetting`, defaults painted and weathered (D-P14b), never in the save. `CL.gfx.art.style()` gives `{ figures, setting, key }`; nothing reads it yet.
+- Tests: `tests/art-style.test.js` (6) and the updated look tests; `npm test` 1,269 pass; lint clean; the browser specs that touch the look or Settings (startup, look, art, battle-size, battle-zoom, controls, ford, layout, map-camera, packs, text-size, world-map) 172 pass, 12 skipped, at both sizes.
 
 ---
 

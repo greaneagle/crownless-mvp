@@ -159,19 +159,21 @@ test('content validator checks origins and their kits', () => {
 
 // ---- P12-07: your look (D-P12n) ----
 
-const LOOK = { skin: '#9c6a45', hair: '#2a2421', hairStyle: 'tied', beardKind: 3, beard: '#3b2a20', eyes: '#638399', cloak: '#355783', face: { shape: 2, brow: 0, nose: 2, mouth: 0 } };
+// P14-01: in the appearance contract's ids.
+const LOOK = { skin: '#9c6a45', hair: '#2a2421', hairStyle: 'tied', beardStyle: 'full', beard: '#3b2a20', eyes: '#638399', cloak: '#355783', face: { shape: 'broad', eyes: 'hooded', nose: 'long', mouth: 'natural', expression: 'focused' }, markings: ['brow-scar'] };
 
 test('P12-07: the look: the default (the old look, one face), kept field by field, an old cloak name', () => {
   const { CL } = loadGame();
   const C = CL.character;
   const d = C.defaultLook('man');
-  assert.deepEqual({ ...d, face: { ...d.face } }, { skin: '#e2b48c', hair: '#a8743e', hairStyle: 'short', beardKind: 0, beard: '#976838', eyes: '#5a6e48', cloak: '#a8423a', face: { shape: 0, brow: 1, nose: 0, mouth: 0 } });
+  assert.deepEqual(JSON.parse(JSON.stringify(d)), { skin: '#e2b48c', hair: '#a8743e', hairStyle: 'short', beardStyle: 'clean', beard: '#976838', eyes: '#5a6e48', cloak: '#a8423a', face: { shape: 'round', eyes: 'natural', nose: 'button', mouth: 'natural', expression: 'easy' }, markings: [] });
   assert.equal(C.defaultLook('woman').hairStyle, 'braid', 'a braid for a woman, as before');
   assert.deepEqual(JSON.parse(JSON.stringify(C.sanitizeLook(LOOK, 'man'))), LOOK, 'a valid look is kept whole');
   // Bad fields fall back one by one; the rest are kept.
-  const bad = C.sanitizeLook({ ...LOOK, skin: 'pink', hair: '#12345', hairStyle: 'mohawk', beardKind: 7, eyes: '#ABCDEF', face: { shape: 5, brow: 1, nose: -1, mouth: 'x' } }, 'man');
-  assert.deepEqual([bad.skin, bad.hair, bad.hairStyle, bad.beardKind, bad.eyes, bad.cloak], ['#e2b48c', '#a8743e', 'short', 0, '#abcdef', '#355783']);
-  assert.deepEqual({ ...bad.face }, { shape: 0, brow: 1, nose: 0, mouth: 0 });
+  const bad = C.sanitizeLook({ ...LOOK, skin: 'pink', hair: '#12345', hairStyle: 'mohawk', beardStyle: 'braided', eyes: '#ABCDEF', face: { shape: 'egg', eyes: 7, nose: -1, mouth: 'x', expression: 'smug' }, markings: ['tattoo', 'freckles', 'freckles', 'sun-lines', 'cheek-scar'] }, 'man');
+  assert.deepEqual([bad.skin, bad.hair, bad.hairStyle, bad.beardStyle, bad.eyes, bad.cloak], ['#e2b48c', '#a8743e', 'short', 'clean', '#abcdef', '#355783']);
+  assert.deepEqual({ ...bad.face }, { ...C.defaultLook().face });
+  assert.deepEqual([...bad.markings], ['freckles', 'cheek-scar'], 'known markings, once each, two at most');
   assert.equal(C.sanitizeLook({ cloak: 'violet' }).cloak, '#6b4f8a', 'an old cloak name gives its colour');
   // The face no longer follows the name: two names, one default face.
   const a = C.create({ name: 'Ada', origin: 'farmhand' });
@@ -196,7 +198,7 @@ test('P12-07: Randomise changes only the look; Reset gives the default; the shee
   for (let i = 0; i < 12; i++) {
     const L = C.randomLook('woman', rnd);
     assert.deepEqual(JSON.parse(JSON.stringify(C.sanitizeLook(L, 'woman'))), JSON.parse(JSON.stringify(L)), 'a valid look');
-    assert.equal(L.beardKind, 0, 'no beard by chance for a woman');
+    assert.equal(L.beardStyle, 'clean', 'no beard by chance for a woman');
     assert.notEqual(L.hairStyle, 'bald');
     looks.add(C.lookSig(L));
     assert.equal(C.setLook(L, c), true);
@@ -206,7 +208,7 @@ test('P12-07: Randomise changes only the look; Reset gives the default; the shee
   C.setLook(C.defaultLook('woman'), c);
   assert.deepEqual(JSON.parse(JSON.stringify(c.character.look)), JSON.parse(JSON.stringify(C.defaultLook('woman'))), 'Reset');
   // Renaming keeps the face.
-  const face = JSON.stringify(c.character.look.face);
+  const face = JSON.stringify(C.originalOf(c.character.look).face);
   c.character.name = 'Someone Else';
   assert.equal(JSON.stringify(CL.gfx.fig.heroFrom(c.character, {}, { campaign: null }).face), face);
 });
