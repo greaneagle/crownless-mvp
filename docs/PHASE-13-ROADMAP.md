@@ -4,6 +4,8 @@ _Written 2026-11-28 at build 5.19.0, from the owner's Phase 12 assignment (decis
 
 _The opening's tasks and the owner's decisions (D-P13a to D-P13j, settled 2026-12-09): `docs/PHASE-13-PLAN.md`. They start after Phase 12 (7.0.0)._
 
+_The rest of Phase 13 (the owner's answers to §6, D-P13k to D-P13o, 2026-12-14): `docs/PHASE-13-PLAN.md` §6, P13-06 to P13-V. It runs after Phase 14 (8.0.0)._
+
 ## 1. Why a separate phase
 
 The owner agrees that Crownless would gain from richer authored personalities, individual characters, companion dialogue, regional lore and history, warmth and humour, and decided (2026-11-28) that this belongs **after** Phase 12:

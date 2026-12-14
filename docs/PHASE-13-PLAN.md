@@ -1,6 +1,6 @@
 # Crownless — Phase 13 plan, the guided opening
 
-_Drafted 2026-12-09 at build 6.22.0 from `docs/PHASE-13-ROADMAP.md` §3 (the owner's direction for the guided opening, same day). **The owner took every recommendation in §2 the same day (D-P13a to D-P13j).** The tasks start after Phase 12 (7.0.0). The roadmap's other narrative areas (§2 there) are not tasked yet: §5 item 9 lists them for later._
+_Drafted 2026-12-09 at build 6.22.0 from `docs/PHASE-13-ROADMAP.md` §3 (the owner's direction for the guided opening, same day). **The owner took every recommendation in §2 the same day (D-P13a to D-P13j).** The tasks start after Phase 12 (7.0.0). The roadmap's other narrative areas (§2 there) were planned on 2026-12-14: §6 below (P13-06 to P13-V, after Phase 14)._
 
 ## 1. What the code already gives, and what it lacks
 
@@ -291,4 +291,145 @@ Following the roadmap's §4: no new dialogue system, no AI dialogue, no deadline
 6. **Worlds and packs.** `docs/WORLD-FORMAT.md` should say a world must supply the opening's roles. Content validation refuses a world that can't cast them (P9-08's loader is kept).
 7. **Where new players stall.** Suggested: a diagnostic event at each beat (`js/core.js` `CL.diag`, nothing personal), so the owner's play and the bots can show where time goes.
 8. **Art.** The driver, the witness and the hideout use existing people and a band's banner in the storybook look (D-P11m). No new figure is needed; a small "old mill" map marker could be a later art request.
-9. **The rest of Phase 13.** The roadmap's §2 content (companions commenting, nobles' voices, regional lore, short adventures, tournament social scenes) is untasked. It needs the owner's answers to the roadmap's §6 questions. Suggested after M8: P13-10 companions' lines on real events, P13-11 nobles' mannerisms, P13-12 regional lore and short adventures, P13-13 tournament scenes. Each is specified once its voice and size are chosen.
+9. **The rest of Phase 13.** Planned on 2026-12-14: §6. Items 1, 2 and 6 above are P13-06; items 3 and 4 were done in P13-05 and P13-T; item 7's diagnostics are in `js/story.js` (`CL.diag`); item 8 is Phase 14's.
+
+## 6. The rest of Phase 13: the world's voices (planned 2026-12-14)
+
+_Planned at 7.6.0 from the roadmap's §2 and the owner's answers to its §6 questions, 2026-12-14 (D-P13k to D-P13o). It starts after Phase 14 (8.0.0): `docs/PHASE-14-PLAN.md`, D-P14g._
+
+### 6.1 What the code already gives
+
+| Voice | Already there | Missing |
+|---|---|---|
+| Companions | Three of the world (`data/companions.js`: Sigrun, Iacopo, Livia, with motives and loyalty `likes`/`dislikes`) and Mara of the story; loyalty moves on six events (`js/retinue.js` `EVENTS`: bandits beaten, kingdom attacked, toll paid, caravan saved, paid, unpaid); one dialogue tree each (`data/dialogue.js`) | Any line said when those events happen; conversations past joining; anything of their own to do |
+| Soldiers | Named soldiers with service records, honours and milestones (`js/soldiers.js`, `js/chronicle.js`) | Nobody speaks of them |
+| Nobles | Motives from the trait line (`js/nobles.js` `MOTIVES`: guard, glory, loyal, restless, coin, land), opinions with reasons, answers to requests (Prototype F) | Manner: every lord says the same words |
+| Towns | 43 people in the walkable towns (`data/town_hubs.js`), regional news (`data/news.js`), world events with their own lines (`data/world_events.js`) | Regional speech, customs, history |
+| Adventures | The quest interpreter with stages, bands, scenes, marks, errands (`side: true`) | Authored short adventures |
+| Tournaments | Formats, bouts, the board (`js/tourney.js`, `data/tournaments.js`) | People: rivals, watchers, a word after a bout |
+
+### 6.2 Decisions (owner, 2026-12-14)
+
+1. **Voices first (D-P13k):** companions, then nobles, then towns.
+2. **Scope (D-P13l):** all four areas stay: companion talk, nobles' voices, regional lore and short adventures, tournament scenes.
+3. **The interpreter (D-P13m):** small new condition and placeholder words are allowed in `js/story.js`, validated like the rest. No new dialogue system and no AI text. **Proposed with it (the owner to confirm at P13-07):** one small `remarks` table (`data/remarks.js`): a companion's or a soldier's line chosen when an existing event fires, shown in the message line and kept in the chronicle. It is the only new mechanism, and the companion lines need it.
+4. **Size (D-P13n):** modest: about 300–500 new lines over the phase, a few hundred KB of content, nothing in the save beyond story flags and small records. Each task names its count.
+5. **Order and gate (D-P13o, proposed):** after 8.0.0, versions in merge order from 8.1.0; one owner gate at the end, **M10**, the owner's play of a long campaign, as Phase 14's single gate (D-P14h).
+
+### 6.3 The tasks
+
+Order: P13-06 → P13-07 → P13-08 → P13-09 → then P13-10, P13-11 and P13-13 side by side (their data files apart) → P13-12 → P13-V.
+
+---
+
+### P13-06 · The opening's loose ends (S) — 8.1.0
+
+**Outcome.** The §5 gaps still open after 7.6.0:
+- **A quiet road (§5 item 1).** Until the handoff, no hostile band forms within a radius of the opening's way, and those already there let the company pass. A night run shows no world encounter before the rescue in 30 starts.
+- **Food and wages (§5 item 2).** The giver feeds the company until the handoff; the first wage falls after it; the low-food card waits until then.
+- **Worlds and packs (§5 item 6).** `docs/WORLD-FORMAT.md` says a world must supply the opening's roles; content validation already refuses one that can't.
+
+**Tests.** `tests/opening-validation.test.js`: no world encounter, no hunger, no payday before the handoff, in every realm. `opening-play.spec.js` stays green.
+
+**Brief.** Start from `js/parties.js` (spawns, pursuit), `js/party.js` (food, wages), `js/story.js` (the opening's stages).
+
+---
+
+### P13-07 · The narrative's small words and the remarks table (S–M) — 8.2.0
+
+**Outcome.**
+- **Condition words** for dialogue options, stages and remarks: `companion: id` (in the company and fit), `lastBattle: 'won' | 'lost'`, `visited: '@role' | id`, `loyalty: { id, min }`, `motive: id` (a lord's), `region: id`.
+- **Placeholder words:** `{veteran}` (the named soldier with the longest service), `{fallen}` (the last soldier lost, by name), `{lastPlace}`, `{companion}`, `{lord}`, `{region}`.
+- **Remarks** (D-P13m, to confirm): `data/remarks.js` lines, each with `who` (a companion, or `soldier`), `on` (one of the retinue's events or a chronicle kind: a battle won or lost, a soldier fallen, a place reached, a tournament), `when` (conditions), and `text`. When the event fires, at most one remark is said: the message line with the speaker's name, and the chronicle keeps it. Each line has a cooldown, and a speaker says at most one a day.
+- Content checks: every word, placeholder and event is known; every placeholder can be cast where it is used.
+
+**Save.** Remark cooldowns in the story record; defaults through `sanitize`.
+
+**Tests.** `tests/story.test.js`: each word, each placeholder, a remark chosen, its cooldown, the daily limit, validation's errors.
+
+**Brief.** Start from `js/story.js` (conditions, `fill`), `js/retinue.js` `onEvent`, `js/chronicle.js` `add`, `js/soldiers.js` records.
+
+---
+
+### P13-08 · Companions on what happens (M) — 8.3.0, about 100 lines
+
+**Outcome.** Each of the four companions remarks on what really happened, in their own voice:
+- a battle won and lost; a soldier fallen, by name; their home town reached; a toll paid or refused; a caravan saved; a wage paid late;
+- a few that answer their motive: Sigrun on raiders beaten, Iacopo on coin, Livia on the roads kept safe, Mara on the old empire;
+- a line or two between companions, when two ride together.
+
+Warmth and dry humour, never undercutting a loss.
+
+**Tests.** A 90-day bot campaign with every companion: remarks come, none twice in a row, at most one a day; content checks.
+
+**Brief.** Start from `data/companions.js` (motives), `data/remarks.js`, `data/dialogue.js` (their voices).
+
+---
+
+### P13-09 · Companions' conversations and requests (M) — 8.4.0, about 80 lines and 4 small quests
+
+**Outcome.**
+- Each companion's dialogue gains two or three conversations that open with time and loyalty: where they come from, what they want, what they think of you.
+- **One request each** (a side quest, `side: true`, with the existing stages): Sigrun hunts the band that burned her steading; Iacopo settles with a creditor in Vessara; Livia faces her old legion's officer; Mara finds what became of her scout company. Each pays in loyalty and a small edge, never more than a contract.
+
+**Tests.** `tests/story.test.js` or a new `tests/companions-story.test.js`: each conversation opens when it should, each request completes and pays once.
+
+**Brief.** Start from `data/dialogue.js` (their trees), `data/quests.js`, `js/retinue.js`.
+
+---
+
+### P13-10 · Nobles' voices (M) — 8.5.0, about 70 lines
+
+**Outcome.** A lord's words follow their motives (`guard`, `glory`, `loyal`, `restless`, `coin`, `land`):
+- a greeting and a farewell;
+- how they answer a request, yes and no, around the reasons already shown (Prototype F's lines stay);
+- a word at war, at peace, and when you rise or fall in their eyes.
+
+**Tests.** Every motive has every kind of line; the reasons are still shown; content checks.
+
+**Brief.** Start from `js/nobles.js` (`motives`, `motiveLine`, the request answers), `data/dialogue.js`.
+
+---
+
+### P13-11 · Regional lore and town voices (M) — 8.6.0, about 70 lines
+
+**Outcome.**
+- For each kingdom and the free cities: a short history, a custom or two, and a saying, readable in the Journal (a Lore page) once you have been there.
+- The walkable towns' people greet you in their region's way; their lines mention the place's customs.
+- News and world events take a local turn of phrase where one fits.
+
+**Tests.** The Lore page at desktop and phone size; every region has its entry; content checks.
+
+**Brief.** Start from `data/town_hubs.js`, `data/news.js`, `js/journal.js`.
+
+---
+
+### P13-12 · Short adventures (M–L) — 8.7.0, six adventures, about 90 lines
+
+**Outcome.** One authored adventure in each kingdom, each three or four stages with the existing interpreter, found through a townsperson or a world event: a lost letter, an odd merchant, a village emergency, a veteran asking for help, a local mystery, and an absurd bit of bureaucracy. Each can be refused or left; none blocks the main story.
+
+**Tests.** Each adventure walked through by the story bot; `gate-d` stays green.
+
+**Brief.** Start from `data/quests.js` (`sq_wagon` as the pattern), `data/dialogue.js`, `js/story.js`.
+
+---
+
+### P13-13 · Tournament scenes (S–M) — 8.8.0, about 40 lines
+
+**Outcome.** Named rivals with a line before and after a bout; a lord in the stands who remarks on your showing; a word from a companion if one rides with you. Through the remarks table and the tournament's own text.
+
+**Tests.** A tournament played by the bot: the lines come, once each.
+
+**Brief.** Start from `js/tourney.js`, `data/tournaments.js`, `data/remarks.js`.
+
+---
+
+### P13-V · The voices' validation (M) — 8.9.0, milestone M10
+
+**Outcome.**
+- Content checks over every new line: each word known, each placeholder cast.
+- A 180-day bot campaign per career style: how often each voice speaks (no more than one remark a day, no line twice in a week), and the save's size.
+- `gate-d-campaigns` and `origins` green.
+- **M10, the owner's play** of a long campaign with companions, written in `docs/PENDING-CHECKS.md`.
+
+**Tests.** The slow suites above; the full browser suite.
