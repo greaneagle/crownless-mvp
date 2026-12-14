@@ -27,7 +27,7 @@ lab=tools/stonebridge-art
 python3 -m pip install -r "$lab/pipeline/requirements.txt"
 python3 "$lab/pipeline/split_sheet.py" art-work/beard-sheet.png art-work/beards short full goatee forked
 python3 "$lab/pipeline/trace_study.py" beard art-work/beards/goatee.png art-work/goatee.trace.json
-python3 "$lab/pipeline/fit_study.py" art-work/goatee.trace.json "$lab/artwork/beard/goatee.json" art-work/goatee.fitted.json
+python3 "$lab/pipeline/fit_study.py" art-work/goatee.trace.json "$lab/../../art/vectors/beard/goatee.json" art-work/goatee.fitted.json
 ```
 
 The example extraction assumes two columns and four visually separated studies. For a known source cutout, start at `trace_study.py`. The tracer crops to the alpha bounds, carries nearby opaque colour into the cutout edge before filtering, quantizes a broad underpaint and detailed pigment passes, then traces separate masks with Potrace. The coarse fill limits gaps between later details. Beard mode emits a simplified front mask at sprite scale. The included trace and fitting tools reproduced the checked-in goatee record field for field from the approved local cutout `goatee-gear-source.png`.
@@ -43,4 +43,4 @@ Supported trace profiles are `face`, `hair`, `beard`, `gear`, and `reference`. T
 - Derive a luminance ramp from the accepted hair swatch. Try blond, black, silver and auburn, each on at least two skin tones. Bright trim can survive a dark swatch, but it should not tint black hair brown. Beards may use slightly different contrast at the skin edge, while keeping compatible undertones.
 - Replace a record only after seeing the candidate in the lab. Keep the fixture seed and colour held constant for review. In V02 compare Front, Right, Back and Left in the workshop. In the portrait review minimum menu size first and zoom next. Save a comparison from the workshop to the local review folder.
 
-Most new painted assets require a corresponding sprite, cache-key review, fallback, and check in a real menu. A traced study alone is not a customisation option. Read [the catalogue](../artwork/CATALOGUE.md) for what is currently paired and which hairstyles are drawn directly in code.
+Most new painted assets require a corresponding sprite, cache-key review, fallback, and check in a real menu. A traced study alone is not a customisation option. Read [the catalogue](../../../art/vectors/CATALOGUE.md) for what is currently paired and which hairstyles are drawn directly in code.

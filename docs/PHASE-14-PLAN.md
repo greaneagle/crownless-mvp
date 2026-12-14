@@ -178,7 +178,7 @@ Then P14-T.
 
 ---
 
-### P14-06 · The portrait engine and loading (L) — 7.12.0
+### P14-06 · The portrait engine and loading (L) — 7.12.0; ✅ Done in 7.10.0
 
 **Outcome.**
 - `js/art/portrait/` (from the lab's rig, hair colour, face features, menu hair and reference face): the painted portrait of any P14-01 look in a given context (menu, dialogue, list), with a headwear policy.
@@ -190,6 +190,19 @@ Then P14-T.
 **Tests.** Node: the loader's sharing, failure and eviction with a fake fetch. Browser: first open fetches, the second reuses; offline falls back to the bust; no image request.
 
 **Brief.** Start from the lab's `artwork-loader.js` and `stonebridge-portrait-rig.js`, `js/art/ui.js` `portrait`. Measure the first-open latency and memory on the phone profile and record them.
+
+**Done (7.10.0, 2026-12-14; merged third in the lane, so 7.10.0, not the plan's 7.12.0).**
+- `js/art/portrait/`: `loader.js` (`G.vectors`), `hair.js` (the lab's hair colour and the hair drawn in code), `rig.js` (`G.portrait`: the lab's rig, the beards' portrait half and the reference face), and `index.js`, the records' id index with each file's size, made by `node scripts/make-vector-index.js` and checked by a test.
+- **The portrait of any look:** the face study by sex, age and role (else by the face's shape), in the look's skin and eyes, fitted and warped for the contract's shape, eyes, nose, mouth and expression; the beard's studies (stubble painted in code); the hair's study, the short cut from the reference hero, or waves and the double braid drawn in code; up to two markings; headwear by a policy: `worn` (the look's own helmet or hat, from data) or `bare` (a crown stays). Unlike the lab, no covering is added by role or gender, and the role is an argument. Contexts: `menu`, `dialogue`, `list` (the face close).
+- `G.portrait.draw(ctx, x, y, w, L, opts)` is `G.ui.portrait`'s painted twin: the painted face on the realm's backdrop when its records are in, the bust otherwise; `canvas` and `url` give a finished portrait or null while loading. Nothing in the game calls them yet: the hero's portrait is P14-07, everyone's P14-10.
+- **The records moved** to `art/vectors/` (git renames; the lab's build, pipeline, README and the asset test follow). Deployed as they are.
+- **Loading:** a record is fetched the first time a portrait asks; requests in flight are shared; a failure leaves the bust and is asked for again on a later open (after 5 s, so the redraw on settling never loops); when the last request ends, only the callers waiting are called, once, then a `crownless-portraits-settled` event.
+- **Caches, bounded:** loaded records 16 MB of files and 24 records, least recently used first, never one asked for since the last settle (a portrait waiting for its other parts keeps them), what is compiled from a record dropped with it; face bases 16; compiled code-drawn paths 600; finished portraits 24 MB of pixels, keyed by the whole look, context, headwear, role, size and device scale; `ui.js`'s data URLs now 400 and 24 MB of text (it held 400 of any size).
+- **The warp's seams:** the lab's fixed overlap between triangles shows a grid at portrait sizes; the overlap now follows the scale, over an underlay of the same warp row by row. None visible at 180 px or full size.
+- **Measured** (headless Chromium, a 192 px portrait, three different looks): desktop first open 280–310 ms, phone 4× 1.4–1.8 s (fetch, parse and paint of four records); a second open from the cache 0.1 ms; a new size from loaded records 40 ms desktop, about 200 ms phone 4×. JS heap about +8 MB for 11 MB of records (CDP `Runtime.getHeapUsage` after a collection); the finished portraits 5 MB of pixels at the phone's scale 3, three face bases 7.6 MB.
+- Tests: `tests/portrait.test.js` (6): the index; one request per record, shared, callers once; a failure, no loop, a later retry; the budget, recency and the wanted batch; the plan's parts, headwear policy, studies, no covering by role or gender, every game look's records exist; the caches bounded. `tests/browser/portrait.spec.js` (3, both sizes): the street, a battle and the map ask for no record; the first open fetches exactly its four records and the second none; offline, the bust and no error, a later open loads. `npm test` 1,285 pass; lint clean (the old 2 warnings, 16 infos); `art`, `startup` and `portrait` specs 50 pass.
+- **The lab** now builds against 7.7.0 (`--engine`, README): its hooks match the engine before P14-02. Built and its browser check passed at desktop and landscape phone, with the records from `art/vectors/`.
+- **Open:** a screen that asks for many different portraits at once (Party's 40 soldiers, P14-10) holds all their records until they settle, past the 16 MB budget for that moment; P14-10 measures it.
 
 ---
 

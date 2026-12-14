@@ -1,0 +1,623 @@
+/* Crownless: the painted portrait (P14-06, D-P14c/e; docs/PHASE-14-PLAN.md). Ported from the Stonebridge
+ * lab's runtime/stonebridge-portrait-rig.js, -beards.js (the portrait half) and -reference-face.js.
+ *
+ * Any look (the P14-01 appearance contract: G.v02.design) becomes a front-facing painted face: a face
+ * study (art/vectors/faces) painted in the look's skin and eyes, fitted to shared bands, warped for the
+ * face's shape, eyes, nose, mouth and expression; the beard's studies; the hair's study (or the hair drawn
+ * in code, js/art/portrait/hair.js) in the look's colour; the markings; and headwear by a policy.
+ *
+ * - `paint(ctx, w, h, L, opts)` paints into a w×h box and says 'ready', 'loading' or 'error'.
+ * - `draw(ctx, x, y, w, L, opts)` is G.ui.portrait's painted twin: the painted face on the realm's
+ *   backdrop when its records are loaded, today's bust otherwise (loading, failed, or no such record).
+ * - `canvas(L, size, opts)` and `url(…)` give a finished portrait, cached (FINAL_BYTES), or null while loading.
+ * opts: `context` 'menu' (head and shoulders), 'dialogue' (the same, a touch closer) or 'list' (the face
+ * close); `headwear` 'worn' (what the look wears: its helmet or hat, from data; the default) or 'bare'
+ * (none; a crown stays); `role` one of G.v02.ROLES (which study an older or a hard face takes);
+ * `onSettle` called once when the records it waited for are in.
+ *
+ * What differs from the lab (PHASE-14-PLAN §3): the look's own ids, not a guess from the palette; the role
+ * an argument; no automatic covering by role (a covering comes from the look, never from a role or a
+ * gender); two markings, not one; every cache bounded. Browser only: it needs Path2D and canvases.
+ */
+(function (root) {
+  'use strict';
+  const CL = root.Crownless;
+  const G = CL.gfx;
+  const { tone } = G;
+  const V = () => G.vectors;
+  const H = () => G.portraitHair;
+
+  const PLANE = { width: 712, height: 912 };
+  const STUDY = {
+    man: { midtone: '#e99b67', width: 552, guideWidth: 538, y: [0, 300, 502, 650, 760], eyes: [[171, 299, 19], [370, 299, 19]] },
+    woman: { midtone: '#e19562', width: 534, guideWidth: 502, y: [0, 310, 504, 632, 760], eyes: [[158, 306, 20], [346, 306, 20]] },
+    elder: { midtone: '#ec935e', width: 548, guideWidth: 532, y: [0, 310, 509, 633, 760], eyes: [[169, 311, 19], [367, 311, 19]] },
+    scout: { midtone: '#e28e58', width: 523, guideWidth: 510, y: [0, 307, 510, 635, 760], eyes: [[158, 307, 17], [352, 308, 17]] },
+    veteran: { midtone: '#e9925b', width: 555, guideWidth: 560, y: [0, 287, 478, 648, 760], eyes: [[183, 287, 16], [381, 286, 16]] },
+    roundMan: { midtone: '#e99360', width: 552, guideWidth: 568, y: [0, 294, 483, 638, 760], eyes: [[192, 294, 19], [386, 294, 19]] },
+    squareMan: { midtone: '#ea9964', width: 552, guideWidth: 549, y: [0, 279, 484, 637, 760], eyes: [[177, 279, 19], [376, 279, 19]] },
+    longMan: { midtone: '#e59561', width: 510, guideWidth: 483, y: [0, 272, 509, 655, 760], eyes: [[163, 272, 19], [346, 272, 19]] },
+    taperedMan: { midtone: '#e89460', width: 531, guideWidth: 517, y: [0, 296, 505, 644, 760], eyes: [[169, 294, 19], [359, 297, 19]] },
+  };
+  const SHARED_Y = [79, 425, 644, 790, 884];
+  const MASCULINE = { oval: 'man', round: 'roundMan', tapered: 'taperedMan', square: 'squareMan', long: 'longMan', heart: 'taperedMan', broad: 'squareMan', chiseled: 'man' };
+  const ROLE_WIDTH = {
+    hero: [1, 1, 1, 1], guard: [0.98, 1.05, 1.07, 1.01], sergeant: [1.012, 0.98, 0.92, 1.015], innkeeper: [1.01, 1.03, 0.96, 1],
+    merchant: [0.98, 1.056, 1.02, 0.97], elder: [1, 0.99, 0.97, 1.01], local: [1.018, 0.98, 1.028, 0.99],
+  };
+  const SHAPE_WIDTH = {
+    round: [1.016, 1.061, 1.045, 0.985], oval: [1, 1, 1, 1], tapered: [1.008, 0.995, 0.921, 1.005], square: [1.013, 1.023, 1.078, 1.006],
+    long: [0.985, 0.957, 0.961, 1.029], heart: [1.012, 1.073, 0.937, 0.99], broad: [1.015, 1.052, 1.1, 0.988], chiseled: [1.013, 1.014, 0.982, 1.02],
+  };
+  const EXPRESSION = {
+    easy: [0, -3, 0], warm: [-5, -34, 3], gentle: [-3, -19, 1], curious: [-9, -3, -5], thoughtful: [-4, 9, 2],
+    focused: [6, 5, 4], grim: [8, 15, 7], wary: [-6, 9, 1], sneer: [8, 7, 4], scowl: [13, 27, 6],
+  };
+  const LIP_STYLE = { stubble: 'full', moustache: 'standalone', short: 'full', full: 'full', goatee: 'goatee', forked: 'full' };
+  const TEXTILE = ['hood', 'coif', 'kerchief', 'cap', 'brim', 'furhat'];
+
+  const canvasOf = (w, h) => Object.assign(root.document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
+  const path = (d) => H().path(d);
+  const channels = (hex) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  const hexOf = (rgb) => `#${rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+  const HEX = /^#[0-9a-f]{6}$/i;
+
+  // ---- Colour: the study's paint carried onto the look's skin, eyes, hair and cloth ----
+
+  function palette(target, anchor, strength) {
+    const a = channels(anchor);
+    const scale = channels(target || anchor).map((v, i) => ((v + 35) / (a[i] + 35)) ** strength);
+    return (hex) => hexOf(channels(hex).map((v, i) => v * scale[i]));
+  }
+  function complexion(target, midtone) {
+    const input = channels(midtone);
+    const output = channels(HEX.test(target) ? target : '#e2b48c');
+    const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const sourceLight = luma(input);
+    const lifts = luma(output) > sourceLight;
+    const shadowGain = input.map((v, i) => Math.min(1, output[i] / v));
+    const highlightGain = input.map((v, i) => Math.min(1, (255 - output[i]) / (255 - v)));
+    return (hex) => {
+      const p = channels(hex);
+      // The ink and the deepest details stay as lighter skin lifts the paint.
+      const level = Math.max(0, Math.min(1, (luma(p) - 27) / (sourceLight * 0.73 - 27)));
+      const strength = lifts ? level * level * (3 - 2 * level) : 1;
+      return hexOf(
+        p.map((v, i) => {
+          const delta = v - input[i];
+          const adjusted = output[i] + delta * (delta < 0 ? shadowGain[i] : highlightGain[i]);
+          return v + (adjusted - v) * strength;
+        }),
+      );
+    };
+  }
+  function clothPalette(color) {
+    if (!color || color === '#a8743e') return (p) => p;
+    const target = channels(color);
+    const highlight = 0.42 + (0.37 * (target[0] + target[1] + target[2])) / 765;
+    return (pigment) => {
+      const [r, g, b] = channels(pigment);
+      const value = r * 0.22 + g * 0.7 + b * 0.08;
+      return hexOf(
+        target.map((c) => {
+          const mid = c * 0.85 + 14;
+          return value < 100 ? mid * (value / 100) ** 0.83 : mid + (255 - mid) * highlight * ((value - 100) / 155) ** 0.92;
+        }),
+      );
+    };
+  }
+
+  // ---- Records as compiled paths ----
+
+  /** A record's paths, compiled once while it stays loaded (G.vectors drops them with it). */
+  function art(group, id) {
+    return V().compiled(group, id, (src) => {
+      const list = (l) => l.map(([c, d]) => [c, new root.Path2D(d)]);
+      return { silhouette: new root.Path2D(src.silhouette), base: list(src.underpaint), detail: list(src.layers) };
+    });
+  }
+  function layers(ctx, list, shade, width) {
+    ctx.lineWidth = width;
+    for (const [color, p] of list) {
+      ctx.fillStyle = shade(color);
+      ctx.fill(p, 'evenodd');
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.stroke(p);
+    }
+  }
+
+  // ---- The face: a study in the look's skin and eyes, fitted to the shared bands (cached, BASE_FACES) ----
+
+  const BASE_FACES = 16;
+  const bases = new Map();
+  function faceStudy(ctx, id, skin, eyes) {
+    const src = V().get('faces', id);
+    const a = art('faces', id);
+    const shade = complexion(skin, STUDY[id].midtone);
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = shade('#8d5132');
+    ctx.fill(a.silhouette, 'evenodd');
+    ctx.clip(a.silhouette, 'evenodd');
+    layers(ctx, a.base, shade, 1.75);
+    layers(ctx, a.detail, shade, 1.03);
+    if (eyes && eyes !== '#5a6e48') {
+      ctx.save();
+      ctx.beginPath();
+      const cx = src.width / STUDY[id].guideWidth;
+      const cy = src.height / 760;
+      for (const [x, y, r] of STUDY[id].eyes) {
+        ctx.moveTo((x + r) * cx, y * cy);
+        ctx.ellipse(x * cx, y * cy, r * cx, r * 0.89 * cy, 0, 0, Math.PI * 2);
+      }
+      ctx.clip();
+      const iris = palette(eyes, '#5a6e48', 0.98);
+      layers(ctx, a.base, iris, 1.7);
+      layers(ctx, a.detail, iris, 1);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function faceBase(id, skin, eyes) {
+    const key = `${id}|${skin}|${eyes}`;
+    let c = bases.get(key);
+    if (c) {
+      bases.delete(key);
+      bases.set(key, c);
+      return c;
+    }
+    const src = V().get('faces', id);
+    const info = STUDY[id];
+    const native = canvasOf(src.width, src.height);
+    faceStudy(native.getContext('2d'), id, skin, eyes);
+    c = canvasOf(PLANE.width, PLANE.height);
+    const ctx = c.getContext('2d');
+    for (let i = 1; i < SHARED_Y.length; i++) {
+      const sy = (src.height * info.y[i - 1]) / 760;
+      const sh = (src.height * (info.y[i] - info.y[i - 1])) / 760;
+      const top = SHARED_Y[i - 1];
+      ctx.drawImage(native, 0, sy, src.width, sh, (712 - info.width) / 2, top, info.width, SHARED_Y[i] - top + 0.22);
+    }
+    bases.set(key, c);
+    if (bases.size > BASE_FACES) bases.delete(bases.keys().next().value);
+    return c;
+  }
+
+  // ---- The warp: the shape, the eyes, nose, mouth and the expression ----
+
+  function offsets(D, role, id) {
+    const shape = SHAPE_WIDTH[D.shape] || SHAPE_WIDTH.oval;
+    const r = ROLE_WIDTH[role] || ROLE_WIDTH.hero;
+    const [brow, mouth, tense] = EXPRESSION[D.expression] || EXPRESSION.easy;
+    return {
+      width: [0, 1, 2, 3].map((i) => shape[i] * r[i]),
+      brow,
+      mouth,
+      tense,
+      eyebrow: D.expression === 'grim' || D.expression === 'scowl',
+      eyeShape: D.eyeShape,
+      noseShape: D.noseShape,
+      lipShape: D.lipShape,
+      eyeCenters: STUDY[id].eyes.map(([x]) => (712 - STUDY[id].width) / 2 + (x * STUDY[id].width) / STUDY[id].guideWidth),
+      sneer: D.expression === 'sneer',
+      wary: D.expression === 'wary',
+    };
+  }
+  function field(x, y, a) {
+    const falloff = (p, c, r) => Math.max(0, 1 - Math.abs(p - c) / r);
+    const smooth = (z) => z * z * (3 - 2 * z);
+    const neck = smooth(falloff(y, 741, 160));
+    const cheeks = smooth(falloff(y, 513, 171));
+    const skull = smooth(falloff(y, 219, 177));
+    const sides = 1 + (a.width[0] - 1) * skull + (a.width[1] - 1) * cheeks + (a.width[2] - 1) * neck;
+    const brow = smooth(falloff(y, 386, 48));
+    const mouth = smooth(falloff(y, 645, 48));
+    const side = x < 355 ? -1 : 1;
+    const reach = Math.min(1, Math.abs(x - 355) / 78) * smooth(falloff(x, 355, 184));
+    const bridge = smooth(falloff(x, 355, 114)) * smooth(falloff(y, 552, 120));
+    const noseTip = smooth(falloff(x, 355, 108)) * smooth(falloff(y, 584, 93));
+    const eyeCenter = a.eyeCenters[side < 0 ? 0 : 1];
+    const eyeCore = smooth(falloff(y, 425, 58)) * smooth(falloff(x, eyeCenter, 82));
+    const eyeX = (x - eyeCenter) * (a.eyeShape.width - 1) * eyeCore * 1.65 + side * a.eyeShape.spacing * (15 * eyeCore + 9 * brow * smooth(falloff(x, eyeCenter, 95)));
+    const eyeY = ((y - 425) * (a.eyeShape.height - 1) * 1.8 - side * (x - eyeCenter) * a.eyeShape.tilt * 0.22 + (y < 425 ? 1 : -1) * a.tense) * eyeCore;
+    const eyebrow = (a.eyebrow ? 5 : 0) + a.brow * (0.72 + (1 - reach) * 0.65) + (a.wary && x > 355 ? -13 : 0);
+    const lipsX = (x - 355) * (a.lipShape.width - 1) * mouth * smooth(falloff(x, 355, 152)) * 1.65;
+    const lipsY = ((y - 645) * (a.lipShape.fullness - 1) * 1.6 + a.mouth * reach + (a.sneer && x > 355 ? -26 * reach : 0)) * mouth;
+    return [355 + (x - 355) * (sides + (a.noseShape.width - 1) * bridge * 1.1) + a.noseShape.curve * 12 * bridge + eyeX + lipsX, y + (y - 427) * (a.width[3] - 1) + eyebrow * brow + (a.noseShape.length - 1) * 76 * noseTip + eyeY + lipsY];
+  }
+  function triangle(ctx, source, a, b, c, A, B, C, overlap) {
+    const dx = b[0] - a[0];
+    const dy = c[1] - a[1];
+    if (!dx || !dy) return;
+    const d = (B[0] - A[0]) / dx;
+    const e = (B[1] - A[1]) / dx;
+    const f = (C[0] - A[0] - (c[0] - a[0]) * d) / dy;
+    const g = (C[1] - A[1] - (c[0] - a[0]) * e) / dy;
+    ctx.save();
+    const cx = (A[0] + B[0] + C[0]) / 3;
+    const cy = (A[1] + B[1] + C[1]) / 3;
+    ctx.beginPath();
+    for (const [i, p] of [A, B, C].entries()) {
+      // A small overlap (about half a device pixel, whatever the scale) hides the seams between triangles.
+      const k = overlap / Math.max(1, Math.hypot(p[0] - cx, p[1] - cy));
+      const x = p[0] + (p[0] - cx) * k;
+      const y = p[1] + (p[1] - cy) * k;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.clip();
+    ctx.transform(d, e, f, g, A[0] - a[0] * d - a[1] * f, A[1] - a[0] * e - a[1] * g);
+    ctx.drawImage(source, 0, 0);
+    ctx.restore();
+  }
+  const MESH_X = [0, 95, 162, 207, 242, 263, 285, 311, 333, 355, 378, 401, 425, 447, 468, 503, 548, 620, 712];
+  const MESH_Y = [0, 130, 248, 336, 366, 386, 401, 415, 425, 437, 453, 480, 516, 550, 578, 601, 622, 637, 645, 654, 675, 701, 748, 790, 860, 912];
+  function warp(ctx, source, a) {
+    const m = ctx.getTransform ? ctx.getTransform() : null;
+    const overlap = 0.6 / Math.max(0.05, Math.min(1, m ? Math.hypot(m.a, m.b) : 1)); // plane units for ~0.6 device px
+    // An underlay of the same warp, row by row (each row scaled as its outline is), so a seam between the
+    // triangles above it shows the same skin, never the backdrop.
+    for (let r = 1; r < MESH_Y.length; r++) {
+      const top = MESH_Y[r - 1];
+      const bottom = MESH_Y[r];
+      const A = field(0, top, a);
+      const B = field(712, bottom, a);
+      ctx.drawImage(source, 0, top, 712, bottom - top, A[0], A[1], B[0] - A[0], B[1] - A[1] + 0.3);
+    }
+    // The jaw and neck share one mesh, so their outlines stay joined.
+    for (let r = 1; r < MESH_Y.length; r++) {
+      const top = MESH_Y[r - 1];
+      const bottom = MESH_Y[r];
+      if (bottom < 336) {
+        const A = field(0, top, a);
+        const B = field(712, bottom, a);
+        ctx.drawImage(source, 0, top, 712, bottom - top, A[0], A[1], B[0] - A[0], B[1] - A[1] + 0.3);
+        continue;
+      }
+      for (let c = 1; c < MESH_X.length; c++) {
+        const p = [MESH_X[c - 1], top];
+        const q = [MESH_X[c], top];
+        const s = [MESH_X[c - 1], bottom];
+        const t = [MESH_X[c], bottom];
+        const P = field(...p, a);
+        const Q = field(...q, a);
+        const S = field(...s, a);
+        const T = field(...t, a);
+        triangle(ctx, source, p, q, s, P, Q, S, overlap);
+        triangle(ctx, source, s, t, q, S, T, Q, overlap);
+      }
+    }
+  }
+
+  // ---- Hair, beard, markings and headwear studies ----
+
+  function hairStudy(ctx, group, id, color, paletteId) {
+    const src = V().get(group, id);
+    const a = art(group, id);
+    const shade = H().palette(color, paletteId);
+    const [x, y, width, height] = src.placement;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(width / src.width, height / src.height);
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = shade('#542c20');
+    ctx.fill(a.silhouette, 'evenodd');
+    ctx.clip(a.silhouette, 'evenodd');
+    layers(ctx, a.base, shade, 1.65);
+    layers(ctx, a.detail, shade, 1);
+    ctx.restore();
+  }
+
+  /** The short cut: the reference hero's painting, its hair clipped out and recoloured. */
+  function shortHair(ctx, color) {
+    const a = art('reference', 'hero');
+    const shade = H().palette(color, 'short');
+    ctx.save();
+    ctx.clip(path(H().SHORT_HAIR));
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = shade('#633821');
+    ctx.fill(a.silhouette, 'evenodd');
+    ctx.clip(a.silhouette, 'evenodd');
+    layers(ctx, a.base, shade, 1.9);
+    layers(ctx, a.detail, shade, 1.1);
+    ctx.restore();
+  }
+
+  const STUBBLE_JAW = 'M170 500 C182 532 186 566 206 590 Q244 624 267 650 Q274 695 320 708 Q354 728 396 707 Q446 686 451 649 Q485 613 507 590 C529 565 527 531 541 504 C549 592 538 672 515 717 Q475 784 412 799 Q356 824 302 802 Q237 783 198 721 C173 680 161 599 170 500Z';
+  const STUBBLE_LIP = 'M237 649 Q263 607 300 594 Q330 585 354 600 Q381 585 416 595 Q448 609 472 649 Q449 644 428 631 Q391 616 354 628 Q317 615 282 631 Q258 644 237 649Z';
+  /** A beard's colour: pale ones a shade darker, so they read against the skin (as the figure's). */
+  function beardColor(F) {
+    const [r, g] = channels(F.beard);
+    return r * 0.3 + g * 0.7 > 155 ? tone(F.beard, -0.13) : F.beard;
+  }
+  const beardPieces = (style) => (style === 'clean' || style === 'stubble' ? [] : style === 'moustache' ? [`lip-${LIP_STYLE.moustache}`] : [style, `lip-${LIP_STYLE[style]}`]);
+  function stubble(ctx, L, F) {
+    const random = G.rng((L.seed || 219) + 677);
+    const skin = L.skin || '#e2b48c';
+    const strand = H().ramp(beardColor(F));
+    const dark = tone(skin, -0.48);
+    const shadow = ctx.createLinearGradient(360, 505, 360, 802);
+    shadow.addColorStop(0, `${dark}00`);
+    shadow.addColorStop(0.33, `${dark}49`);
+    shadow.addColorStop(0.7, `${dark}66`);
+    shadow.addColorStop(1, `${dark}7a`);
+    const patch = (commands, [x0, y0, x1, y1], count, underpaint) => {
+      const mask = path(commands);
+      ctx.save();
+      ctx.clip(mask);
+      ctx.fillStyle = underpaint;
+      ctx.fill(mask);
+      const strokes = ['', '', ''];
+      for (let i = 0; i < count; i++) {
+        const x = x0 + (x1 - x0) * random();
+        const y = y0 + (y1 - y0) * random();
+        const length = 3 + random() * 5;
+        const width = 0.8 + random() * 1.8;
+        const slant = (354 - x) * 0.012;
+        strokes[i % 3] += `M${x.toFixed(1)} ${y.toFixed(1)}q${slant.toFixed(1)} ${(length * 0.45).toFixed(1)} ${(slant + width).toFixed(1)} ${length.toFixed(1)}l${(-width - 0.5).toFixed(1)} -.8Z`;
+      }
+      const pigments = [strand(0.34), strand(0.17), strand(0.8)];
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = pigments[i];
+        ctx.globalAlpha = i === 2 ? 0.35 : 0.72;
+        ctx.fill(new root.Path2D(strokes[i])); // seeded per look; not worth keeping
+      }
+      ctx.restore();
+    };
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    patch(STUBBLE_JAW, [163, 518, 545, 810], 1820, shadow);
+    patch(STUBBLE_LIP, [236, 585, 473, 655], 350, `${dark}35`);
+    ctx.restore();
+  }
+
+  function markings(ctx, L, list) {
+    const skin = L.skin || '#e2b48c';
+    const shadow = tone(skin, -0.41);
+    const light = tone(skin, 0.24);
+    const fill = (d, c) => {
+      ctx.fillStyle = c;
+      ctx.fill(path(d));
+    };
+    const line = (d, c, w) => {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      ctx.stroke(path(d));
+    };
+    for (const m of list || []) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      if (m === 'freckles') {
+        const random = G.rng((L.seed || 219) + 381);
+        for (let i = 0; i < 38; i++) {
+          const x = 219 + random() * 265;
+          const y = 481 + random() * 44 + 0.16 * Math.abs(x - 355);
+          const r = 0.9 + random() * 2;
+          ctx.globalAlpha = 0.35 + random() * 0.42;
+          ctx.fillStyle = shadow;
+          ctx.beginPath();
+          ctx.ellipse(x, y, r, r * 0.75, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (m === 'brow-scar') {
+        fill('M481 342 Q471 360 461 392 L456 400 Q455 387 460 375 Q467 355 481 342Z', tone(skin, 0.27));
+        line('M481 342 Q471 357 467 370 M462 383 L457 398', shadow, 1.9);
+      } else if (m === 'cheek-scar') {
+        fill('M484 479 Q473 506 452 522 Q437 537 431 561 Q431 542 441 527 Q459 511 468 498Z', tone(skin, 0.28));
+        line('M484 479 Q473 506 452 522 Q437 537 431 561', shadow, 1.85);
+      } else if (m === 'beauty-mark') fill('M452 481 C452 476 459 475 461 480 C464 488 451 489 452 481Z', shadow);
+      else if (m === 'sun-lines') {
+        ctx.globalAlpha = 0.64;
+        line('M270 310 Q318 301 366 306 M302 328 Q366 320 416 326 M216 434 L198 443 M497 434 L512 441 M242 469 Q268 480 300 472 M415 472 Q446 480 472 467 M287 611 Q270 627 269 647 M420 610 Q437 627 439 647', shadow, 2.1);
+        line('M270 312 Q318 303 366 308 M242 471 Q268 482 300 474 M415 474 Q446 482 472 469', light, 1.45);
+      }
+      ctx.restore();
+    }
+  }
+
+  /** What covers the head under a policy: the look's own helmet or hat ('worn'), none ('bare'); a crown always. */
+  function covering(L, headwear = 'worn') {
+    const worn = headwear === 'bare' ? null : G.v02.gearOf(L);
+    const wear = worn || (L.crown ? 'crown' : null);
+    if (!wear) return null;
+    const dye = wear === 'hood' ? L.hoodColor || L.cloak : wear === 'cap' ? L.capColor : L.hatColor;
+    const color = TEXTILE.includes(wear) && HEX.test(dye || '') ? dye : null;
+    return { wear, color, plume: L.plume || '#9b4635', crown: Boolean(L.crown) && wear !== 'crown' };
+  }
+  /** The ears go behind a coif's or a kerchief's side panels, whatever the face. */
+  function clipCoveredEars(ctx, cover) {
+    if (cover?.wear !== 'coif' && cover?.wear !== 'kerchief') return;
+    ctx.clip(path('M0 0H712V344H575 Q568 397 550 446 Q544 508 533 559 Q531 600 549 619 L712 628V920H0V628L161 619 Q181 600 177 559 Q165 508 161 446 Q143 397 137 344H0Z'));
+  }
+  function headwear(ctx, cover) {
+    const { wear, color, plume, crown } = cover;
+    const src = V().get('gear', wear);
+    const a = art('gear', wear);
+    const [x, y, width, height] = src.placement;
+    let shade = TEXTILE.includes(wear) ? clothPalette(color) : (p) => p;
+    if (wear === 'plumed' || wear === 'crest') {
+      const feather = clothPalette(plume);
+      shade = (p) => {
+        const [r, g, b] = channels(p);
+        return r > g * 1.5 && r > g + 24 && g < b * 1.6 ? feather(p) : p;
+      };
+    }
+    const section = (from, to, top, bottom) => {
+      const vertical = (bottom - top) / ((to - from) * src.height);
+      ctx.save();
+      if (src.bands) ctx.clip(path(`M${x - 1} ${top - 0.4}h${width + 2}v${bottom - top + 0.8}h-${width + 2}Z`));
+      ctx.translate(x, top - from * src.height * vertical);
+      ctx.scale(width / src.width, vertical);
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = shade(src.baseColor);
+      ctx.fill(a.silhouette, 'evenodd');
+      ctx.clip(a.silhouette, 'evenodd');
+      layers(ctx, a.base, shade, 1.3);
+      layers(ctx, a.detail, shade, 0.85);
+      ctx.restore();
+    };
+    if (src.bands) {
+      for (let i = 1; i < src.bands.length; i++) section(src.bands[i - 1][0], src.bands[i][0], src.bands[i - 1][1], src.bands[i][1]);
+    } else section(0, 1, y, y + height);
+    if (crown) headwear(ctx, { wear: 'crown', color: null });
+  }
+
+  // ---- A whole portrait ----
+
+  /** Which face study a look takes: by sex, age and role, else by the face's shape. */
+  function studyOf(L, D, role) {
+    const old = role === 'elder' || Boolean(G.fig.features(L).old);
+    if (L.female) {
+      if (old) return 'elder';
+      return role !== 'hero' && role !== 'innkeeper' && G.fig.num(`scout|${L.seed ?? 1}`) % 2 ? 'scout' : 'woman';
+    }
+    if (role !== 'hero' && (old || role === 'sergeant')) return 'veteran';
+    return MASCULINE[D.shape] || 'man';
+  }
+
+  /** The records a look's portrait needs, and what it will draw. */
+  function plan(L, opts = {}) {
+    const D = G.v02.design(L);
+    const role = G.v02.ROLES.includes(opts.role) ? opts.role : L.lookChosen ? 'hero' : 'local';
+    const cover = covering(L, opts.headwear);
+    const study = studyOf(L, D, role);
+    const style = D.hairStyle;
+    const hair = (!cover || cover.wear === 'crown') && style !== 'bald';
+    const beard = D.beardStyle;
+    const parts = [['faces', study], ...beardPieces(beard).map((id) => ['beard', id])];
+    const record = hair && V().has('hair', style);
+    if (record) parts.push(['hair', style]);
+    if (hair && style === 'short') parts.push(['reference', 'hero']);
+    if (cover) parts.push(['gear', cover.wear]);
+    if (cover?.crown) parts.push(['gear', 'crown']);
+    const markingList = G.fig.contractOf(L).markings || [];
+    return { D, role, cover, study, style, hair, record, beard, parts, markings: markingList };
+  }
+
+  const FRAME = { menu: [0.93, 0.94], dialogue: [0.98, 0.98], list: [1.25, 1.25] };
+
+  /** Paint a look's portrait into a w×h box at the origin: 'ready', 'loading' (onSettle later) or 'error'. */
+  function paint(ctx, w, h, L, opts = {}) {
+    const p = plan(L, opts);
+    const state = V().prepare(p.parts, opts.onSettle);
+    if (state !== 'ready') return state;
+    const F = G.fig.features(L);
+    const base = faceBase(p.study, L.skin || '#e2b48c', L.eyes || '#5a6e48');
+    const hairRec = p.record ? V().get('hair', p.style) : null;
+    const [gx, gy, gw, gh] = p.cover ? V().get('gear', p.cover.wear).placement : [0, 42, 712, 0];
+    const [hl, ht, hr, hb] = hairRec?.frame || [0, p.hair && p.style === 'bun' ? -22 : p.hair && p.style === 'short' ? -4 : 42, 712, 890];
+    const left = Math.min(gx, hl);
+    const top = Math.min(gy, ht);
+    const width = Math.max(gx + gw, hr) - left;
+    const height = Math.max(gy + gh, hb) - top;
+    const [fw, fh] = FRAME[opts.context] || FRAME.menu;
+    const scale = Math.min((w * fw) / width, (h * fh) / height);
+    const shift = opts.context === 'list' ? h * 0.08 : 0; // the face close: its middle in the middle
+    const adjust = offsets(p.D, p.role, p.study);
+    const color = L.hair || '#a8743e';
+    ctx.save();
+    ctx.translate((w - width * scale) * 0.5 - left * scale, (h - height * scale) * 0.5 - top * scale + shift);
+    ctx.scale(scale, scale);
+    if (p.hair && !hairRec && p.style !== 'short') H().behind(ctx, p.style, color);
+    ctx.save();
+    clipCoveredEars(ctx, p.cover);
+    if (p.beard !== 'clean' || p.markings.length) {
+      const face = canvasOf(PLANE.width, PLANE.height);
+      const c = face.getContext('2d');
+      c.drawImage(base, 0, 0);
+      markings(c, L, p.markings);
+      if (p.beard === 'stubble') stubble(c, L, F);
+      else for (const id of beardPieces(p.beard)) hairStudy(c, 'beard', id, beardColor(F), `beard:${id}`);
+      warp(ctx, face, adjust);
+    } else warp(ctx, base, adjust);
+    ctx.restore();
+    if (p.hair) {
+      if (hairRec) hairStudy(ctx, 'hair', p.style, color, p.style);
+      else if (p.style === 'short') shortHair(ctx, color);
+      else H().foreground(ctx, p.style, color);
+    }
+    if (p.cover) headwear(ctx, p.cover);
+    ctx.restore();
+    return 'ready';
+  }
+
+  // ---- Finished portraits, cached (FINAL_BYTES of pixels), and the bust as the fallback ----
+
+  const FINAL_BYTES = 24 * 1024 * 1024;
+  const finals = new Map(); // key → { canvas, bytes, url }
+  let finalBytes = 0;
+  const DPR = () => Math.min(3, Math.max(1, Math.ceil(root.devicePixelRatio || 1)));
+  const lookKey = (L) => JSON.stringify(L, (k, v) => (k === 'realm' && v && typeof v === 'object' ? v.color : v));
+  const keyOf = (L, size, opts, k) => `${lookKey(L)}|${opts.context || 'menu'}|${opts.headwear || 'worn'}|${opts.role || ''}|${size}|${k}`;
+
+  /** A finished portrait (`size` CSS px square at the screen's scale, on the realm's backdrop), or null while loading or failed. */
+  function canvas(L, size = 96, opts = {}) {
+    const k = DPR();
+    const key = keyOf(L, size, opts, k);
+    const hit = finals.get(key);
+    if (hit) {
+      finals.delete(key);
+      finals.set(key, hit);
+      return hit.canvas;
+    }
+    const px = Math.round(size * k);
+    const face = canvasOf(px, px);
+    const ctx = face.getContext('2d');
+    ctx.scale(k, k);
+    backdrop(ctx, size, L);
+    if (paint(ctx, size, size, L, opts) !== 'ready') return null;
+    const entry = { canvas: face, bytes: px * px * 4, url: null };
+    finals.set(key, entry);
+    finalBytes += entry.bytes;
+    while (finalBytes > FINAL_BYTES && finals.size > 1) {
+      const [oldest, e] = finals.entries().next().value;
+      finals.delete(oldest);
+      finalBytes -= e.bytes;
+    }
+    face.style.width = `${size}px`;
+    face.style.height = `${size}px`;
+    return face;
+  }
+  /** The same as an image URL (made once per finished portrait), or null while loading or failed. */
+  function url(L, size = 96, opts = {}) {
+    const c = canvas(L, size, opts);
+    if (!c) return null;
+    const e = finals.get(keyOf(L, size, opts, DPR()));
+    e.url ||= c.toDataURL();
+    return e.url;
+  }
+  function backdrop(ctx, size, L) {
+    const R = G.realm(L.realm || 'neutral');
+    ctx.fillStyle = tone(R.color, -0.62);
+    ctx.fillRect(0, 0, size, size);
+    G.ellipse(ctx, size * 0.47, size * 0.44, size * 0.4, size * 0.4);
+    ctx.fillStyle = tone(R.color, -0.45);
+    ctx.fill();
+  }
+  /**
+   * G.ui.portrait's painted twin, at (x, y), w wide: the finished painted portrait when its records are in,
+   * today's bust otherwise (loading, failed, or missing), with `onSettle` to redraw when they come.
+   */
+  function draw(ctx, x, y, w, L, opts = {}) {
+    const c = canvas(L, w, opts);
+    if (c) {
+      ctx.drawImage(c, x, y, w, w);
+      return 'ready';
+    }
+    G.ui.portrait(ctx, x, y, w, L, { helm: opts.headwear !== 'bare' });
+    return plan(L, opts).parts.every(([g, id]) => V().has(g, id)) ? 'loading' : 'error';
+  }
+
+  /** Cache sizes (for the tests, the benchmark and Debug). */
+  function status() {
+    return { finals: finals.size, finalBytes, bases: bases.size, paths: H().pathCount() };
+  }
+  function clear() {
+    finals.clear();
+    finalBytes = 0;
+    bases.clear();
+  }
+
+  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), FINAL_BYTES, BASE_FACES, plan, covering, paint, canvas, url, draw, status, clear };
+})(typeof window !== 'undefined' ? window : globalThis);

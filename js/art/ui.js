@@ -165,16 +165,32 @@
     paint(ctx);
     return cv;
   }
-  /** The same as an image URL, cached by key (lists of soldiers draw each face once). */
+  /**
+   * The same as an image URL, cached by key (lists of soldiers draw each face once). P14-06: at most 400
+   * images and URL_BYTES of their text, least recently used first (large portraits at a phone's scale
+   * would otherwise hold 100 MB or more).
+   */
+  const URL_BYTES = 24 * 1024 * 1024;
+  let urlBytes = 0;
   function url(key, w, h, paint) {
     const id = `${key}@${w}x${h}`;
     let u = urls.get(id);
-    if (u) return u;
+    if (u) {
+      urls.delete(id);
+      urls.set(id, u);
+      return u;
+    }
     u = canvas(w, h, paint).toDataURL();
-    if (urls.size > 400) urls.delete(urls.keys().next().value);
     urls.set(id, u);
+    urlBytes += u.length;
+    while ((urls.size > 400 || urlBytes > URL_BYTES) && urls.size > 1) {
+      const [old, v] = urls.entries().next().value;
+      urls.delete(old);
+      urlBytes -= v.length;
+    }
     return u;
   }
+  const urlStatus = () => ({ count: urls.size, bytes: urlBytes });
 
   const lookKey = (L) => JSON.stringify(L, (k, v) => (typeof v === 'object' && v && k === 'realm' ? v.color : v));
   /** A portrait image URL, `size` CSS px square. */
@@ -364,5 +380,5 @@
     doc.head.append(st);
   }
 
-  G.ui = { itemIcon, ICON_NAMES, faceOf, portrait, soldierLook, lordLook, speakerLook, heroLook, houseArms, arms, DEVICES, canvas, url, portraitUrl, figure, troopUrl, ICONS, iconSvg, colourSvg, iconCss, installIcons };
+  G.ui = { urlStatus, itemIcon, ICON_NAMES, faceOf, portrait, soldierLook, lordLook, speakerLook, heroLook, houseArms, arms, DEVICES, canvas, url, portraitUrl, figure, troopUrl, ICONS, iconSvg, colourSvg, iconCss, installIcons };
 })(typeof window !== 'undefined' ? window : globalThis);

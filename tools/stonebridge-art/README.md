@@ -12,6 +12,13 @@ python3 tools/stonebridge-art/build.py --output "$lab/site"
 python3 -m http.server 8124 --bind 127.0.0.1 --directory "$lab/site"
 ```
 
+**From 7.8.0 the game carries the painted figures itself (P14-02), so the lab's hooks match an older engine:** build it against 7.7.0, with the records taken from `art/vectors/` (P14-06):
+
+```sh
+git archive 83b8b61 js data packs style.css index.html | tar -x -C "$lab/engine"   # mkdir "$lab/engine" first
+python3 tools/stonebridge-art/build.py --engine "$lab/engine" --output "$lab/site"
+```
+
 Open [the Stonebridge lab](http://127.0.0.1:8124/). Use HTTP because the portrait loader fetches same-origin vector records. The output is disposable. Stop the server with Ctrl+C. Build into a fresh output directory each time. Use `--engine /path/to/checkout` to try a different game revision. If a checked hook moves, the builder stops and identifies the relevant engine file.
 
 ## Try these routes
@@ -30,6 +37,6 @@ The sample campaign is created in memory on a clean Stonebridge fixture. **Reset
 
 - [Graphics handoff](GRAPHICS-HANDOFF.md) covers the design rationale, feedback, integration hooks, data and caches, rollout, and acceptance.
 - [Art production pipeline](pipeline/README.md) covers cutouts, tracing, matching sprite shapes, fitting layered portraits, and art review.
-- [Vector catalogue and provenance](artwork/CATALOGUE.md) names the included records and where their silhouettes or painted layers come from.
+- [Vector catalogue and provenance](../../art/vectors/CATALOGUE.md) names the included records and where their silhouettes or painted layers come from.
 - `runtime/` holds the readable demo and painters. `engine_adapter.py` is the exact set of changes applied to the generated engine copy. `build.py` assembles an inspectable static site with no hosted template dependency.
 - `tests/browser.cjs` exercises both viewport sizes and the shared-look path. Run `npm ci`, `npx playwright install chromium`, then `node tools/stonebridge-art/tests/browser.cjs http://127.0.0.1:8124` while the lab is served.

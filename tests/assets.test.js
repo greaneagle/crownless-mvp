@@ -63,7 +63,7 @@ test('no code or data names an image file, a sprite tile or sprite frames', () =
 // D-P14a (P14-00): painted studies traced offline into vector records. Each is JSON: SVG-style path
 // strings and #rrggbb colours in painting order, drawn on Canvas. Never an embedded image or a URL. The
 // budget keeps growth a deliberate choice (D-P14d ships them at full detail, loaded lazily).
-const VECTOR_DIRS = ['tools/stonebridge-art/artwork', 'art/vectors'];
+const VECTOR_DIRS = ['art/vectors']; // P14-06: the records moved here from tools/stonebridge-art/artwork/
 const VECTOR_BUDGET = { file: 8 * 2 ** 20, total: 56 * 2 ** 20 }; // bytes; the handoff's 43 records are 47.3 MiB
 const PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/;
 const HEX = /^#[0-9a-f]{6}$/i;
