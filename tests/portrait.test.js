@@ -1,0 +1,148 @@
+// P14-06 (D-P14c/d/e): the painted portrait's engine. The loader fetches a vector record only when asked,
+// shares a request in flight, leaves the fallback on a failure and asks again only later, keeps loaded
+// records within a budget (least recently used first, never one still wanted), and calls the waiting
+// callers once when the requests settle. The index is current. A portrait's plan reads the appearance
+// contract and the headwear policy: a covering comes from the look, never from a role or a gender.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadGame } = require('./helpers/load');
+const index = require('../scripts/make-vector-index');
+
+/** A fake fetch: each URL resolves when the test says (`release`), ok or failing. */
+function fakeFetch() {
+  const calls = [];
+  const fetch = (url) =>
+    new Promise((resolve) => {
+      calls.push({ url, resolve: (ok = true) => resolve({ ok, status: ok ? 200 : 503, json: async () => ({ silhouette: 'M0 0Z', layers: [], underpaint: [] }) }) });
+    });
+  return { fetch, calls };
+}
+const tick = () => new Promise((r) => setImmediate(r));
+async function settle(calls, ok = true) {
+  for (let i = 0; i < 3; i++) await tick();
+  for (const c of calls.splice(0)) c.resolve(ok);
+  for (let i = 0; i < 6; i++) await tick();
+}
+
+function loader({ sizes } = {}) {
+  const { CL } = loadGame();
+  const V = CL.gfx.vectors;
+  if (sizes) CL.gfx.vectorIndex = sizes;
+  let clock = 0;
+  const f = fakeFetch();
+  V.reset({ fetch: f.fetch, clock: () => clock });
+  return { CL, V, f, advance: (ms) => (clock += ms) };
+}
+
+test('the vector index is current and every record it names is on disk', () => {
+  const text = fs.readFileSync(index.OUT, 'utf8');
+  assert.equal(text, index.make(), 'js/art/portrait/index.js is stale: run node scripts/make-vector-index.js');
+  const { CL } = loadGame();
+  const I = CL.gfx.vectorIndex;
+  for (const g of ['faces', 'hair', 'beard', 'gear', 'reference']) assert.ok(Object.keys(I[g]).length > 0, g);
+  for (const [g, ids] of Object.entries(I)) for (const id of Object.keys(ids)) assert.ok(fs.existsSync(path.join(__dirname, '..', 'art', 'vectors', g, `${id}.json`)), `${g}/${id}`);
+  // Every face study the rig knows, every headwear the figure wears and every hair study it names exists.
+  for (const id of CL.gfx.portrait.STUDIES) assert.ok(I.faces[id], `faces/${id}`);
+  for (const w of CL.gfx.v02.GEAR) assert.ok(I.gear[w], `gear/${w}`);
+});
+
+test('a record is fetched once, shared while in flight, and the waiting callers are called once', async () => {
+  const { V, f } = loader();
+  const seen = [];
+  assert.equal(V.prepare([['faces', 'man'], ['hair', 'long']], () => seen.push('a')), 'loading');
+  assert.equal(V.prepare([['faces', 'man']], () => seen.push('b')), 'loading');
+  await tick();
+  assert.equal(f.calls.length, 2, 'two records, two requests: the second caller shares the first');
+  assert.equal(f.calls[0].url, 'art/vectors/faces/man.json');
+  await settle(f.calls);
+  assert.deepEqual(seen.sort(), ['a', 'b'], 'each waiting caller, once');
+  assert.equal(V.prepare([['faces', 'man'], ['hair', 'long']]), 'ready');
+  assert.ok(V.get('faces', 'man').silhouette);
+  assert.equal(V.status().fetches, 2, 'a loaded record is not asked for again');
+  assert.equal(V.prepare([['faces', 'nobody']]), 'error', 'no such record: the caller keeps its fallback, nothing is fetched');
+  assert.equal(V.status().fetches, 2);
+});
+
+test('a failure leaves the fallback, and the record is asked for again only on a later open', async () => {
+  const { V, f, advance } = loader();
+  let calls = 0;
+  assert.equal(V.prepare([['faces', 'woman']], () => calls++), 'loading');
+  await settle(f.calls, false);
+  assert.equal(calls, 1, 'the waiting caller redraws (with its fallback)');
+  // The redraw on settling asks again at once: still the failure, no new request (no loop).
+  assert.equal(V.prepare([['faces', 'woman']], () => calls++), 'error');
+  assert.equal(f.calls.length, 0);
+  advance(V.RETRY_MS + 1);
+  assert.equal(V.prepare([['faces', 'woman']], () => calls++), 'loading', 'a later open asks again');
+  await tick();
+  assert.equal(f.calls.length, 1);
+  await settle(f.calls);
+  assert.equal(V.prepare([['faces', 'woman']]), 'ready');
+  assert.equal(V.status().failures, 1);
+});
+
+test('loaded records stay within the budget, least recently used first, never one still wanted', async () => {
+  const MB = 1024 * 1024;
+  const sizes = { faces: { a: 6 * MB, b: 6 * MB, c: 6 * MB, d: 6 * MB } };
+  const { V, f } = loader({ sizes });
+  // A batch over the budget is kept whole until it settles: the portraits waiting for it need all of it.
+  V.prepare([['faces', 'a'], ['faces', 'b'], ['faces', 'c']]);
+  await tick();
+  const first = f.calls.splice(0, 2);
+  await settle(first);
+  assert.equal(V.status().ready, 2, 'nothing evicted while the batch is wanted');
+  await settle(f.calls);
+  assert.ok(V.status().bytes <= V.MAX_BYTES, `within the budget after settling (${V.status().bytes})`);
+  assert.equal(V.get('faces', 'a'), undefined, 'the least recently used went first');
+  assert.ok(V.get('faces', 'c'));
+  // Using a record keeps it: b used now, then d loaded; c is the oldest.
+  V.get('faces', 'b');
+  V.prepare([['faces', 'd']]);
+  await settle(f.calls);
+  assert.ok(V.get('faces', 'd') && V.get('faces', 'b'), 'the recently used stay');
+  assert.equal(V.get('faces', 'c'), undefined);
+  assert.ok(V.status().evictions >= 2);
+  // What is compiled from a record goes with it.
+  assert.equal(V.compiled('faces', 'c', () => ({})), undefined);
+  assert.deepEqual(V.compiled('faces', 'd', () => ({ made: 1 })), { made: 1 });
+});
+
+test('a portrait plan reads the contract and the headwear policy; a covering only from the look', () => {
+  const { CL } = loadGame();
+  const P = CL.gfx.portrait;
+  const contract = (o = {}) => ({ hairStyle: 'short', beardStyle: 'clean', face: { shape: 'oval', eyes: 'natural', nose: 'natural', mouth: 'natural', expression: 'easy' }, markings: [], ...o });
+  const parts = (L, opts) => JSON.parse(JSON.stringify(P.plan(L, opts).parts.map((p) => p.join('/')))); // out of the game's realm
+  // The short cut paints from the reference hero; a study cut from its own record.
+  assert.deepEqual(parts({ seed: 1, contract: contract() }, { role: 'hero' }), ['faces/man', 'reference/hero']);
+  assert.deepEqual(parts({ seed: 1, contract: contract({ hairStyle: 'braid', face: { shape: 'square', eyes: 'almond', nose: 'broad', mouth: 'wide', expression: 'grim' } }) }, { role: 'hero' }), ['faces/squareMan', 'hair/braid']);
+  // Beards: pieces and their lip; a moustache its lip alone; stubble painted in code.
+  assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'forked', hairStyle: 'bald' }) }, { role: 'hero' }), ['faces/man', 'beard/forked', 'beard/lip-full']);
+  assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'moustache', hairStyle: 'bald' }) }, { role: 'hero' }), ['faces/man', 'beard/lip-standalone']);
+  assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'stubble', hairStyle: 'waves' }) }, { role: 'hero' }), ['faces/man']);
+  // Headwear: worn by default, hiding the hair; 'bare' shows it; a crown stays either way.
+  const helmed = { seed: 1, helmet: 'kettle', contract: contract({ hairStyle: 'long' }) };
+  assert.deepEqual(parts(helmed, { role: 'guard' }), ['faces/man', 'gear/kettle']);
+  assert.deepEqual(parts(helmed, { role: 'guard', headwear: 'bare' }), ['faces/man', 'hair/long']);
+  assert.deepEqual(parts({ ...helmed, crown: true }, { headwear: 'bare' }), ['faces/man', 'hair/long', 'gear/crown']);
+  assert.deepEqual(parts({ ...helmed, crown: true }), ['faces/man', 'gear/kettle', 'gear/crown']);
+  // No covering from a role or a gender (the lab's automatic caps are not here).
+  for (const role of CL.gfx.v02.ROLES) for (const female of [false, true]) assert.equal(P.plan({ seed: 2, female, contract: contract() }, { role }).cover, null, `${role} ${female}`);
+  // The study: a woman's, an elder's, a veteran's for a sergeant, the hero by the face's shape.
+  assert.equal(P.plan({ seed: 2, female: true, contract: contract() }, { role: 'hero' }).study, 'woman');
+  assert.equal(P.plan({ seed: 2, female: true, hair: '#d8d4cc', contract: contract() }, { role: 'local' }).study, 'elder');
+  assert.equal(P.plan({ seed: 2, contract: contract() }, { role: 'sergeant' }).study, 'veteran');
+  assert.equal(P.plan({ seed: 2, contract: contract({ face: { shape: 'long', eyes: 'natural', nose: 'natural', mouth: 'natural', expression: 'easy' } }) }, { role: 'hero' }).study, 'longMan');
+  // Anyone's look plans: the hero, companions, townsfolk, troops (their contract from G.fig.contractOf).
+  const looks = [CL.gfx.fig.heroFrom(CL.campaign.character, CL.campaign.equipment), ...Object.keys(CL.content.table('companions')).map((id) => CL.gfx.fig.companionLook(id)), ...Object.keys(CL.content.table('troops')).slice(0, 20).map((id, i) => CL.gfx.fig.troopLook(id, 'valedorn', i + 1))];
+  for (const L of looks) for (const [g, id] of P.plan(L).parts) assert.ok(CL.gfx.vectors.has(g, id), `${g}/${id} exists`);
+});
+
+test('the image caches are bounded: data URLs by count and size', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'art', 'ui.js'), 'utf8');
+  assert.match(src, /urls\.size > 400 \|\| urlBytes > URL_BYTES/);
+  const rig = fs.readFileSync(path.join(__dirname, '..', 'js', 'art', 'portrait', 'rig.js'), 'utf8');
+  assert.match(rig, /finalBytes > FINAL_BYTES/);
+  assert.match(rig, /bases\.size > BASE_FACES/);
+});

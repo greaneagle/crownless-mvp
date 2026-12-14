@@ -74,7 +74,7 @@ def build(engine, output):
         for folder in ("js", "data", "packs"):
             shutil.copytree(engine / folder, stage / folder)
         shutil.copyfile(engine / "style.css", stage / "style.css")
-        shutil.copytree(LAB / "artwork", stage / "artwork")
+        shutil.copytree(LAB.parents[1] / "art" / "vectors", stage / "artwork")  # P14-06: the records live in art/vectors/
         shutil.copytree(LAB / "runtime", stage / "demo", ignore=shutil.ignore_patterns("*.html"))
         (stage / "demo" / "sprite-artwork.js").write_text(sprite_artwork(stage / "artwork"), encoding="utf-8")
         for name, source in sources.items():
