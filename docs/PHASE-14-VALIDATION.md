@@ -48,3 +48,14 @@ On the slowed phone the town's frames take about 50 ms while drawing takes about
 - **One shared bake cache:** `kit.js` `cached()` keeps every baked canvas in one map and takes its limit per call (battle 3,000, the rest 400), so a town draw after a battle trims it to 400. Two art styles double the keys. P14-03 should give battle its own cache or one limit.
 - **Portrait data URLs:** `js/art/ui.js` `url()` keeps up to 400. At the painted sizes (144–192 px at scale 2–3) that could be 100 MB or more on a phone. P14-06 bounds it.
 - The lab's README serves on 8124 (Codex's port); Claude serves it on 8123.
+
+## P14-02 (7.8.0): painted figures in town
+
+Town surfaces, `node scripts/bench-browser.js 10 --surfaces town,town-hrothgard` (Painted, the default) and the same with `--art original`, one run each on this machine, the same day: fps · draw ms (p95) · frame p95 ms · heap MB.
+
+| Surface | Desktop painted | Desktop original | Phone 4× painted | Phone 4× original |
+|---|---|---|---|---|
+| Stonebridge | 60 · 1.81 (2.1) · 16.8 · 17 | 60 · 1.40 (1.7) · 16.8 · 16 | 18 · 10.2 (12.5) · 66.7 · 16 | 20 · 7.8 (10.3) · 66.7 · 17 |
+| Hrothgard | 60 · 1.60 (1.9) · 16.8 · 18 | 60 · 1.21 (1.4) · 16.7 · 15 | 18 · 8.9 (10.7) · 66.7 · 16 | 20 · 6.7 (8.1) · 50.1 · 16 |
+
+The painted heads and hair add about 30% to the town's drawing (+2.4 ms a frame on the slowed phone); Original matches the P14-00 baseline. Not tuned: baking each person's head per look is the step if the owner's phone shows it. Screenshots (local, git-ignored): `docs/graphics-demo/p14/p14-02-painted/` and `p14-02-original/`.

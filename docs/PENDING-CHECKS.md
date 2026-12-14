@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.8.0 (P14-02; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| Walk Stonebridge and one other town on the owner's phone, Figures Painted then Original (Settings → Art) | The painted people read at phone size (faces, hair, hats); no stutter against Original (the slowed-phone bench draws about 30% slower painted, `docs/PHASE-14-VALIDATION.md`) |
+
 **For 7.6.1 (P14-00; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | What to look for |

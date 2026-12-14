@@ -1,3 +1,16 @@
+## v7.8.0 — Painted figures in town (P14-02) · 2026-12-14
+
+### New
+- **Painted people in town.** In every walkable town the townsfolk, guards and the hero are drawn in the new painted style: rounder faces with real eyes, noses and expressions, all 15 hair styles, all 7 beards and painted hats and helmets, in every facing. Settings → Art → Figures → Original brings back the old figures.
+- The hair and beard you chose now show in town as chosen: a crop, a moustache, a forked beard and the rest. (The creator and Appearance still show the old figure until later builds.)
+- Elder Maren wears her linen coif.
+
+### Changed
+- Names over people's heads in town sit a little higher, clear of the new hair.
+
+### Under the hood
+- `js/art/figures-v02.js`: the painted figure, ported from the Stonebridge lab with no palette swap, no `Path2D` and an explicit role. `js/art/sprites-v02.js` (made by `scripts/make-v02-sprites.js`, 79 KB) holds the front hair and beard masks from the vector records; the street fetches no record. `G.fig.figure` takes `art: 'v02'` and `role` in its pose; battles follow in P14-03. People walk, block and talk the same in either setting (a test walks every town in both).
+
 ## v7.7.0 — The appearance contract and the art setting (P14-01) · 2026-12-14
 
 ### New
