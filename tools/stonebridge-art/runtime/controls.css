@@ -1,0 +1,24 @@
+#stonebridge-demo {
+  position: fixed; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; justify-content: center; flex-wrap: wrap; width: max-content; max-width: calc(100vw - 12px); gap: 5px; z-index: 20; white-space: nowrap;
+}
+#stonebridge-zoom { display: flex; gap: 4px; padding-left: 6px; border-left: 1px solid #b79764; }
+#stonebridge-demo:has(#stonebridge-pan[aria-pressed="true"]) #stonebridge-pan { background: #7d693f; }
+#stonebridge-pan-surface { position: fixed; inset: 0; z-index: 19; cursor: grab; touch-action: none; }
+#stonebridge-pan-surface.dragging { cursor: grabbing; }
+body:has(#stage:not([data-mode="town"]):not([data-mode="map"])) #stonebridge-demo {
+  left: auto; right: 6px; transform: none;
+}
+body:has(#stage:not([data-mode="town"]):not([data-mode="map"])) :is(#stonebridge-compare,#stonebridge-environment,#stonebridge-return,#workshop-open,#face-study-open) { display: none; }
+body:has(#stage:not([data-mode="town"]):not([data-mode="map"])) #stonebridge-zoom { padding-left: 0; border-left: 0; }
+#stonebridge-zoom-fit { min-width: 48px; }
+#stonebridge-demo button { min-height: 28px; }
+#stonebridge-demo button { padding: 5px 9px; font-size: 13px; }
+#stonebridge-demo select { min-height: 28px; padding: 4px 6px; border: 1px solid #b79764;
+  border-radius: 6px; color: #fff2cb; background: #1b2b3c; font: bold 13px Georgia, serif; }
+#stage[data-mode="town"] #version { opacity: .8; }
+@media (max-width: 760px) {
+  #stonebridge-demo { bottom: 3px; }
+  #stonebridge-demo button { padding: 3px 6px; font-size: 11px; }
+  #stonebridge-demo select { font-size: 11px; }
+}
