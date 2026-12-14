@@ -45,6 +45,21 @@
     ctx.restore();
   }
 
+  /**
+   * P14-07: the hero's portrait by Settings → Art. Painted: the painted face (js/art/portrait/rig.js, the
+   * hero's role), today's bust while its records load (`onSettle` is called once when they are in). Original:
+   * the bust. `headwear` 'worn' (the kit's helmet) or 'bare'. Says what it drew: 'painted', 'loading',
+   * 'error' (the bust, records out of reach; a later open asks again) or 'bust'.
+   */
+  function heroPortrait(ctx, x, y, w, L, { headwear = 'worn', context = 'menu', onSettle } = {}) {
+    if (G.portrait && G.art.style().figures === 'painted') {
+      const state = G.portrait.draw(ctx, x, y, w, L, { role: 'hero', headwear, context, onSettle });
+      return state === 'ready' ? 'painted' : state;
+    }
+    portrait(ctx, x, y, w, L, { helm: headwear !== 'bare' });
+    return 'bust';
+  }
+
   /** A soldier's look for their portrait: their troop's clothes and their own face (P10-09's `portrait` id). */
   const SKIN_OF = [1, 2, 3];
   const HAIR_OF = [5, 1, 6, 3, 4]; // black, brown, auburn, fair, grey
@@ -380,5 +395,5 @@
     doc.head.append(st);
   }
 
-  G.ui = { urlStatus, itemIcon, ICON_NAMES, faceOf, portrait, soldierLook, lordLook, speakerLook, heroLook, houseArms, arms, DEVICES, canvas, url, portraitUrl, figure, troopUrl, ICONS, iconSvg, colourSvg, iconCss, installIcons };
+  G.ui = { urlStatus, itemIcon, ICON_NAMES, faceOf, portrait, heroPortrait, soldierLook, lordLook, speakerLook, heroLook, houseArms, arms, DEVICES, canvas, url, portraitUrl, figure, troopUrl, ICONS, iconSvg, colourSvg, iconCss, installIcons };
 })(typeof window !== 'undefined' ? window : globalThis);
