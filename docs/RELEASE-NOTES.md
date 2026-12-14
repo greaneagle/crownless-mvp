@@ -1,3 +1,8 @@
+## v7.6.0 — The guided opening (P13-T) · 2026-12-14
+
+- The guided opening is checked end to end: every origin from every kingdom through the rescue, by real input on desktop and phone, with saves and reloads at every step, and the story carried on after it. The results are in `docs/PHASE-13-VALIDATION.md`.
+- A tap on the hideout now rides to the robbers even when a patrol is passing over it.
+
 ## v7.5.0 — The origins in the opening (P13-05) · 2026-12-13
 
 ### The story
