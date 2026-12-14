@@ -163,6 +163,35 @@ test('a town’s streets draw no sprite image, and its people still talk (P10-G3
   await waitMode(page, 'talk');
 });
 
+for (const figures of ['painted', 'original']) {
+  test(`P14-02: a town in the ${figures} figures asks for no image and draws its people in that style`, async ({ page }) => {
+    const asked = [];
+    page.on('request', (r) => {
+      const url = r.url();
+      if (url.startsWith('data:') || /\/icons\//.test(url)) return;
+      if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|json)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
+    });
+    await open(page, { settings: { artFigures: figures } });
+    await newGame(page);
+    await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
+    await waitMode(page, 'town');
+    const styles = await page.evaluate(async () => {
+      const fig = window.Crownless.gfx.fig;
+      const figure = fig.figure;
+      const seen = new Set();
+      fig.figure = (ctx, x, y, L, P) => {
+        seen.add(P.art || 'original');
+        return figure(ctx, x, y, L, P);
+      };
+      await new Promise((r) => setTimeout(r, 800));
+      fig.figure = figure;
+      return [...seen];
+    });
+    expect(styles).toEqual([figures === 'painted' ? 'v02' : 'original']);
+    expect(asked).toEqual([]);
+  });
+}
+
 test('the world map draws no sprite image: terrain, places, parties and your company are the art kit’s (P10-G4)', async ({ page }) => {
   await open(page, { settings: { sharpness: 'balanced' } });
   await newGame(page);

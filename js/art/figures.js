@@ -169,6 +169,14 @@
   }
   const toV = (x, y) => [x / K, y / KY]; // rig pixels → v0.7 units
 
+  /**
+   * P14-02 (D-P14b): the painted figure (js/art/figures-v02.js) while a figure is drawn with `P.art`
+   * 'v02', with its role (`P.role`, one of G.v02.ROLES): its head, coat cut, costume and paint over the
+   * stock body. Null draws the original. Set by `figure` for its own drawing only.
+   */
+  let ART = null;
+  const paintOf = (color, surface) => (ART ? ART.v.pigment(ART.ctx, color, surface) : color);
+
   // ---- Who a person is: their features (one function for the body and the portrait) ----
 
   /** A stable number from anything (FNV-1a), for seeded features. */
@@ -506,6 +514,11 @@
     const view = face === 'up' ? 'back' : face === 'down' ? 'front' : 'side';
     ctx.save();
     ctx.translate(0, -NECK);
+    if (ART) {
+      ART.v.head(ctx, L, F, face, P);
+      ctx.restore();
+      return;
+    }
     if (view === 'side') headSide(ctx, L, F, P);
     else headFront(ctx, L, F, view === 'back', P);
     headgear(ctx, L, F, view, P.t || 0);
@@ -607,7 +620,8 @@
     const bottom = dress ? -3 : -24;
     const top = -62 + breathe;
     const sw = Math.sin((P.walk || 0) * 2) * Math.min(1, P.move || 0) * (dress ? 1.2 : 0);
-    sh(ctx, `M-8 ${top} Q-15 ${top} -17 -54 Q-14 -45 -13 -40 Q-15 -31 ${dress ? -21 - sw : -17} ${bottom} Q0 ${bottom + 5} ${dress ? 21 + sw : 17} ${bottom} Q14 -34 13 -40 L17 -54 Q15 ${top} 8 ${top} Q0 ${top + 6} -8 ${top}Z`, C.coat);
+    if (ART) sh(ctx, ART.v.coatCut(ART.role, false, top, bottom, dress), paintOf(C.coat, 'cloth'));
+    else sh(ctx, `M-8 ${top} Q-15 ${top} -17 -54 Q-14 -45 -13 -40 Q-15 -31 ${dress ? -21 - sw : -17} ${bottom} Q0 ${bottom + 5} ${dress ? 21 + sw : 17} ${bottom} Q14 -34 13 -40 L17 -54 Q15 ${top} 8 ${top} Q0 ${top + 6} -8 ${top}Z`, C.coat);
     sh(ctx, `M11 -59 Q17 -57 15 -48 L11 -40 Q14 -27 ${dress ? 20 + sw : 16} ${bottom} Q12 ${bottom + 3} 6 ${bottom + 2} L7 -39Z`, tone(C.coat, -0.17), 0);
     const a = C.a;
     if (a === 'mail' && !C.R) {
@@ -645,6 +659,7 @@
         sh(ctx, 'M-1.5 -39.5 h3 v2.5 h-3Z', L.belt || '#65452e', 0);
       }
     } else if (!back) ln(ctx, 'M-12 -41 Q0 -38 12 -41', tone(C.coat, -0.3), 1.6);
+    if (ART && ART.role !== 'hero') ART.v.costume(ctx, L, ART.role, false, back, dress);
     if (a === 'fur' || L.fur) for (const x of [-11, 0, 11]) ov(ctx, x, -61, 6, 4.4, '#b39470', 1.5);
   }
 
@@ -652,7 +667,8 @@
   function torsoSide(ctx, L, _P, C, dress, breathe) {
     const bottom = dress ? -3 : -24;
     const top = -62 + breathe;
-    sh(ctx, `M-5 ${top} Q-13 -61 -14 -52 Q-11 -46 -10 -40 Q-12 -30 ${dress ? -17 : -12} ${bottom} Q-1 ${bottom + 5} ${dress ? 15 : 12} ${bottom} Q11 -34 10 -41 Q17 -50 13 -56 Q9 ${top - 1} 5 ${top} Q1 -57 -5 ${top}Z`, C.coat);
+    if (ART) sh(ctx, ART.v.coatCut(ART.role, true, top, bottom, dress), paintOf(C.coat, 'cloth'));
+    else sh(ctx, `M-5 ${top} Q-13 -61 -14 -52 Q-11 -46 -10 -40 Q-12 -30 ${dress ? -17 : -12} ${bottom} Q-1 ${bottom + 5} ${dress ? 15 : 12} ${bottom} Q11 -34 10 -41 Q17 -50 13 -56 Q9 ${top - 1} 5 ${top} Q1 -57 -5 ${top}Z`, C.coat);
     sh(ctx, `M-10 -57 Q-12 -50 -9 -40 L${dress ? -16 : -11} ${bottom} Q-8 ${bottom + 2} -4 ${bottom + 2} L-4 -39Z`, tone(C.coat, -0.17), 0);
     const a = C.a;
     if (a === 'mail' && !C.R) for (let y = -56; y < bottom - 2; y += 4.5) ln(ctx, `M-11 ${y} Q0 ${y + 2} 11 ${y}`, tone(C.coat, -0.22), 0.9);
@@ -668,6 +684,7 @@
       sh(ctx, 'M-10 -41 Q0 -37 11 -42 L12 -36 Q1 -33 -11 -36Z', L.belt || '#65452e', 1.2);
       sh(ctx, 'M5 -41 L10 -42 L10 -36 L5 -35Z', PAL.gold, 1);
     }
+    if (ART && ART.role !== 'hero') ART.v.costume(ctx, L, ART.role, true, false, dress);
     if (a === 'fur' || L.fur) for (const x of [-7, 3]) ov(ctx, x, -61, 6, 4.4, '#b39470', 1.5);
   }
 
@@ -676,27 +693,28 @@
     if (!L.cloak) return;
     const sway = Math.sin(t * 2.2) * 0.8 + move * 3;
     if (face === 'left' || face === 'right') {
-      sh(ctx, `M-3 -63 Q-16 -63 -19 -49 L${-25 - sway} -13 Q-14 -6 -4 -12 L6 -24 L9 -55Z`, L.cloak);
+      sh(ctx, `M-3 -63 Q-16 -63 -19 -49 L${-25 - sway} -13 Q-14 -6 -4 -12 L6 -24 L9 -55Z`, paintOf(L.cloak, 'cloak'));
       ln(ctx, `M-14 -51 L${-22 - sway} -15`, tone(L.cloak, -0.23), 1.6);
-    } else if (face === 'down') sh(ctx, `M-10 -62 Q-20 -60 -22 -45 L${-26 - sway * 0.6} -14 Q-15 -5 1 -10 Q19 -7 ${23 + sway * 0.6} -14 L17 -51 Q14 -59 10 -62Z`, L.cloak);
+    } else if (face === 'down') sh(ctx, `M-10 -62 Q-20 -60 -22 -45 L${-26 - sway * 0.6} -14 Q-15 -5 1 -10 Q19 -7 ${23 + sway * 0.6} -14 L17 -51 Q14 -59 10 -62Z`, paintOf(L.cloak, 'cloak'));
   }
   function cloakOver(ctx, L, face, move, t) {
     if (!L.cloak) return;
     const trim = L.cloakTrim || null;
     const sway = Math.sin(t * 2.2) * 0.8 + move * 2;
     if (face === 'up') {
-      sh(ctx, `M-11 -62 Q0 -65 11 -62 Q17 -58 19 -44 L${22 + sway * 0.4} -15 Q0 ${-7 + sway * 0.3} ${-22 - sway * 0.4} -15 L-19 -44 Q-17 -58 -11 -62Z`, L.cloak);
+      sh(ctx, `M-11 -62 Q0 -65 11 -62 Q17 -58 19 -44 L${22 + sway * 0.4} -15 Q0 ${-7 + sway * 0.3} ${-22 - sway * 0.4} -15 L-19 -44 Q-17 -58 -11 -62Z`, paintOf(L.cloak, 'cloak'));
       ln(ctx, 'M-5 -58 Q-4 -36 -6 -16 M6 -58 Q5 -36 7 -16', tone(L.cloak, -0.18), 1.3);
       if (trim) ln(ctx, `M${-21 - sway * 0.4} -15.5 Q0 ${-7.5 + sway * 0.3} ${21 + sway * 0.4} -15.5`, trim, 1.8);
     } else if (face === 'down') {
-      sh(ctx, 'M-10 -62 Q-15 -62 -18 -57 L-22 -18 L-17 -16 L-9 -48 L0 -55 L9 -48 L17 -16 L22 -18 L18 -57 Q15 -62 10 -62 L0 -56Z', L.cloak);
+      sh(ctx, 'M-10 -62 Q-15 -62 -18 -57 L-22 -18 L-17 -16 L-9 -48 L0 -55 L9 -48 L17 -16 L22 -18 L18 -57 Q15 -62 10 -62 L0 -56Z', paintOf(L.cloak, 'cloak'));
       if (trim) ln(ctx, 'M-18 -18 L-9 -48 L0 -55 L9 -48 L18 -18', trim, 1.7);
       ov(ctx, 0, -55, 3.4, 3.4, PAL.gold, 1.25);
     } else {
-      sh(ctx, 'M-5 -61 Q-11 -63 -14 -55 L-17 -20 L-11 -16 L-4 -47 L6 -56Z', L.cloak);
+      sh(ctx, 'M-5 -61 Q-11 -63 -14 -55 L-17 -20 L-11 -16 L-4 -47 L6 -56Z', paintOf(L.cloak, 'cloak'));
       if (trim) ln(ctx, 'M-11 -18 L-4 -47 L6 -56', trim, 1.5);
       ov(ctx, 6, -55, 3, 3, PAL.gold, 1.1);
     }
+    if (ART?.role === 'hero') ART.v.costume(ctx, L, 'hero', face === 'left' || face === 'right', face === 'up', false);
   }
 
   /**
@@ -1029,6 +1047,8 @@
     const F = features(L);
     const C = clothes(L);
     const dress = Boolean(L.dress) && !L.armour && !P.mounted;
+    const outer = ART;
+    ART = P.art === 'v02' && G.v02 ? { v: G.v02, ctx, role: G.v02.ROLES.includes(P.role) ? P.role : 'local' } : null;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s, s);
@@ -1161,6 +1181,7 @@
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+    ART = outer;
   }
 
   /**
@@ -1572,5 +1593,5 @@
     };
   }
 
-  G.fig = { K, KY, INK, weaponTip, weaponArm, shieldPos, SKINS, HAIRS, EYES, BODY, CLOAKS, ROLE_LOOKS, SHOOTS, figure, horse, fallen, bust, features, contractOf, faceOf, num, defaultLook, troopLook, companionLook, heroLook, heroFrom, itemLook, dress, townLook, weapon, bow, crossbow };
+  G.fig = { K, KY, INK, trace, weaponTip, weaponArm, shieldPos, SKINS, HAIRS, EYES, BODY, CLOAKS, ROLE_LOOKS, SHOOTS, figure, horse, fallen, bust, features, contractOf, faceOf, num, defaultLook, troopLook, companionLook, heroLook, heroFrom, itemLook, dress, townLook, weapon, bow, crossbow };
 })(typeof window !== 'undefined' ? window : globalThis);
