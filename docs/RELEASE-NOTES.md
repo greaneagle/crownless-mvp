@@ -1,3 +1,14 @@
+## v7.7.0 — The appearance contract and the art setting (P14-01) · 2026-12-14
+
+### New
+- **Settings → Art:** Figures (Painted or Original) and Places (Weathered or Original), on this device only. The painted look arrives over the next builds; until then both draw the look you know.
+
+### Changed
+- Your look is kept in the new appearance ids (15 hair styles, 7 beards, a face's shape, eyes, nose, mouth and expression, markings), ready for the painted look. Nothing looks different yet. Randomise can now pick any of the new cuts and beards; for now they are drawn as their nearest classic ones.
+
+### Under the hood
+- `CL.character.originalOf` draws a look's ids with today's art; today's 81 faces, six cuts and four beards go there and back unchanged (a test walks all of them). `G.fig.contractOf` gives anyone's look (the hero, companions, troops, townsfolk, soldiers) in the same ids. `CL.gfx.art.style()` is the one place renderers ask which art to draw.
+
 ## v7.6.1 — Phase 14's baseline (P14-00) · 2026-12-14
 
 No change to play.
