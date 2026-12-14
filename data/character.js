@@ -201,6 +201,17 @@
         { id: 'focused', name: 'Focused' }, { id: 'wary', name: 'Wary' }, { id: 'grim', name: 'Grim' }, { id: 'sneer', name: 'Sneer' }, { id: 'scowl', name: 'Scowl' }
       ] }
     ],
+    // P14-09: each name culture's leanings over the shared face ids, for seeded people (troops, townsfolk):
+    // a weight added to every id's 1, so every face stays possible and cultures overlap. Never the hero's.
+    cultures: {
+      valedorn: { shape: { square: 2, oval: 2 }, eyes: { almond: 1, natural: 1 }, nose: { straight: 3 }, mouth: { natural: 1 } },
+      aurelian: { shape: { long: 3, chiseled: 1 }, eyes: { almond: 2 }, nose: { arched: 3, long: 2 }, mouth: { narrow: 1, thin: 1 } },
+      hrothmark: { shape: { broad: 3, square: 2 }, eyes: { hooded: 2 }, nose: { broad: 3 }, mouth: { wide: 2 } },
+      vessaro: { shape: { heart: 2, tapered: 2 }, eyes: { wide: 2, almond: 1 }, nose: { long: 3 }, mouth: { full: 1, narrow: 1 } },
+      ostrand: { shape: { long: 2, chiseled: 2 }, eyes: { hooded: 3 }, nose: { straight: 2 }, mouth: { thin: 3 } },
+      saltreach: { shape: { round: 3 }, eyes: { round: 2 }, nose: { button: 3 }, mouth: { full: 3 } },
+      border: { shape: { chiseled: 2, tapered: 2 }, eyes: { downturned: 2 }, nose: { arched: 2, broad: 1 }, mouth: { thin: 1, wide: 1 } }
+    },
     markings: [
       { id: 'freckles', name: 'Freckles' },
       { id: 'brow-scar', name: 'Brow scar' },

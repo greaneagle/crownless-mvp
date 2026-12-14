@@ -139,6 +139,59 @@ test('a portrait plan reads the contract and the headwear policy; a covering onl
   for (const L of looks) for (const [g, id] of P.plan(L).parts) assert.ok(CL.gfx.vectors.has(g, id), `${g}/${id} exists`);
 });
 
+// P14-09 (the modular-face pilot, tools/stonebridge-art/pipeline/P14-09-MODULAR-FACES.md): a head plate
+// and interchangeable parts under the contract's ids, each with its V02 counterpart.
+test('every painted face part has one contract id and a V02 counterpart, and fits the plate', () => {
+  const { CL } = loadGame();
+  const I = CL.gfx.vectorIndex;
+  const C = CL.character;
+  const ids = { eyes: C.EYE_SHAPES, nose: C.NOSES, mouth: C.MOUTHS };
+  const v02 = { eyes: CL.gfx.v02.EYES, nose: CL.gfx.v02.NOSES, mouth: CL.gfx.v02.LIPS };
+  assert.deepEqual([...CL.gfx.portrait.PARTS], ['eyes', 'nose', 'mouth']);
+  for (const h of CL.gfx.portrait.HEADS) assert.ok(I.heads[h], `heads/${h}`);
+  const plate = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', 'heads', 'oval.json'), 'utf8'));
+  for (const group of CL.gfx.portrait.PARTS) {
+    const list = Object.keys(I[group] || {});
+    assert.ok(list.length >= 2, `${group}: two parts at least`);
+    for (const id of list) {
+      assert.ok(ids[group].includes(id), `${group}/${id} is a contract id`);
+      assert.ok(v02[group][id], `${group}/${id} has a V02 counterpart`);
+      const r = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', group, `${id}.json`), 'utf8'));
+      const [x, y, w, h] = r.placement;
+      assert.ok(x >= 0 && y >= 0 && x + w <= plate.width && y + h <= plate.height, `${group}/${id} sits on the plate`);
+      assert.equal(w, r.width, `${group}/${id} keeps the plate's scale`);
+      assert.ok(typeof r.mask === 'string' && r.mask.startsWith('M') && r.feather > 0, `${group}/${id} has a soft edge`);
+      if (group === 'eyes') assert.equal(r.irises.length, 2, `${group}/${id}: two irises`);
+    }
+  }
+});
+
+test('a modular plan takes the plate and a part per group: the chosen id, else the default and the warp', () => {
+  const { CL } = loadGame();
+  const P = CL.gfx.portrait;
+  const contract = (face) => ({ hairStyle: 'bald', beardStyle: 'clean', markings: [], face: { shape: 'oval', eyes: 'almond', nose: 'straight', mouth: 'natural', expression: 'easy', ...face } });
+  const plan = (face, opts = { faces: 'modular' }) => P.plan({ seed: 3, female: true, contract: contract(face) }, { role: 'hero', ...opts });
+  const parts = (p) => JSON.parse(JSON.stringify(p.parts.map((x) => x.join('/'))));
+  // Whole studies stay the default.
+  assert.equal(P.faces, 'studies');
+  assert.deepEqual(parts(plan({}, {})), ['faces/woman']);
+  // Each group swaps alone.
+  assert.deepEqual(parts(plan({})), ['heads/oval', 'eyes/almond', 'nose/straight', 'mouth/natural']);
+  assert.deepEqual(parts(plan({ nose: 'broad' })), ['heads/oval', 'eyes/almond', 'nose/broad', 'mouth/natural']);
+  assert.deepEqual(parts(plan({ eyes: 'hooded', mouth: 'thin' })), ['heads/oval', 'eyes/hooded', 'nose/straight', 'mouth/thin']);
+  const p = plan({ eyes: 'hooded', nose: 'broad', mouth: 'thin' });
+  assert.deepEqual({ ...p.exact }, { eyes: true, nose: true, mouth: true });
+  assert.equal(p.study, 'oval+hooded+broad+thin', 'the face cache key carries the resolved parts');
+  // An id with no part yet: the default part, not exact (the warp shapes it).
+  const q = plan({ eyes: 'round', nose: 'button', mouth: 'full' });
+  assert.deepEqual(parts(q), ['heads/oval', 'eyes/almond', 'nose/straight', 'mouth/natural']);
+  assert.deepEqual({ ...q.exact }, { eyes: false, nose: false, mouth: false });
+  // The switch for the whole page (the pilot's) and its absence.
+  P.faces = 'modular';
+  assert.deepEqual(parts(plan({}, {})), ['heads/oval', 'eyes/almond', 'nose/straight', 'mouth/natural']);
+  P.faces = 'studies';
+});
+
 test('the image caches are bounded: data URLs by count and size', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'art', 'ui.js'), 'utf8');
   assert.match(src, /urls\.size > 400 \|\| urlBytes > URL_BYTES/);

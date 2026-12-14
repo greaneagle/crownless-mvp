@@ -301,7 +301,10 @@
       const lift = ex === 'curious' && sign > 0 ? 0.88 : ex === 'thoughtful' && sign < 0 ? 0.67 : 0;
       const innerDrop = tension?.inner ?? (ex === 'focused' ? 0.16 : warm ? -0.15 : 0.02);
       const top = browY - lift - (sign > 0 ? (tension?.raised ?? 0) : 0);
-      mark(ctx, `M${outer} ${top + 0.28} Q${x} ${top - (warm ? 1.31 : tension ? 0.42 : 0.78)} ${inner} ${top + innerDrop}`, shade, tension ? 1.27 : warm ? 0.88 : 1.05);
+      // P14-09: hooded eyes carry their painted counterpart's soft, straighter brow (lower, less arched).
+      const arch = (warm ? 1.31 : tension ? 0.42 : 0.78) * (E.fold ? 0.45 : 1);
+      const low = E.fold ? 0.32 : 0;
+      mark(ctx, `M${outer} ${top + 0.28 + low} Q${x} ${top - arch + low} ${inner} ${top + innerDrop + low}`, shade, tension ? 1.27 : warm ? 0.88 : 1.05);
       if (blink) {
         mark(ctx, `M${x - 1.73} ${eyeY} Q${x} ${eyeY + 0.92} ${x + 1.78} ${eyeY - 0.18}`, INK, 0.9);
         continue;

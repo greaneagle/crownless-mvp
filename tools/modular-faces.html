@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="../">
+<title>Modular faces (P14-09 pilot)</title>
+<!-- P14-09: the modular-face pilot (tools/stonebridge-art/pipeline/P14-09-MODULAR-FACES.md). One head
+     plate (art/vectors/heads/oval) with interchangeable eyes, noses and mouths (art/vectors/eyes, nose,
+     mouth), each under the appearance contract's id. Every combination is drawn twice from the same look:
+     the gameplay figure (Classic Tempera V02, front and profile) and the painted portrait. It loads the
+     game's own scripts (from index.html) and draws with them; serve the repository and open
+     http://localhost:8123/tools/modular-faces.html -->
+<style>
+body { margin: 0; background: #23201c; color: #ece6da; font: 14px/1.4 system-ui, sans-serif; }
+main { padding: 12px 16px; }
+h1 { font-size: 19px; margin: 4px 0 2px; }
+h2 { font-size: 16px; margin: 18px 0 6px; }
+p { margin: 2px 0 8px; color: #b9ae9c; max-width: 70em; }
+.grid { display: flex; flex-wrap: wrap; gap: 10px; }
+figure { margin: 0; background: #2f2b25; border-radius: 6px; padding: 6px; }
+figcaption { font-size: 12px; color: #cfc4b2; margin-top: 4px; max-width: 360px; }
+canvas { display: block; }
+#status { color: #e0b060; }
+</style>
+</head>
+<body>
+<main>
+<h1>Modular faces: the P14-09 pilot</h1>
+<p>One oval head plate. Eyes (almond, hooded), nose (straight, broad) and mouth (natural, thin) are separate traced parts under the appearance contract's ids. Each cell is one look: the V02 figure's head in front and in profile, then the painted portrait at close-up and at the menu's 64 px.</p>
+<p id="status">Loading the game's scripts…</p>
+<h2>All eight combinations (same head, skin, eyes' colour and expression)</h2>
+<div class="grid" id="combos"></div>
+<h2>Complexions (fair, medium, deep) with three expressions: relaxed, smiling, scowling</h2>
+<div class="grid" id="skins"></div>
+<h2>Layering: hair, a beard, headwear over covered ears</h2>
+<div class="grid" id="layers"></div>
+<h2>Close-up: the joins (520 px; mixed parts, a scowl and fair skin)</h2>
+<div class="grid" id="close"></div>
+<h2>Baselines: today's whole studies for the same looks</h2>
+<div class="grid" id="baselines"></div>
+</main>
+<script>
+(async function () {
+  'use strict';
+  const status = document.getElementById('status');
+  const html = await (await fetch('index.html')).text();
+  const srcs = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter((s) => !/js\/(main|fullscreen|tips)\.js$/.test(s));
+  for (const src of srcs) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error(src));
+      document.head.appendChild(s);
+    });
+  }
+  const CL = window.Crownless;
+  const G = CL.gfx;
+  if (CL.content?.init) CL.content.init();
+
+  const SKIN = { fair: '#f1c9a5', medium: '#c98f63', deep: '#7a4e33' };
+  const look = (face, extra = {}) => ({
+    seed: 41, female: true, skin: SKIN.medium, hair: '#6b4a2e', eyes: '#5a6e48', realm: 'valedorn', lookChosen: true, ...extra,
+    contract: { hairStyle: 'bald', beardStyle: 'clean', markings: [], ...(extra.contract || {}), face: { shape: 'oval', eyes: 'almond', nose: 'straight', mouth: 'natural', expression: 'easy', ...face } },
+  });
+
+  /** The V02 head, big, in a facing. */
+  function v02Head(ctx, x, y, size, L, face) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, size, size);
+    ctx.clip();
+    ctx.fillStyle = '#3a352e';
+    ctx.fillRect(x, y, size, size);
+    const k = size / 15; // the figure is about 43 units tall, its head the top 12
+    ctx.translate(x + size / 2, y + size / 2);
+    ctx.scale(k, k);
+    ctx.translate(0, 34.5);
+    G.fig.figure(ctx, 0, 0, L, { face, t: 0, reduced: true, art: 'v02', role: 'hero' });
+    ctx.restore();
+  }
+
+  /** Paint when the records are in (the loader settles once per batch). */
+  function portrait(L, size, opts) {
+    return new Promise((resolve) => {
+      const tryNow = () => {
+        const c = G.portrait.canvas(L, size, { role: 'hero', ...opts, onSettle: tryNow });
+        if (c) resolve(c);
+      };
+      tryNow();
+    });
+  }
+
+  async function cell(parent, L, caption, opts = {}) {
+    const fig = document.createElement('figure');
+    const c = document.createElement('canvas');
+    const W = 470;
+    const H = 230;
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    v02Head(ctx, 0, 0, 110, L, 'down');
+    v02Head(ctx, 0, 116, 110, L, 'right');
+    const big = await portrait(L, 230, { context: 'list', ...opts });
+    ctx.drawImage(big, 120, 0, 230, 230);
+    const small = await portrait(L, 64, { context: 'menu', ...opts });
+    ctx.drawImage(small, 360, 0, 64, 64);
+    const menu = await portrait(L, 110, { context: 'menu', ...opts });
+    ctx.drawImage(menu, 360, 72, 110, 110);
+    fig.appendChild(c);
+    const cap = document.createElement('figcaption');
+    cap.textContent = caption;
+    fig.appendChild(cap);
+    parent.appendChild(fig);
+  }
+
+  G.portrait.faces = 'modular';
+  const combos = document.getElementById('combos');
+  for (const eyes of ['almond', 'hooded']) {
+    for (const nose of ['straight', 'broad']) {
+      for (const mouth of ['natural', 'thin']) {
+        const swapped = [eyes !== 'almond' && 'eyes', nose !== 'straight' && 'nose', mouth !== 'natural' && 'mouth'].filter(Boolean);
+        const note = swapped.length === 0 ? 'donor A' : swapped.length === 3 ? 'donor B' : swapped.length === 1 ? `donor A, ${swapped[0]} swapped` : 'mixed';
+        await cell(combos, look({ eyes, nose, mouth }), `eyes ${eyes} · nose ${nose} · mouth ${mouth} (${note})`);
+      }
+    }
+  }
+  const skins = document.getElementById('skins');
+  for (const [name, skin] of Object.entries(SKIN)) {
+    for (const expression of ['easy', 'warm', 'scowl']) {
+      const f = name === 'medium' ? { eyes: 'hooded', nose: 'broad', mouth: 'thin' } : { eyes: 'almond', nose: 'straight', mouth: 'natural' };
+      await cell(skins, look({ ...f, expression }, { skin, eyes: name === 'deep' ? '#493427' : '#5a6e48' }), `${name} skin · ${expression} · ${f.eyes}/${f.nose}/${f.mouth}`);
+    }
+  }
+  const layered = document.getElementById('layers');
+  await cell(layered, look({ eyes: 'hooded', nose: 'straight', mouth: 'thin' }, { contract: { hairStyle: 'long' } }), 'long hair (record) · hooded/straight/thin');
+  await cell(layered, look({ eyes: 'almond', nose: 'broad', mouth: 'natural' }, { hat: 'coif', contract: { hairStyle: 'bun' } }), 'coif over the ears · almond/broad/natural');
+  await cell(layered, look({ eyes: 'hooded', nose: 'broad', mouth: 'natural', expression: 'grim' }, { female: false, beard: '#3b2a20', contract: { hairStyle: 'crop', beardStyle: 'short' } }), 'short beard, crop · hooded/broad/natural · grim');
+  await cell(layered, look({ eyes: 'round', nose: 'button', mouth: 'full' }), 'ids with no part yet: round/button/full (default parts, shaped by the warp)');
+
+  const close = document.getElementById('close');
+  for (const [f, extra, label] of [
+    [{ eyes: 'hooded', nose: 'straight', mouth: 'natural' }, {}, 'hooded/straight/natural · easy · medium'],
+    [{ eyes: 'almond', nose: 'broad', mouth: 'thin', expression: 'scowl' }, { skin: SKIN.fair }, 'almond/broad/thin · scowl · fair'],
+  ]) {
+    const fig = document.createElement('figure');
+    fig.appendChild(await portrait(look(f, extra), 520, { context: 'list' }));
+    const cap = document.createElement('figcaption');
+    cap.textContent = label;
+    fig.appendChild(cap);
+    close.appendChild(fig);
+  }
+
+  G.portrait.faces = 'studies';
+  G.portrait.clear();
+  const baselines = document.getElementById('baselines');
+  await cell(baselines, look({ eyes: 'almond', nose: 'straight', mouth: 'natural' }), 'today: the woman study, almond/straight/natural (warped)');
+  await cell(baselines, look({ eyes: 'hooded', nose: 'broad', mouth: 'thin' }), 'today: the woman study, hooded/broad/thin (warped)');
+  G.portrait.faces = 'modular';
+  status.textContent = 'Ready.';
+  document.body.dataset.ready = '1';
+})().catch((e) => {
+  document.getElementById('status').textContent = `Failed: ${e.message}`;
+  document.body.dataset.ready = 'error';
+});
+</script>
+</body>
+</html>

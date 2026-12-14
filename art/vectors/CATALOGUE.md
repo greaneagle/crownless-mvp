@@ -13,6 +13,19 @@ The JSON records contain the accepted render data for the lab. They preserve the
 
 The non-reference faces are isolated, traced painted studies. Their calibration anchors are in `runtime/stonebridge-portrait-rig.js`. An explicit Portrait face option is available for the five named role studies. The four additional masculine studies are selected by shape when the portrait face is set to Match Classic Tempera V02.
 
+## Modular faces (P14-09 pilot)
+
+One head plate and interchangeable parts, each under the appearance contract's id. Made by `tools/stonebridge-art/pipeline/modular_face.py` from the offline sources in `art-work/p14-09/` (`modular-face/oval-base-clean.png`, donor A `faces/valedorn-woman.png`, donor B `modular-face/oval-feature-donor-b.png`; ChatGPT ImageGen, 2026-12-14; checksums in `art-work/p14-09/SOURCES.md` and `modular-face/SOURCES.md`).
+
+| Record | From | Purpose |
+| --- | --- | --- |
+| `heads/oval` | the clean plate | The oval head with its eyes, brows, nose and mouth cleared. |
+| `eyes/almond`, `eyes/hooded` | donor A, donor B | Both eyes with lids, lashes, sockets and brows. |
+| `nose/straight`, `nose/broad` | donor A, donor B | Bridge, tip and alae. |
+| `mouth/natural`, `mouth/thin` | donor A, donor B | Both lips and their corners. |
+
+Each part is the donor's paint blended into the plate's skin at its edge (a harmonic correction), traced in the plate's frame and scale: `placement` on the plate, `mask` and `feather` for the soft edge drawn in Canvas, and the eyes' `irises` for the eye colour. The rig uses them when `faces` is `'modular'` (the pilot page `tools/modular-faces.html`); an id with no part takes the default part, shaped by the warp. The V02 figure draws the same ids (`G.v02.EYES`, `NOSES`, `LIPS`).
+
 ## Hair
 
 | Workshop id | Portrait source | Original fallback |

@@ -11,4 +11,4 @@ def write_study(path, record):
     for layer in ('underpaint', 'layers'):
         entries = ',\n    '.join(map(compact, record[layer]))
         fields.append(f'"{layer}": [\n    {entries}\n  ]')
-    path.write_text('{\n  ' + ',\n  '.join(fields) + '\n}\n', encoding='utf-8')
+    path.write_text('{\n  ' + ',\n  '.join(fields) + '\n}\n', encoding='utf-8', newline='\n')

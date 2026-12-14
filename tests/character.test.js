@@ -346,3 +346,43 @@ test('P14-08: Randomise reaches every hair style, beard and part of the face, an
   assert.equal(seen.marks.size, C.MARKINGS.length);
   assert.deepEqual([...seen.counts].sort(), [0, 1, 2]);
 });
+
+// P14-09: culture is a seeded leaning over the shared face ids, never a separate face: every id stays
+// possible in every culture, the culture's own likelier; seeded people carry it, a chosen look never.
+test('a culture leans over the shared face ids: every id possible, its own likelier, seeded, never the hero', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const leanings = CL.content.table('appearance').cultures;
+  const ids = { shape: C.FACE_SHAPES, eyes: C.EYE_SHAPES, nose: C.NOSES, mouth: C.MOUTHS };
+  assert.deepEqual(Object.keys(leanings).sort(), Object.keys(CL.content.table('cultures')).sort(), 'a leaning for every name culture');
+  const draws = (culture, n = 3000) => {
+    const rnd = CL.gfx.rng(77);
+    const count = { shape: {}, eyes: {}, nose: {}, mouth: {} };
+    for (let i = 0; i < n; i++) for (const [k, v] of Object.entries(C.cultureFace(culture, rnd))) count[k][v] = (count[k][v] || 0) + 1;
+    return count;
+  };
+  for (const [culture, lean] of Object.entries(leanings)) {
+    for (const [field, weights] of Object.entries(lean)) for (const id of Object.keys(weights)) assert.ok(ids[field].includes(id), `${culture} ${field} ${id} is a contract id`);
+    const count = draws(culture);
+    for (const [field, list] of Object.entries(ids)) for (const id of list) assert.ok(count[field][id] > 0, `${culture}: ${field} ${id} possible`);
+  }
+  // Leanings show: Hrothmark's broad noses, Saltreach's button noses, Ostrand's hooded eyes.
+  const h = draws('hrothmark');
+  const v = draws('valedorn');
+  assert.ok(h.nose.broad > 2 * v.nose.broad, 'Hrothmark leans broad');
+  assert.ok(draws('saltreach').nose.button > 2 * v.nose.button, 'Saltreach leans button');
+  assert.ok(draws('ostrand').eyes.hooded > 2 * v.eyes.hooded, 'Ostrand leans hooded');
+  // Seeded: the same seed, the same face.
+  assert.deepEqual(C.cultureFace('aurelian', CL.gfx.rng(5)), C.cultureFace('aurelian', CL.gfx.rng(5)));
+  // Troops and townsfolk carry their culture; their contract follows it; a chosen look keeps its own face.
+  const F = CL.gfx.fig;
+  const troops = Array.from({ length: 300 }, (_, i) => F.contractOf(F.troopLook('axeman', 'hrothmark', i + 1)).face.nose);
+  const levies = Array.from({ length: 300 }, (_, i) => F.contractOf(F.troopLook('levy', 'valedorn', i + 1)).face.nose);
+  assert.equal(F.troopLook('axeman', 'hrothmark', 1).culture, 'hrothmark');
+  assert.ok(troops.filter((n) => n === 'broad').length > 2 * levies.filter((n) => n === 'broad').length);
+  assert.equal(F.townLook('townsman', 4, 'valedorn').culture, 'valedorn');
+  const hero = { seed: 1, culture: 'hrothmark', lookChosen: true, contract: { hairStyle: 'short', beardStyle: 'clean', markings: [], face: { shape: 'oval', eyes: 'almond', nose: 'button', mouth: 'thin', expression: 'easy' } } };
+  assert.equal(F.contractOf(hero).face.nose, 'button');
+  const chosen = { seed: 1, culture: 'hrothmark', lookChosen: true, face: { shape: 0, brow: 0, nose: 0, mouth: 0 } };
+  assert.deepEqual(F.contractOf(chosen).face, F.contractOf({ ...chosen, culture: undefined }).face);
+});

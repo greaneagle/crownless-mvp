@@ -236,7 +236,11 @@
     if (L?.contract) return L.contract;
     const F = features(L);
     const f = L.face && typeof L.face === 'object' ? L.face : faceOf(`p|${L.seed ?? 1}`);
-    return CL.character.fromOriginal({ hairStyle: L.hairStyle, beardKind: F.beardKind, face: f, seed: num(`e|${L.seed ?? 1}`) });
+    const c = CL.character.fromOriginal({ hairStyle: L.hairStyle, beardKind: F.beardKind, face: f, seed: num(`e|${L.seed ?? 1}`) });
+    // P14-09: a seeded person of a culture (L.culture: troops, townsfolk) takes the culture's leanings
+    // over the shared face ids (the expression stays). Never a look someone chose.
+    if (!L.culture || L.lookChosen) return c;
+    return { ...c, face: { ...c.face, ...CL.character.cultureFace(L.culture, G.rng(num(`c|${L.seed ?? 1}|${L.culture}`))) } };
   }
 
   // ---- Heads (v0.7 units: the head's centre at (0, -78)) ----
@@ -1417,6 +1421,7 @@
       seed,
       female,
       realm: side,
+      culture,
       tabard: base.tabard ? side : null,
       skin: base.skin || SKINS[Math.floor(r() * (pale ? 3 : SKINS.length))],
       hair,
@@ -1588,6 +1593,7 @@
       ...base,
       tunic: base.tunic && !['townsman', 'townswoman', 'farmer', 'child'].includes(role) ? base.tunic : tunics[Math.floor(r() * tunics.length)],
       tabard: base.tabard ? realm : null,
+      culture: G.realm(realm).culture,
       female,
       dress: female && DRESSED.includes(role),
       face: faceOf(`town|${role}|${seed}`),

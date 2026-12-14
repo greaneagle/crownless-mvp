@@ -106,3 +106,65 @@ test('with the records out of reach the bust stays and nothing breaks; a later o
   expect(on.state).toBe('ready');
   expect(errors).toEqual([]);
 });
+
+// P14-09 (the modular-face pilot): one head plate and a part per group, each its own record. Swapping the
+// nose fetches the nose alone; each swap repaints one band (the eyes above the nose above the mouth).
+test('modular faces: the plate and its parts load; each swap fetches and repaints only its own part', async ({ page }) => {
+  const seen = watch(page);
+  await open(page);
+  seen.records.length = 0;
+  const paint = (face) =>
+    game(
+      page,
+      (CL, face) =>
+        new Promise((resolve) => {
+          const L = { seed: 41, female: true, skin: '#c98f63', eyes: '#5a6e48', realm: 'valedorn', lookChosen: true, contract: { hairStyle: 'bald', beardStyle: 'clean', markings: [], face: { shape: 'oval', expression: 'easy', ...face } } };
+          const attempt = () => {
+            const c = CL.gfx.portrait.canvas(L, 240, { role: 'hero', faces: 'modular', context: 'list' });
+            if (!c) return setTimeout(attempt, 50);
+            window.__faces ||= [];
+            window.__faces.push(c.getContext('2d').getImageData(0, 0, c.width, c.height));
+            resolve(window.__faces.length - 1);
+          };
+          attempt();
+        }),
+      face,
+    );
+  const a = await paint({ eyes: 'almond', nose: 'straight', mouth: 'natural' });
+  expect([...seen.records].sort()).toEqual(['eyes/almond.json', 'heads/oval.json', 'mouth/natural.json', 'nose/straight.json']);
+  seen.records.length = 0;
+  const b = await paint({ eyes: 'almond', nose: 'broad', mouth: 'natural' });
+  expect(seen.records).toEqual(['nose/broad.json']);
+  // Where each swap changes the portrait: one band each, the eyes above the nose above the mouth.
+  const band = (i, j) =>
+    game(
+      page,
+      (_CL, [i, j]) => {
+        const x = window.__faces[i];
+        const y = window.__faces[j];
+        const per = [];
+        for (let r = 0; r < x.height; r++) {
+          let n = 0;
+          for (let k = r * x.width * 4; k < (r + 1) * x.width * 4; k++) if (Math.abs(x.data[k] - y.data[k]) > 12) n++;
+          per.push(n);
+        }
+        const total = per.reduce((a, b) => a + b, 0);
+        const mid = per.reduce((a, n, r) => a + n * r, 0) / Math.max(1, total);
+        const near = per.reduce((a, n, r) => a + (Math.abs(r - mid) < x.height * 0.12 ? n : 0), 0);
+        return { total, mid: mid / x.height, near: near / Math.max(1, total) };
+      },
+      [i, j],
+    );
+  const c = await paint({ eyes: 'hooded', nose: 'straight', mouth: 'natural' });
+  const d = await paint({ eyes: 'almond', nose: 'straight', mouth: 'thin' });
+  const nose = await band(a, b);
+  const eyes = await band(a, c);
+  const mouth = await band(a, d);
+  for (const s of [nose, eyes, mouth]) {
+    expect(s.total).toBeGreaterThan(300);
+    expect(s.near).toBeGreaterThan(0.85);
+  }
+  expect(eyes.mid).toBeLessThan(nose.mid);
+  expect(nose.mid).toBeLessThan(mouth.mid);
+  expect(seen.images).toEqual([]);
+});
