@@ -1,5 +1,7 @@
 # P14-09 · Study requests for the image maker
 
+> **Updated face direction.** Follow the [modular-face addendum](P14-09-MODULAR-FACES.md) for the pilot and pause the full-face culture queue below. The hair and headwear requests still apply.
+
 _Written 2026-12-14 by Claude on `claude/p14-09-studies`. The owner chose this split: an agent with an image tool (ChatGPT/Codex, who made the handoff's studies) paints the images; Claude traces, fits and wires them into the game._
 
 ## What the game already has
