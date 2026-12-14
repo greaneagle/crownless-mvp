@@ -3,6 +3,7 @@
 // PNGs to docs/graphics-demo/p11-12/<label>/ (git-ignored, as the graphics demo's), at 960×540 and as a
 // landscape phone (812×375, device scale 3).
 //   node scripts/screens-storybook.js <label> [--scenes stonebridge-day,battle-40,…] [--profiles desktop,phone]
+//        [--phase p14]   (P14-00: the folder under docs/graphics-demo/, p11-12 by default)
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -64,6 +65,37 @@ for (const id of ['vessara', 'merrow', 'gullhaven', 'harrowgate', 'calder']) SCE
 for (const id of ['stonebridge', 'eastwatch', 'hrothgard', 'vessara', 'merrow', 'gullhaven', 'harrowgate', 'calder']) SCENES[`${id}-night`] = new Function('CL', `town(CL, '${id}', 23)`);
 for (const id of ['grass_field', 'forest_clearing', 'forest_wilds', 'river_ford', 'hill_slopes', 'tourney_lists', 'greywall_courtyard']) SCENES[`field-${id}`] = new Function('CL', `fieldOn(CL, '${id}')`);
 
+// P14-00: the rest of the Phase 14 baseline. A village has no scene of its own: its menu sits over the map.
+Object.assign(SCENES, {
+  'battle-100': (CL) => battle(CL, 100),
+  'map-fit': (CL) => mapAt(CL, 'fit'),
+  'map-1.6': (CL) => mapAt(CL, 1.6),
+  'map-2.4': (CL) => mapAt(CL, 2.4),
+  appearance: () => {
+    document.querySelector('#gearBtn')?.click();
+    setTimeout(() => {
+      const d = document.querySelector('#sheetLook');
+      if (d) d.open = true;
+      d?.scrollIntoView();
+    }, 300);
+  },
+  realm: (CL) => CL.ui.openRealm(),
+  creator: (CL) => CL.ui.changeMode('create'),
+});
+for (const id of ['oakford', 'brindle', 'marlow']) SCENES[`village-${id}`] = new Function('CL', `village(CL, '${id}')`);
+
+function village(CL, id) {
+  const s = CL.content.get('settlements', id);
+  Object.assign(CL.campaign.world, { x: s.mapX, y: s.mapY, location: id });
+  if (CL.game.town) CL.town.leave?.();
+  CL.town.enterPlace(id);
+  CL.mapView.state.following = true;
+  CL.mapView.setZoom(CL.mapView.state.zoom); // centres the map behind the menu on the village
+}
+function mapAt(CL, z) {
+  CL.ui.changeMode('map');
+  CL.mapView.setZoom(z === 'fit' ? CL.mapView.fitZoom() : z);
+}
 function fieldOn(CL, id) {
   const m = CL.content.get('battle_maps', id);
   CL.combat.setActiveCap(40);
@@ -120,7 +152,7 @@ async function shoot(browser, profile, scene, dir) {
   await page.locator('#primaryBtn').click();
   await waitMode(page, 'settlement');
   // The scene and its helpers run in the page (they are plain functions of CL).
-  await page.evaluate(`(() => { document.querySelector('#stage').dataset.dev = 'off'; const town = ${town}; const battle = ${battle}; const gallery = ${gallery}; const fieldOn = ${fieldOn}; (${SCENES[scene]})(window.Crownless); })()`);
+  await page.evaluate(`(() => { document.querySelector('#stage').dataset.dev = 'off'; const town = ${town}; const battle = ${battle}; const gallery = ${gallery}; const fieldOn = ${fieldOn}; const village = ${village}; const mapAt = ${mapAt}; (${SCENES[scene]})(window.Crownless); })()`);
   await page.waitForTimeout(scene.startsWith('battle') || scene.startsWith('siege') || scene.startsWith('field') ? 6000 : 1500);
   const file = path.join(dir, `${profile}-${scene}.png`);
   await page.screenshot({ path: file });
@@ -128,8 +160,8 @@ async function shoot(browser, profile, scene, dir) {
   return file;
 }
 
-async function run(label, scenes, profiles) {
-  const dir = path.join(ROOT, 'docs', 'graphics-demo', 'p11-12', label);
+async function run(label, scenes, profiles, phase = 'p11-12') {
+  const dir = path.join(ROOT, 'docs', 'graphics-demo', phase, label);
   fs.mkdirSync(dir, { recursive: true });
   const server = spawn(process.execPath, [path.join(ROOT, 'scripts/static-server.js'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 500));
@@ -153,7 +185,7 @@ if (require.main === module) {
   const label = args[0] && !args[0].startsWith('--') ? args[0] : 'shots';
   const scenes = opt('--scenes') ? opt('--scenes').split(',') : Object.keys(SCENES);
   const profiles = opt('--profiles') ? opt('--profiles').split(',') : ['desktop', 'phone'];
-  run(label, scenes, profiles).then((files) => console.log(files.map((f) => path.relative(ROOT, f)).join('\n')));
+  run(label, scenes, profiles, opt('--phase')).then((files) => console.log(files.map((f) => path.relative(ROOT, f)).join('\n')));
 }
 
 module.exports = { run, SCENES };

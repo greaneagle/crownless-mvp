@@ -4,6 +4,8 @@
 
 _From P10-G1 (4.10.0), decision D-P10k._ Everything the game shows is drawn in code by the art kit in `js/art/`. There are no image files to make, generate, crop or recolour. To see every part, open **Debug → Art gallery**: each realm's troops at battle size and enlarged, turning and cycling poses, plus the hero, the companions, townsfolk, buildings by culture, nature and props.
 
+> **Vector records (D-P14a, 2026-12-14, amends D-P10k).** Approved painted studies may be made with any tool offline and traced into **vector records**: JSON files of SVG-style path strings and `#rrggbb` colours in painting order, drawn on Canvas. The source images, cutouts and proofs stay in the local, ignored `art-work/`. The game still ships no raster image and requests none. The records live in `tools/stonebridge-art/artwork/` (the Phase 14 lab, from 7.6.1) and later in `art/vectors/`; `tests/assets.test.js` checks that every record parses, has the record shape, holds only path commands and colours, and stays inside a size budget. Raising the budget is a deliberate change to that test. How to make and fit a study: `tools/stonebridge-art/pipeline/README.md`.
+
 This guide is for whoever adds to the art next, human or agent.
 
 ## The rules

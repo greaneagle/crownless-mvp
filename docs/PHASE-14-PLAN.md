@@ -54,7 +54,7 @@ Then P14-T.
 
 ---
 
-### P14-00 · Baseline, the handoff landed, the rule amended (S) — 7.6.1
+### P14-00 · Baseline, the handoff landed, the rule amended (S) — 7.6.1; ✅ Done in 7.6.1
 
 **Outcome.**
 - The lab lands on `main` under `tools/stonebridge-art/` as the reference (merge `codex/p14-graphics-handover`, rebased on the current `main`). Its build and browser check still run.
@@ -65,6 +65,14 @@ Then P14-T.
 **Tests.** `tests/assets.test.js` allows the vector folders and still refuses images. Run `npm test` and lint.
 
 **Brief.** Start from the branch's `GRAPHICS-HANDOFF.md`, `tests/assets.test.js`, `scripts/` benchmarks (port 8139), `docs/STORYBOOK-INTEGRATION.md`.
+
+**Done (7.6.1, 2026-12-14).**
+- The handoff is merged (`--no-ff`, Codex's commit kept); its note is folded into P14-00's. The lab builds against the current engine and its browser check passes at desktop and phone size.
+- `tests/assets.test.js` checks every vector record: JSON with a path silhouette and `[colour, path]` layers only, no embedded image or link, at most 8 MiB a record and 56 MiB in all (47.3 MiB today; raising it is a deliberate change). `docs/ART-STYLE.md` states D-P14a.
+- `scripts/screens-storybook.js` gained the missing scenes and `--phase`; 98 screenshots of Original are kept locally in `docs/graphics-demo/p14/p14-00-original/`.
+- `scripts/bench-browser.js` gained `phone4x` (the phone with its CPU slowed 4×) and `--surfaces` (town, map, opening Party with 40 soldiers). The numbers are in `docs/PHASE-14-VALIDATION.md`.
+- Found for later tasks: villages have no scene of their own (their menu sits over the map, so P14-05's village item belongs to P14-11); the lab draws with `Path2D`, which the engine and its Node tests avoid (`trace()`); the bake cache is one map with a limit per call; the portrait data-URL cache can hold 400 large images.
+- `npm test` 1,263 pass; lint clean (the 2 old warnings, the lab's 16 infos); `art.spec.js` 18 pass.
 
 ---
 
