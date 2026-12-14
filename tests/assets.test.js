@@ -60,6 +60,40 @@ test('no code or data names an image file, a sprite tile or sprite frames', () =
   for (const i of webManifest.icons || []) assert.ok(ICONS.includes(i.src.replace(/^\.?\//, '')), `manifest icon ${i.src}`);
 });
 
+// D-P14a (P14-00): painted studies traced offline into vector records. Each is JSON: SVG-style path
+// strings and #rrggbb colours in painting order, drawn on Canvas. Never an embedded image or a URL. The
+// budget keeps growth a deliberate choice (D-P14d ships them at full detail, loaded lazily).
+const VECTOR_DIRS = ['tools/stonebridge-art/artwork', 'art/vectors'];
+const VECTOR_BUDGET = { file: 8 * 2 ** 20, total: 56 * 2 ** 20 }; // bytes; the handoff's 43 records are 47.3 MiB
+const PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/;
+const HEX = /^#[0-9a-f]{6}$/i;
+
+test('vector records (D-P14a): JSON paths and colours only, inside the budget', () => {
+  const files = shippedFiles().filter((f) => VECTOR_DIRS.some((d) => f.startsWith(`${d}/`)));
+  for (const f of files) assert.match(f, /\.(json|md)$/, `${f}: only JSON records (and their catalogue) in a vector folder`);
+  const records = files.filter((f) => f.endsWith('.json'));
+  assert.ok(records.length >= 43, `the handoff's records are tracked (${records.length})`);
+  let total = 0;
+  for (const rel of records) {
+    const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    const bytes = Buffer.byteLength(text);
+    total += bytes;
+    assert.ok(bytes <= VECTOR_BUDGET.file, `${rel}: ${bytes} bytes, over the per-record budget`);
+    assert.doesNotMatch(text, /data:|base64|<image|https?:\/\//i, `${rel}: an embedded image or a link`);
+    const r = JSON.parse(text);
+    assert.ok(Number.isFinite(r.width) && Number.isFinite(r.height), `${rel}: width and height`);
+    assert.ok(typeof r.silhouette === 'string' && PATH.test(r.silhouette), `${rel}: a path silhouette`);
+    if (r.spriteSilhouette !== undefined) assert.ok(typeof r.spriteSilhouette === 'string' && PATH.test(r.spriteSilhouette), `${rel}: a path sprite silhouette`);
+    for (const k of ['underpaint', 'layers']) {
+      assert.ok(Array.isArray(r[k]) && r[k].length, `${rel}: ${k}`);
+      for (const e of r[k]) {
+        assert.ok(Array.isArray(e) && e.length === 2 && HEX.test(e[0]) && typeof e[1] === 'string' && PATH.test(e[1]), `${rel}: ${k} holds [colour, path] only`);
+      }
+    }
+  }
+  assert.ok(total <= VECTOR_BUDGET.total, `vector records ${total} bytes, over the total budget`);
+});
+
 test('no runtime dependencies: the page loads only its own files', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   for (const m of html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)) {
