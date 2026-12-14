@@ -1,3 +1,11 @@
+## v7.9.0 — Painted figures in battle (P14-03) · 2026-12-14
+
+### New
+- **Painted battles.** Every soldier, rider, archer, lord and tournament fighter, and your hero, is drawn in the painted style in battle, in every pose and when fallen. Settings → Art → Figures → Original brings back the old figures. Battles play exactly the same either way.
+
+### Under the hood
+- Every baked soldier frame is keyed by the art style; the battle's frames keep their own cache, so a town or the map no longer trims them. A test plays a field battle, a siege and a tournament bout undrawn, drawn painted and drawn original, and all three end the same.
+
 ## v7.8.0 — Painted figures in town (P14-02) · 2026-12-14
 
 ### New

@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.9.0 (P14-03; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| A battle of 40 and one of 200 on the owner's phone, Figures Painted then Original (Debug → Battle benchmark) | The painted soldiers read at phone size; frame time within about 10% of Original (headless phone 4×: up to 13% at size 40) |
+
 **For 7.8.0 (P14-02; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | What to look for |

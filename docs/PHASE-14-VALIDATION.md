@@ -59,3 +59,25 @@ Town surfaces, `node scripts/bench-browser.js 10 --surfaces town,town-hrothgard`
 | Hrothgard | 60 · 1.60 (1.9) · 16.8 · 18 | 60 · 1.21 (1.4) · 16.7 · 15 | 18 · 8.9 (10.7) · 66.7 · 16 | 20 · 6.7 (8.1) · 50.1 · 16 |
 
 The painted heads and hair add about 30% to the town's drawing (+2.4 ms a frame on the slowed phone); Original matches the P14-00 baseline. Not tuned: baking each person's head per look is the step if the owner's phone shows it. Screenshots (local, git-ignored): `docs/graphics-demo/p14/p14-02-painted/` and `p14-02-original/`.
+
+## P14-03 (7.9.0): painted figures in battle
+
+The P14-00 command (`node scripts/bench-browser.js 15 --sizes 40,100,150,200 --profiles desktop,phone4x --sharpness balanced --scenarios mixed,mounted,siege`), Painted (the default) and `--art original`, one run each, the same day: fps · draw ms · frame p95 ms.
+
+| Scenario | Size | Desktop painted | Desktop original | Phone 4× painted | Phone 4× original |
+|---|---|---|---|---|---|
+| mixed | 40 | 60 · 1.3 · 16.7 | 60 · 1.1 · 16.7 | 37 · 6.6 · 33.4 | 41 · 5.4 · 33.4 |
+| mixed | 100 | 60 · 0.8 · 16.8 | 60 · 0.8 · 16.8 | 39 · 4 · 33.4 | 40 · 3.6 · 33.4 |
+| mixed | 150 | 60 · 0.9 · 16.7 | 60 · 0.8 · 16.8 | 33 · 4.3 · 33.4 | 35 · 3.8 · 33.4 |
+| mixed | 200 | 60 · 1.1 · 16.7 | 60 · 1 · 16.7 | 26 · 6.1 · 50 | 26 · 5.4 · 50 |
+| mounted | 40 | 60 · 1.3 · 16.8 | 60 · 1 · 16.7 | 36 · 6.7 · 33.4 | 38 · 5.8 · 33.4 |
+| mounted | 100 | 60 · 0.8 · 16.7 | 60 · 0.7 · 16.7 | 37 · 4.1 · 33.4 | 34 · 4.3 · 49.9 |
+| mounted | 150 | 60 · 0.9 · 16.8 | 60 · 0.8 · 16.7 | 32 · 4.4 · 33.4 | 33 · 4.2 · 33.4 |
+| mounted | 200 | 60 · 1.2 · 16.7 | 60 · 1 · 16.8 | 25 · 6.2 · 50.1 | 26 · 5.6 · 50 |
+| siege | 40 | 60 · 1.2 · 16.7 | 60 · 1 · 16.7 | 37 · 6.5 · 33.4 | 42 · 5.3 · 33.4 |
+| siege | 100 | 60 · 0.8 · 16.7 | 60 · 0.8 · 16.8 | 40 · 4.3 · 33.4 | 42 · 3.8 · 33.4 |
+| siege | 150 | 60 · 1 · 16.7 | 60 · 0.9 · 16.7 | 32 · 5 · 33.4 | 34 · 4.5 · 33.4 |
+| siege | 200 | 60 · 1 · 16.7 | 60 · 1 · 16.8 | 27 · 5.4 · 50 | 29 · 5 · 50 |
+
+Desktop holds 60 fps everywhere. On the slowed phone every row is within 10% of the P14-00 baseline (the worst a siege of 40: 37 fps against 41). Against the same day's Original, sizes 100–200 are within 0–8% (their action frames are baked); size 40 costs 5–13% in frame time, where fighting soldiers are drawn live with their painted heads. Recorded for M9; the step if it matters is baking each painted head per look and facing. The bake pools: about 100–370 battle frames per battle, as before.
+
