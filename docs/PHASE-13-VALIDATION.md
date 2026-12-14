@@ -86,9 +86,23 @@ It passed 4 times in a row at each size. `tests/browser/opening.spec.js` keeps P
 | `origins` | passes (13 s) |
 | `campaign-bots` | passes (4 min 45 s) |
 | Prototype G (10 days, 6 seeds) | runs clean on both builds (above) |
-| `gate-d-campaigns` | not run: about 41 minutes, waiting for the owner's yes (`docs/PENDING-CHECKS.md`) |
+| `gate-d-campaigns` | passes in the night run (below): 42 campaigns, 7 a kingdom, every ending reached, no soft-lock |
 
 The full browser suite: 401 passed, 12 skipped, 5 failed. Run alone, `battle-size` passes. Four fail on `main` too, outside this task: `gear`'s sheet text (desktop and phone), `surgeon` on the phone, and `art`'s tournament loaner kit on desktop (the bout's buttons time out; it passed in P13-05's run).
+
+### The night run (2026-12-14, build 13d75dc; asked for by the owner)
+
+The whole slow suite, the three 30-year world runs side by side, the 360-day XP pace, Prototype G in full (60 days, 6 seeds), then the full browser suite. Every failure was run alone once, and compared with the last night run (2026-12-09, 7.0.x).
+
+| Run | Result |
+|---|---|
+| Whole slow suite (24 tests, 86 min) | 16 pass. Both opening tests pass: `gate-d-campaigns` (42 campaigns, every ending) and `origins` (5 × 6 through the rescue to the delivery). The 8 failures all failed on 2026-12-09 too, for the same reasons: `battle-extras` (the shield wall against crossbows, 0% against 0%); `battle-parity`'s Auto outnumbered row (0% against 11%) and siege attack (0% against 18%); `happenings-bots` (its time guard under the run's load; passes alone); `long-run.test` (half the land); the Phase 8 exit (Ulfstead granted to a lord, not the player); Prototype D (retaken for Hrothmark); Prototype F (the stale "2 days" text). Five that failed on 2026-12-09 now pass: fought battles, big battles, new campaigns, the Phase 7 exit seeds 1 and 2 |
+| 30-year world runs, seeds 1–3 (103–117 min each) | Only the half-the-land invariant, inherited: seed 1 Hrothmark 57% (Aurelian 52% on day 1,685), seed 2 Valedorn 71%, seed 3 Hrothmark 69%. Seed 3 was clean on 2026-12-09. Saves 181–195 KB; 444–508 ms a day |
+| XP pace, `progression.js 360 3` (165 min) | No style stalls. Level 20 by day 140–244 for every style and seed; level 25 by day 218–322 for presets, expert and landed; level 30 only for landed (day 308–323); level 40 for none. Hands-off and ruler end the year at 23–24 |
+| Prototype G in full, 60 days, 6 seeds (66 min) | 0.00 forced screens per 10 days for every style. Every style resumes 6 of 6. Warnings: landed 9 (22 on 2026-12-09), presets 5, expert 3, fighter 3, merchant 18. The fighting styles now end with 24–41 soldiers (2–7 on 2026-12-09). The landed style is sworn in all 6 but holds no land in 60 days, as before |
+| Full browser suite (8 min, port 8131) | 402 passed, 12 skipped, 4 failed. `archery`'s out of arrows (desktop) passes alone. `gear` (desktop and phone) and `surgeon` (phone) fail on `main` too. `art`'s loaner kit passed this time |
+
+Nothing in the night run touches the opening. What stays open is the inherited world balance and test text listed in `docs/PENDING-CHECKS.md`.
 
 ### Open
 
