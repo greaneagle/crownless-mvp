@@ -1,3 +1,10 @@
+## v7.10.0 — The portrait engine (P14-06) · 2026-12-14
+
+No change you can see yet.
+
+### Under the hood
+- The painted portraits' engine: any look can be painted as a face from the painted studies, which now live in `art/vectors/` and are downloaded only when a painted portrait is shown (nothing on the street, in battle or on the map). Portraits in the game still show the drawn bust; the painted ones arrive in the next builds. Image caches now have a size limit, so long lists of large portraits stay light on a phone.
+
 ## v7.9.0 — Painted figures in battle (P14-03) · 2026-12-14
 
 ### New

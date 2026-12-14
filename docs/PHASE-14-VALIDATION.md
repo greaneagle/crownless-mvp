@@ -81,3 +81,15 @@ The P14-00 command (`node scripts/bench-browser.js 15 --sizes 40,100,150,200 --p
 
 Desktop holds 60 fps everywhere. On the slowed phone every row is within 10% of the P14-00 baseline (the worst a siege of 40: 37 fps against 41). Against the same day's Original, sizes 100–200 are within 0–8% (their action frames are baked); size 40 costs 5–13% in frame time, where fighting soldiers are drawn live with their painted heads. Recorded for M9; the step if it matters is baking each painted head per look and facing. The bake pools: about 100–370 battle frames per battle, as before.
 
+## P14-06 (7.10.0): the portrait engine
+
+A 192 px painted portrait of three different looks (`G.portrait.canvas`), headless Chromium, the same machine:
+
+| | Desktop | Phone 4× |
+|---|---|---|
+| First open (fetch, parse, paint of four records) | 280–310 ms | 1.4–1.8 s |
+| Second open (cached) | 0.1 ms | 0.1 ms |
+| A new size from loaded records | 40 ms | about 200 ms |
+
+JS heap about +8 MB for 11 MB of records (CDP `Runtime.getHeapUsage` after a collection); finished portraits 5 MB of pixels at the phone's scale 3; three face bases 7.6 MB. The street, a battle and the map fetch no record (`tests/browser/portrait.spec.js`).
+
