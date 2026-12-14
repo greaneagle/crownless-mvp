@@ -1,3 +1,8 @@
+## v7.11.0 — The hero's painted portrait (P14-07) · 2026-12-14
+
+### Art
+- Your hero's portrait is painted (Settings → Art → Figures: Painted): on your sheet (Party), in Appearance, across from whoever you talk to, and beside "Where you stand" in the Journal. The first time, the old drawn portrait shows for a moment while the painting loads. "Show my gear" in Appearance shows the same face with or without your helmet. With Figures Original, every portrait stays as before.
+
 ## v7.10.0 — The portrait engine (P14-06) · 2026-12-14
 
 No change you can see yet.

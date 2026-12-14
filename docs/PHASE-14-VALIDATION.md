@@ -93,3 +93,6 @@ A 192 px painted portrait of three different looks (`G.portrait.canvas`), headle
 
 JS heap about +8 MB for 11 MB of records (CDP `Runtime.getHeapUsage` after a collection); finished portraits 5 MB of pixels at the phone's scale 3; three face bases 7.6 MB. The street, a battle and the map fetch no record (`tests/browser/portrait.spec.js`).
 
+## P14-07 (7.11.0): the hero's painted portrait
+
+The hero's portrait in Party's sheet, Appearance (gear on and off), a conversation and the Journal, painted by Settings → Art, the bust while its records load; the creator keeps the bust until P14-08. `tests/browser/hero-portrait.spec.js` (desktop and phone): the lab's seed 9728740 (braided crown, blond, goatee) painted in all four, the gear toggle the same face study with the nasal helm and plume worn or none, the street's hero unchanged and no record asked for there; Figures Original keeps the bust and fetches nothing. Screenshots (local): `docs/graphics-demo/p14/p14-07/`.
