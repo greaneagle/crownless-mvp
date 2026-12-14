@@ -19,6 +19,7 @@ function fakeCtx() {
     fillText: () => calls.fill++,
     drawImage: () => calls.drawImage++,
     createRadialGradient: () => gradient,
+    createLinearGradient: () => gradient,
     measureText: (t) => ({ width: String(t).length * 6 }),
   };
   return new Proxy(target, {
