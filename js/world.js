@@ -345,8 +345,10 @@
    * the hit radius is the same 28 px at every zoom.
    */
   function targetAt(px, py) {
-    // Moving parties first: they can stand on top of places.
-    for (const p of CL.campaign.parties || []) {
+    // Moving parties first: they can stand on top of places. P13-T: a story band first among them (the
+    // rescue's robbers win a tap on their marked hideout over a patrol passing through).
+    const parties = [...(CL.campaign.parties || [])].sort((a, b) => Number(Boolean(b.questTag)) - Number(Boolean(a.questTag)));
+    for (const p of parties) {
       if (!CL.sight.playerSees(CL.campaign, p)) continue; // only parties the company can see (P7-04)
       const { x: sx, y: sy } = partyDrawPos(p);
       if (Math.hypot(px - sx, py - sy) <= HIT_RADIUS_PX * 0.8) return { type: 'party', id: p.id, x: p.x, y: p.y };

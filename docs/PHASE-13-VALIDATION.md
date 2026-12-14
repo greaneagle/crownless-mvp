@@ -28,3 +28,82 @@ _The measurements of Phase 13's tasks, from the baseline (P13-00) to the guided 
 - **Cards:** 2–5 of the beginner guide's cards before the first fight.
 - **One scout start in three** (seed 3 in both realms) ended its quest with no fight and then reached none in Q1 within the bot's 300 steps.
 - **P13-T compares the guided opening against this table,** with Prototype G's forced screens for the first 10 days (plan §3, P13-T).
+
+## The guided opening's acceptance (P13-T, 7.6.0)
+
+Run on 7.5.0 plus P13-T's fixes, 2026-12-14. The roadmap's §3.4 checks, each with where it is kept.
+
+### Every realm and origin, headless
+
+`tests/slow/origins.test.js`: all 30 combinations (5 origins × 6 realms) are played by the story bot from creation through the rescue to the handoff. Every one finishes with one sealed letter, Q1 begun and the end state within `origin_rules.band`: gold 81–126, 3 soldiers, gear 42–77, level 1, renown 5. It passes in 13 s. The `plain` start for bots and scripts is kept: it begins right after the rescue with the letter, no men and no edges (`js/story.js` `opening`, `tests/origins.test.js`).
+
+### The opening against the P13-00 baseline
+
+`node scripts/opening-baseline.js 3` (now also timing the handoff), same seeds and method as the baseline above:
+
+| | Baseline (7.0.1) | Guided opening |
+|---|---|---|
+| Game hours to the first fight | 4.4–20.8, by origin | 4.8 for every origin and both realms |
+| Fought within the bot's 300 steps | 28 of 30 | 30 of 30 |
+| Screens before the first fight | 1–3 | 1 (the encounter) |
+| Guide cards before the first fight | 2–5 | 1 (the giver's card; the rest are the fight's own steps) |
+| Conversations / choices | 1–7 / 1–13 | 1 / 2 |
+| Rides | 1–4 | 1 |
+| To the handoff | — | 4.8 hours, 1 screen, 2 cards |
+
+The first fight now comes at the same moment for everyone, and sooner for every origin but the farmhand.
+
+### Prototype G's forced screens, the first 10 days
+
+`node scripts/prototype-g.js 10 6` on 7.0.1 and on 7.5.0: **0.00 forced screens per 10 days in every style on both**, and the same outcomes throughout (money, soldiers, renown, wins). Prototype G starts plain, so it begins after the opening on both builds: the opening adds nothing to its forced screens. The opening's own screens are in the table above. The budget is the owner's.
+
+### By real input, desktop and landscape phone
+
+`tests/browser/opening-play.spec.js`: a real new game (the scout, Valedorn), from the creation screen:
+- Leave is refused with Edda's words and the card;
+- the page is reloaded halfway through gathering men (Continue: the same stage, men and volunteers);
+- a wrong road gets Tam's line, and the corrected tap rides to the robbers;
+- a loss sets the company back at Oakford with nothing taken. The loss is set up (the hero falls at once), as in P13-03's test; the retry is fought by hand;
+- Hob's letter and the scout's Agility;
+- a reload after the rescue, and the Journal showing the delivery.
+
+It passed 4 times in a row at each size. `tests/browser/opening.spec.js` keeps P13-01 to P13-04's checks, among them the whole opening fought by hand.
+
+### Save and reload, and after the rescue
+
+`tests/opening-validation.test.js`:
+- **A reload at every beat.** Each beat resumes its stage. The card is not shown twice for one stage, the witness joins once, the volunteers are counted across reloads, and a stray once told stays told. The robbers stand on the hideout, and come back there if lost. The driver's scene comes back, and the scout's edge is given once. After the rescue, no hold, route or scene is left.
+- **After the rescue.** Ride to Stonebridge, deliver a letter to Highmere for a contract, reload, and the Journal still reads "Take the sealed letter to Elder Maren in Stonebridge. Marked on the map: Stonebridge." Back in Stonebridge the elder takes the letter, and Q2 can be taken in Eastwatch.
+
+### Found and fixed in P13-T
+
+- **A patrol standing on the hideout took the tap.** A tap on the old mill's mark could pick a passing patrol rather than the robbers. A story band now wins a tap over other parties at the same spot (`js/world.js` `targetAt`).
+
+### Slow suites
+
+| Suite | Result |
+|---|---|
+| `origins` | passes (13 s) |
+| `campaign-bots` | passes (4 min 45 s) |
+| Prototype G (10 days, 6 seeds) | runs clean on both builds (above) |
+| `gate-d-campaigns` | passes in the night run (below): 42 campaigns, 7 a kingdom, every ending reached, no soft-lock |
+
+The full browser suite: 401 passed, 12 skipped, 5 failed. Run alone, `battle-size` passes. Four fail on `main` too, outside this task: `gear`'s sheet text (desktop and phone), `surgeon` on the phone, and `art`'s tournament loaner kit on desktop (the bout's buttons time out; it passed in P13-05's run).
+
+### The night run (2026-12-14, build 13d75dc; asked for by the owner)
+
+The whole slow suite, the three 30-year world runs side by side, the 360-day XP pace, Prototype G in full (60 days, 6 seeds), then the full browser suite. Every failure was run alone once, and compared with the last night run (2026-12-09, 7.0.x).
+
+| Run | Result |
+|---|---|
+| Whole slow suite (24 tests, 86 min) | 16 pass. Both opening tests pass: `gate-d-campaigns` (42 campaigns, every ending) and `origins` (5 × 6 through the rescue to the delivery). The 8 failures all failed on 2026-12-09 too, for the same reasons: `battle-extras` (the shield wall against crossbows, 0% against 0%); `battle-parity`'s Auto outnumbered row (0% against 11%) and siege attack (0% against 18%); `happenings-bots` (its time guard under the run's load; passes alone); `long-run.test` (half the land); the Phase 8 exit (Ulfstead granted to a lord, not the player); Prototype D (retaken for Hrothmark); Prototype F (the stale "2 days" text). Five that failed on 2026-12-09 now pass: fought battles, big battles, new campaigns, the Phase 7 exit seeds 1 and 2 |
+| 30-year world runs, seeds 1–3 (103–117 min each) | Only the half-the-land invariant, inherited: seed 1 Hrothmark 57% (Aurelian 52% on day 1,685), seed 2 Valedorn 71%, seed 3 Hrothmark 69%. Seed 3 was clean on 2026-12-09. Saves 181–195 KB; 444–508 ms a day |
+| XP pace, `progression.js 360 3` (165 min) | No style stalls. Level 20 by day 140–244 for every style and seed; level 25 by day 218–322 for presets, expert and landed; level 30 only for landed (day 308–323); level 40 for none. Hands-off and ruler end the year at 23–24 |
+| Prototype G in full, 60 days, 6 seeds (66 min) | 0.00 forced screens per 10 days for every style. Every style resumes 6 of 6. Warnings: landed 9 (22 on 2026-12-09), presets 5, expert 3, fighter 3, merchant 18. The fighting styles now end with 24–41 soldiers (2–7 on 2026-12-09). The landed style is sworn in all 6 but holds no land in 60 days, as before |
+| Full browser suite (8 min, port 8131) | 402 passed, 12 skipped, 4 failed. `archery`'s out of arrows (desktop) passes alone. `gear` (desktop and phone) and `surgeon` (phone) fail on `main` too. `art`'s loaner kit passed this time |
+
+Nothing in the night run touches the opening. What stays open is the inherited world balance and test text listed in `docs/PENDING-CHECKS.md`.
+
+### Open
+
+- **The owner's new-player play (M8)**, written in `docs/PENDING-CHECKS.md`. Whether two robbers is right for a first-timer is part of it.

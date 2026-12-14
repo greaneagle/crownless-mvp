@@ -254,7 +254,7 @@ The help text, How to Play and `README.md` say how a game begins.
 
 ---
 
-### P13-T · Opening validation (M) — 7.6.0, milestone M8
+### P13-T · Opening validation (M) — 7.6.0, milestone M8; ✅ Done in 7.6.0 (M8 pending)
 
 **Outcome.** The roadmap's §3.4 checks, written down and run:
 - **Every realm and origin.** All 30 combinations run headless (bot) to the handoff. The bot completes the opening; the `plain` start for scripts is kept and documented.
@@ -265,6 +265,15 @@ The help text, How to Play and `README.md` say how a game begins.
 - **The owner's new-player play (M8)** is written in `docs/PENDING-CHECKS.md`.
 
 **Tests.** The slow suites `gate-d-campaigns`, `origins`, `campaign-bots` and `prototype-g` (short); the full browser suite.
+
+**Done (2026-12-14), M8 pending.** The checks are written and run; the results are in `docs/PHASE-13-VALIDATION.md` ("The guided opening's acceptance").
+- **Every realm and origin:** the 30 combinations reach the handoff by the story bot, all within the band (`tests/slow/origins.test.js`). The plain start for scripts is kept: it begins after the rescue, with no men or edges.
+- **Against the baseline:** the first fight comes at 4.8 game hours for every origin (4.4–20.8 before), after 1 screen and 1 card (1–3 and 2–5). Prototype G's forced screens in the first 10 days: 0.00 on 7.0.1 and now, as its start skips the opening.
+- **By real input:** a new `tests/browser/opening-play.spec.js` plays a new game from creation at desktop and phone size: the refused Leave, a reload, the wrong road and the corrected tap, a loss and the retry, the handoff, a reload after it.
+- **Saves and after the rescue:** a new `tests/opening-validation.test.js` reloads at every beat and checks each grant once. After the rescue it rides away, does a contract, reloads, reads the Journal, and carries on to Q2.
+- **Fixed:** a patrol on the hideout took the tap meant for the robbers; a story band now wins a tap on its spot.
+- **Slow:** `origins` and `campaign-bots` pass. `gate-d-campaigns` (about 41 minutes) waits for the owner's yes.
+- **M8, the owner's new-player play:** written in `docs/PENDING-CHECKS.md` at merge (the change note).
 
 ---
 
