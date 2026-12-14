@@ -1,26 +1,10 @@
-# P14-00 · Baseline, the handoff landed, the rule amended — change note
+# Crownless — Phase 14 validation
 
-_One file per task branch (docs/AGENTS-WORKFLOW.md §4). The integrator folds it into the shared files at merge, then deletes it._
+_The measurements of Phase 14's tasks, from the Original baseline (P14-00) to the painted look's acceptance (P14-T, milestone M9). Plan: `docs/PHASE-14-PLAN.md`. Every task compares its surface against the baseline below, on desktop and `phone4x`._
 
-## State
-- Agent and branch: Claude, `claude/p14-00-baseline`.
-- Done: the handoff merged; the lab builds against 7.6.0+ and its own browser check passes; the asset guard for vector records; `docs/ART-STYLE.md` on D-P14a; the screenshot and benchmark scripts extended; the Original baselines taken.
-- Next (if stopped mid-task): nothing.
-- Broken or open: see "Found" below.
+## The baseline: Original (P14-00, 7.6.1)
 
-## Release notes (player-facing, plain words)
-### Under the hood
-- The Stonebridge art lab (`tools/stonebridge-art/`) is in the repository as Phase 14's reference: painted figures, a weathered town and painted portraits, built from traced vector records. The game itself does not load it.
-- A test now checks every vector record: only paths and colours, no embedded image or link, and a size budget (8 MiB a record, 56 MiB in all; the lab's 43 records are 47.3 MiB).
-- The screenshot script has the Phase 14 scenes (battle-100, the map at three zooms, Appearance, the Realm screen, creation, three villages) and `--phase p14`.
-- The browser benchmark has a phone profile with its CPU slowed 4× (`phone4x`) and `--surfaces`: the town, the map and opening Party with 40 soldiers.
-
-## ROADMAP line
-- ✅ (7.6.1) P14-00 Phase 14's baseline: the Stonebridge art lab landed, traced vector records allowed and guarded (D-P14a), the Original look's screenshots and timings.
-
-## Measured (for docs/PHASE-14-VALIDATION.md)
-
-Taken on 2026-12-14 on the branch (7.6.0 code plus the lab), with nothing else running. Headless Chromium draws in software, so the numbers compare builds on this machine. Desktop frames are capped at 60 fps, so **draw ms** is the number to compare there. `phone4x` is 812×375 at device scale 3 with the CPU slowed 4×.
+Taken on 2026-12-14 on the P14-00 branch (7.6.0 code plus the lab), with nothing else running. Headless Chromium draws in software, so the numbers compare builds on this machine. Desktop frames are capped at 60 fps, so **draw ms** is the number to compare there. `phone4x` is 812×375 at device scale 3 with the CPU slowed 4×.
 
 **Battles** (`node scripts/bench-browser.js 15 --sizes 40,100,150,200 --profiles desktop,phone4x --sharpness balanced --scenarios mixed,mounted,siege`): fps · draw ms · sim ms · frame p95 ms · bake cache entries.
 
@@ -57,16 +41,10 @@ On the slowed phone the town's frames take about 50 ms while drawing takes about
 
 **The lab** (`python -X utf8 tools/stonebridge-art/build.py --output <new dir>`, served on 8123, `node tools/stonebridge-art/tests/browser.cjs http://127.0.0.1:8123`): builds against the current engine (every adapter hook still matches); passes at desktop and landscape phone.
 
-## Found (for the later tasks)
+### Found while taking it (for the later tasks)
+
 - **Villages have no scene of their own:** their menu sits over the world map. P14-05's "the villages' menu scenes weathered" therefore means the map behind them (P14-11).
 - **The lab draws with `Path2D`** (`new Path2D(d)` on every draw in V02 and the portrait rig); the engine draws SVG-style paths through `trace()` in `js/art/figures.js` on purpose, and the Node art tests have no `Path2D`. P14-02 and P14-06 port through `trace()` or compiled, cached paths.
 - **One shared bake cache:** `kit.js` `cached()` keeps every baked canvas in one map and takes its limit per call (battle 3,000, the rest 400), so a town draw after a battle trims it to 400. Two art styles double the keys. P14-03 should give battle its own cache or one limit.
 - **Portrait data URLs:** `js/art/ui.js` `url()` keeps up to 400. At the painted sizes (144–192 px at scale 2–3) that could be 100 MB or more on a phone. P14-06 bounds it.
 - The lab's README serves on 8124 (Codex's port); Claude serves it on 8123.
-
-## Pending checks (for docs/PENDING-CHECKS.md)
-| Run | What to look for |
-|---|---|
-| P14 (from the handoff): the lab's visual acceptance checks (`tools/stonebridge-art/GRAPHICS-HANDOFF.md`, "Acceptance checks") on a real phone and a desktop browser | Consistent features, clean masks, legible skin and hair swatches, responsive controls and menu paint. The owner may look at any time; M9 is the gate |
-| P14: the battle and campaign suites once V02 is in the game (P14-03, P14-T) | Render-only: identical results with either art setting, stable caches, the right equipment |
-| P14: the same baselines on the owner's phone (Debug → Battle benchmark) | The real measure behind the `phone4x` numbers |

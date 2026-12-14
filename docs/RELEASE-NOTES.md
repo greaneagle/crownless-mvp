@@ -1,3 +1,10 @@
+## v7.6.1 — Phase 14's baseline (P14-00) · 2026-12-14
+
+No change to play.
+- The Stonebridge art lab (`tools/stonebridge-art/`) is in the repository as Phase 14's reference: painted figures, a weathered town and painted portraits, built from traced vector records. The game itself does not load it.
+- A test checks every vector record: only paths and colours, no embedded image or link, and a size budget (8 MiB a record, 56 MiB in all; the lab's 43 records are 47.3 MiB).
+- The screenshot script has the Phase 14 scenes (`--phase p14`), and the browser benchmark a phone profile with its CPU slowed 4× and `--surfaces` (the town, the map, opening Party). The Original look's baselines are in `docs/PHASE-14-VALIDATION.md`.
+
 ## v7.6.0 — The guided opening (P13-T) · 2026-12-14
 
 - The guided opening is checked end to end: every origin from every kingdom through the rescue, by real input on desktop and phone, with saves and reloads at every step, and the story carried on after it. The results are in `docs/PHASE-13-VALIDATION.md`.

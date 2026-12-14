@@ -9,6 +9,14 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.6.1 (P14-00; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| P14: the lab's visual acceptance checks (`tools/stonebridge-art/GRAPHICS-HANDOFF.md`, "Acceptance checks") on a real phone and a desktop browser | Consistent features, clean masks, legible skin and hair swatches, responsive controls and menu paint |
+| P14: the battle and campaign suites once V02 is in the game (P14-03, P14-T) | Render-only: identical results with either art setting, stable caches, the right equipment |
+| P14: the baselines on the owner's phone (Debug → Battle benchmark) | The real measure behind the `phone4x` numbers in `docs/PHASE-14-VALIDATION.md` |
+
 **For 7.6.0 (P13-T, milestone M8: the owner's new-player play; deferred per the 2026-12-01 direction unless the owner resumes it):**
 
 | Run | What to look for |
