@@ -16,7 +16,7 @@ The rendering can simplify small details at gameplay scale. Keep the defining sh
 
 ## Source pack and pilot IDs
 
-Extract `Crownless-P14-09-modular-face-pilot.zip` from the handoff message into the repo root. It contains these inputs and two provenance manifests with prompts and SHA-256 hashes. The PNGs belong in the ignored `art-work/p14-09/` folder. The source pair was generated against the same donor and is close in placement. Register and fit it before isolating features.
+The original pilot PNGs and both provenance manifests are checked in on this work branch under [`art-work/p14-09/`](../../../art-work/p14-09/). Pull `claude/p14-09-studies` to get the same source files as the handoff ZIP. Use these inputs offline. Leave `art-work/` out of production integration so the raster references stay on this handoff branch and the deployed game receives only Canvas code and traced vector records. The source pair was generated against the same donor and is close in placement. Register and fit it before isolating features.
 
 | Path under `art-work/p14-09/` | Use |
 | --- | --- |
