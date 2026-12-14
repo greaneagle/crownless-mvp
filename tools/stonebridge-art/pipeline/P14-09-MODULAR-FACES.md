@@ -8,6 +8,12 @@ Classic Tempera V02 already draws the head outline, eyes, nose and mouth as sepa
 
 Define culture in generation as optional, seeded preferences over shared appearance IDs. Allow overlap and the full range of appearances within each culture. Keep the saved IDs and the individual's palette independent of the culture. Never replace the player's selected anatomy with a preset when painting their portrait. For substantial differences in skull shape or age, keep a small number of reusable head-and-skin bases. A base can carry broad cheek, jaw, scalp, ear and age shading. The eye, nose and mouth zones need clean skin where replacement features will sit.
 
+### Every feature works in both renderers
+
+Each selectable appearance feature has one shared ID and a matching design in the Classic Tempera V02 gameplay sprite and the painted menu portrait. This works in both directions. If the team designs a round nose for the painted portrait first, add the same round nose to the gameplay sprite under the same ID. If the team designs a nose for gameplay first, provide its painted counterpart under that ID before offering it in customization. Apply the same rule to head shapes, eyes, brows where selectable, mouths, expressions, hair, facial hair, markings, headwear, and colour choices.
+
+The rendering can simplify small details at gameplay scale. Keep the defining shape, placement, expression, or colour recognizable in both views. A nose falling back to an unrelated shape does not count as a counterpart. Make the same option available through the shared appearance controls and selection rules. Test both views from the same look, including gameplay profiles when the feature changes the silhouette. For each new or changed feature, check that selecting it updates both previews without changing unrelated choices. A technical fallback while portrait art loads is separate from coverage in the finished catalogue.
+
 ## Source pack and pilot IDs
 
 Extract `Crownless-P14-09-modular-face-pilot.zip` from the handoff message into the repo root. It contains these inputs and two provenance manifests with prompts and SHA-256 hashes. The PNGs belong in the ignored `art-work/p14-09/` folder. The source pair was generated against the same donor and is close in placement. Register and fit it before isolating features.
