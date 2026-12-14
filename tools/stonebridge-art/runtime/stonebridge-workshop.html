@@ -1,0 +1,98 @@
+<dialog id="character-workshop" aria-labelledby="workshop-title">
+  <header class="workshop-header">
+    <div><h1 id="workshop-title">Character workshop</h1><p>Design a figure, turn it around, and see it in Stonebridge.</p></div>
+    <button id="workshop-close" type="button" aria-label="Close character workshop">Close</button>
+  </header>
+  <div class="workshop-body">
+    <section class="workshop-preview" aria-label="Character viewer">
+      <div class="workshop-previews" id="workshop-previews" data-compare>
+        <figure>
+          <figcaption class="workshop-compare-label">Gameplay sprite</figcaption>
+          <div class="workshop-frame">
+            <canvas id="workshop-canvas" width="640" height="500" role="img" aria-label="Character preview"></canvas>
+          </div>
+        </figure>
+        <figure class="workshop-menu-preview" id="workshop-menu-preview">
+          <figcaption class="workshop-compare-label">Menu portrait</figcaption>
+          <div class="workshop-frame">
+            <canvas id="workshop-menu-canvas" width="1024" height="800" role="img" aria-label="Menu portrait preview"></canvas>
+          </div>
+        </figure>
+      </div>
+      <div class="workshop-view-options">
+        <label>Facing <select id="workshop-facing"><option value="down">Front</option><option value="right">Right</option><option value="up">Back</option><option value="left">Left</option></select></label>
+        <label>View <select id="workshop-view"><option value="compare">Side by side</option><option value="full">Full figure</option><option value="head">Sprite close-up</option><option value="portrait">Menu portrait</option></select></label>
+        <label>Motion <select id="workshop-motion"><option value="idle">Idle</option><option value="walk">Walking</option></select></label>
+      </div>
+      <label id="workshop-auto-headwear"><input type="checkbox" id="workshop-party-headwear"> Preview Party headwear</label>
+    </section>
+    <form id="workshop-form" aria-label="Character generator">
+      <div class="workshop-fields">
+        <label>Art style <select name="style"><option value="classic-tempera-v02">Classic Tempera V02</option><option value="original">Original</option></select></label>
+        <label>Role <select name="role"><option value="hero">Adventurer</option><option value="guard">Guard</option><option value="recruiter">Master at arms</option><option value="innkeeper">Innkeeper</option><option value="merchant">Merchant</option><option value="elder">Elder</option><option value="townsman">Villager</option></select></label>
+        <label>Figure <select name="figure"><option value="masculine">Masculine</option><option value="feminine">Feminine</option></select></label>
+        <label>Portrait face <select name="portraitBase"><option value="auto">Match Classic Tempera V02</option><option value="man">Adventurer</option><option value="veteran">Veteran</option><option value="woman">Innkeeper</option><option value="scout">Scout</option><option value="elder">Elder</option></select></label>
+        <label>Face shape <select name="face"><option value="oval">Oval</option><option value="round">Round</option><option value="tapered">Tapered</option><option value="square">Square</option><option value="long">Long</option><option value="heart">Heart-shaped</option><option value="broad">Broad jaw</option><option value="chiseled">Chiseled jaw</option></select></label>
+        <label>Features <select name="features"><option value="balanced">Balanced</option><option value="heavy-brow">Heavy brow</option><option value="broad-nose">Broad nose</option><option value="rugged">Heavy brow and broad nose</option></select></label>
+        <label>Eye shape <select name="eyeShape"></select></label>
+        <label>Nose shape <select name="noseShape"></select></label>
+        <label>Mouth shape <select name="mouthShape"></select></label>
+        <label>Expression <select name="expression"><option value="easy">Relaxed</option><option value="warm">Smiling</option><option value="gentle">Gentle</option><option value="curious">Curious</option><option value="thoughtful">Thoughtful</option><option value="focused">Focused</option><option value="grim">Grim</option><option value="wary">Wary</option><option value="sneer">Sneer</option><option value="scowl">Scowl</option></select></label>
+        <label>Hair style <select name="hairStyle" aria-describedby="workshop-headwear-hint">
+          <optgroup label="Classic Tempera V02">
+            <option value="short">Short · Hero waves</option>
+            <option value="long">Loose</option>
+            <option value="bun">Bun</option>
+            <option value="braid">Braid</option>
+            <option value="tied">Tied back</option>
+            <option value="bald">Bald</option>
+          </optgroup>
+          <optgroup label="Everyday cuts">
+            <option value="crop">Close crop</option>
+            <option value="side-part">Short side part</option>
+            <option value="fringe">Straight fringe</option>
+            <option value="receding">Receding hairline</option>
+          </optgroup>
+          <optgroup label="Braids, curls and waves">
+            <option value="court-curls">Court curls</option>
+            <option value="braided-crown">Braided crown</option>
+            <option value="half-up">Half-up waves</option>
+            <option value="waves">Loose waves</option>
+            <option value="double-braid">Twin braids</option>
+          </optgroup>
+        </select></label>
+        <label>Facial hair <select name="beardStyle"><option value="clean">Clean-shaven</option><option value="stubble">Stubble</option><option value="moustache">Moustache</option><option value="short">Short beard</option><option value="full">Full beard</option><option value="goatee">Goatee</option><option value="forked">Forked beard</option></select></label>
+        <label>Portrait markings <select name="marking"><option value="none">None</option><option value="freckles">Freckles</option><option value="brow-scar">Brow scar</option><option value="cheek-scar">Cheek scar</option><option value="beauty-mark">Beauty mark</option><option value="sun-lines">Sun lines</option></select></label>
+        <label>Skin tone <select name="skin"></select></label>
+        <label>Hair colour <select name="hair"></select></label>
+        <label>Eye colour <select name="eyes"></select></label>
+        <label>Headwear <select name="headwear"><option value="none">None</option></select></label>
+        <label>Cloth colour <select name="dye"><option value="#9d533f">Russet</option><option value="#4d7470">Verdigris</option><option value="#536b8e">Indigo</option><option value="#7b8055">Olive</option><option value="#9a6f83">Mauve</option><option value="#9c7d52">Ochre</option></select></label>
+        <label>Preview equipment <select name="kit"><option value="role">Role equipment</option><option value="none">Empty hands</option><option value="sword">Sword</option><option value="spear">Spear and shield</option></select></label>
+      </div>
+      <p class="workshop-hint" id="workshop-headwear-hint" hidden>Set Headwear to None to see the full hairstyle.</p>
+      <p class="workshop-hint" id="workshop-original-hint" hidden>Original uses three face shapes and simpler expressions. Classic Tempera V02 shows the full range.</p>
+      <div class="workshop-seed">
+        <label>Seed <input name="seed" type="number" min="1" max="9999999" step="1" value="219" inputmode="numeric"></label>
+        <button type="submit">Generate</button>
+        <button id="workshop-random" type="button">Randomize</button>
+      </div>
+      <div class="workshop-actions">
+        <button id="workshop-apply" type="button">Use appearance in demo</button>
+        <button id="workshop-png" type="button">Save PNG</button>
+      </div>
+      <p class="workshop-hint" id="workshop-portrait-status" role="status" hidden></p>
+      <p class="workshop-hint" id="workshop-status" role="status">Generate uses the seed and selected role. Preview equipment is for inspection.</p>
+    </form>
+  </div>
+</dialog>
+<dialog id="face-study" aria-labelledby="face-study-title">
+  <header class="workshop-header">
+    <div><h1 id="face-study-title">Reference face</h1><p>The approved auburn-haired portrait study.</p></div>
+    <button id="face-study-close" type="button">Close</button>
+  </header>
+  <div class="workshop-frame">
+    <canvas id="face-study-canvas" width="960" height="840" role="img" aria-label="Vector portrait of the reference adventurer with swept auburn hair"></canvas>
+  </div>
+  <p id="face-study-status" class="workshop-hint" role="status"></p>
+</dialog>
