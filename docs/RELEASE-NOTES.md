@@ -1,3 +1,13 @@
+## v7.12.0 — Your look, part by part (P14-08) · 2026-12-14
+
+### Your look
+- Creating a character and Party → Appearance now offer many more choices: 15 hair styles (crop, side part, fringe, curls, waves, two braids, a crown braid and more), 7 beards (a moustache, a goatee and a forked beard among them), and the face part by part: its shape, eyes, nose, mouth and expression, and up to two markings (freckles, scars, a beauty mark, sun lines). The named faces are still there as quick picks.
+- The preview shows your painted portrait beside your painted figure, and both change as you choose (Settings → Art → Figures: Painted; Original shows the drawn ones).
+- Randomise now picks from all of these.
+
+### Fixes
+- A painted portrait whose download had just failed no longer waits for a redraw that never comes; it keeps the drawn portrait and tries again the next time it opens.
+
 ## v7.11.0 — The hero's painted portrait (P14-07) · 2026-12-14
 
 ### Art

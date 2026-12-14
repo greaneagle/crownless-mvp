@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.12.0 (P14-08; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| On the owner's phone, at Normal and Larger text: a new character's look, then Party → Appearance | Every row reachable and tappable; the portrait and figure follow each choice; Randomise looks varied and believable |
+
 **For 7.11.0 (P14-06 and P14-07; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | What to look for |

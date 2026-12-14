@@ -96,3 +96,7 @@ JS heap about +8 MB for 11 MB of records (CDP `Runtime.getHeapUsage` after a col
 ## P14-07 (7.11.0): the hero's painted portrait
 
 The hero's portrait in Party's sheet, Appearance (gear on and off), a conversation and the Journal, painted by Settings → Art, the bust while its records load; the creator keeps the bust until P14-08. `tests/browser/hero-portrait.spec.js` (desktop and phone): the lab's seed 9728740 (braided crown, blond, goatee) painted in all four, the gear toggle the same face study with the nasal helm and plume worn or none, the street's hero unchanged and no record asked for there; Figures Original keeps the bust and fetches nothing. Screenshots (local): `docs/graphics-demo/p14/p14-07/`.
+
+## P14-08 (7.12.0): creation and Appearance controls
+
+Every id of the appearance contract is offered in the creator and Appearance (a Node test of the data), Randomise reaches all of them (600 draws), and `tests/browser/look.spec.js` builds the lab's seed 9728740 part by part at desktop and phone size, with the painted portrait and the V02 figure in the preview, kept after Begin and changed again on the sheet. Full browser suite: 415 passed, 12 skipped; failures only those that fail on `main` (gear ×2, surgeon, the art tournament test), the P14-02 town test fixed (it counted the creator's records) and `text-size` once under load (passes alone). Screenshots (local): `docs/graphics-demo/p14/p14-08/`, including a 667×375 phone at Larger text.
