@@ -1369,14 +1369,15 @@
   }
 
   /** A fallen figure: lying on its side, faded and still. No blood: the game stays accessible. */
-  function fallen(ctx, x, y, L, alpha, dir = 1) {
+  /** `art`: the pose's art and role (P14-02), so the fallen are painted as they stood. */
+  function fallen(ctx, x, y, L, alpha, dir = 1, art = null) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
     G.shadow(ctx, 0, 1, 15, 3.5, 0);
     ctx.rotate((dir * Math.PI) / 2);
     ctx.translate(-2 * dir, 6);
-    figure(ctx, 0, 0, L, { face: 'right', t: 0, reduced: true });
+    figure(ctx, 0, 0, L, { face: 'right', t: 0, reduced: true, ...art });
     ctx.restore();
   }
 

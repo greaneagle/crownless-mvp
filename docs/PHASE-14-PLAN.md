@@ -128,7 +128,7 @@ Then P14-T.
 
 ---
 
-### P14-03 · Painted figures in battle (M–L) — 7.9.0
+### P14-03 · Painted figures in battle (M–L) — 7.9.0; ✅ Done in 7.9.0
 
 **Outcome.**
 - The battle draws V02 for every unit: foot, mounted riders and their horses, every weapon grip, shields, polearms, bows; attack, block, hit, draw, fall and routing poses.
@@ -139,6 +139,15 @@ Then P14-T.
 **Tests.** The render-only proof: `battle-timing`, `battle-parity`'s short seeds and a battle test give identical results with either setting. `battle.spec.js`, `battle-size.spec.js`, `art.spec.js`.
 
 **Brief.** Start from `js/art/battle.js`, `js/art/figures.js` `mounted`, the lab's battle hook. Benchmarks on port 8139.
+
+**Done (7.9.0, 2026-12-14).**
+- Every unit in a battle is the painted figure when Settings → Art → Figures is Painted: the hero, companions, soldiers on foot and mounted (the horse stays the stock one, as in the lab), lords in person, tournament fighters, archers with the bow drawn, every weapon grip, shield and polearm, and the blow, guard, struck, shot, stagger, routing and fallen poses. Each unit's painted role comes from the unit (`paintedRole`: the hero; a lord as a sergeant; a tabard as a guard; anyone else local). Tournaments, sieges and the practice yard draw through the same code.
+- Every baked frame's key begins with the style (`u:v02|…`, `u:o|…`; the fallen's `f:` too). A big battle already baked its action frames (P11-00); they carry the style the same way.
+- **The cache found at P14-00 is fixed:** `G.cached` takes a pool; the battle's frames, fallen and trees keep their own ('battle', 3,000), the towns' and map's the shared one (400). `cacheStats()` gives each pool's size.
+- **Render-only proof** (`tests/art-battle-v02.test.js`): a field battle with riders and archers, a siege of 30 and a tournament bout, each played to its end undrawn, drawn painted every frame and drawn original every frame, end the same: every unit's life, health and place, the result and the timing report. `battle-timing` and the other battle tests simulate without drawing and pass unchanged.
+- **Performance** (the P14-00 command, `bench-browser.js 15 --sizes 40,100,150,200 --profiles desktop,phone4x --sharpness balanced --scenarios mixed,mounted,siege`, Painted and `--art original` the same day; `docs/PHASE-14-VALIDATION.md`): desktop 60 fps everywhere, drawing +0–0.3 ms. Phone 4×, against the P14-00 baseline, within 10% in every row (the worst a siege of 40: 37 fps against 41). Against the same day's Original, sizes 100–200 are within 0–8%; size 40 costs 5–13% in frame time (mixed 37 vs 41 fps, siege 37 vs 42), where the fighting soldiers are drawn live with their painted heads. Recorded for M9, not tuned; the step if it matters is baking the painted head per look and facing.
+- Tests: `tests/art-battle-v02.test.js` (5); the fake contexts in `art-battle`, `art-gear`, `art` and `storybook` tests gained `createLinearGradient`. `npm test` 1,279 pass; lint clean (the old 2 warnings, 16 infos). `battle`, `battle-size`, `battle-zoom`, `art`, `tourney`, `siege` specs at both sizes: 59 pass, 2 skipped, 1 fails: `art.spec`'s tournament-bout test on phone, which fails on `main` too (the entry needs Riding 7 that day).
+- **Open:** the Art gallery (Debug), the map's parties and the portraits stay original until P14-11, P14-07 and P14-12.
 
 ---
 

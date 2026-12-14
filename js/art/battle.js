@@ -14,7 +14,12 @@
  *
  * Speed (P10-G2): a soldier standing or walking is a baked frame, drawn once per look, facing, step and
  * scale and then stamped; one striking, blocking, struck, shooting or running is drawn live. In a big
- * battle (CL.render.busyBattle) there is no dust or blade trail. */
+ * battle (CL.render.busyBattle) there is no dust or blade trail.
+ *
+ * P14-03 (D-P14b): with Settings → Art → Figures on Painted (the default) every unit is the painted figure
+ * (js/art/figures-v02.js): foot, riders, the fallen; the hero, companions, lords and tournament fighters
+ * too. Its role comes from the unit (`paintedRole`). The style is in every baked frame's key, and the
+ * battle's frames have their own cache pool ('battle'), apart from the towns' and the map's. */
 (function (root) {
   'use strict';
   const CL = root.Crownless;
@@ -73,6 +78,18 @@
    */
   const sigOf = (B, u) => (u.role === 'hero' ? `${B.g.loadout?.which || 'primary'}|${CL.character?.lookSig?.(CL.campaign?.character?.look) ?? ''}` : ''); // P12-07: and the look
 
+  /**
+   * P14-03: who a unit is to the painted figure (G.v02.ROLES): the hero; a lord in person as a sergeant
+   * (a captain's collar and a longer coat); a soldier in their side's tabard as a guard (gorget and steel);
+   * anyone else (levies, looters, archers in their own clothes) local. From the unit and its look, never
+   * from a colour.
+   */
+  function paintedRole(u, L) {
+    if (u.role === 'hero') return 'hero';
+    if (L.lord) return 'sergeant';
+    return L.tabard ? 'guard' : 'local';
+  }
+
   /** A unit's look: the hero, a companion, a lord in person, a tournament fighter, or a soldier of a side. */
   function lookOf(B, u) {
     const sig = sigOf(B, u);
@@ -98,6 +115,7 @@
     // P11-04: the key carries the kit's signature, so a look in other gear is baked apart.
     L.key = `${u.role === 'hero' ? 'hero' : u.companion || u.troop}|${typeof L.realm === 'object' ? L.realm.color : L.realm}|${L.seed}${L.lord ? `|lord${u.house || ''}` : ''}${L.sig ? `|${L.sig}` : ''}`;
     L.sigKey = sig;
+    L.paintedRole = paintedRole(u, L);
     B.looks.set(u, L);
     B.lookCount = (B.lookCount || 0) + 1; // P11-00: looks built this battle (Debug → Battle benchmark)
     return L;
@@ -194,14 +212,14 @@
     const kq = Math.round(k * 10) / 10;
     const q = (v) => Math.min(ACT_FRAMES - 1, Math.floor(v * ACT_FRAMES));
     const pose = act ? `${P.atk ? `${P.atk.phase}${q(P.atk.k)}` : ''}${P.guard ? 'g' : ''}${P.draw > 0.05 ? `d${q(P.draw)}` : ''}${P.shot > 0 ? 's' : ''}${P.broken ? 'b' : ''}` : '';
-    const key = `u:${L.key}|${face}|${step}|${u.team}|${pose}|${kq}`;
+    const key = `u:${battle.art || 'o'}|${L.key}|${face}|${step}|${u.team}|${pose}|${kq}`; // P14-03: the style first
     const Qa = act ? { atk: P.atk ? { phase: P.atk.phase, k: (q(P.atk.k) + 0.5) / ACT_FRAMES } : null, guard: P.guard, draw: P.draw > 0.05 ? (q(P.draw) + 0.5) / ACT_FRAMES : 0, shot: P.shot > 0 ? 0.6 : 0, broken: P.broken, press: 0, stagger: 0 } : {};
     const [w, h, ox, oy] = cav ? [52, 70, 26, 62] : [40, 58, 20, 50];
     const img = G.cached(key, kq, w * FIG, h * FIG, ox * FIG, oy * FIG, (c) => {
       ring(c, u);
       const Q = { ...P, ...Qa, hit: 0, reduced: true, t: 0, move: step >= 0 ? 1 : 0, walk: step >= 0 ? ((step + 0.5) * Math.PI * 2) / WALK_FRAMES : 0, scale: FIG };
       body(c, u, L, Q);
-    }, BAKE_MAX);
+    }, BAKE_MAX, 'battle');
     ctx.drawImage(img, -ox * FIG, -oy * FIG, w * FIG, h * FIG);
     if (P.hit > 0 && !P.reduced) {
       ctx.globalAlpha = 0.45 * P.hit;
@@ -218,6 +236,7 @@
     const L = lookOf(B, u);
     const tr = B.track.get(u);
     const P = poseOf(u, tr, t, reduced);
+    if (B.art) Object.assign(P, { art: B.art, role: L.paintedRole }); // P14-03: the painted figure
     // P11-09: the glint is a setting (on); with Reduced effects it stays, as a still mark on the windup's
     // weapon (part of the pose), not one that grows to the strike.
     P.glint = CL.settings?.get?.('glint') !== false;
@@ -388,7 +407,8 @@
     const L = lookOf(battle, u);
     const dir = u.face === 'left' ? -1 : 1;
     const kq = Math.round(k * 10) / 10;
-    const img = G.cached(`f:${L.key}|${dir}|${kq}`, kq, 60, 30, 30, 18, (c) => G.fig.fallen(c, 0, 0, L, 1, dir), BAKE_MAX);
+    const art = battle.art ? { art: battle.art, role: L.paintedRole } : null;
+    const img = G.cached(`f:${battle.art || 'o'}|${L.key}|${dir}|${kq}`, kq, 60, 30, 30, 18, (c) => G.fig.fallen(c, 0, 0, L, 1, dir, art), BAKE_MAX, 'battle');
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.drawImage(img, u.x - 30, u.y + 4 - 18, 60, 30);
@@ -536,7 +556,7 @@
       const kind = k === 'tree' ? 'broad' : k;
       const m = ctx.getTransform?.();
       const px = m?.a ? Math.round(Math.hypot(m.a, m.b) * 10) / 10 : 0;
-      if (px && root.document) ctx.drawImage(G.cached(`tree:${kind}:${seed}:${sc.toFixed(2)}`, px, 70 * sc, 72 * sc, 35 * sc, 62 * sc, (c) => G.tree(c, 0, 0, sc, seed, kind, 0), BAKE_MAX), o.x - 35 * sc, o.y + o.r * 0.5 - 62 * sc, 70 * sc, 72 * sc);
+      if (px && root.document) ctx.drawImage(G.cached(`tree:${kind}:${seed}:${sc.toFixed(2)}`, px, 70 * sc, 72 * sc, 35 * sc, 62 * sc, (c) => G.tree(c, 0, 0, sc, seed, kind, 0), BAKE_MAX, 'battle'), o.x - 35 * sc, o.y + o.r * 0.5 - 62 * sc, 70 * sc, 72 * sc);
       else G.tree(ctx, o.x, o.y + o.r * 0.5, sc, seed, kind, 0);
     }
     else if (k === 'bush') G.bush(ctx, o.x, o.y + o.r * 0.5, (o.r / 14) * 1.15, seed);
@@ -932,6 +952,7 @@
    */
   function draw(ctx, g, v, k) {
     const B = state(g);
+    B.art = G.art.style().figures === 'painted' ? 'v02' : null; // P14-03 (D-P14b): by the device's Settings → Art
     const t = performance.now() / 1000;
     const reduced = Boolean(CL.settings?.get('reducedEffects'));
     const busy = Boolean(CL.render?.busyBattle?.());

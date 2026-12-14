@@ -608,14 +608,27 @@
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  /** A small offscreen-canvas cache for repeated static drawings (trees and peaks on the map). */
-  const caches = new Map();
+  /**
+   * Small offscreen-canvas caches for repeated drawings (trees and peaks on the map, soldiers' frames).
+   * P14-03: each pool keeps its own limit, so the battle's 3,000 frames are never trimmed to the town's
+   * 400 by a town or map draw, nor the other way round: 'shared' (the default) and 'battle'.
+   */
+  const pools = new Map();
+  const poolOf = (name) => {
+    let p = pools.get(name);
+    if (!p) {
+      p = new Map();
+      pools.set(name, p);
+    }
+    return p;
+  };
   const cacheCount = { hits: 0, misses: 0 }; // P11-00: for Debug → Battle benchmark
   /**
    * Draw `paint(ctx)` (a drawing anchored at 0,0 inside a box of w×h around it, ox/oy from its
    * top-left to the anchor) once per pixel scale `k`, then reuse the image.
    */
-  function cached(key, k, w, h, ox, oy, paint, max = 400) {
+  function cached(key, k, w, h, ox, oy, paint, max = 400, pool = 'shared') {
+    const caches = poolOf(pool);
     const id = `${key}@${k.toFixed(2)}`;
     let c = caches.get(id);
     if (c) {
@@ -637,11 +650,12 @@
     return c;
   }
   function dropCaches() {
-    caches.clear();
+    for (const p of pools.values()) p.clear();
   }
   /** P11-00: the bake cache's size and its hits and misses since the page loaded (or since `reset`). */
   function cacheStats(reset = false) {
-    const out = { entries: caches.size, hits: cacheCount.hits, misses: cacheCount.misses };
+    const sizes = Object.fromEntries([...pools].map(([name, p]) => [name, p.size]));
+    const out = { entries: Object.values(sizes).reduce((a, b) => a + b, 0), pools: sizes, hits: cacheCount.hits, misses: cacheCount.misses };
     if (reset) Object.assign(cacheCount, { hits: 0, misses: 0 });
     return out;
   }
@@ -649,7 +663,8 @@
   /**
    * P14-01 (D-P14b): the one place every renderer asks which art to draw: `figures` 'painted' or 'original'
    * (people), `setting` 'weathered' or 'original' (places), from the device's Settings → Art (the defaults
-   * without one, as in Node). `key` goes into every cache key that depends on it. Nothing reads it yet.
+   * without one, as in Node). `key` goes into every cache key that depends on it. The towns (P14-02) and
+   * battles (P14-03) read `figures`.
    */
   function artStyle() {
     const get = (k) => CL.settings?.get?.(k);
@@ -694,6 +709,6 @@
     cached,
     cacheStats,
     dropCaches,
-    cacheSize: () => caches.size,
+    cacheSize: () => [...pools.values()].reduce((n, p) => n + p.size, 0),
   });
 })(typeof window !== 'undefined' ? window : globalThis);
