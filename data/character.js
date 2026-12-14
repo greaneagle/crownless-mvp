@@ -161,22 +161,22 @@
       { id: 'bald', name: 'Bald' }
     ],
     beards: [
-      { id: 0, name: 'None' },
-      { id: 1, name: 'Stubble' },
-      { id: 2, name: 'Short beard' },
-      { id: 3, name: 'Full beard' }
+      { id: 'clean', name: 'None' },
+      { id: 'stubble', name: 'Stubble' },
+      { id: 'short', name: 'Short beard' },
+      { id: 'full', name: 'Full beard' }
     ],
     faces: [
-      { name: 'Steady', face: { shape: 0, brow: 1, nose: 0, mouth: 0 } },
-      { name: 'Stern', face: { shape: 1, brow: 0, nose: 2, mouth: 2 } },
-      { name: 'Broad', face: { shape: 2, brow: 2, nose: 1, mouth: 0 } },
-      { name: 'Keen', face: { shape: 1, brow: 1, nose: 2, mouth: 0 } },
-      { name: 'Round', face: { shape: 0, brow: 2, nose: 1, mouth: 2 } },
-      { name: 'Narrow', face: { shape: 1, brow: 2, nose: 0, mouth: 0 } },
-      { name: 'Bold', face: { shape: 2, brow: 0, nose: 2, mouth: 0 } },
-      { name: 'Gentle', face: { shape: 0, brow: 1, nose: 1, mouth: 0 } },
-      { name: 'Weathered', face: { shape: 2, brow: 2, nose: 2, mouth: 2 } },
-      { name: 'Quiet', face: { shape: 1, brow: 0, nose: 0, mouth: 2 } }
+      { name: 'Steady', face: { shape: 'round', nose: 'button', mouth: 'natural', expression: 'easy' } },
+      { name: 'Stern', face: { shape: 'oval', nose: 'long', mouth: 'narrow', expression: 'focused' } },
+      { name: 'Broad', face: { shape: 'broad', nose: 'broad', mouth: 'natural', expression: 'grim' } },
+      { name: 'Keen', face: { shape: 'oval', nose: 'long', mouth: 'natural', expression: 'easy' } },
+      { name: 'Round', face: { shape: 'round', nose: 'broad', mouth: 'narrow', expression: 'grim' } },
+      { name: 'Narrow', face: { shape: 'oval', nose: 'button', mouth: 'natural', expression: 'grim' } },
+      { name: 'Bold', face: { shape: 'broad', nose: 'long', mouth: 'natural', expression: 'focused' } },
+      { name: 'Gentle', face: { shape: 'round', nose: 'broad', mouth: 'natural', expression: 'easy' } },
+      { name: 'Weathered', face: { shape: 'broad', nose: 'long', mouth: 'narrow', expression: 'grim' } },
+      { name: 'Quiet', face: { shape: 'oval', nose: 'button', mouth: 'narrow', expression: 'focused' } }
     ]
   };
   // P11-05 (D-P11d): the hero's body: a walking pace (px a second; soldiers walk 82–94). P12-09: Agility's

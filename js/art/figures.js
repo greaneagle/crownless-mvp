@@ -218,6 +218,19 @@
     return F;
   }
 
+  /**
+   * P14-01 (D-P14e): any figure's look in the appearance contract's ids (`CL.character`'s hair style,
+   * beard style, face of shape, eyes, nose, mouth and expression, markings). The hero's are the ones chosen
+   * (`L.contract`, from heroFrom); everyone else's come from what the original art draws (`features`), the
+   * eyes' shape from the seed. Nothing is drawn from it yet: the painted renderers will read it.
+   */
+  function contractOf(L) {
+    if (L?.contract) return L.contract;
+    const F = features(L);
+    const f = L.face && typeof L.face === 'object' ? L.face : faceOf(`p|${L.seed ?? 1}`);
+    return CL.character.fromOriginal({ hairStyle: L.hairStyle, beardKind: F.beardKind, face: f, seed: num(`e|${L.seed ?? 1}`) });
+  }
+
   // ---- Heads (v0.7 units: the head's centre at (0, -78)) ----
 
   const HIDES_HAIR = ['great', 'hood', 'furhat', 'bascinet', 'sallet', 'nasal', 'kettle', 'plumed', 'crest', 'spangen', 'cap'];
@@ -1481,7 +1494,10 @@
     const L = heroLook(character?.cloak, character?.gender === 'woman');
     // P12-07 (D-P12n): the look the player chose (js/character.js `lookOf`: the default when none).
     const look = CL.character?.lookOf ? CL.character.lookOf(character) : null;
-    if (look) Object.assign(L, { skin: look.skin, hair: look.hair, hairStyle: look.hairStyle, eyes: look.eyes, cloak: look.cloak, beardKind: look.beardKind, beard: look.beard, face: { ...look.face }, lookChosen: true });
+    // P14-01: the original art draws the contract's ids through their own parts (`originalOf`); the ids
+    // ride along for the painted renderers (`contract`).
+    const O = look ? CL.character.originalOf(look) : null;
+    if (look) Object.assign(L, { skin: look.skin, hair: look.hair, hairStyle: O.hairStyle, eyes: look.eyes, cloak: look.cloak, beardKind: O.beardKind, beard: look.beard, face: O.face, lookChosen: true, contract: { hairStyle: look.hairStyle, beardStyle: look.beardStyle, face: { ...look.face }, markings: [...look.markings] } });
     else Object.assign(L, { face: faceOf(`hero|${character?.name || ''}`, 0), beardKind: 0 });
     const c = 'campaign' in ctx ? ctx.campaign : CL.campaign?.character && CL.campaign.character === character ? CL.campaign : null;
     const which = ctx.which || 'primary';
@@ -1556,5 +1572,5 @@
     };
   }
 
-  G.fig = { K, KY, INK, weaponTip, weaponArm, shieldPos, SKINS, HAIRS, EYES, BODY, CLOAKS, ROLE_LOOKS, SHOOTS, figure, horse, fallen, bust, features, faceOf, num, defaultLook, troopLook, companionLook, heroLook, heroFrom, itemLook, dress, townLook, weapon, bow, crossbow };
+  G.fig = { K, KY, INK, weaponTip, weaponArm, shieldPos, SKINS, HAIRS, EYES, BODY, CLOAKS, ROLE_LOOKS, SHOOTS, figure, horse, fallen, bust, features, contractOf, faceOf, num, defaultLook, troopLook, companionLook, heroLook, heroFrom, itemLook, dress, townLook, weapon, bow, crossbow };
 })(typeof window !== 'undefined' ? window : globalThis);

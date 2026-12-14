@@ -1,0 +1,136 @@
+// P14-01 (D-P14b, D-P14e): the appearance contract and the art setting. The look gains the Stonebridge
+// lab's ids (15 hair styles, 7 beards, a face of shape, eyes, nose, mouth and expression, markings) with
+// defaults through sanitizeLook; the original art draws them through `originalOf`, so nothing looks
+// different yet. Settings → Art (figures, places) is a device setting, never in the save, read through one
+// resolver, CL.gfx.art.style().
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadGame } = require('./helpers/load');
+
+const plain = (x) => JSON.parse(JSON.stringify(x));
+
+test('P14-01: every contract id round-trips through sanitizeLook, and a bad one falls back alone', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  assert.equal(C.HAIR_STYLES.length, 15);
+  assert.equal(C.BEARD_STYLES.length, 7);
+  const base = C.defaultLook('man');
+  const lists = [
+    ['hairStyle', C.HAIR_STYLES],
+    ['beardStyle', C.BEARD_STYLES],
+    ['face.shape', C.FACE_SHAPES],
+    ['face.eyes', C.EYE_SHAPES],
+    ['face.nose', C.NOSES],
+    ['face.mouth', C.MOUTHS],
+    ['face.expression', C.EXPRESSIONS],
+  ];
+  for (const [field, ids] of lists) {
+    for (const id of ids) {
+      const look = field.startsWith('face.') ? { ...base, face: { ...base.face, [field.slice(5)]: id } } : { ...base, [field]: id };
+      assert.deepEqual(plain(C.sanitizeLook(look, 'man')), plain(look), `${field} ${id}`);
+    }
+    const bad = field.startsWith('face.') ? { ...base, face: { ...base.face, [field.slice(5)]: 'nonsense' } } : { ...base, [field]: 'nonsense' };
+    assert.deepEqual(plain(C.sanitizeLook(bad, 'man')), plain(base), `a bad ${field} falls back to the default`);
+  }
+  for (const m of C.MARKINGS) assert.deepEqual(plain(C.sanitizeLook({ ...base, markings: [m] }).markings), [m]);
+  assert.deepEqual(plain(C.sanitizeLook({ ...base, markings: 'freckles' }).markings), [], 'a list, or none');
+});
+
+test('P14-01: lookSig changes with every field of the contract', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const L = C.sanitizeLook({ hairStyle: 'crop', beardStyle: 'goatee', face: { shape: 'heart', eyes: 'almond', nose: 'arched', mouth: 'full', expression: 'warm' }, markings: ['freckles'] }, 'man');
+  const sig = C.lookSig(L);
+  const patches = [{ hairStyle: 'fringe' }, { beardStyle: 'forked' }, { face: { ...L.face, shape: 'long' } }, { face: { ...L.face, eyes: 'round' } }, { face: { ...L.face, nose: 'button' } }, { face: { ...L.face, mouth: 'thin' } }, { face: { ...L.face, expression: 'scowl' } }, { markings: ['freckles', 'brow-scar'] }, { skin: '#5e3a26' }, { hair: '#2a2421' }, { beard: '#2a2421' }, { eyes: '#638399' }, { cloak: '#355783' }];
+  for (const p of patches) assert.notEqual(C.lookSig(C.sanitizeLook({ ...L, ...p }, 'man')), sig, JSON.stringify(p));
+});
+
+test('P14-01: nothing drawn differently: today\'s 81 faces, six cuts and four beards come back as they were', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const six = ['short', 'long', 'braid', 'bun', 'bald', 'tied'];
+  for (let n = 0; n < 81; n++) {
+    const face = { shape: n % 3, brow: Math.floor(n / 3) % 3, nose: Math.floor(n / 9) % 3, mouth: Math.floor(n / 27) % 3 };
+    for (let beardKind = 0; beardKind < 4; beardKind++) {
+      const hairStyle = six[(n + beardKind) % 6];
+      const look = C.sanitizeLook({ face, beardKind, hairStyle });
+      assert.deepEqual(plain(C.originalOf(look)), { hairStyle, beardKind, face }, `face ${n}, beard ${beardKind}, ${hairStyle}`);
+    }
+  }
+  // Every new id has an original part (the lab's fallbacks): nothing falls through to a blank.
+  for (const h of C.HAIR_STYLES) assert.ok(six.includes(C.originalOf({ hairStyle: h }).hairStyle), h);
+  for (const b of C.BEARD_STYLES) assert.ok([0, 1, 2, 3].includes(C.originalOf({ beardStyle: b }).beardKind), b);
+  for (const [k, ids] of [['shape', C.FACE_SHAPES], ['nose', C.NOSES], ['mouth', C.MOUTHS], ['expression', C.EXPRESSIONS]]) {
+    for (const id of ids) {
+      const f = C.originalOf({ face: { ...C.defaultLook().face, [k]: id } }).face;
+      assert.ok(Object.values(f).every((v) => [0, 1, 2].includes(v)), `${k} ${id}`);
+    }
+  }
+  // The hero is drawn from those parts; the chosen ids ride along for the painted renderers.
+  const ch = { name: 'Ada', gender: 'woman', look: C.sanitizeLook({ hairStyle: 'braided-crown', beardStyle: 'goatee', face: { shape: 'square', expression: 'grim' } }, 'woman') };
+  const L = CL.gfx.fig.heroFrom(ch, {}, { campaign: null });
+  assert.equal(L.hairStyle, 'braid', 'the crown braid is drawn as the braid (the lab\'s Original fallback)');
+  assert.equal(L.beardKind, 2);
+  assert.deepEqual(plain(L.face), plain(C.originalOf(ch.look).face));
+  assert.equal(L.contract.hairStyle, 'braided-crown');
+});
+
+test('P14-01: the appearance presets name valid ids, each one of today\'s faces', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const A = CL.content.table('appearance');
+  for (const s of A.hairStyles) assert.ok(C.HAIR_STYLES.includes(s.id), s.id);
+  for (const b of A.beards) assert.ok(C.BEARD_STYLES.includes(b.id), String(b.id));
+  const seen = new Set();
+  for (const p of A.faces) {
+    const f = C.sanitizeLook({ face: p.face }).face;
+    for (const [k, v] of Object.entries(p.face)) assert.equal(f[k], v, `${p.name} ${k}`);
+    const back = C.sanitizeLook({ face: C.originalOf({ face: f }).face }).face;
+    assert.deepEqual(plain(back), plain(f), `${p.name} is one of the 81`);
+    seen.add(JSON.stringify(f));
+  }
+  assert.equal(seen.size, A.faces.length, 'ten different faces');
+});
+
+test('P14-01: companions, troops, townsfolk, soldiers and lords resolve to the same contract', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const F = CL.gfx.fig;
+  const valid = (k, where) => {
+    assert.ok(C.HAIR_STYLES.includes(k.hairStyle), `${where}: hair ${k.hairStyle}`);
+    assert.ok(C.BEARD_STYLES.includes(k.beardStyle), `${where}: beard ${k.beardStyle}`);
+    assert.ok(C.FACE_SHAPES.includes(k.face.shape) && C.EYE_SHAPES.includes(k.face.eyes) && C.NOSES.includes(k.face.nose) && C.MOUTHS.includes(k.face.mouth) && C.EXPRESSIONS.includes(k.face.expression), `${where}: face ${JSON.stringify(k.face)}`);
+    assert.ok(Array.isArray(k.markings), `${where}: markings`);
+  };
+  const looks = [];
+  for (const id of Object.keys(CL.content.table('companions'))) looks.push([F.companionLook(id), `companion ${id}`]);
+  for (const id of Object.keys(CL.content.table('troops'))) for (const seed of [1, 2, 3]) looks.push([F.troopLook(id, 'valedorn', seed), `troop ${id} ${seed}`]);
+  for (const role of Object.keys(F.ROLE_LOOKS)) for (const seed of [1, 7, 42]) looks.push([F.townLook(role, seed), `townsperson ${role} ${seed}`]);
+  for (const [hub, h] of Object.entries(CL.content.table('town_hubs'))) for (const n of h.npcs || []) if (CL.gfx.ui.speakerLook(n, CL.campaign)) looks.push([CL.gfx.ui.speakerLook(n, CL.campaign), `${hub} ${n.id}`]);
+  for (const s of CL.campaign.roster.slice(0, 20)) looks.push([CL.gfx.ui.soldierLook(s), `soldier ${s.id}`]);
+  assert.ok(looks.length > 100, `${looks.length} looks`);
+  for (const [L, where] of looks) {
+    const k = F.contractOf(L);
+    valid(k, where);
+    assert.deepEqual(plain(F.contractOf({ ...L })), plain(k), `${where}: the same look, the same contract (seeded, not random)`);
+    // The original art's parts of it are what that person is drawn with today.
+    const O = C.originalOf(k);
+    assert.equal(O.beardKind, F.features(L).beardKind, `${where}: beard`);
+  }
+});
+
+test('P14-01: Settings → Art: a device setting with one resolver, painted and weathered by default, never saved', () => {
+  const { CL } = loadGame();
+  const S = CL.settings;
+  assert.deepEqual([S.get('artFigures'), S.get('artSetting')], ['painted', 'weathered'], 'the defaults (D-P14b)');
+  assert.deepEqual(plain(CL.gfx.art.style()), { figures: 'painted', setting: 'weathered', key: 'pw' });
+  assert.equal(S.set('artFigures', 'original'), true);
+  assert.deepEqual(plain(CL.gfx.art.style()), { figures: 'original', setting: 'weathered', key: 'ow' }, 'figures alone');
+  assert.equal(S.set('artSetting', 'original'), true);
+  assert.equal(CL.gfx.art.style().key, 'oo', 'places alone');
+  assert.equal(S.set('artFigures', 'sprites'), false, 'an unknown value is refused');
+  assert.equal(S.get('artFigures'), 'original');
+  assert.deepEqual([S.sanitize({ artFigures: 'x', artSetting: 7 }).artFigures, S.sanitize({ artSetting: 7 }).artSetting], ['painted', 'weathered']);
+  const save = JSON.stringify(CL.campaign);
+  assert.doesNotMatch(save, /artFigures|artSetting|weathered|painted/, 'the art is the device\'s, not the save\'s');
+});

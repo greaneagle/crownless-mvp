@@ -27,53 +27,131 @@
   const CLOAKS = ['crimson', 'forest', 'violet', 'ash'];
   // P12-07 (D-P12n): the hero's look. Colours are #rrggbb; the four old cloak names still name theirs.
   const CLOAK_COLOURS = { crimson: '#a8423a', forest: '#4f7b4f', violet: '#6b4f8a', ash: '#7f8387' };
-  const HAIR_STYLES = ['short', 'long', 'braid', 'bun', 'bald', 'tied'];
-  const BEARDS = [0, 1, 2, 3]; // none, stubble, short with a moustache, full
+  // P14-01 (D-P14e): the appearance contract, the Stonebridge lab's ids (tools/stonebridge-art). Every
+  // renderer reads these; the original art draws them through ORIGINAL (below), so nothing looks different
+  // until the painted figures come.
+  const HAIR_STYLES = ['short', 'crop', 'side-part', 'fringe', 'receding', 'court-curls', 'long', 'bun', 'braid', 'tied', 'braided-crown', 'half-up', 'waves', 'double-braid', 'bald'];
+  const BEARD_STYLES = ['clean', 'stubble', 'moustache', 'short', 'full', 'goatee', 'forked'];
+  // Face shapes: the plan's six, and heart and broad (the lab draws all eight; today's "broad" face is one).
+  const FACE_SHAPES = ['oval', 'chiseled', 'round', 'square', 'long', 'tapered', 'heart', 'broad'];
+  const EYE_SHAPES = ['natural', 'almond', 'round', 'hooded', 'wide', 'downturned'];
+  const NOSES = ['natural', 'straight', 'button', 'broad', 'long', 'arched'];
+  const MOUTHS = ['natural', 'narrow', 'wide', 'thin', 'full'];
+  const EXPRESSIONS = ['easy', 'warm', 'gentle', 'curious', 'thoughtful', 'focused', 'grim', 'wary', 'sneer', 'scowl'];
+  const MARKINGS = ['freckles', 'brow-scar', 'cheek-scar', 'beauty-mark', 'sun-lines'];
+  const MAX_MARKINGS = 2;
+  /**
+   * The original art's parts for each id (its face is four numbers 0–2: shape round, oval, broad; brow
+   * stern, soft, heavy; nose button, broad, long; mouth level, wide, small). From the lab's catalogue and
+   * its maps. Today's 81 faces, six cuts and four beards go there and back unchanged.
+   */
+  const ORIGINAL = {
+    hair: { short: 'short', crop: 'short', 'side-part': 'short', fringe: 'short', receding: 'short', 'court-curls': 'short', long: 'long', bun: 'bun', braid: 'braid', tied: 'tied', 'braided-crown': 'braid', 'half-up': 'long', waves: 'long', 'double-braid': 'braid', bald: 'bald' },
+    beard: { clean: 0, stubble: 1, moustache: 0, short: 2, full: 3, goatee: 2, forked: 3 },
+    shape: { round: 0, oval: 1, broad: 2, chiseled: 2, square: 2, long: 1, tapered: 1, heart: 0 },
+    brow: { focused: 0, easy: 1, grim: 2, warm: 1, gentle: 1, curious: 2, thoughtful: 2, wary: 1, sneer: 2, scowl: 0 },
+    nose: { button: 0, broad: 1, long: 2, natural: 0, straight: 0, arched: 2 },
+    mouth: { natural: 0, wide: 1, narrow: 2, thin: 2, full: 1 },
+  };
+  /** Today's numbers back to ids: each number's own id (the first above). */
+  const FROM_ORIGINAL = {
+    beard: ['clean', 'stubble', 'short', 'full'],
+    shape: ['round', 'oval', 'broad'],
+    brow: ['focused', 'easy', 'grim'],
+    nose: ['button', 'broad', 'long'],
+    mouth: ['natural', 'wide', 'narrow'],
+  };
   const COLOUR = /^#[0-9a-f]{6}$/;
   /** A colour as the look keeps it (#rrggbb, lower case), or null. @param {any} v */
   const colour = (v) => (typeof v === 'string' && COLOUR.test(v.toLowerCase()) ? v.toLowerCase() : null);
+  const one = (list, v) => (list.includes(v) ? v : null);
+  /** A number 0–2 of today's face as its id, or null. @param {'shape' | 'brow' | 'nose' | 'mouth'} k @param {any} v */
+  const fromNumber = (k, v) => (Number.isInteger(v) && v >= 0 && v <= 2 ? FROM_ORIGINAL[k][v] : null);
   /**
    * The default look: before 6.7.0's (light skin, chestnut hair, green eyes, a crimson cloak, a braid for a
    * woman and short hair otherwise, no beard), with one steady face for everyone (it no longer follows
-   * the name). @param {string} [gender]
+   * the name). P14-01: the face in ids (the same face as before: round, soft brows, a button nose, level).
+   * @param {string} [gender]
    */
   function defaultLook(gender = 'unspecified') {
     return {
       skin: '#e2b48c',
       hair: '#a8743e',
       hairStyle: gender === 'woman' ? 'braid' : 'short',
-      beardKind: 0,
+      beardStyle: 'clean',
       beard: '#976838', // the hair a shade darker
       eyes: '#5a6e48',
       cloak: CLOAK_COLOURS.crimson,
-      face: { shape: 0, brow: 1, nose: 0, mouth: 0 },
+      face: { shape: 'round', eyes: 'natural', nose: 'button', mouth: 'natural', expression: 'easy' },
+      markings: [],
     };
   }
-  const part = (v) => (Number.isInteger(v) && v >= 0 && v <= 2 ? v : null);
+  /** A face kept part by part (ids; today's numbers are read too). @param {any} raw @param {any} d */
+  function sanitizeFace(raw, d) {
+    const f = raw && typeof raw === 'object' ? raw : {};
+    return {
+      shape: one(FACE_SHAPES, f.shape) ?? fromNumber('shape', f.shape) ?? d.shape,
+      eyes: one(EYE_SHAPES, f.eyes) ?? d.eyes,
+      nose: one(NOSES, f.nose) ?? fromNumber('nose', f.nose) ?? d.nose,
+      mouth: one(MOUTHS, f.mouth) ?? fromNumber('mouth', f.mouth) ?? d.mouth,
+      expression: one(EXPRESSIONS, f.expression) ?? fromNumber('brow', f.brow) ?? d.expression,
+    };
+  }
+  /** Markings: known ids, each once, at most two, in the catalogue's order. @param {any} raw */
+  const sanitizeMarkings = (raw) => (Array.isArray(raw) ? MARKINGS.filter((m) => raw.includes(m)).slice(0, MAX_MARKINGS) : []);
   /**
    * A look kept field by field: each valid field as given, each other from the default. `cloak` may be
-   * one of the old names (a save or a caller from before 6.7.0). @param {any} raw @param {string} [gender]
+   * one of the old names (a save or a caller from before 6.7.0). P14-01: a caller's `beardKind` (0–3) and
+   * today's face numbers are read as their ids when no id is given. @param {any} raw @param {string} [gender]
    */
   function sanitizeLook(raw, gender = 'unspecified') {
     const d = defaultLook(gender);
     const r = raw && typeof raw === 'object' ? raw : {};
-    const f = r.face && typeof r.face === 'object' ? r.face : {};
     return {
       skin: colour(r.skin) || d.skin,
       hair: colour(r.hair) || d.hair,
-      hairStyle: HAIR_STYLES.includes(r.hairStyle) ? r.hairStyle : d.hairStyle,
-      beardKind: BEARDS.includes(r.beardKind) ? r.beardKind : d.beardKind,
+      hairStyle: one(HAIR_STYLES, r.hairStyle) ?? d.hairStyle,
+      beardStyle: one(BEARD_STYLES, r.beardStyle) ?? (Number.isInteger(r.beardKind) ? FROM_ORIGINAL.beard[r.beardKind] : null) ?? d.beardStyle,
       beard: colour(r.beard) || d.beard,
       eyes: colour(r.eyes) || d.eyes,
       cloak: colour(r.cloak) || CLOAK_COLOURS[r.cloak] || d.cloak,
-      face: { shape: part(f.shape) ?? d.face.shape, brow: part(f.brow) ?? d.face.brow, nose: part(f.nose) ?? d.face.nose, mouth: part(f.mouth) ?? d.face.mouth },
+      face: sanitizeFace(r.face, d.face),
+      markings: sanitizeMarkings(r.markings),
+    };
+  }
+  /**
+   * The original art's parts of a look (P14-01): its cut among the six, its beard 0–3 and its face as four
+   * numbers. @param {any} look a sanitized look
+   */
+  function originalOf(look) {
+    const L = look || {};
+    const f = L.face || {};
+    return {
+      hairStyle: ORIGINAL.hair[L.hairStyle] || 'short',
+      beardKind: ORIGINAL.beard[L.beardStyle] ?? 0,
+      face: { shape: ORIGINAL.shape[f.shape] ?? 0, brow: ORIGINAL.brow[f.expression] ?? 1, nose: ORIGINAL.nose[f.nose] ?? 0, mouth: ORIGINAL.mouth[f.mouth] ?? 0 },
+    };
+  }
+  /**
+   * The contract's ids from the original art's parts: a cut among the six, a beard 0–3 and a face of four
+   * numbers (townsfolk, soldiers, companions). The eyes' shape comes from `seed` (none is drawn yet).
+   * @param {{ hairStyle?: string, beardKind?: number, face?: any, seed?: number }} parts
+   */
+  function fromOriginal({ hairStyle, beardKind, face, seed = 1 }) {
+    const f = face || {};
+    const n = Math.abs(Math.floor(Number(seed) || 0));
+    return {
+      hairStyle: one(HAIR_STYLES, hairStyle) ?? 'short',
+      beardStyle: FROM_ORIGINAL.beard[beardKind] ?? 'clean',
+      face: { shape: fromNumber('shape', f.shape) ?? 'round', eyes: EYE_SHAPES[n % EYE_SHAPES.length], nose: fromNumber('nose', f.nose) ?? 'button', mouth: fromNumber('mouth', f.mouth) ?? 'natural', expression: fromNumber('brow', f.brow) ?? 'easy' },
+      markings: [],
     };
   }
   /** A look's signature: what the hero's cached art is keyed by, so a change shows at once. @param {any} look */
   const lookSig = (look) => {
     const L = look || {};
     const f = L.face || {};
-    return [L.skin, L.hair, L.hairStyle, L.beardKind, L.beard, L.eyes, L.cloak, f.shape, f.brow, f.nose, f.mouth].join(',');
+    return [L.skin, L.hair, L.hairStyle, L.beardStyle, L.beard, L.eyes, L.cloak, f.shape, f.eyes, f.nose, f.mouth, f.expression, (L.markings || []).join('+')].join(',');
   };
   /** A character's look, sanitized (a character from before 6.7.0, or a gallery's sketch, gets the default). */
   const lookOf = (ch) => sanitizeLook(ch?.look ?? { cloak: ch?.cloak }, ch?.gender);
@@ -86,17 +164,17 @@
     const A = CL.content.table('appearance') || {};
     const pick = (list) => list[Math.floor(rnd() * list.length) % list.length];
     const hair = pick(A.hair || [{ color: '#a8743e' }]).color;
-    const styles = gender === 'woman' ? HAIR_STYLES.filter((s) => s !== 'bald') : HAIR_STYLES;
+    const styles = gender === 'woman' ? HAIR_STYLES.filter((s) => s !== 'bald' && s !== 'receding') : HAIR_STYLES;
     return sanitizeLook(
       {
         skin: pick(A.skin || [{ color: '#e2b48c' }]).color,
         hair,
         hairStyle: pick(styles),
-        beardKind: gender === 'woman' ? 0 : pick(BEARDS),
+        beardStyle: gender === 'woman' ? 'clean' : pick(BEARD_STYLES),
         beard: hair,
         eyes: pick(A.eyes || [{ color: '#5a6e48' }]).color,
         cloak: pick(A.cloak || [{ color: CLOAK_COLOURS.crimson }]).color,
-        face: { ...pick(A.faces || [{ face: defaultLook().face }]).face },
+        face: { ...pick(A.faces || [{ face: defaultLook().face }]).face, eyes: pick(EYE_SHAPES) },
       },
       gender,
     );
@@ -647,9 +725,18 @@
     CLOAKS,
     CLOAK_COLOURS,
     HAIR_STYLES,
-    BEARDS,
+    BEARD_STYLES,
+    FACE_SHAPES,
+    EYE_SHAPES,
+    NOSES,
+    MOUTHS,
+    EXPRESSIONS,
+    MARKINGS,
+    ORIGINAL,
     defaultLook,
     sanitizeLook,
+    originalOf,
+    fromOriginal,
     lookOf,
     lookSig,
     randomLook,

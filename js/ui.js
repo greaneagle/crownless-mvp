@@ -2200,14 +2200,24 @@
         customWrap,
       ]);
     };
-    const faceIndex = (f) => f.shape + 3 * f.brow + 9 * f.nose + 27 * f.mouth;
-    const faceAt = (n) => ({ shape: n % 3, brow: Math.floor(n / 3) % 3, nose: Math.floor(n / 9) % 3, mouth: Math.floor(n / 27) % 3 });
-    const named = A.faces.map((p) => faceIndex(p.face));
+    // The 81 faces the original art draws (P14-01: the face is kept in ids; these are the ids each of the
+    // four numbers stands for). A face with other ids (Randomise, later the painted controls) is none of them.
+    const face81 = (f) => {
+      const o = C.originalOf({ face: f }).face;
+      const back = C.sanitizeLook({ face: o }).face;
+      return ['shape', 'nose', 'mouth', 'expression'].every((k) => back[k] === f[k]) ? o : null;
+    };
+    const faceIndex = (f) => {
+      const o = face81(f);
+      return o ? o.shape + 3 * o.brow + 9 * o.nose + 27 * o.mouth : -1;
+    };
+    const faceAt = (n) => ({ ...C.sanitizeLook({ face: { shape: n % 3, brow: Math.floor(n / 3) % 3, nose: Math.floor(n / 9) % 3, mouth: Math.floor(n / 27) % 3 } }).face, eyes: L0.face.eyes });
+    const named = A.faces.map((p) => faceIndex(C.sanitizeLook({ face: p.face }).face));
     const others = [...Array(81).keys()].filter((n) => !named.includes(n));
     const at = faceIndex(L0.face);
     const other = others.indexOf(at);
     const faces = row('Face', '', [
-      ...A.faces.map((p) => choiceButton(p.name, faceIndex(p.face) === at, () => set({ face: { ...p.face } }))),
+      ...A.faces.map((p) => choiceButton(p.name, at >= 0 && faceIndex(C.sanitizeLook({ face: p.face }).face) === at, () => set({ face: { ...p.face } }))),
       Object.assign(choiceButton(other >= 0 ? `Other ${other + 1}/${others.length}` : 'Other', other >= 0, () => set({ face: faceAt(others[(other + 1) % others.length]) })), { title: 'Step through the other faces' }),
     ]);
     // The preview.
@@ -2232,8 +2242,8 @@
       colours('Skin', 'skin', A.skin),
       colours('Hair', 'hair', A.hair),
       row('Hair style', '', A.hairStyles.map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
-      row('Beard', '', A.beards.map((s) => choiceButton(s.name, L0.beardKind === s.id, () => set({ beardKind: s.id })))),
-      L0.beardKind > 0 ? colours('Beard colour', 'beard', A.hair) : null,
+      row('Beard', '', A.beards.map((s) => choiceButton(s.name, L0.beardStyle === s.id, () => set({ beardStyle: s.id })))),
+      L0.beardStyle !== 'clean' ? colours('Beard colour', 'beard', A.hair) : null,
       colours('Eyes', 'eyes', A.eyes),
       colours('Cloak', 'cloak', A.cloak, idPrefix ? '' : 'cloakChoices'),
     );
@@ -4236,6 +4246,8 @@
     $('#setBattleSize').value = String(s.battleSize);
     $('#setBattlefield').value = s.battlefield;
     $('#setSharpness').value = s.sharpness;
+    $('#setArtFigures').value = s.artFigures; // P14-01
+    $('#setArtSetting').value = s.artSetting;
     $('#setPrepSkip').value = s.prepSkip ? 'skip' : 'prepare';
     $('#setHealthBars').checked = s.healthBars;
     $('#setReduced').checked = s.reducedEffects;
@@ -4304,6 +4316,8 @@
     $('#setBattleSize').onchange = () => CL.settings.set('battleSize', Number($('#setBattleSize').value));
     $('#setBattlefield').onchange = () => CL.settings.set('battlefield', $('#setBattlefield').value);
     $('#setSharpness').onchange = () => CL.settings.set('sharpness', $('#setSharpness').value); // P10-G1
+    $('#setArtFigures').onchange = () => CL.settings.set('artFigures', $('#setArtFigures').value); // P14-01 (D-P14b)
+    $('#setArtSetting').onchange = () => CL.settings.set('artSetting', $('#setArtSetting').value);
     $('#setPrepSkip').onchange = () => CL.settings.set('prepSkip', $('#setPrepSkip').value === 'skip');
     $('#setHealthBars').onchange = () => CL.settings.set('healthBars', $('#setHealthBars').checked);
     $('#setReduced').onchange = () => CL.settings.set('reducedEffects', $('#setReduced').checked);

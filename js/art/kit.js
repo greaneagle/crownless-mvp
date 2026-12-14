@@ -646,8 +646,21 @@
     return out;
   }
 
+  /**
+   * P14-01 (D-P14b): the one place every renderer asks which art to draw: `figures` 'painted' or 'original'
+   * (people), `setting` 'weathered' or 'original' (places), from the device's Settings → Art (the defaults
+   * without one, as in Node). `key` goes into every cache key that depends on it. Nothing reads it yet.
+   */
+  function artStyle() {
+    const get = (k) => CL.settings?.get?.(k);
+    const figures = get('artFigures') === 'original' ? 'original' : 'painted';
+    const setting = get('artSetting') === 'original' ? 'original' : 'weathered';
+    return { figures, setting, key: `${figures[0]}${setting[0]}` };
+  }
+
   // P11-12e: building, tree, bush, tuft, barrel, crate, well and stall are the storybook kit's (js/art/story.js).
   CL.gfx = Object.assign(CL.gfx || {}, {
+    art: { style: artStyle },
     PAL,
     STYLE,
     CULTURES,

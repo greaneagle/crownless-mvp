@@ -77,7 +77,7 @@ test('P12-07: your look in the creator: a face, hair, beard, a custom skin; Rand
   await press(page, '#primaryBtn'); // Begin
   await waitMode(page, 'settlement');
   const look = await game(page, (CL) => JSON.parse(JSON.stringify(CL.campaign.character.look)));
-  expect(look).toMatchObject({ skin: '#4a2f22', beardKind: 3, face: { shape: 2, brow: 2, nose: 2, mouth: 2 } });
+  expect(look).toMatchObject({ skin: '#4a2f22', beardStyle: 'full', face: { shape: 'broad', nose: 'long', mouth: 'narrow', expression: 'grim' } }); // P14-01: the Weathered face, in ids
 });
 
 test('P12-08: your strengths in the creator: five points placed with + and −, Suggested and Clear, one kept for later', async ({ page }) => {
