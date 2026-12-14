@@ -296,3 +296,53 @@ test('P12-08: point accounting holds over 2,000 random creations, level-ups, spe
     }
   }
 });
+
+// ---- P14-08: the creator's and Appearance's choices ----
+
+test('P14-08: the editor offers every id of the appearance contract once, with a name', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  const A = CL.content.table('appearance');
+  const ids = (list) => [...list].map((o) => String(o.id));
+  const same = (list, want, what) => {
+    assert.deepEqual(ids(list).sort(), [...want].map(String).sort(), what);
+    assert.equal(new Set(ids(list)).size, list.length, `${what}: each once`);
+    for (const o of list) assert.ok(typeof o.name === 'string' && o.name.length > 0, `${what} ${o.id} has a name`);
+  };
+  same(A.hairStyles, C.HAIR_STYLES, 'hair styles');
+  same(A.beards, C.BEARD_STYLES, 'beards');
+  same(A.markings, C.MARKINGS, 'markings');
+  const want = { shape: C.FACE_SHAPES, eyes: C.EYE_SHAPES, nose: C.NOSES, mouth: C.MOUTHS, expression: C.EXPRESSIONS };
+  assert.deepEqual([...A.faceParts].map((p) => String(p.field)), Object.keys(want));
+  for (const p of A.faceParts) same(p.options, want[p.field], p.label);
+});
+
+test('P14-08: Randomise reaches every hair style, beard and part of the face, and up to two markings', () => {
+  const { CL } = loadGame();
+  const C = CL.character;
+  let r = 0.21;
+  const rnd = () => {
+    r = (r * 9301 + 0.49297) % 1;
+    return r;
+  };
+  const seen = { hairStyle: new Set(), beardStyle: new Set(), shape: new Set(), eyes: new Set(), nose: new Set(), mouth: new Set(), expression: new Set(), marks: new Set(), counts: new Set() };
+  for (let i = 0; i < 600; i++) {
+    const L = C.randomLook('man', rnd);
+    assert.deepEqual(JSON.parse(JSON.stringify(C.sanitizeLook(L, 'man'))), JSON.parse(JSON.stringify(L)), 'a valid look');
+    seen.hairStyle.add(L.hairStyle);
+    seen.beardStyle.add(L.beardStyle);
+    for (const k of ['shape', 'eyes', 'nose', 'mouth', 'expression']) seen[k].add(L.face[k]);
+    for (const m of L.markings) seen.marks.add(m);
+    seen.counts.add(L.markings.length);
+    assert.equal(new Set(L.markings).size, L.markings.length, 'a marking once');
+  }
+  assert.equal(seen.hairStyle.size, C.HAIR_STYLES.length);
+  assert.equal(seen.beardStyle.size, C.BEARD_STYLES.length);
+  assert.equal(seen.shape.size, C.FACE_SHAPES.length);
+  assert.equal(seen.eyes.size, C.EYE_SHAPES.length);
+  assert.equal(seen.nose.size, C.NOSES.length);
+  assert.equal(seen.mouth.size, C.MOUTHS.length);
+  assert.equal(seen.expression.size, C.EXPRESSIONS.length);
+  assert.equal(seen.marks.size, C.MARKINGS.length);
+  assert.deepEqual([...seen.counts].sort(), [0, 1, 2]);
+});

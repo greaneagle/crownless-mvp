@@ -238,6 +238,16 @@ Then P14-T.
 
 **Brief.** Start from `js/ui.js` (creation, `lookEditor`), `index.html` `#lookEditor`, the lab's workshop for the controls.
 
+**Done (7.12.0, 2026-12-14; merged fifth in the lane, so 7.12.0, not the plan's 7.14.0).**
+- **The choices** (`data/character.js` `appearance`): all 15 hair styles and 7 beards, named; `faceParts`, a row each for the face's shape (8), eyes (6), nose (6), mouth (5) and expression (10); `markings` (5). A test checks they list every id of the contract once, each with a name.
+- **The editor** (`js/ui.js` `lookEditor`, the creator's and Appearance's): the named faces stay as quick picks (and Other through the 81), then the face's rows, the markings (up to two, on and off; when two are chosen the rest are disabled with a reason), then the colours, hair style and beard as before. A choice whose words another row also uses is named with its row for the screen reader ("Nose: Long", as the colours are "Hair: Red"); the visible words stay short. Every row has an id (`look-shape`, `sheetlook-markings`, …).
+- **Side by side, live:** the painted portrait and the V02 figure (`art: 'v02', role: 'hero'`) by Settings → Art, or the bust and the original figure; each choice redraws both. The creator's preview now paints (P14-07 kept it on the bust), so a new game fetches the records of the face it begins with; the street, battle and map still fetch none (the P14-02 and P14-06 tests now count from the street).
+- **Randomise** (`CL.character.randomLook`): every hair style (a woman's without bald or receding, as before) and beard (a woman none, as before), every part of the face, and no marking half the time, one most of the rest, two now and then. A test of 600 draws reaches every id and 0, 1 and 2 markings, each look valid.
+- **A fix in P14-06's engine:** `G.portrait.draw` said 'loading' after a recent failed download when the records were in the index, so a caller waiting to redraw waited for ever. It now reports what the loader found: 'loading' only with a request in flight, 'error' otherwise (the bust stays; a later open asks again after the retry delay). The offline test now accepts the error at once (the creator may have asked first).
+- Tests: `tests/character.test.js` (+2: the choices, Randomise); `tests/browser/look.spec.js` (+1, both sizes: every row and its count in the creator; the lab's seed 9728740 and a full face chosen, two markings and the third disabled; the painted portrait and V02 figure in the preview; Randomise changes only the look; Reset; kept and saved after Begin; Appearance on the sheet changes the expression and a marking, the sheet's portrait follows). `npm test` 1,287 pass; lint clean (the old 2 warnings, 16 infos); the full browser suite 415 passed, 12 skipped, 7 failed: the gear ×2, surgeon and art tournament tests that fail on `main` too, the P14-02 town test (fixed above: it counted the creator's records; passes), and `text-size` larger on desktop once (passes alone with the art spec, 38 of 39 with the tournament test the one).
+- Screenshots (local): `docs/graphics-demo/p14/p14-08/` (desktop, phone, a 667×375 phone at Larger, Original).
+- **Open:** the named faces still map to the original art's 81; a face built part by part selects none of them (as Randomise's could before).
+
 ---
 
 ### P14-09 · New studies for regional coverage (L) — 7.15.0 (art data)

@@ -156,8 +156,10 @@
   /** A character's look, sanitized (a character from before 6.7.0, or a gallery's sketch, gets the default). */
   const lookOf = (ch) => sanitizeLook(ch?.look ?? { cloak: ch?.cloak }, ch?.gender);
   /**
-   * Randomise (P12-07): a look from the palettes' presets and the named faces. Only the look: never the
-   * name, origin, kingdom, attributes, skills or gear. A woman gets no beard (the default, not a rule).
+   * Randomise (P12-07): a look from the palettes' presets. Only the look: never the name, origin, kingdom,
+   * attributes, skills or gear. A woman gets no beard (the default, not a rule). P14-08: every hair style
+   * and beard, and every part of the face (shape, eyes, nose, mouth, expression); no marking half the time,
+   * one most of the rest, two now and then.
    * @param {string} [gender] @param {() => number} [rnd]
    */
   function randomLook(gender = 'unspecified', rnd = Math.random) {
@@ -174,7 +176,11 @@
         beard: hair,
         eyes: pick(A.eyes || [{ color: '#5a6e48' }]).color,
         cloak: pick(A.cloak || [{ color: CLOAK_COLOURS.crimson }]).color,
-        face: { ...pick(A.faces || [{ face: defaultLook().face }]).face, eyes: pick(EYE_SHAPES) },
+        face: { shape: pick(FACE_SHAPES), eyes: pick(EYE_SHAPES), nose: pick(NOSES), mouth: pick(MOUTHS), expression: pick(EXPRESSIONS) },
+        markings: ((n) => {
+          const left = [...MARKINGS];
+          return Array.from({ length: n }, () => left.splice(Math.floor(rnd() * left.length) % left.length, 1)[0]);
+        })(((r) => (r < 0.5 ? 0 : r < 0.85 ? 1 : 2))(rnd())),
       },
       gender,
     );
@@ -732,6 +738,7 @@
     MOUTHS,
     EXPRESSIONS,
     MARKINGS,
+    MAX_MARKINGS,
     ORIGINAL,
     defaultLook,
     sanitizeLook,

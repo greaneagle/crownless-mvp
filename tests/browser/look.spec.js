@@ -142,3 +142,67 @@ test('P12-08: the sheet: a level’s points and the creation points kept, spent 
   expect([ch.now.attributes.str, ch.now.skills.leadership, ch.now.attributePoints, ch.now.skillPoints]).toEqual([3, 2, 5, 0]);
   expect([ch.saved.attributes.str, ch.saved.attributePoints]).toEqual([3, 5]);
 });
+
+test('P14-08: the creator and Appearance offer every part of the look, painted side by side; Randomise covers them; kept', async ({ page }) => {
+  await open(page);
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'create');
+  await page.locator('#heroGender').selectOption('man');
+  const ed = page.locator('#lookEditor');
+  const choose = (name) => press(page, ed.getByRole('radio', { name, exact: true }));
+  // Every row is there, with every choice.
+  const counts = await game(page, () => Object.fromEntries(['shape', 'eyes', 'nose', 'mouth', 'expression', 'markings', 'hairStyle', 'beard'].map((k) => [k, document.querySelectorAll(`#look-${k} button`).length])));
+  expect(counts).toEqual({ shape: 8, eyes: 6, nose: 6, mouth: 5, expression: 10, markings: 5, hairStyle: 15, beard: 7 });
+  // The lab's seed 9728740: the braided crown, blond, a goatee; and a chiselled, focused face, an arched nose, freckles and a brow scar.
+  await choose('Crown braid');
+  await choose('Goatee');
+  await choose('Hair: Fair');
+  await choose('Face shape: Chiselled');
+  await choose('Eye shape: Almond');
+  await choose('Nose: Arched');
+  await choose('Mouth: Thin');
+  await choose('Expression: Focused');
+  const mark = (name) => ed.getByRole('checkbox', { name: `Marking: ${name}`, exact: true });
+  await press(page, mark('Freckles'));
+  await press(page, mark('Brow scar'));
+  await expect(mark('Brow scar')).toHaveAttribute('aria-checked', 'true');
+  await expect(mark('Sun lines')).toBeDisabled(); // two at most
+  await expect(ed.getByRole('radio', { name: 'Nose: Arched', exact: true })).toHaveAttribute('aria-checked', 'true');
+  // The painted portrait and the painted figure, side by side.
+  await expect(page.locator('#lookFace')).toHaveAttribute('data-portrait', 'painted', { timeout: 15_000 });
+  await expect(page.locator('#heroPreview')).toHaveAttribute('data-portrait', 'v02');
+  const want = { hairStyle: 'braided-crown', beardStyle: 'goatee', hair: '#d9b36a', face: { shape: 'chiseled', eyes: 'almond', nose: 'arched', mouth: 'thin', expression: 'focused' }, markings: ['freckles', 'brow-scar'] };
+  // Randomise changes only the look; Reset; then choose again and begin.
+  await page.locator('#heroName').fill('Seed');
+  for (let i = 0; i < 3; i++) await press(page, '#lookRandom');
+  await expect(page.locator('#heroName')).toHaveValue('Seed');
+  await expect(ed.locator('#look-shape [aria-checked="true"]')).toHaveCount(1);
+  await press(page, '#lookReset');
+  await expect(ed.getByRole('radio', { name: 'Steady' })).toHaveAttribute('aria-checked', 'true');
+  for (const n of ['Crown braid', 'Goatee', 'Hair: Fair', 'Face shape: Chiselled', 'Eye shape: Almond', 'Nose: Arched', 'Mouth: Thin', 'Expression: Focused']) await choose(n);
+  await press(page, mark('Freckles'));
+  await press(page, mark('Brow scar'));
+  await game(page, (CL) => {
+    CL.game.plainStart = true;
+  });
+  await press(page, '#primaryBtn'); // Begin
+  await waitMode(page, 'settlement');
+  const look = await game(page, (CL) => ({ now: JSON.parse(JSON.stringify(CL.campaign.character.look)), saved: JSON.parse(localStorage.getItem('crownless_save')).character.look }));
+  expect(look.now).toMatchObject(want);
+  expect(look.saved).toMatchObject(want);
+  // Appearance on the sheet: the same controls; a change is kept and the portrait follows.
+  await press(page, '#gearBtn');
+  await waitMode(page, 'character');
+  await page.locator('#sheetLook > summary').click();
+  const sheet = page.locator('#sheetLookEditor');
+  const before = await page.locator('#sheetStats .heroPortrait').getAttribute('data-look');
+  await press(page, sheet.getByRole('radio', { name: 'Expression: Warm', exact: true }));
+  await press(page, sheet.getByRole('checkbox', { name: 'Marking: Freckles', exact: true })); // off again
+  await expect(sheet.getByRole('radio', { name: 'Expression: Warm', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#sheetLook')).toHaveAttribute('open', '');
+  expect(await page.locator('#sheetStats .heroPortrait').getAttribute('data-look')).not.toBe(before);
+  const after = await game(page, (CL) => JSON.parse(JSON.stringify(CL.campaign.character.look)));
+  expect(after.face.expression).toBe('warm');
+  expect(after.markings).toEqual(['brow-scar']);
+  await expect(page.locator('#sheetlookFace')).toHaveAttribute('data-portrait', 'painted', { timeout: 15_000 });
+});

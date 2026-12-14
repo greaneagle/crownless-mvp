@@ -1,4 +1,4 @@
-// P14-07: the hero's painted portrait. Party (the sheet), Appearance, a conversation and the Journal show
+// P14-07: the hero's painted portrait (P14-08: the creator's too, tests/browser/look.spec.js). Party (the sheet), Appearance, a conversation and the Journal show
 // the painted face once its records are in (the bust until then); the gear toggle is the same face with or
 // without headwear; back in the street the hero is unchanged. With Figures Original, the bust and no record.
 const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
@@ -40,7 +40,7 @@ test('the sheet, Appearance, a conversation and the Journal paint the hero; the 
     const c = CL.campaign;
     return CL.gfx.fig.heroFrom(c.character, c.equipment, { campaign: c }).lookSig;
   });
-  expect(records).toEqual([]); // the creator keeps the bust until P14-08
+  records.length = 0; // P14-08: the creator's preview painted the face it began with
 
   // Party: the sheet's portrait, the bust first, then the painted face once its records are in.
   await press(page, '#gearBtn');

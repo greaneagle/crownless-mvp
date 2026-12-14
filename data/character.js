@@ -152,19 +152,61 @@
       { name: 'Ochre', color: '#a07a32' },
       { name: 'Black', color: '#2e2a2a' }
     ],
+    // P14-08: every id of the appearance contract (js/character.js), in the order the editor shows them.
     hairStyles: [
       { id: 'short', name: 'Short' },
+      { id: 'crop', name: 'Crop' },
+      { id: 'side-part', name: 'Side part' },
+      { id: 'fringe', name: 'Fringe' },
+      { id: 'receding', name: 'Receding' },
+      { id: 'court-curls', name: 'Curls' },
       { id: 'long', name: 'Long' },
-      { id: 'braid', name: 'Braid' },
-      { id: 'bun', name: 'Bun' },
+      { id: 'half-up', name: 'Half up' },
+      { id: 'waves', name: 'Waves' },
       { id: 'tied', name: 'Tied' },
+      { id: 'bun', name: 'Bun' },
+      { id: 'braid', name: 'Braid' },
+      { id: 'double-braid', name: 'Two braids' },
+      { id: 'braided-crown', name: 'Crown braid' },
       { id: 'bald', name: 'Bald' }
     ],
     beards: [
       { id: 'clean', name: 'None' },
       { id: 'stubble', name: 'Stubble' },
+      { id: 'moustache', name: 'Moustache' },
+      { id: 'goatee', name: 'Goatee' },
       { id: 'short', name: 'Short beard' },
-      { id: 'full', name: 'Full beard' }
+      { id: 'full', name: 'Full beard' },
+      { id: 'forked', name: 'Forked' }
+    ],
+    // P14-08: the face's parts, each its own row under the named faces (`label` names the row).
+    faceParts: [
+      { field: 'shape', label: 'Face shape', options: [
+        { id: 'oval', name: 'Oval' }, { id: 'round', name: 'Round' }, { id: 'heart', name: 'Heart' }, { id: 'long', name: 'Long' },
+        { id: 'tapered', name: 'Tapered' }, { id: 'square', name: 'Square' }, { id: 'chiseled', name: 'Chiselled' }, { id: 'broad', name: 'Broad' }
+      ] },
+      { field: 'eyes', label: 'Eye shape', options: [
+        { id: 'natural', name: 'Natural' }, { id: 'almond', name: 'Almond' }, { id: 'round', name: 'Round' },
+        { id: 'hooded', name: 'Hooded' }, { id: 'wide', name: 'Wide' }, { id: 'downturned', name: 'Downturned' }
+      ] },
+      { field: 'nose', label: 'Nose', options: [
+        { id: 'natural', name: 'Natural' }, { id: 'straight', name: 'Straight' }, { id: 'button', name: 'Button' },
+        { id: 'broad', name: 'Broad' }, { id: 'long', name: 'Long' }, { id: 'arched', name: 'Arched' }
+      ] },
+      { field: 'mouth', label: 'Mouth', options: [
+        { id: 'natural', name: 'Natural' }, { id: 'narrow', name: 'Narrow' }, { id: 'wide', name: 'Wide' }, { id: 'thin', name: 'Thin' }, { id: 'full', name: 'Full' }
+      ] },
+      { field: 'expression', label: 'Expression', options: [
+        { id: 'easy', name: 'Easy' }, { id: 'warm', name: 'Warm' }, { id: 'gentle', name: 'Gentle' }, { id: 'curious', name: 'Curious' }, { id: 'thoughtful', name: 'Thoughtful' },
+        { id: 'focused', name: 'Focused' }, { id: 'wary', name: 'Wary' }, { id: 'grim', name: 'Grim' }, { id: 'sneer', name: 'Sneer' }, { id: 'scowl', name: 'Scowl' }
+      ] }
+    ],
+    markings: [
+      { id: 'freckles', name: 'Freckles' },
+      { id: 'brow-scar', name: 'Brow scar' },
+      { id: 'cheek-scar', name: 'Cheek scar' },
+      { id: 'beauty-mark', name: 'Beauty mark' },
+      { id: 'sun-lines', name: 'Sun lines' }
     ],
     faces: [
       { name: 'Steady', face: { shape: 'round', nose: 'button', mouth: 'natural', expression: 'easy' } },

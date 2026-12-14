@@ -34,6 +34,7 @@ test('the street, a battle and the map ask for no vector record', async ({ page 
   const seen = watch(page);
   await open(page);
   await newGame(page);
+  seen.records.length = 0; // P14-08: the creator's preview paints the face it begins with
   await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
   await waitMode(page, 'town');
   await page.waitForTimeout(800);
@@ -53,6 +54,7 @@ test('a portrait fetches its records on its first open and reuses them on the se
   const seen = watch(page);
   await open(page);
   await newGame(page);
+  seen.records.length = 0; // P14-08: the creator's preview paints the face it begins with
   const first = await openPortrait(page);
   expect(first.w).toBeGreaterThan(0);
   const fetched = [...seen.records].sort();
@@ -85,7 +87,8 @@ test('with the records out of reach the bust stays and nothing breaks; a later o
           };
           const attempt = (last) => {
             const state = CL.gfx.portrait.draw(cv.getContext('2d'), 0, 0, 96, L, { role: 'hero', onSettle: () => attempt(true) });
-            if (state === 'ready' || last) {
+            if (state !== 'loading' || last) {
+              // ready, or failed (now or recently: P14-08's creator may have asked first), or settled
               CL.gfx.ui.portrait = bust;
               resolve({ state, busts, loader: CL.gfx.vectors.status() });
             }
