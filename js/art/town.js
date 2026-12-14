@@ -23,6 +23,10 @@
   const TALK_VERB = { trade: 'trade', recruit: 'recruit', tavern: 'drink', talk: 'talk', leave: 'leave' };
   /** A townsperson's role (town hubs and the story) to the kit's role looks. */
   const ROLE_LOOK = { innkeeper: 'innkeeper', merchant: 'merchant', recruiter: 'recruiter', elder: 'elder', official: 'noble', guard: 'guard', caravan: 'merchant', agent: 'recruiter' };
+  /** P14-02: a townsperson's role to the painted figure's (G.v02.ROLES); anyone else is 'local'. */
+  const PAINTED_ROLE = { innkeeper: 'innkeeper', merchant: 'merchant', caravan: 'merchant', recruiter: 'sergeant', agent: 'sergeant', elder: 'elder', guard: 'guard' };
+  /** P14-02: the painted figures' names sit a little higher, clear of their taller hair (drawing only). */
+  const PAINTED_LABEL = 6;
 
   /** P11-12b: is this town drawn in the storybook look (the slice)? */
   const story = (hub) => hub.art !== 'classic' && Boolean(G.story); // P11-12c: every town
@@ -251,6 +255,22 @@
     looks.set(n, L);
     return L;
   }
+  /**
+   * P14-02: a townsperson as the painted figures draw them: their look, with what the data says they
+   * wear (`npcs[].look`, e.g. Maren's coif). Original keeps its own look (D-P14b). Gender alone never
+   * adds a covering.
+   */
+  const paintedLooks = new WeakMap();
+  function paintedLook(n, realm) {
+    const L = personLook(n, realm);
+    if (!n.look) return L;
+    let P = paintedLooks.get(n);
+    if (!P || P.base !== L) {
+      P = { base: L, look: { ...L, ...n.look } };
+      paintedLooks.set(n, P);
+    }
+    return P.look;
+  }
 
   /** The walk of a person in the streets, from how they moved since the last frame. */
   const tracks = new WeakMap();
@@ -271,7 +291,7 @@
   // ---- Life ----
 
   /** Gulls over a harbour's water, a few hens by the houses of a northern or salt town, a child at the well. */
-  function life(ctx, hub, C, t, items) {
+  function life(ctx, hub, C, t, items, art) {
     const gr = hub.ground || {};
     const wellO = hub.obstacles.find((o) => o.look === 'well');
     if (wellO) {
@@ -279,7 +299,7 @@
       const x = wellO.x + Math.cos(a) * (wellO.r + 34);
       const y = wellO.y + Math.sin(a) * (wellO.r + 20) * 0.6 + 4;
       const face = Math.abs(Math.cos(a + Math.PI / 2)) > 0.6 ? (Math.cos(a + Math.PI / 2) < 0 ? 'left' : 'right') : Math.sin(a + Math.PI / 2) < 0 ? 'up' : 'down';
-      items.push([y, () => G.fig.figure(ctx, x, y, G.fig.townLook('child', hub.id.length), { face, move: 1, walk: t * 12, t, scale: C.story ? STORY_FIG : 1 })]);
+      items.push([y, () => G.fig.figure(ctx, x, y, G.fig.townLook('child', hub.id.length), { face, move: 1, walk: t * 12, t, scale: C.story ? STORY_FIG : 1, art, role: 'local' })]);
     }
     if (['hrothmark', 'ostrand', 'saltreach'].includes(C.culture)) {
       const house = hub.obstacles.find((o) => o.look === 'house');
@@ -414,10 +434,13 @@
         else items.push([o.y + o.r * 0.5, () => G.story.bush(ctx, o.x, o.y + o.r * 0.5, (o.r / 14) * 1.15, seed)]);
       } else items.push([G.battle.baseOf(o), () => G.battle.obstacle(ctx, o, time, CL.game)]);
     }
-    const hasWater = life(ctx, hub, C, time, items);
+    // P14-02 (D-P14b): the painted figures or the original ones, by the device's art setting.
+    const art = G.art.style().figures === 'painted' ? 'v02' : null;
+    const hasWater = life(ctx, hub, C, time, items, art);
     for (const n of t.npcs) {
       const tr = stride(n, dt);
-      items.push([n.y, () => G.fig.figure(ctx, n.x, n.y + 4, personLook(n, C.realm), { face: n.face || 'down', walk: n.pace ? n.anim || tr.walk : tr.walk, move: tr.move, t: time + (n.x % 7), scale: C.story ? STORY_FIG : 1 })]);
+      const L = art ? paintedLook(n, C.realm) : personLook(n, C.realm);
+      items.push([n.y, () => G.fig.figure(ctx, n.x, n.y + 4, L, { face: n.face || 'down', walk: n.pace ? n.anim || tr.walk : tr.walk, move: tr.move, t: time + (n.x % 7), scale: C.story ? STORY_FIG : 1, art, role: PAINTED_ROLE[n.role] || 'local' })]);
     }
     const h = t.hero;
     const htr = stride(h, dt);
@@ -435,14 +458,14 @@
       ctx.lineWidth = 1.6;
       ellipse(ctx, h.x, h.y + 5, C.story ? 14 : 11, C.story ? 5.2 : 4.2);
       ctx.stroke();
-      G.fig.figure(ctx, h.x, h.y + 5, heroInTown(), { face: h.face || 'down', walk: htr.walk, move: htr.move, t: time, scale: C.story ? STORY_FIG * 1.04 : 1.05 });
+      G.fig.figure(ctx, h.x, h.y + 5, heroInTown(), { face: h.face || 'down', walk: htr.walk, move: htr.move, t: time, scale: C.story ? STORY_FIG * 1.04 : 1.05, art, role: 'hero' });
     }]);
     items.sort((a, b) => a[0] - b[0]);
     for (const [, paint] of items) paint();
     smoke(ctx, chimneys, time);
     if (hasWater) gulls(ctx, time);
     if (night > 0) shade(ctx, hub, night, chimneys);
-    labels(ctx, t, hub, opts);
+    labels(ctx, t, hub, opts, art ? PAINTED_LABEL : 0);
   }
 
   /** Dusk and night: a cool shade over the street, then warm light at the doors and the well. */
@@ -460,7 +483,7 @@
   }
 
   /** The few words: a building's name and the people's titles when near; who is in reach, and how to talk. */
-  function labels(ctx, t, hub, opts) {
+  function labels(ctx, t, hub, opts, lift = 0) {
     const font = opts.font || ((px) => `bold ${px}px Georgia`);
     const pill = (text, x, y, colour, strong) => {
       ctx.font = font(strong ? 14 : 12);
@@ -494,11 +517,11 @@
     for (const n of t.npcs) {
       if (t.near === n) continue;
       if (Math.hypot(h.x - n.x, h.y - n.y) > 230) continue;
-      pill(n.tag || n.name, n.x, story(hub) ? n.y - 52 : n.y + 22, '#e8f0ff', false);
+      pill(n.tag || n.name, n.x, story(hub) ? n.y - 52 - lift : n.y + 22, '#e8f0ff', false);
     }
     if (t.near) {
       const n = t.near;
-      pill(`${n.name} — TALK: ${(opts.verbs || TALK_VERB)[n.action] || 'Talk'}`, n.x, n.y - 58, '#ffe7a8', true);
+      pill(`${n.name} — TALK: ${(opts.verbs || TALK_VERB)[n.action] || 'Talk'}`, n.x, n.y - 58 - lift, '#ffe7a8', true);
     }
     // "To the road" by the exit, pointing out of the town on whichever side the gate is.
     const z = hub.exitZone;
@@ -513,6 +536,6 @@
     pill(text, lx, ly, '#ffe7a8', false);
   }
 
-  G.town = { TALK_VERB, ROLE_LOOK, draw, specOf, personLook, nightOf, culture };
+  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, specOf, personLook, paintedLook, nightOf, culture };
   G.lightOf = lightOf;
 })(typeof window !== 'undefined' ? window : globalThis);

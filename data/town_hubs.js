@@ -15,6 +15,8 @@
  *   npcs[].tag:    short title shown under their feet
  *   npcs[].visible: optional story condition for appearing at all (js/story.js vocabulary)
  *   npcs[].short:  the name the story calls them by ('Maren'), for those it casts (P10-04)
+ *   npcs[].look:   optional headwear and the like for the painted figures (P14-02, D-P14b): { hat } or
+ *                  { helmet }, e.g. Maren's coif. Drawing only; the original figures keep their role's look
  *   spots:         [{ x, y }]: where the story's people stand when it casts them here (P10-04: your
  *                  realm's envoy and Mara in your start town, the rival's envoy and caravan master in
  *                  its town). The elder and recruiter of your start town speak the story in person.
@@ -134,6 +136,7 @@
           id: 'elder',
           name: 'Elder Maren',
           short: 'Maren',
+          look: { hat: 'coif' }, // P14-02: what she wears, for the painted figures (Hilde goes bare-headed)
           tag: 'Elder',
           role: 'elder',
           gender: 'female',

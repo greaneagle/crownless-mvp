@@ -18,6 +18,7 @@ function fakeCtx() {
     fillText: (t) => calls.text.push(t),
     drawImage: () => calls.drawImage++,
     createRadialGradient: () => ({ addColorStop() {} }),
+    createLinearGradient: () => ({ addColorStop() {} }),
     measureText: (t) => ({ width: String(t).length * 6 }),
   };
   return new Proxy(target, {

@@ -105,7 +105,7 @@ Then P14-T.
 
 ---
 
-### P14-02 · Painted figures in town (M) — 7.8.0
+### P14-02 · Painted figures in town (M) — 7.8.0; ✅ Done in 7.8.0
 
 **Outcome.**
 - `js/art/figures-v02.js` (from `stonebridge-classic-tempera.js`, `-headgear.js`, `-beards.js`): the V02 figure in all four facings, idle and walking, with every hairstyle, beard and headwear piece, the role palettes, and the soft lip transition. It reads the P14-01 look.
@@ -116,6 +116,15 @@ Then P14-T.
 **Tests.** A figure test draws every style, beard and headwear in four facings without error and with the style in the key. `art.spec.js`: the town in both settings, no image request. Positions, collision and the Talk targets are identical in both settings (a test compares them).
 
 **Brief.** Start from `js/art/figures.js`, `js/art/town.js`, the lab's `runtime/` files and `engine_adapter.py` `figures()`. Run `npm test`, lint, `art.spec.js`, `settlement.spec.js`, `look.spec.js`, the full browser suite.
+
+**Done (7.8.0, 2026-12-14).**
+- `js/art/figures-v02.js` is the lab's V02 figure (classic-tempera, headgear, beards, face features) as a real interface: `G.fig.figure(ctx, x, y, L, { …pose, art: 'v02', role })` paints the head, hair, beard, headwear, coat cut, costume and cloth, cloak and steel paint over the stock body; with no `art` it draws Original as before. No palette swap and no guessing: the role is an argument (`G.v02.ROLES`), the face, hair and beard come from `G.fig.contractOf`, the colours stay the look's (the realm's tabard, the hero's cloak). That differs from the lab, which recoloured everyone to Stonebridge's palette. Paths go through `G.fig.trace` (no `Path2D`).
+- Every walkable town draws its townsfolk, guards, the child at the well and the hero painted when Settings → Art → Figures is Painted (the default), by their painted role (`G.town.PAINTED_ROLE`). `npcs[].look` gives what a person wears (Maren's coif; Hilde bare-headed), for the painted figures only, so Original stays as it was. Names sit 6 px higher in painted. Villages have no scene of their own (P14-00) and the town has no following companions: companions there are townsfolk with their own look, and they are painted too.
+- `js/art/sprites-v02.js` (79 KB, made by `node scripts/make-v02-sprites.js`) keeps the front hair and beard masks from the records; a test checks it is current. The street fetches nothing.
+- Town figures are drawn live, not baked, so no cache key changes here; the battle's baked frames take the style in P14-03.
+- Tests: `tests/art-v02.test.js` (5): every contract id is drawn; every hair style, beard, headwear piece and face in four facings and every role, with no image; the catalogue current; each town walked for 240 frames in both settings gives the same positions, collision, Talk targets and tap targets; the town picks the style by the setting, with Maren's coif. `art.spec.js`: a town in each setting asks for no image and draws in that style. `npm test` 1,274 pass; lint clean (the old 2 warnings, 16 infos); full browser suite 405 of 422, 12 skipped: the 5 failures are `gear` ×2 and `surgeon` (phone), which also fail on `main`, and `archery` and `art`'s tournament bout, which pass alone.
+- **Performance** (`bench-browser.js 10 --surfaces town,town-hrothgard`, same machine, same run, Painted vs `--art original`): desktop 60 fps either way, draw 1.81 vs 1.40 ms (Stonebridge) and 1.60 vs 1.21 (Hrothgard); phone 4× 17.8 vs 19.7 fps, draw 10.2 vs 7.8 ms and 8.9 vs 6.7; heap the same (16–18 MB). About +30% of the town's draw time, from the painted heads and hair; recorded, not tuned (a bake of the heads per look is the obvious step if the owner's phone shows it).
+- **Open:** the creator, Appearance and the portraits still draw Original, so a crop or a moustache shows painted in town but as its nearest classic in the editor until P14-07 and P14-08. Markings are not drawn on the figure (too small; the portrait will). A chance moustache that Original gave some townsmen without a beard is not in the contract, so the painted figure leaves it out.
 
 ---
 

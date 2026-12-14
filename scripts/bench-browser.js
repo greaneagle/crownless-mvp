@@ -7,6 +7,7 @@
 // P11-12a: the original P11-12's scenarios (js/debug.js SCENARIOS) at each battle zoom.
 // P14-00: `--profiles phone4x` (the phone with its CPU slowed 4×), and the other surfaces:
 //   node scripts/bench-browser.js [seconds=10] --surfaces [town,town-hrothgard,map-fit,map-2.4,party] [--profiles desktop,phone4x] [--json]
+// P14-02: `--art original` measures in Settings → Art's Original (painted and weathered by default).
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require('@playwright/test');
@@ -29,6 +30,8 @@ async function profilePage(browser, profile) {
   return { ctx, page };
 }
 const SETTINGS = { music: 0, sfx: 0, tips: false, fullscreen: false, mapSpeed: 'fast', battleSizeChosen: true, prepSkip: true };
+/** P14-02: `--art original` measures Settings → Art's Original (Figures and Places); the device defaults otherwise. */
+const ART = {};
 
 async function waitMode(page, mode, timeout = 30_000) {
   await page.waitForFunction((m) => window.Crownless?.game?.mode === m, mode, { timeout });
@@ -43,7 +46,7 @@ async function one(browser, profile, sharpness, sizes, seconds, scenario = 'mixe
       localStorage.clear();
       localStorage.setItem('crownless_settings', JSON.stringify(settings));
     }
-  }, { ...SETTINGS, sharpness });
+  }, { ...SETTINGS, ...ART, sharpness });
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   await waitMode(page, 'title');
   await page.locator('#primaryBtn').click(); // New game
@@ -79,7 +82,7 @@ async function surface(browser, profile, name, seconds) {
   await page.addInitScript((settings) => {
     localStorage.clear();
     localStorage.setItem('crownless_settings', JSON.stringify(settings));
-  }, { ...SETTINGS, sharpness: 'balanced' });
+  }, { ...SETTINGS, ...ART, sharpness: 'balanced' });
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   await waitMode(page, 'title');
   await page.locator('#primaryBtn').click();
@@ -200,6 +203,7 @@ if (require.main === module) {
   const profiles = opt('--profiles') ? opt('--profiles').split(',') : ['desktop', 'phone'];
   const scenarios = opt('--scenarios') ? opt('--scenarios').split(',') : ['mixed'];
   const zooms = opt('--zoom') ? opt('--zoom').split(',').map(Number) : [1];
+  if (opt('--art') === 'original') Object.assign(ART, { artFigures: 'original', artSetting: 'original' });
   if (args.includes('--surfaces')) {
     const list = opt('--surfaces') && !opt('--surfaces').startsWith('--') ? opt('--surfaces').split(',') : SURFACES;
     runSurfaces({ seconds: Number(args.find((a, i) => /^\d+$/.test(a) && !String(args[i - 1]).startsWith('--')) ?? 10), surfaces: list, profiles: opt('--profiles') ? profiles : ['desktop', 'phone4x'] }).then((rows) => {

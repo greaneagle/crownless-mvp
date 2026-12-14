@@ -4,6 +4,7 @@
 // landscape phone (812×375, device scale 3).
 //   node scripts/screens-storybook.js <label> [--scenes stonebridge-day,battle-40,…] [--profiles desktop,phone]
 //        [--phase p14]   (P14-00: the folder under docs/graphics-demo/, p11-12 by default)
+//        [--art original]  (P14-02: Settings → Art, both Figures and Places; painted and weathered by default)
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -17,6 +18,8 @@ const PROFILES = {
   phone: { viewport: { width: 812, height: 375 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
 };
 const SETTINGS = { music: 0, sfx: 0, tips: false, fullscreen: false, battleSizeChosen: true, prepSkip: true, sharpness: 'sharp' };
+/** P14-02: the art setting the shots are taken in (`--art`): the device defaults unless asked. */
+const ART = {};
 
 /** Each scene: get there from a fresh game in Stonebridge's menu, then wait a moment. */
 const SCENES = {
@@ -142,7 +145,7 @@ async function shoot(browser, profile, scene, dir) {
       s = (s * 16807) % 2147483647;
       return (s - 1) / 2147483646;
     };
-  }, SETTINGS);
+  }, { ...SETTINGS, ...ART });
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   await waitMode(page, 'title');
   await page.locator('#primaryBtn').click();
@@ -185,6 +188,7 @@ if (require.main === module) {
   const label = args[0] && !args[0].startsWith('--') ? args[0] : 'shots';
   const scenes = opt('--scenes') ? opt('--scenes').split(',') : Object.keys(SCENES);
   const profiles = opt('--profiles') ? opt('--profiles').split(',') : ['desktop', 'phone'];
+  if (opt('--art') === 'original') Object.assign(ART, { artFigures: 'original', artSetting: 'original' });
   run(label, scenes, profiles, opt('--phase')).then((files) => console.log(files.map((f) => path.relative(ROOT, f)).join('\n')));
 }
 
