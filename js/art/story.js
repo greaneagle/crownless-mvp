@@ -89,6 +89,59 @@
     door: '#594331',
     awning: '#884737',
   };
+  /**
+   * P14-05: the weathered materials by culture (walls by kind, roofs by kind, door, awning), each set
+   * keeping its people's look: Valedorn's is Stonebridge's (the lab's), Hrothmark dark timber and
+   * shingle, Vessaro sun-bleached ochre and tile, Ostrand sea-grey stone and slate, Saltreach salt-white.
+   * A kind a set does not name falls back to its `other`.
+   */
+  const WEATHERED_CULTURES = {
+    valedorn: WEATHERED_BUILDING,
+    aurelian: {
+      wall: { stone: '#a59c88', whitewash: '#d8cfb8', other: '#d3c29e' },
+      roof: { terracotta: '#94503a', slate: '#5a5d61', other: '#7f5a45' },
+      door: '#5a4030',
+      awning: '#7f4134',
+    },
+    hrothmark: {
+      wall: { stone: '#8f8b80', timber: '#7a644b', other: '#b9a888' },
+      roof: { shingle: '#5e5446', turf: '#5c6644', thatch: '#8f7a4e', other: '#5e5446' },
+      door: '#3f3226',
+      awning: '#6f4a36',
+    },
+    vessaro: {
+      wall: { stone: '#a8977b', whitewash: '#dccaa2', other: '#cfa874' },
+      roof: { terracotta: '#a35d3c', thatch: '#a48a54', other: '#93583c' },
+      door: '#5d4130',
+      awning: '#8f5034',
+    },
+    border: {
+      wall: { stone: '#958b76', timber: '#7f6a50', other: '#cdb88f' },
+      roof: { thatch: '#a08650', shingle: '#706250', terracotta: '#8f5b43', other: '#796649' },
+      door: '#574231',
+      awning: '#7e4a36',
+    },
+    ostrand: {
+      wall: { stone: '#8b887e', whitewash: '#c8c3b3', other: '#bdb39c' },
+      roof: { slate: '#4c5257', turf: '#59654a', other: '#525658' },
+      door: '#3d3a33',
+      awning: '#5d5a66',
+    },
+    saltreach: {
+      wall: { stone: '#aaa391', whitewash: '#ddd4be', other: '#d1c09c' },
+      roof: { terracotta: '#9b6a52', slate: '#647178', thatch: '#a8925f', other: '#7d6f60' },
+      door: '#4f4134',
+      awning: '#6c7d86',
+    },
+  };
+  /** A culture's weathered set (Valedorn's for one not named). */
+  const materialsOf = (culture) => WEATHERED_CULTURES[culture] || WEATHERED_BUILDING;
+  /** A town's own colour, weathered: dulled toward old dirt (`k` of the way), never replaced. */
+  const soil = (color, k = 0.32) => {
+    if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) return color;
+    const dirt = [0x6b, 0x61, 0x50];
+    return `#${[1, 3, 5].map((i, j) => Math.round(parseInt(color.slice(i, i + 2), 16) * (1 - k) + dirt[j] * k).toString(16).padStart(2, '0')).join('')}`;
+  };
   const PALETTES = { original: SPAL, weathered: WEATHERED };
   const VARIANTS = Object.keys(PALETTES);
   /** A variant's palette ('weathered' or 'original'; anything else is the original). */
@@ -352,9 +405,10 @@
     const wallKind = b.wall || 'plaster';
     const stone = wallKind === 'stone';
     const roofKind = b.roof || 'terracotta';
-    const WB = WEATHERED_BUILDING;
-    const wall = aged ? WB.wall[stone ? 'stone' : 'other'] : b.wallColor || WALL[wallKind] || P.plaster;
-    const roof = aged ? WB.roof[b.roof] || WB.roof.other : b.roofColor || ROOF[roofKind] || P.terracotta;
+    // P14-05: weathered, a building takes its culture's materials, or its town's own colours dulled.
+    const WB = materialsOf(b.culture);
+    const wall = aged ? (b.wallColor ? soil(b.wallColor) : WB.wall[wallKind] || WB.wall[stone ? 'stone' : 'other']) : b.wallColor || WALL[wallKind] || P.plaster;
+    const roof = aged ? (b.roofColor ? soil(b.roofColor) : WB.roof[b.roof] || WB.roof.other) : b.roofColor || ROOF[roofKind] || P.terracotta;
     const form = b.form || 'gable';
     const base = b.base && !stone ? h * 0.3 : 0;
     const cross = form === 'gable' && w >= 150 && b.sign?.kind === 'tavern';
@@ -458,7 +512,7 @@
     const dx = b.door === 'left' ? L + w * 0.24 : b.door === 'right' ? R - w * 0.24 : 0;
     const dw = Math.min(w * 0.22, Math.max(13, h * 0.32)) * (b.door === 'wide' ? 1.5 : 1);
     const dh = Math.min(h * 0.78, Math.max(19, h * 0.62));
-    door(ctx, dx, 0, dw, dh, aged ? WB.door : b.doorColor || P.door, stone, v);
+    door(ctx, dx, 0, dw, dh, aged ? (b.doorColor ? soil(b.doorColor, 0.25) : WB.door) : b.doorColor || P.door, stone, v);
     if (stone) rect(ctx, dx - dw / 2 - 5, -2, dw + 10, 3, tone(P.stone, -0.05), 1, 1);
     const n = b.windows ?? Math.max(1, Math.round(w / 46));
     const ww = Math.max(7, Math.min(13, h * 0.22));
@@ -891,6 +945,9 @@
     SPAL,
     WEATHERED,
     VARIANTS,
+    WEATHERED_CULTURES,
+    materialsOf,
+    soil,
     palOf,
     INK,
     building,
