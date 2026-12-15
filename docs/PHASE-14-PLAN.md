@@ -163,7 +163,7 @@ Then P14-T.
 
 **Brief.** Start from `js/art/story.js` (`SPAL`, the stamps), `js/art/town.js`, the lab's `town_renderer` and `story_renderer` patches.
 
-**Done (on its branch, 2026-12-15; the version at merge).**
+**Done (7.13.0, 2026-12-15).**
 - **The variant, named** (`js/art/story.js`): `WEATHERED`, the lab's palette as its own object beside `SPAL`, and `palOf(variant)`. Every painter that draws a place takes a trailing `variant` ('weathered' or 'original'): `building` (from `b.variant`), `tower`, `masonry`, `window4`, `door`, `cover`, `barrel`, `crate`, `well`, `stall`, `bush`, `plaza`, `paving`. Nothing is swapped; the original palette never changes (a test checks it), and every original call draws as before.
 - **The materials, each its own painter:** `wornCourses` (tile, slate and shingle in uneven courses), `wornThatch`, `roofWear` (moss and lichen), `wornPlaster` (fallen patches and damp streaks), `wornStone` (rough blocks in masonry and paving, the mortar showing), `wornCloth` (a faded awning), `wornTree` (the lab's bare tree, a still stamp). The weathered walls, roofs, door and awning colours are `WEATHERED_BUILDING`.
 - **The ground** (`js/art/town.js`): `weatheredGround` draws the storybook ground in the weathered palette, then broad wear first (`wearBands`: a darker trodden middle to each road, dusty sides, a worn ring round the square, wide soft mottles in the grass), then the lab's small marks: `stains`, `ruts`, `puddles`, `verges` (loose stones and grass on the road edges). Barrels, crates and grass at the inn's and the hall's fronts (`frontDressing`).

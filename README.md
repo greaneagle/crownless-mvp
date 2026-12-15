@@ -1,4 +1,4 @@
-# Crownless 7.12.0 — The Living World
+# Crownless 7.13.0 — The Living World
 
 A single-player, top-down party-battle prototype in plain HTML5 Canvas and classic JavaScript. There's no bundler, no runtime dependencies and no server (Playwright, for the browser tests, is the only development dependency). It's published to GitHub Pages straight from `main`.
 

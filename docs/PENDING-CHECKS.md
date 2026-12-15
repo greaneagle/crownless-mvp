@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.13.0 (P14-04; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| Stonebridge on a real phone, both Places settings | The wear reads at arm's length; entering the town has no visible stall (the cold bake measured 173 ms on a throttled profile). |
+
 **For 7.12.0 (P14-08; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | What to look for |

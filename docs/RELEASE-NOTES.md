@@ -1,3 +1,11 @@
+## v7.13.0 — Weathered Stonebridge (P14-04) · 2026-12-15
+
+### New
+- Stonebridge is weathered: worn plaster and roofs with moss, rough stone, cart ruts, stains and puddles in the roads, a faded market awning, bare old trees. Settings → Art → Places: Original shows the town as before.
+
+### Under the hood
+- The weathered look is a named variant every town painter takes, never a swapped palette. Its seed and puddles are in the town's data. The street's layout, collision, doors and people are the same in both.
+
 ## v7.12.0 — Your look, part by part (P14-08) · 2026-12-14
 
 ### Your look

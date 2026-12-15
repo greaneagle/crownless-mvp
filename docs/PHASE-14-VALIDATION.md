@@ -100,3 +100,12 @@ The hero's portrait in Party's sheet, Appearance (gear on and off), a conversati
 ## P14-08 (7.12.0): creation and Appearance controls
 
 Every id of the appearance contract is offered in the creator and Appearance (a Node test of the data), Randomise reaches all of them (600 draws), and `tests/browser/look.spec.js` builds the lab's seed 9728740 part by part at desktop and phone size, with the painted portrait and the V02 figure in the preview, kept after Begin and changed again on the sheet. Full browser suite: 415 passed, 12 skipped; failures only those that fail on `main` (gear ×2, surgeon, the art tournament test), the P14-02 town test fixed (it counted the creator's records) and `text-size` once under load (passes alone). Screenshots (local): `docs/graphics-demo/p14/p14-08/`, including a 667×375 phone at Larger text.
+
+## P14-04 (7.13.0): Weathered Stonebridge
+
+| Stonebridge, `G.town.draw` | Original warm | Original cold | Weathered warm | Weathered cold |
+|---|---|---|---|---|
+| Desktop 1280×720 | 5.08 ms | 19 ms | 4.64 ms | 32 ms |
+| Phone profile 812×375 at 3×, CPU 4× | 27.95 ms | 97 ms | 25.22 ms | 173 ms |
+
+Warm: 60 calls with the stamps baked. Cold: one call at a fresh scale (ground, buildings and trees baked). Screen frames (rAF) were the same in both settings: desktop p50 16.8–16.9 ms, p95 17.9–18.1 ms. `tests/browser/art.spec.js` (desktop and phone) checks that both settings keep the same obstacles, exit, spawn, people and a scripted walk through the collision, that talking to the innkeeper works in both, and that no image is asked for. `npm test` 1,288 pass; browser art, settlement, layout, opening-play and controls specs 104 passed, the 1 failure the art tournament test that fails on `main`. Screenshots (local): `docs/graphics-demo/p14/p14-04/`, with the lab's for comparison.
