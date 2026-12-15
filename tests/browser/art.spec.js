@@ -193,10 +193,11 @@ for (const figures of ['painted', 'original']) {
   });
 }
 
-// P14-04 (D-P14b): Weathered Stonebridge and the Places setting. The same street in both: every
-// footprint, collision, entrance and person; only the drawing changes. With CROWNLESS_SHOTS_DIR set it
-// leaves a screenshot of each for the validation doc.
-test('P14-04: Stonebridge in Weathered and Original keeps its layout, collision, people and doors; each draws its own places', async ({ page }, info) => {
+// P14-04 (D-P14b): Weathered Stonebridge and the Places setting; P14-05: every walkable town. The same
+// street in both: every footprint, collision, entrance and person; only the drawing changes. With
+// CROWNLESS_SHOTS_DIR set it leaves a screenshot of each for the validation doc.
+test('P14-04/05: every town in Weathered and Original keeps its layout, collision, people and doors; each draws its own places', async ({ page }, info) => {
+  test.setTimeout(240_000);
   const asked = [];
   page.on('request', (r) => {
     const url = r.url();
@@ -206,8 +207,6 @@ test('P14-04: Stonebridge in Weathered and Original keeps its layout, collision,
   await open(page, { settings: { artSetting: 'weathered' } });
   await newGame(page);
   asked.length = 0;
-  await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
-  await waitMode(page, 'town');
   // The street as the rules see it: the hub, the people, and a scripted walk through every collision.
   const street = () =>
     game(page, (CL) => {
@@ -256,23 +255,36 @@ test('P14-04: Stonebridge in Weathered and Original keeps its layout, collision,
     await waitMode(page, 'town');
     await game(page, (CL) => Object.assign(CL.game.town.hero, { x: CL.game.town.hub.spawn.x + 60, y: CL.game.town.hub.spawn.y }));
   };
-  const shot = async (setting) => {
+  const shot = async (id, setting) => {
     const dir = process.env.CROWNLESS_SHOTS_DIR;
-    if (dir) await page.screenshot({ path: require('node:path').join(dir, `stonebridge-${setting}-${info.project.name}.png`) });
+    if (dir) await page.screenshot({ path: require('node:path').join(dir, `${id}-${setting}-${info.project.name}.png`) });
   };
-  const weathered = await street();
-  expect(weathered.id).toBe('stonebridge');
-  expect(weathered.variant).toBe('weathered');
-  expect(await drawn()).toEqual(['weathered']);
-  await shot('weathered');
-  await talk();
-  await game(page, (CL) => CL.settings.set('artSetting', 'original'));
-  const original = await street();
-  expect(original.variant).toBe('original');
-  expect(await drawn()).toEqual(['original']);
-  await shot('original');
-  await talk();
-  expect({ ...original, variant: null }).toEqual({ ...weathered, variant: null });
+  const ids = await game(page, (CL) => Object.values(CL.content.table('town_hubs')).map((h) => h.settlement));
+  expect(ids.length).toBeGreaterThanOrEqual(8);
+  for (const id of ids) {
+    // Arrive by the settlement menu and walk in, as a player does.
+    await game(page, (CL, sid) => {
+      CL.settings.set('artSetting', 'weathered');
+      CL.campaign.world.location = sid;
+      CL.town.enterPlace();
+    }, id);
+    await waitMode(page, 'settlement');
+    await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
+    await waitMode(page, 'town');
+    const weathered = await street();
+    expect(weathered.id).toBe(id);
+    expect(weathered.variant).toBe('weathered');
+    expect(await drawn()).toEqual(['weathered']);
+    await shot(id, 'weathered');
+    await talk();
+    await game(page, (CL) => CL.settings.set('artSetting', 'original'));
+    const original = await street();
+    expect(original.variant).toBe('original');
+    expect(await drawn()).toEqual(['original']);
+    await shot(id, 'original');
+    await talk();
+    expect({ ...original, variant: null }, id).toEqual({ ...weathered, variant: null });
+  }
   expect(asked).toEqual([]);
   expect(await game(page, (CL) => CL.diag.events.filter((e) => e.level === 'error').length)).toBe(0);
 });

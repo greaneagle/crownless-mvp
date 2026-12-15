@@ -149,7 +149,7 @@ test('P14-04: the Places setting picks the town variant; the hub, collision and 
   assert.equal(T.variantOf(stonebridge), 'original');
   CL.settings.set('artSetting', 'weathered');
   assert.equal(JSON.stringify(stonebridge), before, 'reading the variant changes nothing in the hub');
-  // A town without the dressing stays original until P14-05 gives it one.
+  // A town without the dressing stays original.
   assert.equal(T.variantOf({ ...stonebridge, weathered: undefined }), 'original');
   // Every painter names its variant: the palettes are separate objects, never swapped.
   const S = CL.gfx.story;
@@ -159,4 +159,47 @@ test('P14-04: the Places setting picks the town variant; the hub, collision and 
   assert.equal(S.palOf('nonsense'), S.SPAL);
   assert.equal(S.SPAL.meadow, '#96ad79', 'the original palette is never changed');
   for (const f of ['wornCourses', 'wornThatch', 'roofWear', 'wornPlaster', 'wornStone', 'wornCloth', 'wornTree']) assert.equal(typeof S[f], 'function', f);
+});
+
+// P14-05: every walkable town is weathered, from its own data: its seed, its ground and its puddles (a list
+// or a count the seed places), and its culture's materials. Drawing only: the hubs are untouched.
+test('P14-05: every walkable town has its weathered dressing; puddles land on its roads, clear of every footprint', () => {
+  const { CL } = loadGame();
+  const T = CL.gfx.town;
+  const S = CL.gfx.story;
+  const hubs = Object.values(CL.content.table('town_hubs'));
+  assert.ok(hubs.length >= 8, 'every capital and free city');
+  const seeds = new Set();
+  for (const hub of hubs) {
+    const W = hub.weathered;
+    assert.ok(W && Number.isInteger(W.seed) && /^#[0-9a-f]{6}$/i.test(W.ground), `${hub.id} has its dressing`);
+    seeds.add(W.seed);
+    assert.equal(T.variantOf(hub), 'weathered', hub.id);
+    const before = JSON.stringify(hub);
+    const spots = Array.isArray(W.puddles) ? W.puddles : T.puddleSpots(hub, W.puddles, CL.gfx.rng(W.seed + 31));
+    if (!Array.isArray(W.puddles)) {
+      assert.equal(spots.length, W.puddles, `${hub.id}: as many puddles as it asks for`);
+      assert.deepEqual(T.puddleSpots(hub, W.puddles, CL.gfx.rng(W.seed + 31)), spots, `${hub.id}: the same every time`);
+      const gr = hub.ground;
+      for (const [x, y] of spots) {
+        const on = (a) => x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h;
+        assert.ok([...(gr.roads || []), ...(gr.stone ? [gr.stone] : [])].some(on), `${hub.id}: a puddle on a road or paving`);
+        assert.ok(!(gr.waters || []).some(on), `${hub.id}: never on the water`);
+        assert.ok(!hub.obstacles.some((o) => (o.shape === 'rect' ? x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h : Math.hypot(x - o.x, y - o.y) < o.r)), `${hub.id}: never in a footprint`);
+      }
+    }
+    assert.equal(JSON.stringify(hub), before, `${hub.id}: placing the puddles changes nothing in the hub`);
+    // Its culture has its own weathered materials.
+    const culture = T.culture(hub).culture;
+    assert.ok(S.WEATHERED_CULTURES[culture], `${hub.id}: ${culture} has weathered materials`);
+  }
+  assert.equal(seeds.size, hubs.length, 'each town its own seed');
+  // Every culture's set names a wall, a roof, a door and an awning; a town's own colours are dulled, not replaced.
+  for (const [id, set] of Object.entries(S.WEATHERED_CULTURES)) {
+    assert.ok(set.wall.stone && set.wall.other && set.roof.other && set.door && set.awning, id);
+  }
+  assert.equal(S.materialsOf('valedorn'), S.materialsOf('nowhere'), 'an unknown culture falls back to Valedorn');
+  assert.notEqual(S.soil('#e6dcc4'), '#e6dcc4');
+  assert.match(S.soil('#e6dcc4'), /^#[0-9a-f]{6}$/);
+  assert.equal(S.soil('not a colour'), 'not a colour');
 });

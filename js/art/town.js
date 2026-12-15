@@ -33,7 +33,7 @@
 
   /**
    * P14-04 (D-P14b): how a town's places are drawn: 'weathered' when the device's Settings → Art (Places)
-   * says so and the town has its weathered dressing (`weathered` in its hub: Stonebridge first, the rest in
+   * says so and the town has its weathered dressing (`weathered` in its hub: every walkable town from
    * P14-05), else 'original'. Drawing only: the layout, collision and entrances are the hub's either way.
    */
   const variantOf = (hub) => (story(hub) && hub.weathered && G.art.style().setting === 'weathered' ? 'weathered' : 'original');
@@ -142,6 +142,8 @@
   // ---- P14-04: the weathered ground (from the Stonebridge lab): broad wear first, then small marks ----
 
   const onRoad = (gr, x, y, pad = 0) => (gr.roads || []).some((r) => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad);
+  /** P14-05: on a town's water (a harbour, a river, the sea): the wear stays off it. */
+  const onWater = (gr, x, y, pad = 0) => (gr.waters || []).some((w) => x >= w.x - pad && x <= w.x + w.w + pad && y >= w.y - pad && y <= w.y + w.h + pad);
   const onPlaza = (p, x, y, pad = 0) => Boolean(p) && Math.hypot((x - p.x) / (p.rx + pad), (y - p.y) / (p.ry + pad)) <= 1;
 
   /** The weathered ground: the storybook ground in the weathered palette, then its wear in that order. */
@@ -149,12 +151,45 @@
     storyGround(ctx, hub, 'weathered');
     const gr = hub.ground || {};
     const W = hub.weathered;
+    // P14-05: the wear never lies on the water or on a pier's or bridge's planks.
+    const dry = [...(gr.waters || []), ...(hub.decor || []).filter(([kind]) => kind === 'planks').map(([, x, y, w, h]) => ({ x, y, w, h }))];
+    ctx.save();
+    if (dry.length) {
+      ctx.beginPath();
+      ctx.rect(0, 0, 960, 540);
+      for (const a of dry) ctx.rect(a.x, a.y, a.w, a.h);
+      ctx.clip('evenodd');
+    }
     wearBands(ctx, gr, G.rng((W.seed || 1) + 7));
     const r = G.rng(W.seed || 1);
     stains(ctx, gr, r);
     ruts(ctx, gr, r);
-    puddles(ctx, W.puddles || []);
+    puddles(ctx, Array.isArray(W.puddles) ? W.puddles : puddleSpots(hub, W.puddles || 0, G.rng((W.seed || 1) + 31)));
     verges(ctx, gr, r);
+    ctx.restore();
+  }
+  /**
+   * P14-05: a town's puddles from a count (`weathered.puddles: 4`) instead of a list: seeded spots on its
+   * roads and paving, off the square and the water, clear of every footprint and of each other.
+   */
+  function puddleSpots(hub, n, r) {
+    const gr = hub.ground || {};
+    const out = [];
+    const areas = [...(gr.roads || []), ...(gr.stone ? [gr.stone] : [])];
+    if (!areas.length) return out;
+    const inside = (a, x, y, pad) => x >= a.x + pad && x <= a.x + a.w - pad && y >= a.y + pad && y <= a.y + a.h - pad;
+    const blocked = (x, y) => hub.obstacles.some((o) => (o.shape === 'rect' ? x > o.x - 24 && x < o.x + o.w + 24 && y > o.y - 8 && y < o.y + o.h + 8 : Math.hypot(x - o.x, y - o.y) < (o.r || 0) + 26));
+    for (let tries = 0; out.length < n && tries < 400; tries++) {
+      const a = areas[Math.floor(r() * areas.length)];
+      const x = a.x + r() * a.w;
+      const y = a.y + r() * a.h;
+      const w = 10 + r() * 9;
+      if (!inside(a, x, y, Math.min(12, a.h / 3)) || x - w < 6 || x + w > 954) continue;
+      if (onPlaza(gr.plaza, x, y, 10) || (gr.waters || []).some((wa) => inside(wa, x, y, -14)) || blocked(x, y)) continue;
+      if (out.some(([px, py]) => Math.hypot(px - x, py - y) < 70)) continue;
+      out.push([Math.round(x), Math.round(y), Math.round(w)]);
+    }
+    return out;
   }
   /**
    * Broad wear that reads at a phone's size: the trodden middle of each road a little darker, its sides
@@ -168,7 +203,7 @@
         const along = (vertical ? road.y : road.x) + at + (r() - 0.5) * 12;
         const mid = vertical ? road.x + road.w / 2 : road.y + road.h / 2;
         const [x, y] = vertical ? [mid, along] : [along, mid];
-        if (onPlaza(gr.plaza, x, y, 4)) continue;
+        if (onPlaza(gr.plaza, x, y, 4) || onWater(gr, x, y, 20)) continue;
         const [rx, ry] = vertical ? [road.w * 0.3, 30] : [30, road.h * 0.3];
         ellipse(ctx, x, y, rx, ry);
         fill(ctx, '#5a46301a');
@@ -192,7 +227,7 @@
     for (let i = 0; i < 16; i++) {
       const x = r() * 960;
       const y = r() * 540;
-      if (onRoad(gr, x, y, 20) || onPlaza(p, x, y, 20)) continue;
+      if (onRoad(gr, x, y, 20) || onPlaza(p, x, y, 20) || onWater(gr, x, y, 70)) continue;
       ellipse(ctx, x, y, 40 + r() * 60, 16 + r() * 22);
       fill(ctx, r() > 0.5 ? '#3f3a2414' : '#c9b98a12');
     }
@@ -202,7 +237,7 @@
     for (let i = 0; i < 1450; i++) {
       const x = r() * 960;
       const y = r() * 540;
-      if (onPlaza(gr.plaza, x, y, 2)) continue;
+      if (onPlaza(gr.plaza, x, y, 2) || onWater(gr, x, y, 8)) continue;
       const road = onRoad(gr, x, y, 1);
       const light = r() > 0.54;
       ellipse(ctx, x, y, 1 + r() * (road ? 3.4 : 9), 0.5 + r() * 2.4);
@@ -221,7 +256,7 @@
           const along = (vertical ? road.y : road.x) + 7 + i;
           const across = nominal + offset + Math.sin(i / 37) * 2.4 + (r() - 0.5) * 2;
           const [x, y] = vertical ? [across, along] : [along, across];
-          if (i === 0 || onPlaza(gr.plaza, x, y, 5) || r() < 0.2) ctx.moveTo(x, y);
+          if (i === 0 || onPlaza(gr.plaza, x, y, 5) || r() < 0.2 || onWater(gr, x, y, 2)) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.strokeStyle = '#58432f55';
@@ -257,7 +292,7 @@
       const y = r() * 540;
       const edge = onRoad(gr, x, y, 10) && !onRoad(gr, x, y, -2);
       const paving = onPlaza(gr.plaza, x, y, 7) && !onPlaza(gr.plaza, x, y, -3);
-      if (!edge && !paving) continue;
+      if ((!edge && !paving) || onWater(gr, x, y, 4)) continue;
       ctx.beginPath();
       const pts = [x - 3, y + 1, x - 1, y - 2, x + 2, y - 2, x + 3, y, x + 1, y + 1.6];
       ctx.moveTo(pts[0], pts[1]);
@@ -552,7 +587,7 @@
       if (!o.look) continue; // the sea and the cliffs: walls you cannot see
       if (['tavern', 'barracks', 'house'].includes(o.look)) {
         const idx = i++;
-        const b = { ...specOf(o, idx, C), variant };
+        const b = { ...specOf(o, idx, C), variant, culture: C.culture };
         const top = chimneyTop(b, C.story);
         if (top) chimneys.push(top);
         const paint = (c, at) => {
@@ -579,8 +614,10 @@
         const s = o.w / 52;
         const awnings = { valedorn: '#3b6ea5', aurelian: '#a54f3a', hrothmark: '#6b8a4a', vessaro: '#c08a3e', border: '#8a5a8a', ostrand: '#5a6a7a', saltreach: '#b0782a' };
         const kit = C.story ? G.story : G;
-        // P14-04: the weathered stall's faded blue and duller goods, its cloth worn.
-        if (variant === 'weathered') items.push([o.y + o.h, () => G.story.stall(ctx, o.x + o.w / 2, o.y + o.h, s, '#566d82', ['#ab8c50', '#965a45', '#777f48'], variant)]);
+        // P14-04: the weathered stall's faded cloth (Stonebridge's lab blue; P14-05: each culture's own
+        // colour, dulled) and duller goods, its cloth worn.
+        const faded = C.culture === 'valedorn' ? '#566d82' : G.story.soil(awnings[C.culture] || PAL.crimson, 0.36);
+        if (variant === 'weathered') items.push([o.y + o.h, () => G.story.stall(ctx, o.x + o.w / 2, o.y + o.h, s, faded, ['#ab8c50', '#965a45', '#777f48'], variant)]);
         else items.push([o.y + o.h, () => kit.stall(ctx, o.x + o.w / 2, o.y + o.h, s, awnings[C.culture] || PAL.crimson)]);
       } else if (o.look === 'well') items.push([o.y + o.r * 0.5, () => (C.story ? G.story.well(ctx, o.x, o.y + o.r * 0.6, o.r / 15, variant) : G.well(ctx, o.x, o.y + o.r * 0.6, o.r / 15))]);
       else if (C.story && (o.look === 'tree' || o.look === 'bush')) {
@@ -699,6 +736,6 @@
     pill(text, lx, ly, '#ffe7a8', false);
   }
 
-  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, specOf, personLook, paintedLook, nightOf, culture, variantOf, ground };
+  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, specOf, personLook, paintedLook, nightOf, culture, variantOf, ground, puddleSpots };
   G.lightOf = lightOf;
 })(typeof window !== 'undefined' ? window : globalThis);

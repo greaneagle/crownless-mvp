@@ -184,6 +184,15 @@ Then P14-T.
 
 **Brief.** Start from P14-04's functions, `data/town_hubs.js`, `js/art/town.js`.
 
+**Done (on its branch, 2026-12-15; the version at merge).**
+- **Every walkable town is weathered** (the eight hubs: Stonebridge, Eastwatch, Hrothgard, Vessara, Merrow, Gullhaven, Harrowgate, Calder), each from its own data: `weathered: { seed, ground, puddles }` in `data/town_hubs.js`. `puddles` is a list of spots (Stonebridge's, from the lab) or a count: `G.town.puddleSpots` places that many on the town's roads and paving by its seed, off the square and the water, clear of every footprint and of each other.
+- **Materials by culture** (`js/art/story.js` `WEATHERED_CULTURES`): a weathered set of walls, roofs, door and awning for each culture: Valedorn's is Stonebridge's (unchanged), Aurelian aged whitewash and tile, Hrothmark dark timber, shingle and turf, Vessaro sun-bleached ochre and tile, the border's thatch and plaster, Ostrand sea-grey stone and slate, Saltreach salt-white with slate. A building with its town's own colours (`colors` in the data) keeps them, dulled toward old dirt (`soil`), never replaced. The market stall's cloth is each culture's colour, faded.
+- **The wear stays off the water** and off the piers' and bridges' planks (a clip round the wear passes), so Vessara's quay, Merrow's bridge and the harbours stay clean.
+- **The villages:** they have no scene of their own (their menu sits over the world map, found by P14-00), so their weathered look belongs with the map's places in P14-11. Nothing here.
+- **Unchanged:** every hub's geometry (the 5.11 fingerprint test), collision, entrances, people and talk, in both settings (tests below).
+- **Measured** (`G.town.draw`, warm: 30 calls, cold: one call at a fresh scale): desktop warm 0.9–5.2 ms in either setting, the weathered no dearer; cold 10–24 ms (Original), 21–34 ms (Weathered). Phone profile (812×375 at 3×, CPU 4×): warm 5–29 ms either way; cold 60–124 ms (Original), 116–187 ms (Weathered, Merrow the most). The bake on entering a town costs more, once, as in P14-04.
+- **Found, not fixed** (outside the task): on a phone, the tap-walk to Vessara's innkeeper stops short at the inn's corner and the talk never opens, the same in both Places settings. `settlement.spec.js` marks that one case `fixme`.
+
 ---
 
 ### P14-06 · The portrait engine and loading (L) — 7.12.0; ✅ Done in 7.10.0

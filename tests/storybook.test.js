@@ -131,27 +131,34 @@ test('every town in the storybook look (P11-12c), its layout exactly as in 5.11'
   }
 });
 
-test('Stonebridge draws in the storybook kit, by day and night, and the drawing changes nothing', () => {
+test('every town draws in the storybook kit, by day and night, in both Places settings, and the drawing changes nothing', () => {
   const loaded = loadGame();
   const { CL } = loaded;
   loaded.sandbox.document = { createElement: () => ({ width: 0, height: 0, getContext: () => recCtx() }) };
-  CL.campaign.world.location = 'stonebridge';
-  assert.equal(CL.town.enter('stonebridge'), true);
-  const t = CL.game.town;
-  const before = JSON.stringify({ hero: [t.hero.x, t.hero.y], npcs: t.npcs.map((n) => [n.x, n.y]) });
-  // P14-04: in both Places settings (Weathered, the default, and Original), each with its own palette.
-  for (const setting of ['weathered', 'original']) {
-    CL.settings.set('artSetting', setting);
-    const P = CL.gfx.story.palOf(CL.gfx.town.variantOf(t.hub));
-    assert.equal(P, setting === 'weathered' ? CL.gfx.story.WEATHERED : CL.gfx.story.SPAL);
-    for (const night of [0, 0.5, 1]) {
-      const ctx = recCtx();
-      CL.gfx.town.draw(ctx, t, { night });
-      assert.ok(ctx.calls.fill > 400, `${setting}, night ${night}: the streets draw`);
-      assert.ok([...ctx.calls.colours].includes(night > 0.3 ? P.glassLit : P.glass), `${setting}: the storybook windows`);
+  // P14-05: every walkable town (P14-04: Stonebridge first), each setting with its own palette.
+  for (const id of Object.values(CL.content.table('town_hubs')).map((h) => h.settlement)) {
+    CL.settings.set('artSetting', 'weathered');
+    CL.campaign.world.location = id;
+    assert.equal(CL.town.enter(id), true, id);
+    const t = CL.game.town;
+    const before = JSON.stringify({ hero: [t.hero.x, t.hero.y], npcs: t.npcs.map((n) => [n.x, n.y]) });
+    const colours = {};
+    for (const setting of ['weathered', 'original']) {
+      CL.settings.set('artSetting', setting);
+      const P = CL.gfx.story.palOf(CL.gfx.town.variantOf(t.hub));
+      assert.equal(P, setting === 'weathered' ? CL.gfx.story.WEATHERED : CL.gfx.story.SPAL, `${id}, ${setting}`);
+      for (const night of [0, 0.5, 1]) {
+        const ctx = recCtx();
+        CL.gfx.town.draw(ctx, t, { night });
+        assert.ok(ctx.calls.fill > 400, `${id}, ${setting}, night ${night}: the streets draw`);
+        assert.ok([...ctx.calls.colours].includes(night > 0.3 ? P.glassLit : P.glass), `${id}, ${setting}: the storybook windows`);
+        if (night === 0) colours[setting] = ctx.calls.colours;
+      }
     }
+    const only = [...colours.weathered].filter((c) => !colours.original.has(c));
+    assert.ok(only.length > 20, `${id}: the weathered town has colours of its own (${only.length})`);
+    assert.equal(JSON.stringify({ hero: [t.hero.x, t.hero.y], npcs: t.npcs.map((n) => [n.x, n.y]) }), before, id);
   }
-  assert.equal(JSON.stringify({ hero: [t.hero.x, t.hero.y], npcs: t.npcs.map((n) => [n.x, n.y]) }), before);
 });
 
 test('a neck in every view (owner, 2026-11-27): its shaded side shows from the front, the back and the sides', () => {
