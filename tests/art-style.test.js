@@ -134,3 +134,29 @@ test('P14-01: Settings → Art: a device setting with one resolver, painted and 
   const save = JSON.stringify(CL.campaign);
   assert.doesNotMatch(save, /artFigures|artSetting|weathered|painted/, 'the art is the device\'s, not the save\'s');
 });
+
+// P14-04 (D-P14b): Weathered Stonebridge. The Places setting picks the variant a town is drawn in; only a
+// town with its weathered dressing (Stonebridge until P14-05) is weathered. Its hub is the same either way.
+test('P14-04: the Places setting picks the town variant; the hub, collision and people are untouched', () => {
+  const { CL } = loadGame();
+  const T = CL.gfx.town;
+  const stonebridge = CL.town.hubFor('stonebridge');
+  assert.ok(stonebridge, 'Stonebridge has a hub');
+  assert.ok(stonebridge.weathered && Array.isArray(stonebridge.weathered.puddles), 'its weathered dressing is data');
+  const before = JSON.stringify(stonebridge);
+  assert.equal(T.variantOf(stonebridge), 'weathered', 'the default');
+  CL.settings.set('artSetting', 'original');
+  assert.equal(T.variantOf(stonebridge), 'original');
+  CL.settings.set('artSetting', 'weathered');
+  assert.equal(JSON.stringify(stonebridge), before, 'reading the variant changes nothing in the hub');
+  // A town without the dressing stays original until P14-05 gives it one.
+  assert.equal(T.variantOf({ ...stonebridge, weathered: undefined }), 'original');
+  // Every painter names its variant: the palettes are separate objects, never swapped.
+  const S = CL.gfx.story;
+  assert.deepEqual([...S.VARIANTS], ['original', 'weathered']);
+  assert.notEqual(S.palOf('weathered'), S.SPAL);
+  assert.equal(S.palOf('original'), S.SPAL);
+  assert.equal(S.palOf('nonsense'), S.SPAL);
+  assert.equal(S.SPAL.meadow, '#96ad79', 'the original palette is never changed');
+  for (const f of ['wornCourses', 'wornThatch', 'roofWear', 'wornPlaster', 'wornStone', 'wornCloth', 'wornTree']) assert.equal(typeof S[f], 'function', f);
+});

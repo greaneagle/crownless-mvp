@@ -31,6 +31,13 @@
   /** P11-12b: is this town drawn in the storybook look (the slice)? */
   const story = (hub) => hub.art !== 'classic' && Boolean(G.story); // P11-12c: every town
 
+  /**
+   * P14-04 (D-P14b): how a town's places are drawn: 'weathered' when the device's Settings → Art (Places)
+   * says so and the town has its weathered dressing (`weathered` in its hub: Stonebridge first, the rest in
+   * P14-05), else 'original'. Drawing only: the layout, collision and entrances are the hub's either way.
+   */
+  const variantOf = (hub) => (story(hub) && hub.weathered && G.art.style().setting === 'weathered' ? 'weathered' : 'original');
+
   const culture = (hub) => {
     const s = CL.content.table('settlements')[hub.settlement];
     const f = s && (CL.realm?.faction?.(s.ownerFaction) || CL.content.table('factions')[s.ownerFaction]);
@@ -89,10 +96,10 @@
   // ---- The ground ----
 
   /** P11-12b: the storybook ground: the meadow, soft patches, sandy roads with an edge, single cobbles. */
-  function storyGround(ctx, hub) {
+  function storyGround(ctx, hub, variant = 'original') {
     const S = G.story;
-    const P = S.SPAL;
-    const gr = hub.ground || {};
+    const P = S.palOf(variant);
+    const gr = variant === 'weathered' && hub.weathered?.ground ? { ...hub.ground, base: hub.weathered.ground } : hub.ground || {};
     // The meadow, leaning toward the town's own ground (Hrothgard's snow, Calder's salt): its identity kept.
     const mix = (x, y, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(x.slice(i, i + 2), 16) * (1 - k) + parseInt(y.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
     ctx.fillStyle = gr.base ? mix(P.meadow, G.tone(gr.base, 0.28), 0.5) : P.meadow;
@@ -104,14 +111,14 @@
     }
     ctx.globalAlpha = 1;
     for (const w of gr.waters || []) G.battle.water(ctx, w, { x: 0, y: 0, w: 960, h: 540 }, 0);
-    if (gr.stone) S.paving(ctx, gr.stone, gr.stone.color || P.cobble);
+    if (gr.stone) S.paving(ctx, gr.stone, gr.stone.color || P.cobble, variant);
     for (const [pad, colour] of [[3, P.roadEdge], [0, gr.road ? G.tone(gr.road, 0.3) : P.road]]) {
       for (const r of gr.roads || []) {
         G.rrect(ctx, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2, 12);
         fill(ctx, colour);
       }
     }
-    if (gr.plaza) S.plaza(ctx, gr.plaza, gr.plaza.color ? G.tone(gr.plaza.color, 0.3) : P.cobble);
+    if (gr.plaza) S.plaza(ctx, gr.plaza, gr.plaza.color ? G.tone(gr.plaza.color, 0.3) : P.cobble, variant);
     for (const [kind, x, y, w, h] of hub.decor || []) {
       const cx = x + w / 2;
       const cy = y + h * 0.8;
@@ -132,7 +139,149 @@
     }
   }
 
-  function ground(ctx, hub) {
+  // ---- P14-04: the weathered ground (from the Stonebridge lab): broad wear first, then small marks ----
+
+  const onRoad = (gr, x, y, pad = 0) => (gr.roads || []).some((r) => x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad);
+  const onPlaza = (p, x, y, pad = 0) => Boolean(p) && Math.hypot((x - p.x) / (p.rx + pad), (y - p.y) / (p.ry + pad)) <= 1;
+
+  /** The weathered ground: the storybook ground in the weathered palette, then its wear in that order. */
+  function weatheredGround(ctx, hub) {
+    storyGround(ctx, hub, 'weathered');
+    const gr = hub.ground || {};
+    const W = hub.weathered;
+    wearBands(ctx, gr, G.rng((W.seed || 1) + 7));
+    const r = G.rng(W.seed || 1);
+    stains(ctx, gr, r);
+    ruts(ctx, gr, r);
+    puddles(ctx, W.puddles || []);
+    verges(ctx, gr, r);
+  }
+  /**
+   * Broad wear that reads at a phone's size: the trodden middle of each road a little darker, its sides
+   * dustier, a worn ring round the square, and wide soft mottles in the grass. A few large shapes only.
+   */
+  function wearBands(ctx, gr, r) {
+    for (const road of gr.roads || []) {
+      const vertical = road.h > road.w;
+      const length = vertical ? road.h : road.w;
+      for (let at = 20; at < length - 10; at += 46) {
+        const along = (vertical ? road.y : road.x) + at + (r() - 0.5) * 12;
+        const mid = vertical ? road.x + road.w / 2 : road.y + road.h / 2;
+        const [x, y] = vertical ? [mid, along] : [along, mid];
+        if (onPlaza(gr.plaza, x, y, 4)) continue;
+        const [rx, ry] = vertical ? [road.w * 0.3, 30] : [30, road.h * 0.3];
+        ellipse(ctx, x, y, rx, ry);
+        fill(ctx, '#5a46301a');
+      }
+      ctx.save();
+      ctx.strokeStyle = '#d9c39a22';
+      ctx.lineWidth = 7;
+      G.rrect(ctx, road.x + 3, road.y + 3, road.w - 6, road.h - 6, 10);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const p = gr.plaza;
+    if (p) {
+      ctx.save();
+      ctx.strokeStyle = '#4a3b2a26';
+      ctx.lineWidth = 9;
+      ellipse(ctx, p.x, p.y, p.rx + 9, p.ry + 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (let i = 0; i < 16; i++) {
+      const x = r() * 960;
+      const y = r() * 540;
+      if (onRoad(gr, x, y, 20) || onPlaza(p, x, y, 20)) continue;
+      ellipse(ctx, x, y, 40 + r() * 60, 16 + r() * 22);
+      fill(ctx, r() > 0.5 ? '#3f3a2414' : '#c9b98a12');
+    }
+  }
+  /** Small stains and scuffs over the meadow and the roads (none on the square): light and dark, seeded. */
+  function stains(ctx, gr, r) {
+    for (let i = 0; i < 1450; i++) {
+      const x = r() * 960;
+      const y = r() * 540;
+      if (onPlaza(gr.plaza, x, y, 2)) continue;
+      const road = onRoad(gr, x, y, 1);
+      const light = r() > 0.54;
+      ellipse(ctx, x, y, 1 + r() * (road ? 3.4 : 9), 0.5 + r() * 2.4);
+      fill(ctx, light ? '#dfcc9c18' : '#3f372719');
+    }
+  }
+  /** Two cart ruts along each road, broken where the square is and here and there. */
+  function ruts(ctx, gr, r) {
+    for (const road of gr.roads || []) {
+      const vertical = road.h > road.w;
+      const length = vertical ? road.h : road.w;
+      const nominal = vertical ? road.x + road.w / 2 : road.y + road.h / 2;
+      for (const offset of [-9, 9]) {
+        ctx.beginPath();
+        for (let i = 0; i < length - 8; i += 6) {
+          const along = (vertical ? road.y : road.x) + 7 + i;
+          const across = nominal + offset + Math.sin(i / 37) * 2.4 + (r() - 0.5) * 2;
+          const [x, y] = vertical ? [across, along] : [along, across];
+          if (i === 0 || onPlaza(gr.plaza, x, y, 5) || r() < 0.2) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#58432f55';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+    }
+  }
+  /** Puddles: a still grey pool with a dark rim and a pale glint, at the hub's places ([x, y, w]). */
+  function puddles(ctx, list) {
+    for (const [x, y, w] of list) {
+      ctx.beginPath();
+      const pts = [x - w, y, x - w * 0.45, y - 3, x + w * 0.2, y - 2, x + w * 0.6, y - 4, x + w, y, x + w * 0.2, y + 3, x - w * 0.5, y + 2];
+      ctx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+      ctx.closePath();
+      fill(ctx, '#666959');
+      ctx.strokeStyle = '#4b463855';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.68, y + 0.3);
+      ctx.lineTo(x - w * 0.2, y - 0.8);
+      ctx.lineTo(x + w * 0.25, y + 0.1);
+      ctx.strokeStyle = '#b7b9a477';
+      ctx.stroke();
+    }
+  }
+  /** Loose stones and grass along the roads' edges and the square's rim. */
+  function verges(ctx, gr, r) {
+    for (let i = 0; i < 280; i++) {
+      const x = r() * 960;
+      const y = r() * 540;
+      const edge = onRoad(gr, x, y, 10) && !onRoad(gr, x, y, -2);
+      const paving = onPlaza(gr.plaza, x, y, 7) && !onPlaza(gr.plaza, x, y, -3);
+      if (!edge && !paving) continue;
+      ctx.beginPath();
+      const pts = [x - 3, y + 1, x - 1, y - 2, x + 2, y - 2, x + 3, y, x + 1, y + 1.6];
+      ctx.moveTo(pts[0], pts[1]);
+      for (let k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]);
+      ctx.closePath();
+      fill(ctx, r() > 0.5 ? '#b5aa86' : '#726b51');
+      ctx.strokeStyle = '#534d3c60';
+      ctx.lineWidth = 0.55;
+      ctx.stroke();
+      if (r() > 0.6) G.story.tuft(ctx, x, y + 2, 0.45, '#656e46');
+    }
+  }
+  /** Barrels, a crate and grass at a weathered building's front (drawn with the building). */
+  function frontDressing(ctx, b, kind) {
+    const S = G.story;
+    if (kind === 'tavern') {
+      S.barrel(ctx, b.x - b.w * 0.35, b.y + 2, 0.76, 'weathered');
+      S.crate(ctx, b.x + b.w * 0.39, b.y + 4, 0.75, 18, 'weathered');
+    } else if (kind === 'barracks') S.crate(ctx, b.x + b.w * 0.4, b.y + 3, 0.72, 18, 'weathered');
+    for (const offset of [-0.42, 0.24, 0.33]) S.tuft(ctx, b.x + offset * b.w, b.y + 2, 0.58, '#626747');
+  }
+
+  function ground(ctx, hub, variant = 'original') {
+    if (story(hub) && variant === 'weathered' && hub.weathered) return weatheredGround(ctx, hub);
     if (story(hub)) return storyGround(ctx, hub);
     const gr = hub.ground || {};
     ctx.fillStyle = G.tone(gr.base || PAL.grass, 0.28);
@@ -390,9 +539,12 @@
     const dt = Math.min(0.1, Math.max(0, time - last));
     draw.last = time;
     const night = opts.night ?? lightOf(CL.campaign?.day); // P12-03: 0 by default; the gallery passes its own
+    // P14-04: the places' variant ('weathered' or 'original'); every cache key below carries it.
+    const variant = opts.variant || variantOf(hub);
+    const vk = variant === 'weathered' ? ':w' : '';
     // The ground never changes: drawn once per town and scale, then stamped (P10-G3's budget).
-    if (opts.k && root.document) ctx.drawImage(G.cached(`town-ground:${hub.id}${story(hub) ? ':sb' : ''}`, opts.k, 960, 540, 0, 0, (c) => ground(c, hub)), 0, 0, 960, 540);
-    else ground(ctx, hub);
+    if (opts.k && root.document) ctx.drawImage(G.cached(`town-ground:${hub.id}${story(hub) ? ':sb' : ''}${vk}`, opts.k, 960, 540, 0, 0, (c) => ground(c, hub, variant)), 0, 0, 960, 540);
+    else ground(ctx, hub, variant);
     const items = [];
     const chimneys = [];
     let i = 0;
@@ -400,14 +552,15 @@
       if (!o.look) continue; // the sea and the cliffs: walls you cannot see
       if (['tavern', 'barracks', 'house'].includes(o.look)) {
         const idx = i++;
-        const b = specOf(o, idx, C);
+        const b = { ...specOf(o, idx, C), variant };
         const top = chimneyTop(b, C.story);
         if (top) chimneys.push(top);
         const paint = (c, at) => {
           if (C.story) {
-            if (b.tower) G.story.tower(c, b.x + (b.tower === 'left' ? -1 : 1) * b.w * 0.4, b.y - b.h * 0.1, 1, b.h + b.d * 0.9 + 22, 14, b.roof === 'thatch' ? 'slate' : b.roof, at, null);
+            if (b.tower) G.story.tower(c, b.x + (b.tower === 'left' ? -1 : 1) * b.w * 0.4, b.y - b.h * 0.1, 1, b.h + b.d * 0.9 + 22, 14, b.roof === 'thatch' ? 'slate' : b.roof, at, null, variant);
             G.story.building(c, b, at, night);
             trimmings(c, { ...b, banner: false }, C.realm, at);
+            if (variant === 'weathered') frontDressing(c, b, o.look);
             return;
           }
           if (b.tower) G.tower(c, b.x + (b.tower === 'left' ? -1 : 1) * b.w * 0.36, b.y - b.h * 0.2, 1, b.h + b.d + 30, 13, b.roof === 'thatch' ? 'slate' : b.roof, 'cone', at, C.realm);
@@ -418,7 +571,7 @@
         const [bx, by, bw, bh] = [o.x - 40, o.y - 110, o.w + o.h * 0.5 + 70, o.h + 140];
         items.push([o.y + o.h, () => {
           // A building is still: drawn once per town, scale and light, then stamped; its banner moves.
-          if (opts.k && root.document) ctx.drawImage(G.cached(`town-bld:${hub.id}:${idx}:${lit}${C.story ? ':sb' : ''}`, opts.k, bw, bh, -bx, -by, (c) => paint(c, 0)), bx, by, bw, bh);
+          if (opts.k && root.document) ctx.drawImage(G.cached(`town-bld:${hub.id}:${idx}:${lit}${C.story ? ':sb' : ''}${vk}`, opts.k, bw, bh, -bx, -by, (c) => paint(c, 0)), bx, by, bw, bh);
           else paint(ctx, time);
           if (b.banner) G.banner(ctx, b.x + b.w * 0.42, b.y - b.h - b.d * 0.35, 0.9, C.realm, time, 30);
         }]);
@@ -426,12 +579,22 @@
         const s = o.w / 52;
         const awnings = { valedorn: '#3b6ea5', aurelian: '#a54f3a', hrothmark: '#6b8a4a', vessaro: '#c08a3e', border: '#8a5a8a', ostrand: '#5a6a7a', saltreach: '#b0782a' };
         const kit = C.story ? G.story : G;
-        items.push([o.y + o.h, () => kit.stall(ctx, o.x + o.w / 2, o.y + o.h, s, awnings[C.culture] || PAL.crimson)]);
-      } else if (o.look === 'well') items.push([o.y + o.r * 0.5, () => (C.story ? G.story : G).well(ctx, o.x, o.y + o.r * 0.6, o.r / 15)]);
+        // P14-04: the weathered stall's faded blue and duller goods, its cloth worn.
+        if (variant === 'weathered') items.push([o.y + o.h, () => G.story.stall(ctx, o.x + o.w / 2, o.y + o.h, s, '#566d82', ['#ab8c50', '#965a45', '#777f48'], variant)]);
+        else items.push([o.y + o.h, () => kit.stall(ctx, o.x + o.w / 2, o.y + o.h, s, awnings[C.culture] || PAL.crimson)]);
+      } else if (o.look === 'well') items.push([o.y + o.r * 0.5, () => (C.story ? G.story.well(ctx, o.x, o.y + o.r * 0.6, o.r / 15, variant) : G.well(ctx, o.x, o.y + o.r * 0.6, o.r / 15))]);
       else if (C.story && (o.look === 'tree' || o.look === 'bush')) {
         const seed = Math.round(o.x * 7 + o.y * 13);
-        if (o.look === 'tree') items.push([o.y + o.r * 0.5, () => G.story.tree(ctx, o.x, o.y + o.r * 0.5, (o.r / 20) * 1.25, seed, 'broad', Math.sin(time * 0.7 + o.x) * 0.02)]);
-        else items.push([o.y + o.r * 0.5, () => G.story.bush(ctx, o.x, o.y + o.r * 0.5, (o.r / 14) * 1.15, seed)]);
+        if (o.look === 'tree' && variant === 'weathered') {
+          // P14-04: the weathered tree is still (no sway): drawn once per scale, then stamped.
+          const sc = (o.r / 20) * 1.25;
+          const [x, y] = [o.x, o.y + o.r * 0.5];
+          items.push([o.y + o.r * 0.5, () => {
+            if (opts.k && root.document) ctx.drawImage(G.cached(`town-tree:${seed}:${Math.round(sc * 100)}:w`, opts.k, 78, 74, 39, 67, (c) => G.story.wornTree(c, 0, 0, sc, seed)), x - 39, y - 67, 78, 74);
+            else G.story.wornTree(ctx, x, y, sc, seed);
+          }]);
+        } else if (o.look === 'tree') items.push([o.y + o.r * 0.5, () => G.story.tree(ctx, o.x, o.y + o.r * 0.5, (o.r / 20) * 1.25, seed, 'broad', Math.sin(time * 0.7 + o.x) * 0.02)]);
+        else items.push([o.y + o.r * 0.5, () => G.story.bush(ctx, o.x, o.y + o.r * 0.5, (o.r / 14) * 1.15, seed, null, variant)]);
       } else items.push([G.battle.baseOf(o), () => G.battle.obstacle(ctx, o, time, CL.game)]);
     }
     // P14-02 (D-P14b): the painted figures or the original ones, by the device's art setting.
@@ -536,6 +699,6 @@
     pill(text, lx, ly, '#ffe7a8', false);
   }
 
-  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, specOf, personLook, paintedLook, nightOf, culture };
+  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, specOf, personLook, paintedLook, nightOf, culture, variantOf, ground };
   G.lightOf = lightOf;
 })(typeof window !== 'undefined' ? window : globalThis);

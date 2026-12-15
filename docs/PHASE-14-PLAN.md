@@ -163,6 +163,14 @@ Then P14-T.
 
 **Brief.** Start from `js/art/story.js` (`SPAL`, the stamps), `js/art/town.js`, the lab's `town_renderer` and `story_renderer` patches.
 
+**Done (on its branch, 2026-12-15; the version at merge).**
+- **The variant, named** (`js/art/story.js`): `WEATHERED`, the lab's palette as its own object beside `SPAL`, and `palOf(variant)`. Every painter that draws a place takes a trailing `variant` ('weathered' or 'original'): `building` (from `b.variant`), `tower`, `masonry`, `window4`, `door`, `cover`, `barrel`, `crate`, `well`, `stall`, `bush`, `plaza`, `paving`. Nothing is swapped; the original palette never changes (a test checks it), and every original call draws as before.
+- **The materials, each its own painter:** `wornCourses` (tile, slate and shingle in uneven courses), `wornThatch`, `roofWear` (moss and lichen), `wornPlaster` (fallen patches and damp streaks), `wornStone` (rough blocks in masonry and paving, the mortar showing), `wornCloth` (a faded awning), `wornTree` (the lab's bare tree, a still stamp). The weathered walls, roofs, door and awning colours are `WEATHERED_BUILDING`.
+- **The ground** (`js/art/town.js`): `weatheredGround` draws the storybook ground in the weathered palette, then broad wear first (`wearBands`: a darker trodden middle to each road, dusty sides, a worn ring round the square, wide soft mottles in the grass), then the lab's small marks: `stains`, `ruts`, `puddles`, `verges` (loose stones and grass on the road edges). Barrels, crates and grass at the inn's and the hall's fronts (`frontDressing`).
+- **Stonebridge's dressing is data** (`data/town_hubs.js` `weathered`: its seed, its meadow's base, its puddles), drawing only. `G.town.variantOf(hub)`: 'weathered' when Settings → Art (Places) says so and the town has the dressing, else 'original'. Only Stonebridge has it until P14-05. Every stamp's cache key carries the variant (`:w`).
+- **Unchanged:** the hub's geometry (the 5.11 fingerprint test still passes), collision, entrances, people and talk. The Places setting (from P14-01) switches it live, apart from the Figures setting.
+- **Measured** (the town's draw, `G.town.draw`, 60 warm calls; and one cold call, a fresh bake): desktop 5.08 ms warm and 19 ms cold (Original), 4.64 ms and 32 ms (Weathered); a phone profile (812×375 at 3×, CPU throttled 4×) 27.95 and 97 ms (Original), 25.22 and 173 ms (Weathered). The warm frame is no dearer (the still trees are stamped); the bake on entering the town costs more, once.
+
 ---
 
 ### P14-05 · Every walkable town and the villages (M–L) — 7.11.0
