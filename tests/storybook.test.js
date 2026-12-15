@@ -139,11 +139,17 @@ test('Stonebridge draws in the storybook kit, by day and night, and the drawing 
   assert.equal(CL.town.enter('stonebridge'), true);
   const t = CL.game.town;
   const before = JSON.stringify({ hero: [t.hero.x, t.hero.y], npcs: t.npcs.map((n) => [n.x, n.y]) });
-  for (const night of [0, 0.5, 1]) {
-    const ctx = recCtx();
-    CL.gfx.town.draw(ctx, t, { night });
-    assert.ok(ctx.calls.fill > 400, `night ${night}: the streets draw`);
-    assert.ok([...ctx.calls.colours].includes(night > 0.3 ? CL.gfx.story.SPAL.glassLit : CL.gfx.story.SPAL.glass), 'the storybook windows');
+  // P14-04: in both Places settings (Weathered, the default, and Original), each with its own palette.
+  for (const setting of ['weathered', 'original']) {
+    CL.settings.set('artSetting', setting);
+    const P = CL.gfx.story.palOf(CL.gfx.town.variantOf(t.hub));
+    assert.equal(P, setting === 'weathered' ? CL.gfx.story.WEATHERED : CL.gfx.story.SPAL);
+    for (const night of [0, 0.5, 1]) {
+      const ctx = recCtx();
+      CL.gfx.town.draw(ctx, t, { night });
+      assert.ok(ctx.calls.fill > 400, `${setting}, night ${night}: the streets draw`);
+      assert.ok([...ctx.calls.colours].includes(night > 0.3 ? P.glassLit : P.glass), `${setting}: the storybook windows`);
+    }
   }
   assert.equal(JSON.stringify({ hero: [t.hero.x, t.hero.y], npcs: t.npcs.map((n) => [n.x, n.y]) }), before);
 });

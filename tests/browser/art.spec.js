@@ -193,6 +193,90 @@ for (const figures of ['painted', 'original']) {
   });
 }
 
+// P14-04 (D-P14b): Weathered Stonebridge and the Places setting. The same street in both: every
+// footprint, collision, entrance and person; only the drawing changes. With CROWNLESS_SHOTS_DIR set it
+// leaves a screenshot of each for the validation doc.
+test('P14-04: Stonebridge in Weathered and Original keeps its layout, collision, people and doors; each draws its own places', async ({ page }, info) => {
+  const asked = [];
+  page.on('request', (r) => {
+    const url = r.url();
+    if (url.startsWith('data:') || /\/icons\//.test(url)) return;
+    if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|json)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
+  });
+  await open(page, { settings: { artSetting: 'weathered' } });
+  await newGame(page);
+  asked.length = 0;
+  await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
+  await waitMode(page, 'town');
+  // The street as the rules see it: the hub, the people, and a scripted walk through every collision.
+  const street = () =>
+    game(page, (CL) => {
+      const t = CL.game.town;
+      const hub = t.hub;
+      const walker = { ...t.hero, x: hub.spawn.x, y: hub.spawn.y };
+      const path = [];
+      for (const [dx, dy, n] of [[1, 0, 160], [0, -1, 60], [1, 0, 120], [0, 1, 140], [-1, 0, 200], [0, -1, 60]]) {
+        for (let i = 0; i < n; i++) CL.units.move(walker, dx, dy, 0.05);
+        path.push([Math.round(walker.x * 100) / 100, Math.round(walker.y * 100) / 100]);
+      }
+      return {
+        id: hub.id,
+        variant: CL.gfx.town.variantOf(hub),
+        obstacles: JSON.stringify(hub.obstacles),
+        exit: JSON.stringify(hub.exitZone),
+        spawn: JSON.stringify(hub.spawn),
+        people: t.npcs.map((n) => [n.id, n.role, n.action || null]).sort(),
+        path,
+      };
+    });
+  // What the street is drawn with, over a few frames: the stamps it asks for carry the variant.
+  const drawn = () =>
+    page.evaluate(async () => {
+      const G = window.Crownless.gfx;
+      const cached = G.cached;
+      const seen = new Set();
+      G.cached = (key, ...rest) => {
+        if (/^town-(ground|bld):/.test(key)) seen.add(key.endsWith(':w') ? 'weathered' : 'original');
+        return cached(key, ...rest);
+      };
+      await new Promise((r) => setTimeout(r, 700));
+      G.cached = cached;
+      return [...seen];
+    });
+  // Talking still works: beside the innkeeper, TALK opens the talk.
+  const talk = async () => {
+    await game(page, (CL) => {
+      const n = CL.game.town.npcs.find((x) => x.role === 'innkeeper');
+      Object.assign(CL.game.town.hero, { x: n.x + 14, y: n.y });
+    });
+    await page.waitForFunction(() => window.Crownless.game.town?.near?.role === 'innkeeper');
+    await press(page, '#attackBtn');
+    await waitMode(page, 'talk');
+    await game(page, (CL) => CL.ui.changeMode('town'));
+    await waitMode(page, 'town');
+    await game(page, (CL) => Object.assign(CL.game.town.hero, { x: CL.game.town.hub.spawn.x + 60, y: CL.game.town.hub.spawn.y }));
+  };
+  const shot = async (setting) => {
+    const dir = process.env.CROWNLESS_SHOTS_DIR;
+    if (dir) await page.screenshot({ path: require('node:path').join(dir, `stonebridge-${setting}-${info.project.name}.png`) });
+  };
+  const weathered = await street();
+  expect(weathered.id).toBe('stonebridge');
+  expect(weathered.variant).toBe('weathered');
+  expect(await drawn()).toEqual(['weathered']);
+  await shot('weathered');
+  await talk();
+  await game(page, (CL) => CL.settings.set('artSetting', 'original'));
+  const original = await street();
+  expect(original.variant).toBe('original');
+  expect(await drawn()).toEqual(['original']);
+  await shot('original');
+  await talk();
+  expect({ ...original, variant: null }).toEqual({ ...weathered, variant: null });
+  expect(asked).toEqual([]);
+  expect(await game(page, (CL) => CL.diag.events.filter((e) => e.level === 'error').length)).toBe(0);
+});
+
 test('the world map draws no sprite image: terrain, places, parties and your company are the art kit’s (P10-G4)', async ({ page }) => {
   await open(page, { settings: { sharpness: 'balanced' } });
   await newGame(page);

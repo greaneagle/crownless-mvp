@@ -80,6 +80,9 @@
         ],
         plaza: { x: 475, y: 290, rx: 120, ry: 70 }
       },
+      // P14-04: the weathered dressing (drawing only, js/art/town.js): its seed, its meadow's base colour and
+      // where puddles lie ([x, y, half-width]). The layout, collision and entrances are the same either way.
+      weathered: { seed: 28419, ground: '#7a7c58', puddles: [[169, 306, 17], [340, 313, 20], [475, 403, 13], [622, 246, 18], [532, 322, 13], [417, 253, 10]] },
       decor: [['ferns', 560, 360, 40, 31], ['leaves', 380, 210, 36, 28], ['ferns', 300, 330, 40, 31], ['leaves', 640, 180, 36, 28]],
       obstacles: [
         { shape: 'rect', x: 110, y: 80, w: 220, h: 120, look: 'tavern', label: 'The Grey Ford Inn' },
