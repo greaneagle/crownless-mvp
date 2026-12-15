@@ -162,7 +162,7 @@
     curious: 'M-2.8 .15 Q-.8 -.17 .15 .55 Q1.7 .64 2.85 -.05',
     warm: 'M-3.24 -.8 Q-1 .9 1.15 .61 Q2.55 .4 3.36 -1.04',
     gentle: 'M-3.18 -.65 Q-.96 1.03 1.52 .74 Q2.45 .54 3.1 -.81',
-    easy: 'M-3 .14 Q-.9 .87 .88 .49 Q2.07 .91 3.34 -.6',
+    easy: 'M-2.9 .22 Q-1.55 .3 -.45 .36 Q0 .5 .45 .36 Q1.55 .3 2.9 .22',
     focused: 'M-2.55 .03 Q-.78 -.27 .17 -.13 L2.58 -.03',
     thoughtful: 'M-2.75 -.21 Q-.62 .19 .42 -.1 L2.52 .28',
     grim: 'M-3.15 .5 L-1 -.18 Q.8 -.43 3.09 .28',
@@ -268,6 +268,26 @@
     ctx.restore();
   }
 
+  // P14-09: the lips' body follows the expression's line: its corners and the point under the nose, so
+  // a smile, a scowl and the relaxed mouth each close over the same two lips the portrait paints.
+  const LIP_BODY = {};
+  function lipBody(expression) {
+    if (LIP_BODY[expression]) return LIP_BODY[expression];
+    const n = MOUTHS[expression].match(/-?\d*\.?\d+/g).map(Number);
+    const pts = [];
+    for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]);
+    const [lx, ly] = pts[0];
+    const [rx, ry] = pts[pts.length - 1];
+    const m = pts.reduce((a, b) => (Math.abs(b[0]) < Math.abs(a[0]) ? b : a))[1];
+    const f = (v) => +v.toFixed(2);
+    LIP_BODY[expression] = {
+      upper: `M${lx} ${ly} Q-1.45 ${f(m - 1.08)} -.4 ${f(m - 0.92)} Q0 ${f(m - 0.74)} .4 ${f(m - 0.92)} Q1.45 ${f(m - 1.08)} ${rx} ${ry} Q0 ${f(m + 0.12)} ${lx} ${ly}Z`,
+      lower: `M${lx} ${ly} Q0 ${f(m + 0.12)} ${rx} ${ry} Q1.5 ${f(m + 1.62)} 0 ${f(m + 1.68)} Q-1.5 ${f(m + 1.62)} ${lx} ${ly}Z`,
+      shine: `M-.8 ${f(m + 1.05)} Q0 ${f(m + 1.2)} .8 ${f(m + 1.05)}`,
+    };
+    return LIP_BODY[expression];
+  }
+
   function mouth(ctx, L, D, side, y, P, skin) {
     const lip = D.lipShape;
     ctx.save();
@@ -277,11 +297,16 @@
     const ink = tone(skin, warm ? -0.67 : -0.53);
     if ((P.talk || L.talk || 0) > 0.15) stud(ctx, 0, 0, 1.47, ink);
     else {
-      if (lip.fullness !== 1) {
-        const lips = linear(ctx, 0, -0.8, 0, 1.52, [[0, `${tone(skin, -0.23)}8b`], [0.49, `${tone(skin, -0.17)}5d`], [1, `${tone(skin, 0.14)}00`]]);
-        shape(ctx, 'M-2.75 -.01 Q-1.09 -.67 -.31 -.48 Q.02 -.66 .53 -.45 Q1.5 -.65 2.59 -.06 Q1.23 1.31 -.02 1.3 Q-1.59 1.27 -2.75 -.01Z', lips, 0);
-      }
-      mark(ctx, MOUTHS[D.expression], ink, warm ? 1.06 : 0.91);
+      const body = lipBody(D.expression);
+      shape(ctx, body.upper, tone(skin, -0.17), 0);
+      shape(ctx, body.lower, tone(skin, -0.05), 0);
+      ctx.save();
+      ctx.globalAlpha *= 0.34;
+      shape(ctx, body.upper, '#b4545a', 0);
+      shape(ctx, body.lower, '#c2646a', 0);
+      ctx.restore();
+      mark(ctx, body.shine, tone(skin, 0.2), 0.5);
+      mark(ctx, MOUTHS[D.expression], ink, warm ? 1.06 : D.expression === 'easy' ? 0.72 : 0.91);
       if (warm) mark(ctx, 'M-.8 1.72 Q.7 1.99 1.75 1.4', tone(skin, 0.24), 0.63);
     }
     ctx.restore();

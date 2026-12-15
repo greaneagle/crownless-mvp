@@ -150,6 +150,13 @@ test('every painted face part has one contract id and a V02 counterpart, and fit
   assert.deepEqual([...CL.gfx.portrait.PARTS], ['eyes', 'nose', 'mouth']);
   for (const h of CL.gfx.portrait.HEADS) assert.ok(I.heads[h], `heads/${h}`);
   const plate = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', 'heads', 'oval.json'), 'utf8'));
+  // Every head plate shares the oval's frame, so one placement fits each part to all of them.
+  for (const h of CL.gfx.portrait.HEADS) {
+    assert.ok(C.FACE_SHAPES.includes(h), `heads/${h} is a contract face shape`);
+    assert.ok(CL.gfx.v02.FACE_SHAPES.includes(h), `heads/${h} has a V02 head`);
+    const r = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', 'heads', `${h}.json`), 'utf8'));
+    assert.deepEqual([r.width, r.height], [plate.width, plate.height], `heads/${h} keeps the plate's frame`);
+  }
   for (const group of CL.gfx.portrait.PARTS) {
     const list = Object.keys(I[group] || {});
     assert.ok(list.length >= 2, `${group}: two parts at least`);
@@ -186,6 +193,12 @@ test('a modular plan takes the plate and a part per group: the chosen id, else t
   const q = plan({ eyes: 'round', nose: 'button', mouth: 'full' });
   assert.deepEqual(parts(q), ['heads/oval', 'eyes/almond', 'nose/straight', 'mouth/natural']);
   assert.deepEqual({ ...q.exact }, { eyes: false, nose: false, mouth: false });
+  // The head plate follows the shape id (its own plate, else the oval and the warp); the parts stay.
+  const sq = plan({ shape: 'square', eyes: 'hooded', nose: 'broad', mouth: 'thin' });
+  assert.deepEqual(parts(sq), ['heads/square', 'eyes/hooded', 'nose/broad', 'mouth/thin']);
+  assert.equal(sq.study, 'square+hooded+broad+thin');
+  assert.deepEqual({ ...sq.features }, { ...p.features }, 'switching the head keeps the chosen parts');
+  assert.deepEqual(parts(plan({ shape: 'round', nose: 'broad' })), ['heads/oval', 'eyes/almond', 'nose/broad', 'mouth/natural']);
   // The switch for the whole page (the pilot's) and its absence.
   P.faces = 'modular';
   assert.deepEqual(parts(plan({}, {})), ['heads/oval', 'eyes/almond', 'nose/straight', 'mouth/natural']);

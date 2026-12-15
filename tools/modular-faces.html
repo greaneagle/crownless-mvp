@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="../">
 <title>Modular faces (P14-09 pilot)</title>
-<!-- P14-09: the modular-face pilot (tools/stonebridge-art/pipeline/P14-09-MODULAR-FACES.md). One head
-     plate (art/vectors/heads/oval) with interchangeable eyes, noses and mouths (art/vectors/eyes, nose,
+<!-- P14-09: the modular-face pilot (tools/stonebridge-art/pipeline/P14-09-MODULAR-FACES.md). Head
+     plates (art/vectors/heads/oval, square) with interchangeable eyes, noses and mouths (art/vectors/eyes, nose,
      mouth), each under the appearance contract's id. Every combination is drawn twice from the same look:
      the gameplay figure (Classic Tempera V02, front and profile) and the painted portrait. It loads the
      game's own scripts (from index.html) and draws with them; serve the repository and open
@@ -27,15 +27,17 @@ canvas { display: block; }
 <body>
 <main>
 <h1>Modular faces: the P14-09 pilot</h1>
-<p>One oval head plate. Eyes (almond, hooded), nose (straight, broad) and mouth (natural, thin) are separate traced parts under the appearance contract's ids. Each cell is one look: the V02 figure's head in front and in profile, then the painted portrait at close-up and at the menu's 64 px.</p>
+<p>Two head plates under the contract's shape ids: the clean oval, and a square jaw fitted from it. Eyes (almond, hooded), nose (straight, broad) and mouth (natural, thin) are separate traced parts under the appearance contract's ids, one placement on both plates. Each cell is one look: the V02 figure's head in front and in profile, the painted portrait at close-up, at 110 px and at the menu's 64 px, and on the right the V02 figure at the town's size (the hero at full zoom).</p>
 <p id="status">Loading the game's scripts…</p>
 <h2>All eight combinations (same head, skin, eyes' colour and expression)</h2>
 <div class="grid" id="combos"></div>
+<h2>Two head shapes, the same parts: oval and square side by side</h2>
+<div class="grid" id="shapes"></div>
 <h2>Complexions (fair, medium, deep) with three expressions: relaxed, smiling, scowling</h2>
 <div class="grid" id="skins"></div>
 <h2>Layering: hair, a beard, headwear over covered ears</h2>
 <div class="grid" id="layers"></div>
-<h2>Close-up: the joins (520 px; mixed parts, a scowl and fair skin)</h2>
+<h2>Close-up: the joins (520 px; mixed parts, a scowl, fair skin, both heads)</h2>
 <div class="grid" id="close"></div>
 <h2>Baselines: today's whole studies for the same looks</h2>
 <div class="grid" id="baselines"></div>
@@ -95,7 +97,7 @@ canvas { display: block; }
   async function cell(parent, L, caption, opts = {}) {
     const fig = document.createElement('figure');
     const c = document.createElement('canvas');
-    const W = 470;
+    const W = 560;
     const H = 230;
     c.width = W;
     c.height = H;
@@ -108,6 +110,16 @@ canvas { display: block; }
     ctx.drawImage(small, 360, 0, 64, 64);
     const menu = await portrait(L, 110, { context: 'menu', ...opts });
     ctx.drawImage(menu, 360, 72, 110, 110);
+    // The town's size: 1.25 (the story scale) × 1.04 (the hero) × 1.5 (full zoom), front and profile.
+    for (const [i, face] of [[0, 'down'], [1, 'right']]) {
+      ctx.save();
+      ctx.fillStyle = '#3a352e';
+      ctx.fillRect(478 + i * 42, 0, 40, 96);
+      ctx.translate(498 + i * 42, 90);
+      ctx.scale(1.95, 1.95);
+      G.fig.figure(ctx, 0, 0, L, { face, t: 0, reduced: true, art: 'v02', role: 'hero' });
+      ctx.restore();
+    }
     fig.appendChild(c);
     const cap = document.createElement('figcaption');
     cap.textContent = caption;
@@ -124,6 +136,16 @@ canvas { display: block; }
         const note = swapped.length === 0 ? 'donor A' : swapped.length === 3 ? 'donor B' : swapped.length === 1 ? `donor A, ${swapped[0]} swapped` : 'mixed';
         await cell(combos, look({ eyes, nose, mouth }), `eyes ${eyes} · nose ${nose} · mouth ${mouth} (${note})`);
       }
+    }
+  }
+  const shapes = document.getElementById('shapes');
+  for (const [f, note] of [
+    [{ eyes: 'almond', nose: 'straight', mouth: 'natural' }, 'donor A'],
+    [{ eyes: 'hooded', nose: 'broad', mouth: 'thin' }, 'donor B'],
+    [{ eyes: 'hooded', nose: 'straight', mouth: 'thin' }, 'mixed'],
+  ]) {
+    for (const shape of ['oval', 'square']) {
+      await cell(shapes, look({ ...f, shape }), `${shape} head · ${f.eyes}/${f.nose}/${f.mouth} (${note})`);
     }
   }
   const skins = document.getElementById('skins');
@@ -143,6 +165,7 @@ canvas { display: block; }
   for (const [f, extra, label] of [
     [{ eyes: 'hooded', nose: 'straight', mouth: 'natural' }, {}, 'hooded/straight/natural · easy · medium'],
     [{ eyes: 'almond', nose: 'broad', mouth: 'thin', expression: 'scowl' }, { skin: SKIN.fair }, 'almond/broad/thin · scowl · fair'],
+    [{ shape: 'square', eyes: 'almond', nose: 'straight', mouth: 'natural' }, { skin: SKIN.fair }, 'square head · almond/straight/natural · easy · fair'],
   ]) {
     const fig = document.createElement('figure');
     fig.appendChild(await portrait(look(f, extra), 520, { context: 'list' }));

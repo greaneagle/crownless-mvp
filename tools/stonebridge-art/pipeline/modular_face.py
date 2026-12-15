@@ -34,6 +34,42 @@ PARTS = {
 }
 
 
+# P14-09 review: a second head shape, fitted from the clean plate (the contract's 'square'): the sides
+# held straight from the cheekbones (y 775) down to a jaw angle (y 905), then a rounded corner into the
+# neck (y 1040), at this half-width (source px). Nothing moves within 180 px of the face's centre line, so
+# the eyes, nose and mouth keep their place and every part sits on both plates at one placement.
+SQUARE = {'half': 294, 'top': 775, 'angle': 905, 'neck': 1040, 'centre': 633, 'keep': 180, 'ramp': 90}
+
+
+def square_plate(plate):
+    """The clean oval plate with a square jaw (a smooth outward warp of the lower face's sides)."""
+    q = SQUARE
+    h, w = plate.shape[:2]
+    inside = plate[:, :, 3] > 0.5
+    half = np.zeros(h)
+    for y in range(h):
+        row = np.nonzero(inside[y])[0]
+        if len(row):
+            half[y] = (row.max() - row.min()) / 2
+    target = half.copy()
+    neck = half[q['neck']]
+    for y in range(q['top'], q['neck'] + 1):
+        u = max(0, (y - q['angle']) / (q['neck'] - q['angle']))
+        target[y] = max(half[y], neck + (q['half'] - neck) * np.sqrt(max(0, 1 - u * u)))
+    push = cv2.GaussianBlur(np.clip(target - half, 0, None).reshape(-1, 1).astype(np.float32), (1, 0), sigmaX=0.1, sigmaY=10)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+
+    def ease(t):
+        t = np.clip(t, 0, 1)
+        return t * t * (3 - 2 * t)
+
+    sx = xx.copy()
+    for _ in range(4):  # the inverse map, by fixed-point steps (the field is smooth)
+        d = sx - q['centre']
+        sx = xx - np.sign(d) * push * ease((np.abs(d) - q['keep']) / q['ramp'])
+    return cv2.remap(plate, sx, yy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+
 def load(root, rel):
     return np.asarray(Image.open(root / rel).convert('RGBA')).astype(np.float32) / 255
 
@@ -110,6 +146,9 @@ def blend(donor, plate, mask):
 
 
 # Landmarks marked by hand on the registered donors (source px): each iris's centre and radius.
+# The dark flecks (review of 1b798e4): pigment islands under this many native px merge into their
+# surroundings before tracing. The eyes keep theirs (the lashes are fine strokes).
+ISLANDS = {'plate': 30, 'eyes': 0, 'nose': 40, 'mouth': 40}
 IRISES = {'a': [(479, 534, 29), (787, 533, 29)], 'b': [(477, 532, 28), (787, 532, 28)]}
 
 
@@ -141,8 +180,12 @@ class Native:
         return cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_AREA | cv2.WARP_INVERSE_MAP)
 
 
-def layers_of(rgba, alpha, colors, minimum, speckle):
-    """The tracer's two passes (a coarse underpaint, then the detailed pigments) over an RGBA region."""
+def layers_of(rgba, alpha, colors, minimum, speckle, islands=0):
+    """The tracer's two passes (a coarse underpaint, then the detailed pigments) over an RGBA region.
+
+    islands: a pigment's patches smaller than this (px) take the colour around them first. The canvas
+    texture in the paint quantizes into scattered dots of the darkest pigments, which read as dark
+    flecks on fair skin; merging them keeps every larger shape (nostrils, the lips' line, lids)."""
     from scipy import ndimage
     from PIL import ImageFilter
     nearest = ndimage.distance_transform_edt(~alpha, return_distances=False, return_indices=True)
@@ -153,11 +196,35 @@ def layers_of(rgba, alpha, colors, minimum, speckle):
     training = Image.fromarray(np.pad(inside, ((0, (-len(inside)) % width), (0, 0)), mode='edge').reshape(-1, width, 3))
     # Label every pixel of the smoothed region, not only the training rows.
     under = paint_layers_full(np.asarray(smooth), training, 18, alpha, 1, 6, 2)
-    detail = paint_layers_full(np.asarray(smooth), training, colors, alpha, minimum, speckle, 3)
+    detail = paint_layers_full(np.asarray(smooth), training, colors, alpha, minimum, speckle, 3, islands)
     return under, detail
 
 
-def paint_layers_full(pixels, training, colors, alpha, minimum, speckle, iterations):
+def merge_islands(labels, alpha, size, lum=None, darker=14):
+    """Give each patch of one pigment under size px the commonest pigment on its rim: every patch (lum
+    None), or only the dark flecks (darker than that rim pigment by more than darker)."""
+    from scipy import ndimage
+    ring = np.ones((3, 3), bool)
+    for index in np.unique(labels[alpha]):
+        parts, count = ndimage.label(labels == index)
+        if not count:
+            continue
+        sizes = np.bincount(parts.ravel())[1:]
+        boxes = ndimage.find_objects(parts)
+        for k in np.nonzero(sizes < size)[0]:
+            sl = tuple(slice(max(0, a.start - 1), a.stop + 1) for a in boxes[k])
+            local = parts[sl] == k + 1
+            rim = ndimage.binary_dilation(local, ring) & ~local & alpha[sl]
+            around = labels[sl][rim]
+            around = around[around >= 0]
+            if len(around):
+                host = np.bincount(around).argmax()
+                if lum is None or lum[host] - lum[index] > darker:
+                    labels[sl][local] = host
+    return labels
+
+
+def paint_layers_full(pixels, training, colors, alpha, minimum, speckle, iterations, islands=0):
     """paint_layers, but labelling the region's pixels where they are (not the training strip's order)."""
     quantized = training.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, kmeans=iterations,
                                   dither=Image.Dither.NONE)
@@ -165,11 +232,18 @@ def paint_layers_full(pixels, training, colors, alpha, minimum, speckle, iterati
     palette = quantized.getpalette()
     labels = np.full(alpha.shape, -1, dtype=np.int16)
     labels[alpha] = np.asarray(full)[alpha]
+    # Every patch the tracer would drop as a speckle takes its neighbour's pigment first. Dropped, it
+    # left a gap (and an island inside a dropped hole lost its fill), and the record's dark base fill
+    # showed through: the dark flecks of the review of 1b798e4.
+    labels = merge_islands(labels, alpha, speckle + 1)
+    if islands:
+        rgb = np.array(palette[:3 * 256], float).reshape(-1, 3)
+        labels = merge_islands(labels, alpha, islands, rgb @ [0.3, 0.59, 0.11])
     counts = np.bincount(labels[alpha])
     output = []
     for index in np.argsort(counts)[::-1]:
         if counts[index] >= minimum:
-            commands = trace(labels == index, speckle)
+            commands = trace(labels == index, 0)  # the speckles are merged above: drop nothing
             if commands:
                 output.append(('#%02x%02x%02x' % tuple(palette[3 * index:3 * index + 3]), commands))
     return output
@@ -197,14 +271,18 @@ def main():
     native = Native(plate)
     meta = {'plate': {}, 'parts': {}}
 
-    # The plate.
-    rgba = native.image(plate)
-    alpha = rgba[:, :, 3] > 115
-    record = {'width': native.size[0], 'height': native.size[1], 'silhouette': trace(alpha, 8)}
-    record['underpaint'], record['layers'] = layers_of(rgba, alpha, 80, 14, 12)
+    # The plates: the clean oval and the square jaw fitted from it, in one native frame (the oval's).
     (args.out / 'heads').mkdir(parents=True, exist_ok=True)
-    write_study(args.out / 'heads' / 'oval.json', record)
-    meta['plate'] = {'midtone': midtone(rgba, alpha), 'size': native.size, 'scale': native.s, 'origin': (int(native.x0), int(native.y0))}
+    for shape, source in (('oval', plate), ('square', square_plate(plate))):
+        rgba = native.image(source)
+        alpha = rgba[:, :, 3] > 115
+        record = {'width': native.size[0], 'height': native.size[1], 'silhouette': trace(alpha, 8)}
+        record['underpaint'], record['layers'] = layers_of(rgba, alpha, 80, 14, 12, ISLANDS['plate'])
+        write_study(args.out / 'heads' / f'{shape}.json', record)
+        meta['plate'][shape] = {'midtone': midtone(rgba, alpha), 'size': native.size, 'scale': native.s, 'origin': (int(native.x0), int(native.y0))}
+        if args.proof:
+            args.proof.mkdir(parents=True, exist_ok=True)
+            Image.fromarray((np.clip(source, 0, 1) * 255).astype(np.uint8)).save(args.proof / f'head-{shape}.png')
 
     for group, ids in PARTS.items():
         (args.out / group).mkdir(parents=True, exist_ok=True)
@@ -227,7 +305,7 @@ def main():
                 found = IRISES[key]
                 rec['irises'] = [[round((x - native.x0) * native.s - box[0], 1), round((y - native.y0) * native.s - box[1], 1),
                                   round(r * native.s, 1)] for x, y, r in found]
-            rec['underpaint'], rec['layers'] = layers_of(region, hard, 64, 12, 10)
+            rec['underpaint'], rec['layers'] = layers_of(region, hard, 64, 12, 10, ISLANDS[group])
             write_study(args.out / group / f'{pid}.json', rec)
             meta['parts'][f'{group}/{pid}'] = {'donor': key, 'placement': rec['placement'], 'warp': np.round(warp, 4).tolist()}
             if args.proof:

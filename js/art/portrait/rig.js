@@ -43,8 +43,13 @@
   // go on it (art/vectors/eyes, nose, mouth: one record per contract id, each blended into the plate's
   // skin at its edge, its placement in the plate's native px). The parts keep the plate's frame.
   const HEADS = {
-    oval: { midtone: '#cf8556', width: 532, guideWidth: 516, y: [0, 338.6, 553, 683, 760], eyes: [[160.7, 338.6, 18], [354.7, 338.6, 18]] },
+    oval: { midtone: '#cf8556', width: 532, guideWidth: 516, y: [0, 338.6, 553, 683, 760], eyes: [[160.7, 338.6, 18], [354.7, 338.6, 18]], mouthReach: [86, 250, 1.3] },
   };
+  // The review's second shape: the square jaw fitted from the clean plate (modular_face.py, SQUARE). Its
+  // eyes, nose and mouth sit where the oval's do, so the parts keep one placement on both.
+  HEADS.square = { ...HEADS.oval };
+  /** The plate a face shape id takes: its own when there is one, else the oval (the warp shapes it). */
+  const headOf = (shape) => (HEADS[shape] && V().has('heads', shape) ? shape : 'oval');
   const PARTS = ['eyes', 'nose', 'mouth'];
   const PART_DEFAULT = { eyes: 'almond', nose: 'straight', mouth: 'natural' }; // the pilot's donor A
   const SHARED_Y = [79, 425, 644, 790, 884];
@@ -235,7 +240,8 @@
     const info = infoOf(p);
     // P14-09: a part painted for the chosen id already has its shape: no warp on top of it.
     const exact = p.exact || {};
-    const shape = SHAPE_WIDTH[D.shape] || SHAPE_WIDTH.oval;
+    // P14-09: a head plate painted for the shape already has its silhouette: no width warp on top.
+    const shape = p.head && p.head === D.shape ? SHAPE_WIDTH.oval : SHAPE_WIDTH[D.shape] || SHAPE_WIDTH.oval;
     const r = ROLE_WIDTH[role] || ROLE_WIDTH.hero;
     const [brow, mouth, tense] = EXPRESSION[D.expression] || EXPRESSION.easy;
     return {
@@ -250,6 +256,7 @@
       eyeCenters: info.eyes.map(([x]) => (712 - info.width) / 2 + (x * info.width) / info.guideWidth),
       sneer: D.expression === 'sneer',
       wary: D.expression === 'wary',
+      reach: info.mouthReach || [78, 184, 1],
     };
   }
   function field(x, y, a) {
@@ -263,6 +270,8 @@
     const mouth = smooth(falloff(y, 645, 48));
     const side = x < 355 ? -1 : 1;
     const reach = Math.min(1, Math.abs(x - 355) / 78) * smooth(falloff(x, 355, 184));
+    // P14-09: the corners' reach and lift (a head plate's own, for its wider mouth parts).
+    const corner = Math.min(1, Math.abs(x - 355) / a.reach[0]) * smooth(falloff(x, 355, a.reach[1])) * a.reach[2];
     const bridge = smooth(falloff(x, 355, 114)) * smooth(falloff(y, 552, 120));
     const noseTip = smooth(falloff(x, 355, 108)) * smooth(falloff(y, 584, 93));
     const eyeCenter = a.eyeCenters[side < 0 ? 0 : 1];
@@ -271,7 +280,7 @@
     const eyeY = ((y - 425) * (a.eyeShape.height - 1) * 1.8 - side * (x - eyeCenter) * a.eyeShape.tilt * 0.22 + (y < 425 ? 1 : -1) * a.tense) * eyeCore;
     const eyebrow = (a.eyebrow ? 5 : 0) + a.brow * (0.72 + (1 - reach) * 0.65) + (a.wary && x > 355 ? -13 : 0);
     const lipsX = (x - 355) * (a.lipShape.width - 1) * mouth * smooth(falloff(x, 355, 152)) * 1.65;
-    const lipsY = ((y - 645) * (a.lipShape.fullness - 1) * 1.6 + a.mouth * reach + (a.sneer && x > 355 ? -26 * reach : 0)) * mouth;
+    const lipsY = ((y - 645) * (a.lipShape.fullness - 1) * 1.6 + a.mouth * corner + (a.sneer && x > 355 ? -26 * reach : 0)) * mouth;
     return [355 + (x - 355) * (sides + (a.noseShape.width - 1) * bridge * 1.1) + a.noseShape.curve * 12 * bridge + eyeX + lipsX, y + (y - 427) * (a.width[3] - 1) + eyebrow * brow + (a.noseShape.length - 1) * 76 * noseTip + eyeY + lipsY];
   }
   function triangle(ctx, source, a, b, c, A, B, C, overlap) {
@@ -548,8 +557,8 @@
     const role = G.v02.ROLES.includes(opts.role) ? opts.role : L.lookChosen ? 'hero' : 'local';
     const cover = covering(L, opts.headwear);
     const modular = modularOf(opts) ? features(L) : null;
-    const head = modular ? 'oval' : null;
-    const study = modular ? ['oval', ...PARTS.map((g) => modular.features[g])].join('+') : studyOf(L, D, role);
+    const head = modular ? headOf(D.shape) : null;
+    const study = modular ? [head, ...PARTS.map((g) => modular.features[g])].join('+') : studyOf(L, D, role);
     const style = D.hairStyle;
     const hair = (!cover || cover.wear === 'crown') && style !== 'bald';
     const beard = D.beardStyle;

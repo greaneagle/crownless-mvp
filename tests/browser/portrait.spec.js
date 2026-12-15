@@ -166,5 +166,31 @@ test('modular faces: the plate and its parts load; each swap fetches and repaint
   }
   expect(eyes.mid).toBeLessThan(nose.mid);
   expect(nose.mid).toBeLessThan(mouth.mid);
+  // The second head shape: its own plate, the same parts. The face's middle (eyes, nose, mouth) stays.
+  seen.records.length = 0;
+  const e = await paint({ shape: 'square', eyes: 'almond', nose: 'straight', mouth: 'natural' });
+  expect(seen.records).toEqual(['heads/square.json']);
+  const head = await game(
+    page,
+    (_CL, [i, j]) => {
+      const x = window.__faces[i];
+      const y = window.__faces[j];
+      let inner = 0;
+      let outer = 0;
+      for (let r = 0; r < x.height; r++)
+        for (let q = 0; q < x.width; q++) {
+          const k = (r * x.width + q) * 4;
+          let diff = false;
+          for (let c = 0; c < 4; c++) if (Math.abs(x.data[k + c] - y.data[k + c]) > 12) diff = true;
+          if (!diff) continue;
+          if (q > x.width * 0.36 && q < x.width * 0.64 && r > x.height * 0.3 && r < x.height * 0.72) inner++;
+          else outer++;
+        }
+      return { inner, outer };
+    },
+    [a, e],
+  );
+  expect(head.outer).toBeGreaterThan(300);
+  expect(head.inner).toBeLessThan(head.outer * 0.05);
   expect(seen.images).toEqual([]);
 });
