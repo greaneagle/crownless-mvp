@@ -109,3 +109,16 @@ Every id of the appearance contract is offered in the creator and Appearance (a 
 | Phone profile 812×375 at 3×, CPU 4× | 27.95 ms | 97 ms | 25.22 ms | 173 ms |
 
 Warm: 60 calls with the stamps baked. Cold: one call at a fresh scale (ground, buildings and trees baked). Screen frames (rAF) were the same in both settings: desktop p50 16.8–16.9 ms, p95 17.9–18.1 ms. `tests/browser/art.spec.js` (desktop and phone) checks that both settings keep the same obstacles, exit, spawn, people and a scripted walk through the collision, that talking to the innkeeper works in both, and that no image is asked for. `npm test` 1,288 pass; browser art, settlement, layout, opening-play and controls specs 104 passed, the 1 failure the art tournament test that fails on `main`. Screenshots (local): `docs/graphics-demo/p14/p14-04/`, with the lab's for comparison.
+
+## P14-05 (7.14.0): every walkable town weathered
+
+| `G.town.draw` | Original warm | Original cold | Weathered warm | Weathered cold |
+|---|---|---|---|---|
+| Desktop 1280×720, the eight towns | 0.9–5.2 ms | 10–24 ms | 0.9–4.9 ms | 21–34 ms |
+| Phone profile 812×375 at 3×, CPU 4× | 5.1–28.6 ms | 60–124 ms | 5.2–26.2 ms | 116–187 ms |
+
+Warm: 30 calls with the stamps baked. Cold: one call at a fresh scale. Per town (desktop cold, Original → Weathered): Stonebridge 21→30, Eastwatch 22→27, Hrothgard 11→24, Vessara 24→32, Merrow 23→34, Gullhaven 10→21, Harrowgate 15→21, Calder 13→22 ms; phone: 115→153, 124→149, 75→116, 122→158, 114→187, 60→128, 81→130, 66→118 ms.
+
+Screenshots (local): `<town>-weathered-desktop.png`, `<town>-original-desktop.png` and the same `-phone`, for all eight towns.
+
+`tests/browser/art.spec.js` (desktop and phone) runs every town in both settings: the same obstacles, exit, spawn, people and a scripted walk, each setting drawing its own stamps, the innkeeper's talk in both, no image asked for. `settlement.spec.js` walks all eight towns by real taps; Vessara on a phone is marked `fixme` (the tap-walk to the innkeeper stops short in both settings, not the drawing's). `npm test` 1,289 pass; browser art, settlement, layout, opening-play and controls specs 116 passed, 4 skipped, none failed.

@@ -1,3 +1,12 @@
+## v7.14.0 — Every town weathered (P14-05) · 2026-12-16
+
+### New
+- Every town is weathered now, each in its own people's materials: Eastwatch's aged whitewash and tile, Hrothgard's dark timber and turf roofs, Vessara's sun-bleached ochre, Ostrand's sea-grey stone and slate, Calder's salt-white walls. Ruts, stains and puddles in each town's own roads; the water, piers and bridges stay clean. Settings → Art → Places: Original shows the towns as before.
+
+### Under the hood
+- A town's weathered look is its data: a seed, a ground colour, and its puddles as spots or a count the seed places. Each culture has its own weathered materials; a building's own colours are dulled, never replaced. Layout, collision, doors and people are the same in both settings in every town.
+- Found, not fixed: on a phone, the tap-walk to Vessara's innkeeper stops short and the talk never opens (in both settings); its test is marked to fix later.
+
 ## v7.13.0 — Weathered Stonebridge (P14-04) · 2026-12-15
 
 ### New

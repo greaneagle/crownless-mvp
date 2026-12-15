@@ -184,7 +184,7 @@ Then P14-T.
 
 **Brief.** Start from P14-04's functions, `data/town_hubs.js`, `js/art/town.js`.
 
-**Done (on its branch, 2026-12-15; the version at merge).**
+**Done (7.14.0, 2026-12-16).**
 - **Every walkable town is weathered** (the eight hubs: Stonebridge, Eastwatch, Hrothgard, Vessara, Merrow, Gullhaven, Harrowgate, Calder), each from its own data: `weathered: { seed, ground, puddles }` in `data/town_hubs.js`. `puddles` is a list of spots (Stonebridge's, from the lab) or a count: `G.town.puddleSpots` places that many on the town's roads and paving by its seed, off the square and the water, clear of every footprint and of each other.
 - **Materials by culture** (`js/art/story.js` `WEATHERED_CULTURES`): a weathered set of walls, roofs, door and awning for each culture: Valedorn's is Stonebridge's (unchanged), Aurelian aged whitewash and tile, Hrothmark dark timber, shingle and turf, Vessaro sun-bleached ochre and tile, the border's thatch and plaster, Ostrand sea-grey stone and slate, Saltreach salt-white with slate. A building with its town's own colours (`colors` in the data) keeps them, dulled toward old dirt (`soil`), never replaced. The market stall's cloth is each culture's colour, faded.
 - **The wear stays off the water** and off the piers' and bridges' planks (a clip round the wear passes), so Vessara's quay, Merrow's bridge and the harbours stay clean.

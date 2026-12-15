@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.14.0 (P14-05; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| Every town on a real phone, both Places settings | Each town's materials read as its own; entering a town has no visible stall (the cold bake measured up to 187 ms in Merrow on a throttled profile). |
+
 **For 7.13.0 (P14-04; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | What to look for |
