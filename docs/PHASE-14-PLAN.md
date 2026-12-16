@@ -306,6 +306,17 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 **Brief.** Start from `js/art/worldmap.js`, `js/mapview.js`. Make a concept in the lab first, then build it.
 
+**Done (on its branch, 2026-12-16; the version at merge).**
+- **The weathered land** (`js/art/worldmap.js`): `WORN`, a palette of the map's own beside the original's, and `palOf(variant)`; `variantOf()` is Settings → Art (Places). The variant is an argument, never a swapped palette. Dry grass with worn patches, flecks and tufts (`landWear`); roads with broken ruts and loose stones, their edges clean (`roadWear`); slow ripples in the rivers; the woods' floor broken up along its edge, its trees dulled (`G.tree` takes a variant); worn strokes on the hills, cracks and scree on the mountains; trampled fields.
+- **The places:** towns and villages in their culture's weathered materials (P14-05's `materialsOf`), forts in old stone, patched tents at the camps. The kit's `cityWall`, `tower`, `fence` and `wagon` take a palette, the kit's own by default.
+- **The villages** have no scene of their own: their menu sits over this map, so they are weathered with it (P14-05's open item).
+- **The party miniatures** are the painted figures (V02) at the same scale, by the Figures setting, apart from Places: the hero, soldiers in a side's tabard as guards, lords as sergeants, the caravan's merchant. Banners, rings, badges, labels, the gold ring, the edge arrow and the fog are untouched.
+- **Readability first:** the grass is lighter than a town's, as the fog lies over most of the map, and a road stands out from it at least as much as the original's, far out and close in (a Node test measures it).
+- **Unchanged:** scale, anchors, tap targets, sight and travel. Original draws as before: the whole terrain, every settlement, both sites and every party kind (78 drawings) match 7.14.0 pixel for pixel.
+- **Caches carry the style;** the renderer keeps one look's terrain layers at a time (they are large) and redraws them when Places changes.
+- **The concept** was the first build itself, seen beside Original at every zoom behind the Places setting, not a separate page in the lab: the lab has no map. One tuning pass followed (lighter grass and roads).
+- **Measured:** the map's frame costs the same in either look, desktop and phone; the land's one-off bake takes about twice as long (below, `docs/PHASE-14-VALIDATION.md`).
+
 ---
 
 ### P14-12 · The UI (M) — 7.18.0

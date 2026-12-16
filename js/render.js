@@ -328,11 +328,12 @@
 
   const terrainLayers = new Map(); // scale → layer, one per zoom step (a pinch crosses steps back and forth)
   let terrainLayersOf = null; // the map they were drawn for
+  let terrainLayersIn = null; // and the look (P14-11: 'weathered' or 'original')
   const LAYER_MAX_PX = 4096; // a canvas side limit that phones accept
 
   /** The terrain in world pixels (map coordinates), in the art kit (P10-G4, js/art/worldmap.js). */
-  function drawTerrain(m, e, k) {
-    CL.gfx.worldmap.terrain(ctx, m, e, k);
+  function drawTerrain(m, e, k, variant) {
+    CL.gfx.worldmap.terrain(ctx, m, e, k, variant);
   }
 
   /**
@@ -346,9 +347,11 @@
     const step = V.levels().find((l) => l >= zoom - 1e-6) ?? V.maxZoom();
     const e = V.extent();
     const k = Math.min(step * backing, LAYER_MAX_PX / e.w, LAYER_MAX_PX / e.h);
-    if (terrainLayersOf !== m) {
-      terrainLayers.clear();
+    const variant = CL.gfx.worldmap.variantOf();
+    if (terrainLayersOf !== m || terrainLayersIn !== variant) {
+      terrainLayers.clear(); // one look's layers at a time: they are large
       terrainLayersOf = m;
+      terrainLayersIn = variant;
     }
     const kept = terrainLayers.get(k);
     if (kept) return kept;
@@ -360,14 +363,14 @@
     const main = ctx;
     ctx = layer;
     try {
-      drawTerrain(m, e, k);
+      drawTerrain(m, e, k, variant);
     } finally {
       ctx = main;
     }
     const made = { k, canvas };
     if (terrainLayers.size >= 6) terrainLayers.delete(terrainLayers.keys().next().value); // oldest first
     terrainLayers.set(k, made);
-    CL.diag?.log('info', 'Map terrain layer drawn', { step, scale: k, size: `${canvas.width}×${canvas.height}` });
+    CL.diag?.log('info', 'Map terrain layer drawn', { step, look: variant, scale: k, size: `${canvas.width}×${canvas.height}` });
     return made;
   }
 
@@ -483,7 +486,7 @@
     const layer = terrainLayer(z);
     const [ox, oy] = V.toScreen(...CL.world.fromPx(0, 0));
     const scale = z / layer.k;
-    ctx.fillStyle = CL.gfx.PAL.grass; // the map's own ground beyond its edge, when it is smaller than the view
+    ctx.fillStyle = CL.gfx.worldmap.palOf(CL.gfx.worldmap.variantOf()).grass; // the map's own ground beyond its edge, when it is smaller than the view
     ctx.fillRect(0, 0, W, H);
     const exact = Math.abs(scale * backing - 1) < 1e-6;
     ctx.imageSmoothingEnabled = !exact;

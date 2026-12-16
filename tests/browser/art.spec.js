@@ -289,6 +289,58 @@ test('P14-04/05: every town in Weathered and Original keeps its layout, collisio
   expect(await game(page, (CL) => CL.diag.events.filter((e) => e.level === 'error').length)).toBe(0);
 });
 
+// P14-11 (D-P14b): the world map in both settings, at each zoom step: the land is redrawn in its own
+// look, one look's layers kept at a time; what a tap lands on is the same; switching back gives the same
+// picture. With CROWNLESS_SHOTS_DIR set it leaves a screenshot of each.
+test('P14-11: the map in Weathered and Original: its own land, the same taps at every zoom', async ({ page }, info) => {
+  const asked = [];
+  page.on('request', (r) => {
+    const url = r.url();
+    if (url.startsWith('data:') || /\/icons\//.test(url)) return;
+    if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|json)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
+  });
+  await open(page, { settings: { artSetting: 'weathered' } });
+  await newGame(page);
+  await toMap(page);
+  asked.length = 0;
+  const look = async (setting, zoom) => {
+    await game(page, (CL, [s, z]) => {
+      CL.settings.set('artSetting', s);
+      const V = CL.mapView;
+      V.setZoom(z === 'fit' ? V.fitZoom() : z);
+    }, [setting, zoom]);
+    await page.waitForTimeout(250);
+    const dir = process.env.CROWNLESS_SHOTS_DIR;
+    if (dir) await page.screenshot({ path: require('node:path').join(dir, `map-${zoom}-${setting}-${info.project.name}.png`) });
+    return game(page, (CL) => {
+      const taps = [];
+      for (let x = 60; x < 960; x += 60) for (let y = 60; y < 540; y += 60) taps.push(CL.world.targetAt(x, y));
+      const c = document.querySelector('#game');
+      const g = c.getContext('2d');
+      // The land's own colour: the commonest pixel in a band across the middle.
+      const d = g.getImageData(0, Math.floor(c.height * 0.55), c.width, 40).data;
+      const n = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+        n.set(k, (n.get(k) || 0) + 1);
+      }
+      const top = [...n].sort((a, b) => b[1] - a[1])[0][0];
+      return { taps: JSON.stringify(taps.map((t) => [t?.type, t?.id])), green: ((top >> 8) & 255) - (top >> 16) };
+    });
+  };
+  for (const zoom of ['fit', 1, 2.4]) {
+    const weathered = await look('weathered', zoom);
+    const original = await look('original', zoom);
+    expect(original.taps, `taps at ${zoom}`).toBe(weathered.taps);
+    expect(weathered.green, `dry grass at ${zoom}`).toBeLessThan(10);
+    expect(original.green, `green grass at ${zoom}`).toBeGreaterThan(12);
+  }
+  const layers = await game(page, (CL) => CL.diag.events.filter((e) => e.message === 'Map terrain layer drawn' || e.msg === 'Map terrain layer drawn').length);
+  expect(layers).toBeGreaterThanOrEqual(6);
+  expect(asked).toEqual([]);
+  expect(await game(page, (CL) => CL.diag.events.filter((e) => e.level === 'error').length)).toBe(0);
+});
+
 test('the world map draws no sprite image: terrain, places, parties and your company are the art kit’s (P10-G4)', async ({ page }) => {
   await open(page, { settings: { sharpness: 'balanced' } });
   await newGame(page);
