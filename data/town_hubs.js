@@ -24,6 +24,9 @@
  *   obstacles[].spec:   optional art-kit building spec (js/art/kit.js `building`) over the one made from
  *                       its kind and its realm's culture: a landmark's tower, its roof form, its sign
  *   ground.road / ground.plaza.color: optional street and square colours
+ *   weathered:     { seed, ground, puddles } the weathered dressing (P14-04, P14-05; drawing only): the
+ *                  wear's seed, the ground's base colour, and the puddles as [x, y, width] spots or a count
+ *                  the seed places on the roads (js/art/town.js)
  *   every town is drawn with the storybook kit (P11-12c, js/art/story.js); drawing only
  *   entry: 'menu' (default) or 'streets': what arriving opens. Menu first, with "Walk the streets"
  *          one tap away (owner playtest finding F-3); people with conversations are also listed there. */
@@ -80,6 +83,9 @@
         ],
         plaza: { x: 475, y: 290, rx: 120, ry: 70 }
       },
+      // P14-04: the weathered dressing (drawing only, js/art/town.js): its seed, its meadow's base colour and
+      // where puddles lie ([x, y, half-width]). The layout, collision and entrances are the same either way.
+      weathered: { seed: 28419, ground: '#7a7c58', puddles: [[169, 306, 17], [340, 313, 20], [475, 403, 13], [622, 246, 18], [532, 322, 13], [417, 253, 10]] },
       decor: [['ferns', 560, 360, 40, 31], ['leaves', 380, 210, 36, 28], ['ferns', 300, 330, 40, 31], ['leaves', 640, 180, 36, 28]],
       obstacles: [
         { shape: 'rect', x: 110, y: 80, w: 220, h: 120, look: 'tavern', label: 'The Grey Ford Inn' },
@@ -163,6 +169,8 @@
     eastwatch: {
       id: 'eastwatch',
       settlement: 'eastwatch',
+      // P14-05: the weathered dressing (drawing only): its seed, its ground's base, how many puddles (placed by the seed).
+      weathered: { seed: 51307, ground: '#81825b', puddles: 4 },
       name: 'Eastwatch',
       ground: {
         base: '#7d8a5a',
@@ -258,6 +266,7 @@
     hrothgard: {
       id: 'hrothgard',
       settlement: 'hrothgard',
+      weathered: { seed: 60913, ground: '#a9aca2', puddles: 3 },
       name: 'Hrothgard',
       ground: {
         base: '#b9c2c0',
@@ -357,6 +366,7 @@
     vessara: {
       id: 'vessara',
       settlement: 'vessara',
+      weathered: { seed: 73351, ground: '#8a8a5b', puddles: 3 },
       name: 'Vessara',
       ground: {
         base: '#8f9a5a',
@@ -455,6 +465,7 @@
     merrow: {
       id: 'merrow',
       settlement: 'merrow',
+      weathered: { seed: 84127, ground: '#7a8257', puddles: 4 },
       name: 'Merrow',
       ground: {
         base: '#6f8a52',
@@ -553,6 +564,7 @@
     gullhaven: {
       id: 'gullhaven',
       settlement: 'gullhaven',
+      weathered: { seed: 90271, ground: '#82845d', puddles: 4 },
       name: 'Gullhaven',
       ground: {
         base: '#7f8d5e',
@@ -670,6 +682,7 @@
     harrowgate: {
       id: 'harrowgate',
       settlement: 'harrowgate',
+      weathered: { seed: 41659, ground: '#7a7d5f', puddles: 4 },
       name: 'Harrowgate',
       ground: {
         base: '#6f7f62',
@@ -766,6 +779,7 @@
     calder: {
       id: 'calder',
       settlement: 'calder',
+      weathered: { seed: 37441, ground: '#97926e', puddles: 2 },
       name: 'Calder',
       ground: {
         base: '#a3a27a',

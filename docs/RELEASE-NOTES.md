@@ -1,3 +1,37 @@
+## v7.16.0 — The weathered interface (P14-12) · 2026-12-17
+
+### New
+- The menus, buttons and the on-screen controls are weathered to match the towns and the map: scuffed slate panels, tarnished brass, worn painted buttons. Settings → Art → Places: Original shows them as before.
+
+### Under the hood
+- Nothing moved: every panel, button and line of text has the same place and size in both looks, and a test measures it on every key screen.
+
+## v7.15.0 — The weathered world map (P14-11) · 2026-12-17
+
+### New
+- The world map is weathered to match the towns: dry grass, rutted roads, old stone, darker woods, cracked mountains, and every town and village in its own people's worn materials. Settings → Art → Places: Original shows the map as before.
+- Your company and every party on the map are the painted figures (Settings → Art → Figures).
+
+### Under the hood
+- Map scale, tap targets, sight and travel are the same in either look. The roads stand out from the land at least as well as before, and a test checks it.
+
+## v7.14.0 — Every town weathered (P14-05) · 2026-12-16
+
+### New
+- Every town is weathered now, each in its own people's materials: Eastwatch's aged whitewash and tile, Hrothgard's dark timber and turf roofs, Vessara's sun-bleached ochre, Ostrand's sea-grey stone and slate, Calder's salt-white walls. Ruts, stains and puddles in each town's own roads; the water, piers and bridges stay clean. Settings → Art → Places: Original shows the towns as before.
+
+### Under the hood
+- A town's weathered look is its data: a seed, a ground colour, and its puddles as spots or a count the seed places. Each culture has its own weathered materials; a building's own colours are dulled, never replaced. Layout, collision, doors and people are the same in both settings in every town.
+- Found, not fixed: on a phone, the tap-walk to Vessara's innkeeper stops short and the talk never opens (in both settings); its test is marked to fix later.
+
+## v7.13.0 — Weathered Stonebridge (P14-04) · 2026-12-15
+
+### New
+- Stonebridge is weathered: worn plaster and roofs with moss, rough stone, cart ruts, stains and puddles in the roads, a faded market awning, bare old trees. Settings → Art → Places: Original shows the town as before.
+
+### Under the hood
+- The weathered look is a named variant every town painter takes, never a swapped palette. Its seed and puddles are in the town's data. The street's layout, collision, doors and people are the same in both.
+
 ## v7.12.0 — Your look, part by part (P14-08) · 2026-12-14
 
 ### Your look

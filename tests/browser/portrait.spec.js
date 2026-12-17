@@ -9,7 +9,7 @@ function watch(page) {
   page.on('request', (r) => {
     const url = r.url();
     if (RECORD.test(url)) seen.records.push(url.split('/art/vectors/')[1]);
-    if (!url.startsWith('data:') && !/\/icons\//.test(url) && (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(url))) seen.images.push(url);
+    if (!/^(data|blob):/.test(url) && !/\/icons\//.test(url) && (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(url))) seen.images.push(url);
   });
   return seen;
 }

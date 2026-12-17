@@ -163,6 +163,14 @@ Then P14-T.
 
 **Brief.** Start from `js/art/story.js` (`SPAL`, the stamps), `js/art/town.js`, the lab's `town_renderer` and `story_renderer` patches.
 
+**Done (7.13.0, 2026-12-15).**
+- **The variant, named** (`js/art/story.js`): `WEATHERED`, the lab's palette as its own object beside `SPAL`, and `palOf(variant)`. Every painter that draws a place takes a trailing `variant` ('weathered' or 'original'): `building` (from `b.variant`), `tower`, `masonry`, `window4`, `door`, `cover`, `barrel`, `crate`, `well`, `stall`, `bush`, `plaza`, `paving`. Nothing is swapped; the original palette never changes (a test checks it), and every original call draws as before.
+- **The materials, each its own painter:** `wornCourses` (tile, slate and shingle in uneven courses), `wornThatch`, `roofWear` (moss and lichen), `wornPlaster` (fallen patches and damp streaks), `wornStone` (rough blocks in masonry and paving, the mortar showing), `wornCloth` (a faded awning), `wornTree` (the lab's bare tree, a still stamp). The weathered walls, roofs, door and awning colours are `WEATHERED_BUILDING`.
+- **The ground** (`js/art/town.js`): `weatheredGround` draws the storybook ground in the weathered palette, then broad wear first (`wearBands`: a darker trodden middle to each road, dusty sides, a worn ring round the square, wide soft mottles in the grass), then the lab's small marks: `stains`, `ruts`, `puddles`, `verges` (loose stones and grass on the road edges). Barrels, crates and grass at the inn's and the hall's fronts (`frontDressing`).
+- **Stonebridge's dressing is data** (`data/town_hubs.js` `weathered`: its seed, its meadow's base, its puddles), drawing only. `G.town.variantOf(hub)`: 'weathered' when Settings → Art (Places) says so and the town has the dressing, else 'original'. Only Stonebridge has it until P14-05. Every stamp's cache key carries the variant (`:w`).
+- **Unchanged:** the hub's geometry (the 5.11 fingerprint test still passes), collision, entrances, people and talk. The Places setting (from P14-01) switches it live, apart from the Figures setting.
+- **Measured** (the town's draw, `G.town.draw`, 60 warm calls; and one cold call, a fresh bake): desktop 5.08 ms warm and 19 ms cold (Original), 4.64 ms and 32 ms (Weathered); a phone profile (812×375 at 3×, CPU throttled 4×) 27.95 and 97 ms (Original), 25.22 and 173 ms (Weathered). The warm frame is no dearer (the still trees are stamped); the bake on entering the town costs more, once.
+
 ---
 
 ### P14-05 · Every walkable town and the villages (M–L) — 7.11.0
@@ -175,6 +183,15 @@ Then P14-T.
 **Tests.** For every hub: positions, collision and entrances identical in both settings; `settlement.spec.js` and `art.spec.js` over every hub at both sizes.
 
 **Brief.** Start from P14-04's functions, `data/town_hubs.js`, `js/art/town.js`.
+
+**Done (7.14.0, 2026-12-16).**
+- **Every walkable town is weathered** (the eight hubs: Stonebridge, Eastwatch, Hrothgard, Vessara, Merrow, Gullhaven, Harrowgate, Calder), each from its own data: `weathered: { seed, ground, puddles }` in `data/town_hubs.js`. `puddles` is a list of spots (Stonebridge's, from the lab) or a count: `G.town.puddleSpots` places that many on the town's roads and paving by its seed, off the square and the water, clear of every footprint and of each other.
+- **Materials by culture** (`js/art/story.js` `WEATHERED_CULTURES`): a weathered set of walls, roofs, door and awning for each culture: Valedorn's is Stonebridge's (unchanged), Aurelian aged whitewash and tile, Hrothmark dark timber, shingle and turf, Vessaro sun-bleached ochre and tile, the border's thatch and plaster, Ostrand sea-grey stone and slate, Saltreach salt-white with slate. A building with its town's own colours (`colors` in the data) keeps them, dulled toward old dirt (`soil`), never replaced. The market stall's cloth is each culture's colour, faded.
+- **The wear stays off the water** and off the piers' and bridges' planks (a clip round the wear passes), so Vessara's quay, Merrow's bridge and the harbours stay clean.
+- **The villages:** they have no scene of their own (their menu sits over the world map, found by P14-00), so their weathered look belongs with the map's places in P14-11. Nothing here.
+- **Unchanged:** every hub's geometry (the 5.11 fingerprint test), collision, entrances, people and talk, in both settings (tests below).
+- **Measured** (`G.town.draw`, warm: 30 calls, cold: one call at a fresh scale): desktop warm 0.9–5.2 ms in either setting, the weathered no dearer; cold 10–24 ms (Original), 21–34 ms (Weathered). Phone profile (812×375 at 3×, CPU 4×): warm 5–29 ms either way; cold 60–124 ms (Original), 116–187 ms (Weathered, Merrow the most). The bake on entering a town costs more, once, as in P14-04.
+- **Found, not fixed** (outside the task): on a phone, the tap-walk to Vessara's innkeeper stops short at the inn's corner and the talk never opens, the same in both Places settings. `settlement.spec.js` marks that one case `fixme`.
 
 ---
 
@@ -289,6 +306,17 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 **Brief.** Start from `js/art/worldmap.js`, `js/mapview.js`. Make a concept in the lab first, then build it.
 
+**Done (7.15.0, 2026-12-17).**
+- **The weathered land** (`js/art/worldmap.js`): `WORN`, a palette of the map's own beside the original's, and `palOf(variant)`; `variantOf()` is Settings → Art (Places). The variant is an argument, never a swapped palette. Dry grass with worn patches, flecks and tufts (`landWear`); roads with broken ruts and loose stones, their edges clean (`roadWear`); slow ripples in the rivers; the woods' floor broken up along its edge, its trees dulled (`G.tree` takes a variant); worn strokes on the hills, cracks and scree on the mountains; trampled fields.
+- **The places:** towns and villages in their culture's weathered materials (P14-05's `materialsOf`), forts in old stone, patched tents at the camps. The kit's `cityWall`, `tower`, `fence` and `wagon` take a palette, the kit's own by default.
+- **The villages** have no scene of their own: their menu sits over this map, so they are weathered with it (P14-05's open item).
+- **The party miniatures** are the painted figures (V02) at the same scale, by the Figures setting, apart from Places: the hero, soldiers in a side's tabard as guards, lords as sergeants, the caravan's merchant. Banners, rings, badges, labels, the gold ring, the edge arrow and the fog are untouched.
+- **Readability first:** the grass is lighter than a town's, as the fog lies over most of the map, and a road stands out from it at least as much as the original's, far out and close in (a Node test measures it).
+- **Unchanged:** scale, anchors, tap targets, sight and travel. Original draws as before: the whole terrain, every settlement, both sites and every party kind (78 drawings) match 7.14.0 pixel for pixel.
+- **Caches carry the style;** the renderer keeps one look's terrain layers at a time (they are large) and redraws them when Places changes.
+- **The concept** was the first build itself, seen beside Original at every zoom behind the Places setting, not a separate page in the lab: the lab has no map. One tuning pass followed (lighter grass and roads).
+- **Measured:** the map's frame costs the same in either look, desktop and phone; the land's one-off bake takes about twice as long (below, `docs/PHASE-14-VALIDATION.md`).
+
 ---
 
 ### P14-12 · The UI (M) — 7.18.0
@@ -300,6 +328,15 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 **Tests.** `layout.spec.js`, `text-size.spec.js`, `art.spec.js`; the full browser suite.
 
 **Brief.** Start from `style.css`, `js/art/ui.js`, `docs/ART-STYLE.md`.
+
+**Done (7.16.0, 2026-12-17).**
+- **The look:** the approved navy and gold (D-P11m), gone old. Panels of faded slate hide, stained and scuffed, darker toward the edges, with two brass studs; a tarnished rim, rubbed unevenly; buttons of worn painted board, each with its own stretch of grain; rusty wine for ATTACK and the open tab; cards and fields sunk into the panel.
+- **It follows Settings → Art → Places**, not a setting of its own; the note under Places says so. `CL.settings.apply` calls `G.ui.applyLook`, which sets `data-ui` on the page.
+- **The CSS is one block at the end of `style.css`**, every rule under `:where(:root[data-ui="weathered"])`. It sets only colours, backgrounds and shadows. `:where()` adds no weight, so the rules for chosen, warned and pointed-at things still win.
+- **The textures** are two tiles the art kit draws on a canvas once (`hideTile`, `boardTile`), handed to the CSS as variables that hold a blob's short address. No image file. (The first build put the pictures' own text in the variables. Every element inherits them, so a style pass went from 0.6 to 64 ms and the browser suite slowed by half; a test now keeps them short.)
+- **On the canvas** (`G.ui.chrome`, `G.ui.frame`): the frames of the minimap, the tactical map and Prepare, the approaching banners, the pause veil and a town's labels. Colours that tell you something (sides, divisions, threats, quests) are the same in both looks.
+- **Unchanged:** layout, sizes, touch targets, text sizes, and Original.
+- **Measured** (`docs/PHASE-14-VALIDATION.md`): canvas frames cost the same as 7.15.0; scrolling a menu is about 5% slower on the throttled phone profile; the textures take 14 ms once at start-up on the desktop and 64 ms on that profile.
 
 ---
 

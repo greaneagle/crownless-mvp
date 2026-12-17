@@ -100,3 +100,75 @@ The hero's portrait in Party's sheet, Appearance (gear on and off), a conversati
 ## P14-08 (7.12.0): creation and Appearance controls
 
 Every id of the appearance contract is offered in the creator and Appearance (a Node test of the data), Randomise reaches all of them (600 draws), and `tests/browser/look.spec.js` builds the lab's seed 9728740 part by part at desktop and phone size, with the painted portrait and the V02 figure in the preview, kept after Begin and changed again on the sheet. Full browser suite: 415 passed, 12 skipped; failures only those that fail on `main` (gear ×2, surgeon, the art tournament test), the P14-02 town test fixed (it counted the creator's records) and `text-size` once under load (passes alone). Screenshots (local): `docs/graphics-demo/p14/p14-08/`, including a 667×375 phone at Larger text.
+
+## P14-04 (7.13.0): Weathered Stonebridge
+
+| Stonebridge, `G.town.draw` | Original warm | Original cold | Weathered warm | Weathered cold |
+|---|---|---|---|---|
+| Desktop 1280×720 | 5.08 ms | 19 ms | 4.64 ms | 32 ms |
+| Phone profile 812×375 at 3×, CPU 4× | 27.95 ms | 97 ms | 25.22 ms | 173 ms |
+
+Warm: 60 calls with the stamps baked. Cold: one call at a fresh scale (ground, buildings and trees baked). Screen frames (rAF) were the same in both settings: desktop p50 16.8–16.9 ms, p95 17.9–18.1 ms. `tests/browser/art.spec.js` (desktop and phone) checks that both settings keep the same obstacles, exit, spawn, people and a scripted walk through the collision, that talking to the innkeeper works in both, and that no image is asked for. `npm test` 1,288 pass; browser art, settlement, layout, opening-play and controls specs 104 passed, the 1 failure the art tournament test that fails on `main`. Screenshots (local): `docs/graphics-demo/p14/p14-04/`, with the lab's for comparison.
+
+## P14-05 (7.14.0): every walkable town weathered
+
+| `G.town.draw` | Original warm | Original cold | Weathered warm | Weathered cold |
+|---|---|---|---|---|
+| Desktop 1280×720, the eight towns | 0.9–5.2 ms | 10–24 ms | 0.9–4.9 ms | 21–34 ms |
+| Phone profile 812×375 at 3×, CPU 4× | 5.1–28.6 ms | 60–124 ms | 5.2–26.2 ms | 116–187 ms |
+
+Warm: 30 calls with the stamps baked. Cold: one call at a fresh scale. Per town (desktop cold, Original → Weathered): Stonebridge 21→30, Eastwatch 22→27, Hrothgard 11→24, Vessara 24→32, Merrow 23→34, Gullhaven 10→21, Harrowgate 15→21, Calder 13→22 ms; phone: 115→153, 124→149, 75→116, 122→158, 114→187, 60→128, 81→130, 66→118 ms.
+
+Screenshots (local): `<town>-weathered-desktop.png`, `<town>-original-desktop.png` and the same `-phone`, for all eight towns.
+
+`tests/browser/art.spec.js` (desktop and phone) runs every town in both settings: the same obstacles, exit, spawn, people and a scripted walk, each setting drawing its own stamps, the innkeeper's talk in both, no image asked for. `settlement.spec.js` walks all eight towns by real taps; Vessara on a phone is marked `fixme` (the tap-walk to the innkeeper stops short in both settings, not the drawing's). `npm test` 1,289 pass; browser art, settlement, layout, opening-play and controls specs 116 passed, 4 skipped, none failed.
+
+## P14-11 (7.15.0): the world map
+
+`node scripts/bench-browser.js 8 --surfaces map-fit,map-2.4 --profiles desktop,phone4x`: fps · draw ms (p95) · frame p95 ms · heap MB.
+
+| Surface | Painted and Weathered | Original |
+|---|---|---|
+| Fit zoom, desktop | 60 · 3.61 (4.4) · 16.8 · 21 | 60 · 3.75 (4.9) · 16.7 · 14 |
+| 2.4×, desktop | 60 · 3.78 (4.6) · 16.8 · 25 | 60 · 3.65 (4.1) · 16.8 · 14 |
+| Fit zoom, phone 4× | 25 · 17.3 (19.5) · 50.1 · 22 | 24 · 17.4 (19.1) · 50.1 · 11 |
+| 2.4×, phone 4× | 24 · 17.8 (19.9) · 50.1 · 20 | 23 · 18.8 (22.7) · 50.1 · 11 |
+
+The heap is 7 to 11 MB larger with the new look. The baseline (P14-00) was 3.6 ms on the desktop and 17 ms on the phone.
+
+The land's bake, once per zoom step (median of 5): desktop 12 → 25 ms at 0.4×, 26 → 58 ms at 1.29× (Original → Weathered); phone 4× 58 → 112 ms and 123 → 252 ms.
+
+- `tests/art-map.test.js` +2: the weathered palette is its own and the original's is the kit's; a road's contrast with the grass is at least the original's, far out and close in; in all four pairs of settings the same trees, peaks, stamp sizes, company box and tap targets, and the campaign untouched; Places changes only the places' stamps, Figures only the people's.
+- `tests/browser/art.spec.js` +1 (desktop and phone): at fit, 1× and 2.4× the land is redrawn in each look, 120 taps across the screen land on the same things, no image asked for, no errors.
+- `npm test`: 1,291 pass. Lint clean (the 2 old warnings). Full browser suite (10.6 min): 432 passed, 13 skipped, 5 failed: gear ×2, surgeon (phone) and the P11-04 tournament test, which fail on `main` too, and `text-size` at larger text (desktop) once under load, on the passing message (alone it passes 3 of 3).
+
+The `layout.spec.js` test "world map, with the message line showing" fails now and then on `main` too: it checks the passing message after six buttons, and the message's own timer sometimes runs out first. Noted, not fixed.
+
+## P14-12 (7.16.0): the interface
+
+`node scripts/bench-browser.js 8 --surfaces map-fit,town --profiles desktop,phone4x`, two runs each, 7.15.0 and this branch in turn, both Weathered: draw ms.
+
+| Surface | 7.15.0 | P14-12 |
+|---|---|---|
+| Map, fit zoom, desktop | 4.01, 3.77 | 3.82, 3.90 |
+| Stonebridge, desktop | 1.96, 1.95 | 2.17, 2.12 |
+| Map, fit zoom, phone 4× | 19.7, 18.5 | 18.8, 19.0 |
+| Stonebridge, phone 4× | 11.1, 10.7 | 11.2, 11.5 |
+| Battle of 100, desktop | 1.1 | 1.2 |
+| Battle of 100, phone 4× | 6.3 | 6.2 |
+
+Frame times (p50, p95) were the same in both. The two textures are drawn once, at start-up (or when Places is first set to Weathered): 14 ms of work on the desktop, 64 ms on the phone 4×. The browser encodes them in the background and they show after about 0.2 s and 1.3 s; until then the panels are plain.
+
+Phone 4×, the HUD and an open menu repainted every frame (two runs, 7.15.0's look as Original, then Weathered): scrolling a menu 42.9, 43.4 → 40.9, 40.8 fps; the map's HUD 39.0, 39.1 → 40.5, 39.4 fps.
+
+Found and fixed on the branch: with the textures as `data:` text in the variables, a full style pass took 64 ms (0.6 in Original, 1.0 now), and the browser suite took 18 minutes with 20 failures.
+
+Original against 7.15.0 with the canvas hidden: 24 screens (12 at each size), the same pixels wherever the text was the same. The settlement, contracts and Journal screens list random offers, and differ between two runs of 7.15.0 in the same way.
+
+The draw times and this comparison were taken before the textures became `blob:` addresses, and not repeated after it.
+
+- `tests/ui-look.test.js` (new, 3): the block sets only colours, backgrounds and shadows, always under the look's attribute; every text colour in the sheet reads at 4.5:1 on the weathered panels, and the ink on the buttons; the look follows Places and not Figures, and the canvas frames keep their box.
+- `tests/browser/art.spec.js` +1 (desktop and phone): 20 key screens, each measured in both looks in the same frame: every element's box, scroll size, text size, padding and border width are equal, and no image is asked for.
+- The "no image asked for" guards (`art.spec.js`, `portrait.spec.js`) pass over `blob:` as they did `data:`: both are drawn in the page. Anything fetched still fails them.
+- `npm test`: 1,294 pass. Lint clean (the 2 old warnings). Full browser suite (11.6 min): 434 passed, 13 skipped, 5 failed. Gear ×2, surgeon (phone) and archery's "out of arrows" (desktop) fail on `main` too. `opening.spec.js` "a wrong road" (desktop) failed once; repeated, 16 of 16 pass on the branch and on `main`.
+- `text-size`, `map-camera` and `mounted`, three runs each in turn, fail now and then on both sides (the message line's own timer, the saddle bow): 3 failures on the branch, 4 on `main`.

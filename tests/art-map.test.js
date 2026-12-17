@@ -17,6 +17,7 @@ function fakeCtx() {
     fillText: () => {},
     drawImage: () => calls.drawImage++,
     createRadialGradient: () => ({ addColorStop() {} }),
+    createLinearGradient: () => ({ addColorStop() {} }), // P14-11: the painted figures
     measureText: (t) => ({ width: String(t).length * 6 }),
   };
   return new Proxy(target, {
@@ -227,4 +228,65 @@ test('P12-04: a tap on your company beside a settlement is a tap on that settlem
     assert.ok(Math.abs(V.toScreen(s.mapX, s.mapY)[0] - me.x - 26 * m) < 1e-9, `beside it at ${z}×`);
     assert.equal(CL.world.targetAt(me.x, me.y - me.body).id, s.id, `the company at ${z}×`);
   }
+});
+
+// P14-11 (D-P14b): the weathered map and the painted miniatures. Two settings, apart; drawing only.
+const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+
+test('P14-11: the weathered map has a palette of its own, and its roads and rivers stand out at least as well', () => {
+  const { CL } = game();
+  const M = CL.gfx.worldmap;
+  assert.equal(M.variantOf(), 'weathered', 'the default');
+  const [W, O] = [M.palOf('weathered'), M.palOf('original')];
+  assert.notEqual(W, O);
+  for (const k of Object.keys(CL.gfx.PAL)) assert.equal(O[k], CL.gfx.PAL[k], `the original keeps ${k}`);
+  // A road is 4.5 wide on an edge of 7: far out the two blend, close in the middle is what reads.
+  const road = (P) => lum(P.road) * (4.5 / 7) + lum(P.roadEdge) * (2.5 / 7);
+  assert.ok(contrast(road(W), lum(W.grass)) >= contrast(road(O), lum(O.grass)), 'the road far out');
+  assert.ok(contrast(lum(W.road), lum(W.grass)) >= contrast(lum(O.road), lum(O.grass)), 'the road close in');
+  assert.ok(contrast(lum(W.road), lum(W.roadEdge)) > contrast(lum(O.road), lum(O.roadEdge)), 'its edge');
+  CL.settings.set('artSetting', 'original');
+  assert.equal(M.variantOf(), 'original');
+});
+
+test('P14-11: Places changes the land and the places, Figures the people; nothing else moves', () => {
+  const { CL } = game();
+  const M = CL.gfx.worldmap;
+  const keys = new Set();
+  const cached = CL.gfx.cached;
+  CL.gfx.cached = (key, ...rest) => {
+    keys.add(key);
+    return cached(key, ...rest);
+  };
+  const s = CL.content.get('settlements', 'stonebridge');
+  const p = CL.campaign.parties[0];
+  const t = CL.content.get('party_templates', p.template);
+  const state = () => JSON.stringify([CL.campaign.parties, CL.campaign.world, CL.campaign.day, CL.mapView.state]);
+  const before = state();
+  const draw = (setting, figures) => {
+    CL.settings.set('artSetting', setting);
+    CL.settings.set('artFigures', figures);
+    keys.clear();
+    const boxes = [];
+    const ctx = scaleCtx();
+    M.terrain(ctx.ctx, CL.world.map(), CL.mapView.extent(), 1);
+    const land = ctx.stamps.length;
+    M.settlement(ctx.ctx, 100, 100, s, 1, { holder: s.ownerFaction, t: 0, siege: 'neutral' });
+    M.site(ctx.ctx, 50, 50, true, 1, 0);
+    M.party(ctx.ctx, 100, 100, p, { kind: t.kind, realm: t.faction, template: t }, 1, 0);
+    boxes.push(M.company(ctx.ctx, 300, 200, false, 'down', 1, 0));
+    return { land, stamps: JSON.stringify(ctx.stamps), boxes: JSON.stringify(boxes), keys: [...keys], targets: JSON.stringify([[480, 270], [300, 200], [700, 400]].map(([x, y]) => CL.world.targetAt(x, y))) };
+  };
+  const all = [draw('weathered', 'painted'), draw('weathered', 'original'), draw('original', 'painted'), draw('original', 'original')];
+  for (const d of all) {
+    assert.deepEqual([d.land, d.stamps, d.boxes, d.targets], [all[0].land, all[0].stamps, all[0].boxes, all[0].targets], 'the same trees, peaks, sizes, company box and tap targets');
+  }
+  const places = (d) => d.keys.filter((k) => /^(mset|msite|mtree|mpeak)/.test(k));
+  for (const d of all.slice(0, 2)) assert.ok(places(d).length > 5 && places(d).every((k) => k.endsWith(':w')));
+  for (const d of all.slice(2)) assert.ok(places(d).length > 5 && places(d).every((k) => !k.endsWith(':w')));
+  const people = (d) => d.keys.filter((k) => /^(mparty|mcompany)/.test(k));
+  for (const i of [0, 2]) assert.ok(people(all[i]).length === 2 && people(all[i]).every((k) => k.includes(':p:')), 'painted');
+  for (const i of [1, 3]) assert.ok(people(all[i]).length === 2 && people(all[i]).every((k) => !k.includes(':p:')), 'original');
+  assert.equal(state(), before, 'drawing changes nothing in the campaign');
 });

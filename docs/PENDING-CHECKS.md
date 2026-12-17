@@ -9,6 +9,30 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.16.0 (P14-12; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| The menus and the battle controls on a real phone, outdoors, both Places settings | Text and buttons read as easily as Original's; the chosen order and the open tab are plain to see; no visible delay at start-up, and the textures' late arrival is not noticed. |
+
+**For 7.15.0 (P14-11; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| The map on a real phone at every zoom, both Places settings | Roads, rivers, the gold ring and the edge arrow read outdoors; no visible stall at the first zoom to each step (the land's bake measured up to 252 ms on a throttled profile). |
+
+**For 7.14.0 (P14-05; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| Every town on a real phone, both Places settings | Each town's materials read as its own; entering a town has no visible stall (the cold bake measured up to 187 ms in Merrow on a throttled profile). |
+
+**For 7.13.0 (P14-04; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| Stonebridge on a real phone, both Places settings | The wear reads at arm's length; entering the town has no visible stall (the cold bake measured 173 ms on a throttled profile). |
+
 **For 7.12.0 (P14-08; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | What to look for |
