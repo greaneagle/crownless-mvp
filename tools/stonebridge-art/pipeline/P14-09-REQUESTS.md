@@ -1,8 +1,32 @@
 # P14-09 · Study requests for the image maker
 
-> **Updated face direction.** The next request is the first section below. Follow the [modular-face addendum](P14-09-MODULAR-FACES.md) for the pilot and pause the full-face culture queue below. The hair and headwear requests still apply.
+> **Updated face direction.** The next request is the first section below (five pictures, 2026-12-17). Follow the [modular-face addendum](P14-09-MODULAR-FACES.md) for the pilot and pause the full-face culture queue below. The hair and headwear requests still apply.
 
-## The next request (2026-12-17): eight pictures for the modular faces
+## The next request (2026-12-17): old features and an arched nose (five pictures)
+
+The owner asked for this after seeing pictures 1 to 8 fitted. Paint all five, then stop.
+
+**Why.** The old heads (7 and 8) work, but they wear the young donors' eyes and mouths, so they read as middle-aged: smooth lids and full young lips on a lined face. And donor E's nose (6) reads almost straight: there is no bend to see.
+
+| # | File under `art-work/p14-09/modular-face/` | Edit from | What |
+|---|---|---|---|
+| 9 | `old-woman-donor-a.png` | `old-woman-base-clean.png` | Her features at about 65: almond eyes with slightly drooping, finely creased upper lids, soft bags and crow's feet; thinner, paler brows with some grey; a straight nose; thinner lips with fine vertical lines above the upper lip, the corners a little lower. |
+| 10 | `old-woman-donor-b.png` | `old-woman-base-clean.png` | The same age: hooded eyes (the lid fold lower over the eye), a broad nose, very thin lips. |
+| 11 | `old-man-donor-a.png` | `old-man-base-clean.png` | His features at about 65: almond eyes with heavy, creased lids, bags and crow's feet; bushy, greying brows; a straight nose, a little thicker at the tip; thin lips with lines around them. |
+| 12 | `old-man-donor-b.png` | `old-man-base-clean.png` | The same age: hooded eyes, a broad nose, very thin lips. |
+| 13 | `oval-feature-donor-e-arched.png` | `oval-feature-donor-e.png` | Change **only the nose**: a clear bump in the upper middle of the bridge, readable from the front: the highlight on the bridge breaks at the bump, with a soft shadow on one side, and the tip turns down slightly. The eyes, mouth and everything else stay as they are. |
+
+**For all five:**
+- Edit the named picture, so the head does not move at all. Keep 1278 x 1230 px, the same scale, and a transparent background.
+- The eyes' centres, the nose's root and the mouth's line stay at the heights they have in `man-donor-a.png` (about y 535, the nose's tip about 730, the mouth's line about 855).
+- Keep the old heads' own wrinkles, cheeks and neck; paint the features into them in the same soft paint, light from the upper left, no ink outlines.
+- The same warm medium skin. Eyes looking straight ahead with muted olive irises. A relaxed closed mouth, level brows (no frown).
+- No hair, beard, stubble, scars, moles or clothes.
+- Add each file to `modular-face/SOURCES.md` with its tool, the picture it was edited from, the prompt, the date and the SHA-256.
+
+**What it costs.** Each old set is about 0.5 MiB, and Claude drops the young sets now painted into the old heads, so the total stays near 42 MiB (the cap 56).
+
+## The earlier request (2026-12-17): eight pictures for the modular faces
 
 This replaces the 18 faces further down. `hair/waves` and `gear/circlet` are done; `gear/veil-circlet` and `hair/double-braid` are still welcome, after these.
 
