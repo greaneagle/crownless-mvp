@@ -656,7 +656,7 @@
     const map = p.map;
     const r = CL.prep.previewRect(map, p.ambush);
     const box = r.box;
-    ctx.fillStyle = '#06101a';
+    ctx.fillStyle = CL.gfx.ui.chrome().scrim;
     ctx.fillRect(0, 0, W, H);
     ctx.save();
     ctx.beginPath();
@@ -720,9 +720,7 @@
     }
     ctx.textAlign = 'left';
     ctx.restore();
-    ctx.strokeStyle = '#c9a85c';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(box.x - 1, box.y - 1, box.w + 2, box.h + 2);
+    CL.gfx.ui.frame(ctx, box.x - 1, box.y - 1, box.w + 2, box.h + 2);
   }
 
   /** The minimap: always on in a large battle, top centre, tap to look there. */
@@ -730,14 +728,12 @@
     const r = CL.tactics.minimapRect(g);
     ctx.save();
     ctx.globalAlpha = 0.9;
-    ctx.fillStyle = '#0c1823';
+    ctx.fillStyle = CL.gfx.ui.chrome().plate;
     ctx.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
     ctx.globalAlpha = 1;
     drawField(g, r, 2);
     drawFlags(g, r, 0.5); // P11-13: each division's order state
-    ctx.strokeStyle = '#c9a85c';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4);
+    CL.gfx.ui.frame(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4);
     ctx.restore();
   }
 
@@ -754,7 +750,7 @@
   function drawOverview(g) {
     const r = CL.tactics.overviewRect(g);
     ctx.save();
-    ctx.fillStyle = '#06101add';
+    ctx.fillStyle = CL.gfx.ui.chrome().overview;
     ctx.fillRect(0, 0, W, H);
     drawField(g, r, 4);
     // P11-13: the formed divisions' slots, as small rings where each soldier should stand.
@@ -770,9 +766,7 @@
       ctx.stroke();
     }
     drawFlags(g, r, 0.8);
-    ctx.strokeStyle = '#c9a85c';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
+    CL.gfx.ui.frame(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2);
     // Where each held group was sent: a flag at the middle of its spots.
     for (const group of CL.divisions.present(g)) {
       if (g.orders[group] !== 'hold') continue;
@@ -831,6 +825,7 @@
     ctx.save();
     ctx.font = font(13, { family: 'system-ui, sans-serif' });
     const k = ts();
+    const C = CL.gfx.ui.chrome(); // P14-12
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     list.forEach((j, i) => {
@@ -838,14 +833,14 @@
       const w = ctx.measureText(text).width + 20;
       const x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, cx + j.dir.x * (cx - w / 2 - 8)));
       const y = Math.max(124, Math.min(H - 130, cy + j.dir.y * (cy - 60))) + i * 34 * k; // below the minimap and the HUD
-      ctx.fillStyle = '#101a23d9';
+      ctx.fillStyle = C.banner;
       ctx.strokeStyle = j.side === 'ally' ? '#4bc4dc' : '#e76860';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.rect(x - w / 2, y - 14 * k, w, 28 * k);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#f4efe2';
+      ctx.fillStyle = C.bannerText;
       ctx.fillText(text, x, y + 1);
     });
     ctx.restore();
@@ -893,9 +888,9 @@
     if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';
 
     if (g.paused) {
-      ctx.fillStyle = '#06101a99';
+      ctx.fillStyle = CL.gfx.ui.chrome().veil;
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#f8e9c5';
+      ctx.fillStyle = CL.gfx.ui.chrome().paused;
       ctx.font = font(38);
       ctx.textAlign = 'center';
       ctx.fillText('PAUSED', W / 2, 265);

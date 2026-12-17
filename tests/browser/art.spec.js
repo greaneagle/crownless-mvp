@@ -84,7 +84,7 @@ test('P10-G6: no screen requests an image: the menus, the party sheet, the Realm
   const asked = [];
   page.on('request', (r) => {
     const url = r.url();
-    if (url.startsWith('data:') || /\/icons\//.test(url)) return; // drawn pictures, and the home-screen icons
+    if (/^(data|blob):/.test(url) || /\/icons\//.test(url)) return; // drawn pictures, and the home-screen icons
     if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
   });
   await open(page, { settings: { sharpness: 'balanced' } });
@@ -168,7 +168,7 @@ for (const figures of ['painted', 'original']) {
     const asked = [];
     page.on('request', (r) => {
       const url = r.url();
-      if (url.startsWith('data:') || /\/icons\//.test(url)) return;
+      if (/^(data|blob):/.test(url) || /\/icons\//.test(url)) return;
       if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|json)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
     });
     await open(page, { settings: { artFigures: figures } });
@@ -201,7 +201,7 @@ test('P14-04/05: every town in Weathered and Original keeps its layout, collisio
   const asked = [];
   page.on('request', (r) => {
     const url = r.url();
-    if (url.startsWith('data:') || /\/icons\//.test(url)) return;
+    if (/^(data|blob):/.test(url) || /\/icons\//.test(url)) return;
     if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|json)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
   });
   await open(page, { settings: { artSetting: 'weathered' } });
@@ -296,7 +296,7 @@ test('P14-11: the map in Weathered and Original: its own land, the same taps at 
   const asked = [];
   page.on('request', (r) => {
     const url = r.url();
-    if (url.startsWith('data:') || /\/icons\//.test(url)) return;
+    if (/^(data|blob):/.test(url) || /\/icons\//.test(url)) return;
     if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|json)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
   });
   await open(page, { settings: { artSetting: 'weathered' } });
@@ -341,6 +341,108 @@ test('P14-11: the map in Weathered and Original: its own land, the same taps at 
   expect(await game(page, (CL) => CL.diag.events.filter((e) => e.level === 'error').length)).toBe(0);
 });
 
+// P14-12: the interface in Weathered and Original. On each key screen, in one frame (nothing moves between),
+// every element's box, text size and scroll size is the same in both looks, and the looks do differ.
+test('P14-12: the interface in Weathered and Original: the same boxes on every key screen', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const asked = [];
+  page.on('request', (r) => {
+    const url = r.url();
+    if (/^(data|blob):/.test(url) || /\/icons\//.test(url)) return; // drawn here, not fetched
+    if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(url)) asked.push(url);
+  });
+  const same = async (screen) => {
+    await page.waitForTimeout(250); // a button's own transition, a portrait's picture
+    const r = await game(page, (CL) => {
+      const measure = () => [...document.querySelectorAll('body, body *')]
+        .filter((e) => e.getClientRects().length)
+        .map((e) => {
+          const b = e.getBoundingClientRect();
+          const cs = getComputedStyle(e);
+          return `${e.tagName}#${e.id}.${e.className} ${[b.x, b.y, b.width, b.height].map((v) => v.toFixed(2))} ${e.scrollWidth}×${e.scrollHeight} ${cs.fontSize} ${cs.borderTopWidth} ${cs.paddingTop}`;
+        });
+      const paint = () => [...document.querySelectorAll('.modal, .panel, button')].filter((e) => e.getClientRects().length).map((e) => getComputedStyle(e).backgroundImage);
+      CL.settings.set('artSetting', 'original');
+      const [a, ap] = [measure(), paint()];
+      CL.settings.set('artSetting', 'weathered');
+      const [b, bp] = [measure(), paint()];
+      return { n: a.length, moved: a.length === b.length ? a.map((x, i) => (x === b[i] ? null : `${x} → ${b[i]}`)).filter(Boolean) : [`${a.length} elements → ${b.length}`], painted: ap.length, repainted: ap.filter((x, i) => x !== bp[i]).length };
+    });
+    expect(r.n, `${screen}: elements`).toBeGreaterThan(10);
+    expect(r.moved, `${screen}: nothing moves or changes size`).toEqual([]);
+    // The title keeps three plain, link-like buttons in either look.
+    expect(r.repainted / r.painted, `${screen}: panels and buttons are repainted`).toBeGreaterThan(0.4);
+    const dir = process.env.CROWNLESS_SHOTS_DIR;
+    if (!dir) return;
+    for (const look of ['original', 'weathered']) {
+      await game(page, (CL, l) => CL.settings.set('artSetting', l), look);
+      await page.screenshot({ path: require('node:path').join(dir, `ui-${screen.replace(/ /g, '-')}-${look}-${info.project.name}.png`) });
+    }
+  };
+  await open(page, { settings: { artSetting: 'weathered' } });
+  await same('title');
+  await press(page, '#titleSettingsBtn');
+  await same('settings');
+  await press(page, '#doneSettings');
+  await press(page, '#titleHelpBtn');
+  await same('help');
+  await press(page, '#closeHelp');
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'create');
+  await same('create');
+  await game(page, (CL) => (CL.game.plainStart = true));
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'settlement');
+  await debug(page, '[data-cheat="soldier"][data-n="5"]');
+  await same('settlement');
+  for (const [btn, mode] of [['#tradeBtn', 'trade'], ['#contractsBtn', 'contracts'], ['#accountsBtn', 'accounts'], ['#placeJournalBtn', 'journal'], ['#savesBtn', 'saves'], ['#gearBtn', 'character']]) {
+    await press(page, btn);
+    await waitMode(page, mode);
+    await same(mode);
+    if (mode === 'character') {
+      await press(page, page.locator('.soldierRow').first());
+      await expect(page.locator('.soldierCard')).toBeVisible();
+      await same('soldier card');
+    }
+    await press(page, '#primaryBtn');
+    await waitMode(page, 'settlement');
+  }
+  await game(page, (CL) => CL.ui.openRealm());
+  await same('realm');
+  await press(page, '#primaryBtn');
+  // The town, and a conversation in it.
+  await game(page, (CL) => CL.town.enter('stonebridge'));
+  await waitMode(page, 'town');
+  await same('town');
+  await game(page, (CL) => CL.town.open(CL.game.town.npcs.find((n) => n.id === 'innkeeper')));
+  await waitMode(page, 'talk');
+  await same('talk');
+  // The map's HUD, then a battle's, its orders, the pause and the result.
+  await game(page, (CL) => CL.ui.changeMode('map'));
+  await debug(page, '[data-cheat="clearParties"]');
+  await same('map');
+  await debug(page, '[data-cheat="camera"][data-n="30"]');
+  await waitMode(page, 'battle');
+  await same('battle');
+  await press(page, '#ordersBtn');
+  await same('orders');
+  await press(page, '#closeOrders');
+  await press(page, '#mapBtn');
+  await same('tactical map');
+  await press(page, '#mapBtn');
+  await debug(page, '[data-cheat="win"]');
+  await waitMode(page, 'result');
+  await same('result');
+  // The textures reach the stylesheet as short addresses: every element inherits these variables, and a
+  // picture's own text in them made each style pass 100 times slower.
+  const tiles = await page.evaluate(() => ['--worn-hide', '--worn-board'].map((k) => document.documentElement.style.getPropertyValue(k)));
+  for (const t of tiles) {
+    expect(t).toMatch(/^url\("blob:/);
+    expect(t.length).toBeLessThan(200);
+  }
+  expect(asked, 'no image is asked for').toEqual([]);
+});
+
 test('the world map draws no sprite image: terrain, places, parties and your company are the art kit’s (P10-G4)', async ({ page }) => {
   await open(page, { settings: { sharpness: 'balanced' } });
   await newGame(page);
@@ -364,7 +466,7 @@ test('P11-04: the hero is drawn in what they carry: the sheet, a battle and a to
   const asked = [];
   page.on('request', (r) => {
     const url = r.url();
-    if (url.startsWith('data:') || /\/icons\//.test(url)) return;
+    if (/^(data|blob):/.test(url) || /\/icons\//.test(url)) return;
     if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(url)) asked.push(url);
   });
   await open(page);

@@ -595,3 +595,62 @@ input[type="checkbox"]{accent-color:var(--gold)}
 .guideFrame{outline:3px solid #ffd34d;outline-offset:1px}
 @media (prefers-reduced-motion:reduce){.guidePulse{animation:none}}
 .questMark{color:#ffd34d}
+
+/* ==== P14-12 (D-P14b): the weathered interface, under Settings → Art → Places. The approved navy and gold,
+   gone old: faded slate hide, tarnished brass rims, buttons of worn painted board, rusty wine. ONLY colours,
+   backgrounds, shadows: never a size, a space, a font or a border's width, so the layout is the Original's
+   to the pixel (tests/ui-look.test.js). `:where()` adds no weight, so each rule here outranks only its own
+   original above, and every state rule (chosen, warned, pointed at) keeps its place. The two textures are
+   drawn by the art kit (js/art/ui.js applyLook), which sets --worn-hide and --worn-board. ==== */
+:root[data-ui="weathered"]{--ink:#ecdfc2;--ink-dim:#c8b998;--gold:#b9975a;--gold-hi:#e0c184;--gold-lo:#68532f;--navy:#18232a;--navy-2:#202d35;--navy-3:#2b3a43;--wine:#5f2f25;--wine-hi:#7c4031;
+--worn-hide:linear-gradient(#0000,#0000);--worn-board:linear-gradient(#0000,#0000);--at:0 0;--well:#131b20;--seam:#50452f;
+--rim:linear-gradient(103deg,#c9a766,#8b6d3e 7%,#b89558 15%,#6b532f 21%,#bd9b5d 33%,#8f713d 46%,#cbaa6b 57%,#70572f 66%,#b08d52 79%,#80643a 91%,#c4a262);
+--studs:radial-gradient(circle at 9px 9px,#d3b679 0 1px,#9a7b47 1.3px 2.4px,#0a0d0f99 2.8px 3.6px,#0000 4px),radial-gradient(circle at calc(100% - 9px) 9px,#c8a96c 0 1px,#8c6e3d 1.3px 2.4px,#0a0d0f99 2.8px 3.6px,#0000 4px)}
+:where(:root[data-ui="weathered"]) body{background:#11181c}
+:where(:root[data-ui="weathered"]) #stage{border-color:#8f7549;background:#1c2529}
+:where(:root[data-ui="weathered"]) #overlay{background:#10161acc}
+:where(:root[data-ui="weathered"]) #message{color:#f4ead0;text-shadow:2px 2px #11181c}
+:where(:root[data-ui="weathered"]) #message:not(:empty){background:#1a242ad0}
+/* Panels: hide over a faded ground, darker toward the edges, two brass studs at the top. */
+:where(:root[data-ui="weathered"]) .modal{background:var(--studs),var(--worn-hide),linear-gradient(90deg,#0a0d0f66,#0a0d0f00 12% 88%,#0a0d0f66),linear-gradient(var(--navy-2),var(--navy)) padding-box,var(--rim) border-box;border-color:#b9975a55;box-shadow:inset 0 0 0 3px #12191d,inset 0 0 0 4px #68532fb0,inset 0 0 26px #0008,0 18px 42px #000c}
+:where(:root[data-ui="weathered"]) .modal h1{text-shadow:0 2px 0 #000a,0 0 1px #000}
+:where(:root[data-ui="weathered"]) .modal>.row:last-child{background:var(--worn-hide) 90px 130px,linear-gradient(#19242b,var(--navy))}
+:where(:root[data-ui="weathered"]) .panel{background:var(--worn-hide),linear-gradient(#202d35f2,#18232af2) padding-box;border-color:var(--gold);box-shadow:inset 0 0 0 2px #12191d,inset 0 0 0 3px #68532fb0,0 4px 12px #0008}
+:where(:root[data-ui="weathered"]) #settingsPanel,:where(:root[data-ui="weathered"]) #helpPanel,:where(:root[data-ui="weathered"]) #tipCard,:where(:root[data-ui="weathered"]) #prepPanel{background:var(--worn-hide),linear-gradient(#202d35fa,#18232afa) padding-box;border-color:var(--gold);outline-color:#68532fb0}
+:where(:root[data-ui="weathered"]) #prepPanel{box-shadow:inset 0 0 0 2px #12191d,inset 0 0 0 3px #68532fb0,0 4px 12px #0008}
+:where(:root[data-ui="weathered"]) #topLeft{background:var(--worn-hide),#1c282feb;border-color:var(--gold);box-shadow:inset 0 0 8px #0007,0 2px 6px #0006}
+:where(:root[data-ui="weathered"]) #hpbar{background:#24130f;border-color:var(--gold-lo)}
+:where(:root[data-ui="weathered"]) #hpfill{background:repeating-linear-gradient(97deg,#0000 0 17px,#0003 17px 18px,#0000 18px 29px,#ffffff12 29px 30px),linear-gradient(#b0604f,#75382b)}
+/* Each button shows another stretch of the board. */
+:where(:root[data-ui="weathered"]) button:nth-child(2n){--at:-97px -61px}
+:where(:root[data-ui="weathered"]) button:nth-child(3n){--at:-41px -149px}
+:where(:root[data-ui="weathered"]) button:nth-child(5n){--at:-170px -203px}
+/* Buttons: a painted board with its grain showing, its brass rim rubbed unevenly. */
+:where(:root[data-ui="weathered"]) button{background:var(--worn-board) var(--at),linear-gradient(var(--navy-3),var(--navy-2)) padding-box,var(--rim) border-box;border-color:#b9975a55;box-shadow:inset 0 1px 0 #ffffff10,inset 0 -2px 3px #0005,0 1px 0 #000a}
+@media(hover:hover){:where(:root[data-ui="weathered"]) button:hover:not(:disabled){border-color:var(--gold-hi);background:var(--worn-board) var(--at),linear-gradient(#364750,#28363f)}}
+:where(:root[data-ui="weathered"]) .choiceRow button[aria-checked="true"],:where(:root[data-ui="weathered"]) #ordersPanel button.active,:where(:root[data-ui="weathered"]) .prepGroup button.active,:where(:root[data-ui="weathered"]) .prepPresets button.active,:where(:root[data-ui="weathered"]) .viewTabs button.active,:where(:root[data-ui="weathered"]) #detachScreen button.active{border-color:var(--gold-hi);background:var(--worn-board) var(--at),linear-gradient(#4a3d27,#2f2617);box-shadow:inset 0 0 0 1px #e0c18466,0 0 0 1px #e0c18433}
+:where(:root[data-ui="weathered"]) #realmScreen .realmTabs button.on,:where(:root[data-ui="weathered"]) .viewTabs button.active{background:var(--worn-board) var(--at),linear-gradient(var(--wine-hi),var(--wine));border-color:var(--gold-hi);box-shadow:0 2px 0 var(--gold-hi)}
+:where(:root[data-ui="weathered"]) .prepActions button.primary{background:var(--worn-board) var(--at),linear-gradient(var(--wine-hi),var(--wine));border-color:var(--gold-hi)}
+:where(:root[data-ui="weathered"]) #talkOptions button{background:var(--worn-board) var(--at),linear-gradient(#243038,#1b262d) padding-box,var(--rim) border-box}
+:where(:root[data-ui="weathered"]) #titleExtras button{background:none;border-color:#6d5a3a}
+:where(:root[data-ui="weathered"]) #cheatBtn{border-color:var(--gold)}
+/* The HUD's buttons and the touch controls stay as see-through as the Original's. */
+:where(:root[data-ui="weathered"]) #topRight button,:where(:root[data-ui="weathered"]) #stage[data-art="storybook"][data-mode="town"] #topRight button{background:var(--worn-board) var(--at),linear-gradient(var(--navy-3),var(--navy-2)) padding-box,var(--rim) border-box;border-color:#b9975a55;color:var(--ink);box-shadow:inset 0 -2px 3px #0005,0 2px 5px #0005}
+:where(:root[data-ui="weathered"]) #joystick,:where(:root[data-ui="weathered"]) #stage[data-art="storybook"][data-mode="town"] #joystick{border-color:#e4d6b366;background:#1c282f2e}
+:where(:root[data-ui="weathered"]) #knob,:where(:root[data-ui="weathered"]) #stage[data-art="storybook"][data-mode="town"] #knob{border-color:#e4d6b3aa;background:#d8c9a440}
+:where(:root[data-ui="weathered"]) #rightControls button{background:var(--worn-board) var(--at),#1c282fc4;border-color:var(--gold);color:var(--ink)}
+:where(:root[data-ui="weathered"]) #rightControls #attackBtn{background:var(--worn-board) var(--at),linear-gradient(#7c4031d9,#5f2f25d9);border-color:var(--gold-hi);box-shadow:inset 0 0 0 2px #00000040,0 0 0 1px var(--gold-lo)}
+:where(:root[data-ui="weathered"]) #rightControls #mapBtn.active{background:var(--worn-board) var(--at),#4a3d27}
+:where(:root[data-ui="weathered"]) #stage[data-art="storybook"][data-mode="town"] #topLeft{background:var(--worn-hide),#1c282feb;border-color:var(--gold);box-shadow:inset 0 0 8px #0007,0 2px 6px #0006}
+:where(:root[data-ui="weathered"]) #stage[data-art="storybook"][data-mode="town"] #rightControls #attackBtn{background:var(--worn-board) var(--at),var(--navy-2);border-color:var(--gold)}
+/* Cards, fields and frames: wells sunk into the hide. */
+:where(:root[data-ui="weathered"]) .newsCard,:where(:root[data-ui="weathered"]) .tradeCard,:where(:root[data-ui="weathered"]) .contractCard,:where(:root[data-ui="weathered"]) .questCard{background:#131b20b8;border-color:var(--seam);box-shadow:inset 0 2px 6px #0006}
+:where(:root[data-ui="weathered"]) .soldierGroup,:where(:root[data-ui="weathered"]) .divisions{border-color:var(--seam)}
+:where(:root[data-ui="weathered"]) .happening{background:#1f1a13c8;border-color:#5e4d30}
+:where(:root[data-ui="weathered"]) .happening.tourney{background:#161f26c8;border-color:#51606c}
+:where(:root[data-ui="weathered"]) .happening.mill{background:#1a1c12c8;border-color:#606843}
+:where(:root[data-ui="weathered"]) select,:where(:root[data-ui="weathered"]) input[type="text"],:where(:root[data-ui="weathered"]) #heroName,:where(:root[data-ui="weathered"]) #heroGender,:where(:root[data-ui="weathered"]) textarea,:where(:root[data-ui="weathered"]) #importText,:where(:root[data-ui="weathered"]) .setRow select{background:var(--well);color:var(--ink);border-color:#7d6539}
+:where(:root[data-ui="weathered"]) .frame,:where(:root[data-ui="weathered"]) .portrait{background:var(--well);border-color:#a5854d}
+:where(:root[data-ui="weathered"]) .lookFace,:where(:root[data-ui="weathered"]) .lookBody{background:var(--well)}
+:where(:root[data-ui="weathered"]) .xpBar{background:var(--well)}
+:where(:root[data-ui="weathered"]) .helpTopic,:where(:root[data-ui="weathered"]) .helpKeys th,:where(:root[data-ui="weathered"]) .helpKeys td{border-color:#46432f}

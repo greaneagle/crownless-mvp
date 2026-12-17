@@ -202,6 +202,13 @@ Every miniature is baked once per kind, culture, side, facing, step and bake sca
 
 **Icons.** `ICONS` holds 24×24 paths in gold with the one outline. `installIcons()` writes the `.ico-<name>` rules at boot. A good with an entry in `ICONS` shows its drawing; a pack's good without one shows its emoji. P11-04: `itemIcon(id)` names an item's icon (a weapon by its family, body armour by its class, the rest by slot) and its words (`ICON_NAMES`, its accessible name); the sheet, the armoury, the blacksmith and Prepare show them.
 
+**The interface (P14-12, D-P14b).** The panels, buttons and HUD follow Settings → Art → Places. `applyLook()` sets `data-ui` on the page and draws the two textures (`--worn-hide` for panels, `--worn-board` for buttons); the colours are the last block of `style.css`.
+- The weathered block may set only colours, backgrounds and shadows, never a size, a space, a font or a border's width (`tests/ui-look.test.js` checks every rule). Layout goes in the rules above it, shared by both looks.
+- Prefix a rule with `:where(:root[data-ui="weathered"])`, so it weighs what the rule it repaints weighs. A new panel or button gets the look by itself; a new card with its own colours needs a line in the block.
+- Keep CSS variables short. Every element inherits them, so a picture goes in as a blob's address (`setTile`), never as `data:` text.
+- Text must read at 4.5:1 on the panels; the same test checks every text colour in the sheet.
+- What the canvas draws of the interface takes its colours from `chrome()` and its frames from `frame(ctx, x, y, w, h)`.
+
 **Images on the screens.** `canvas(w, h, paint)` and `url(key, w, h, paint)` draw at the screen's resolution. Image URLs are cached by key.
 
 ## What it costs

@@ -329,6 +329,15 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 **Brief.** Start from `style.css`, `js/art/ui.js`, `docs/ART-STYLE.md`.
 
+**Done (on its branch, 2026-12-17; the version at merge).**
+- **The look:** the approved navy and gold (D-P11m), gone old. Panels of faded slate hide, stained and scuffed, darker toward the edges, with two brass studs; a tarnished rim, rubbed unevenly; buttons of worn painted board, each with its own stretch of grain; rusty wine for ATTACK and the open tab; cards and fields sunk into the panel.
+- **It follows Settings → Art → Places**, not a setting of its own; the note under Places says so. `CL.settings.apply` calls `G.ui.applyLook`, which sets `data-ui` on the page.
+- **The CSS is one block at the end of `style.css`**, every rule under `:where(:root[data-ui="weathered"])`. It sets only colours, backgrounds and shadows. `:where()` adds no weight, so the rules for chosen, warned and pointed-at things still win.
+- **The textures** are two tiles the art kit draws on a canvas once (`hideTile`, `boardTile`), handed to the CSS as variables that hold a blob's short address. No image file. (The first build put the pictures' own text in the variables. Every element inherits them, so a style pass went from 0.6 to 64 ms and the browser suite slowed by half; a test now keeps them short.)
+- **On the canvas** (`G.ui.chrome`, `G.ui.frame`): the frames of the minimap, the tactical map and Prepare, the approaching banners, the pause veil and a town's labels. Colours that tell you something (sides, divisions, threats, quests) are the same in both looks.
+- **Unchanged:** layout, sizes, touch targets, text sizes, and Original.
+- **Measured** (`docs/PHASE-14-VALIDATION.md`): canvas frames cost the same as 7.15.0; scrolling a menu is about 5% slower on the throttled phone profile; the textures take 14 ms once at start-up on the desktop and 64 ms on that profile.
+
 ---
 
 ### P14-T · Acceptance (M) — 8.0.0, milestone M9
