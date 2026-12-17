@@ -685,16 +685,17 @@
   /** The few words: a building's name and the people's titles when near; who is in reach, and how to talk. */
   function labels(ctx, t, hub, opts, lift = 0) {
     const font = opts.font || ((px) => `bold ${px}px Georgia`);
+    const C = G.ui.chrome(); // P14-12
     const pill = (text, x, y, colour, strong) => {
       ctx.font = font(strong ? 14 : 12);
       const w = ctx.measureText(text).width + 14;
       const hh = strong ? 22 : 18;
       const px = Math.max(w / 2 + 8, Math.min(952 - w / 2, x));
-      ctx.fillStyle = strong ? 'rgba(12,26,38,0.92)' : 'rgba(19,35,51,0.78)';
+      ctx.fillStyle = strong ? C.labelNear : C.label;
       G.rrect(ctx, px - w / 2, y - hh / 2, w, hh, hh / 2);
       ctx.fill();
       if (strong) {
-        ctx.strokeStyle = '#ffe7a8';
+        ctx.strokeStyle = C.labelRim;
         ctx.lineWidth = 1.2;
         ctx.stroke();
       }
