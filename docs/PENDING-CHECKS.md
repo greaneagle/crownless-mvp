@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.15.0 (P14-11; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | What to look for |
+|---|---|
+| The map on a real phone at every zoom, both Places settings | Roads, rivers, the gold ring and the edge arrow read outdoors; no visible stall at the first zoom to each step (the land's bake measured up to 252 ms on a throttled profile). |
+
 **For 7.14.0 (P14-05; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | What to look for |

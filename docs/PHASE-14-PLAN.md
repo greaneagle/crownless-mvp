@@ -306,7 +306,7 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 **Brief.** Start from `js/art/worldmap.js`, `js/mapview.js`. Make a concept in the lab first, then build it.
 
-**Done (on its branch, 2026-12-16; the version at merge).**
+**Done (7.15.0, 2026-12-17).**
 - **The weathered land** (`js/art/worldmap.js`): `WORN`, a palette of the map's own beside the original's, and `palOf(variant)`; `variantOf()` is Settings → Art (Places). The variant is an argument, never a swapped palette. Dry grass with worn patches, flecks and tufts (`landWear`); roads with broken ruts and loose stones, their edges clean (`roadWear`); slow ripples in the rivers; the woods' floor broken up along its edge, its trees dulled (`G.tree` takes a variant); worn strokes on the hills, cracks and scree on the mountains; trampled fields.
 - **The places:** towns and villages in their culture's weathered materials (P14-05's `materialsOf`), forts in old stone, patched tents at the camps. The kit's `cityWall`, `tower`, `fence` and `wagon` take a palette, the kit's own by default.
 - **The villages** have no scene of their own: their menu sits over this map, so they are weathered with it (P14-05's open item).

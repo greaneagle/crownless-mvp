@@ -1,3 +1,12 @@
+## v7.15.0 — The weathered world map (P14-11) · 2026-12-17
+
+### New
+- The world map is weathered to match the towns: dry grass, rutted roads, old stone, darker woods, cracked mountains, and every town and village in its own people's worn materials. Settings → Art → Places: Original shows the map as before.
+- Your company and every party on the map are the painted figures (Settings → Art → Figures).
+
+### Under the hood
+- Map scale, tap targets, sight and travel are the same in either look. The roads stand out from the land at least as well as before, and a test checks it.
+
 ## v7.14.0 — Every town weathered (P14-05) · 2026-12-16
 
 ### New

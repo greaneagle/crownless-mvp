@@ -122,3 +122,24 @@ Warm: 30 calls with the stamps baked. Cold: one call at a fresh scale. Per town 
 Screenshots (local): `<town>-weathered-desktop.png`, `<town>-original-desktop.png` and the same `-phone`, for all eight towns.
 
 `tests/browser/art.spec.js` (desktop and phone) runs every town in both settings: the same obstacles, exit, spawn, people and a scripted walk, each setting drawing its own stamps, the innkeeper's talk in both, no image asked for. `settlement.spec.js` walks all eight towns by real taps; Vessara on a phone is marked `fixme` (the tap-walk to the innkeeper stops short in both settings, not the drawing's). `npm test` 1,289 pass; browser art, settlement, layout, opening-play and controls specs 116 passed, 4 skipped, none failed.
+
+## P14-11 (7.15.0): the world map
+
+`node scripts/bench-browser.js 8 --surfaces map-fit,map-2.4 --profiles desktop,phone4x`: fps · draw ms (p95) · frame p95 ms · heap MB.
+
+| Surface | Painted and Weathered | Original |
+|---|---|---|
+| Fit zoom, desktop | 60 · 3.61 (4.4) · 16.8 · 21 | 60 · 3.75 (4.9) · 16.7 · 14 |
+| 2.4×, desktop | 60 · 3.78 (4.6) · 16.8 · 25 | 60 · 3.65 (4.1) · 16.8 · 14 |
+| Fit zoom, phone 4× | 25 · 17.3 (19.5) · 50.1 · 22 | 24 · 17.4 (19.1) · 50.1 · 11 |
+| 2.4×, phone 4× | 24 · 17.8 (19.9) · 50.1 · 20 | 23 · 18.8 (22.7) · 50.1 · 11 |
+
+The heap is 7 to 11 MB larger with the new look. The baseline (P14-00) was 3.6 ms on the desktop and 17 ms on the phone.
+
+The land's bake, once per zoom step (median of 5): desktop 12 → 25 ms at 0.4×, 26 → 58 ms at 1.29× (Original → Weathered); phone 4× 58 → 112 ms and 123 → 252 ms.
+
+- `tests/art-map.test.js` +2: the weathered palette is its own and the original's is the kit's; a road's contrast with the grass is at least the original's, far out and close in; in all four pairs of settings the same trees, peaks, stamp sizes, company box and tap targets, and the campaign untouched; Places changes only the places' stamps, Figures only the people's.
+- `tests/browser/art.spec.js` +1 (desktop and phone): at fit, 1× and 2.4× the land is redrawn in each look, 120 taps across the screen land on the same things, no image asked for, no errors.
+- `npm test`: 1,291 pass. Lint clean (the 2 old warnings). Full browser suite (10.6 min): 432 passed, 13 skipped, 5 failed: gear ×2, surgeon (phone) and the P11-04 tournament test, which fail on `main` too, and `text-size` at larger text (desktop) once under load, on the passing message (alone it passes 3 of 3).
+
+The `layout.spec.js` test "world map, with the message line showing" fails now and then on `main` too: it checks the passing message after six buttons, and the message's own timer sometimes runs out first. Noted, not fixed.
