@@ -46,17 +46,34 @@
   // plate already has: the jaw's warp goes from there to the look's shape.
   const HEADS = {
     oval: { base: 'oval', own: 'oval', midtone: '#cf8556', width: 532, guideWidth: 516, y: [0, 338.6, 553, 683, 760], eyes: [[160.7, 338.6, 18], [354.7, 338.6, 18]], mouthReach: [86, 250, 1.3] },
-    // The man, at the oval's scale: only his thicker neck ends lower, so his bands sit higher in the record.
-    man: { base: 'man', own: 'square', give: 0.85, midtone: '#c78359', width: 539.2, guideWidth: 523, y: [0, 328, 535.6, 661.6, 760], eyes: [[165.1, 328, 18], [356.6, 328, 18]], mouthReach: [86, 250, 1.3] },
   };
+  /**
+   * Another base, traced at the oval's scale, top and middle (modular_face.py, Native): its record is w×h
+   * native px, its left edge x0 source px. Its features sit where the oval's do, so only the frame changes.
+   */
+  function alike(w, h, x0, extra) {
+    const o = HEADS.oval;
+    const k = 710 / h; // the oval's record height over this one's: the guide's 760 is each record's height
+    const dx = (224 - x0) * 0.63003663;
+    return { ...o, width: (o.width * w) / 516, guideWidth: w, y: [0, ...o.y.slice(1, 4).map((v) => v * k), 760], eyes: o.eyes.map(([x, y, r]) => [x + dx, y * k, r]), ...extra };
+  }
+  // The man and the old: only their necks end lower (the man's is thicker), so their bands sit higher.
+  HEADS.man = alike(523, 733, 218, { base: 'man', own: 'square', give: 0.85, midtone: '#c78359' });
+  HEADS['old-woman'] = alike(519, 715, 221, { base: 'old-woman', midtone: '#ce8b5e' });
+  HEADS['old-man'] = alike(536, 737, 208, { base: 'old-man', own: 'square', give: 0.85, midtone: '#c38362' });
   // The review's second shape: the square jaw fitted from the clean plate (modular_face.py, SQUARE). Its
   // eyes, nose and mouth sit where the oval's do, so the parts keep one placement on both.
   HEADS.square = { ...HEADS.oval, own: 'square' };
-  /** Whose painted head a look takes: the man's or the woman's. */
-  const baseOf = (L) => (!L.female && V().has('heads', 'man') ? 'man' : 'oval');
+  /** Whose painted head a look takes: a woman's or a man's, young or old (an elder, or grey hair). */
+  function baseOf(L, role) {
+    const old = role === 'elder' || Boolean(G.fig.features(L).old);
+    const named = L.female ? (old ? 'old-woman' : 'oval') : old ? 'old-man' : 'man';
+    return V().has('heads', named) ? named : !L.female && V().has('heads', 'man') ? 'man' : 'oval';
+  }
   /** The plate a face shape id takes: the base's own for that shape when there is one, else the base (the warp shapes it). */
   const headOf = (base, shape) => (HEADS[shape]?.base === base && V().has('heads', shape) ? shape : base);
   const PARTS = ['eyes', 'nose', 'mouth'];
+  const DRAWN = ['eyes', 'mouth', 'nose']; // a long nose over full lips, never the lips' skin over the nose
   const PART_DEFAULT = { eyes: 'almond', nose: 'straight', mouth: 'natural' }; // each base's donor A
   /** A part's record on a base: the oval's are named by the contract id alone, another base's carry its name. */
   const partOf = (base, id) => (base === 'oval' ? id : `${base}-${id}`);
@@ -232,7 +249,7 @@
     const shade = complexion(skin, info.midtone);
     if (p.head) {
       study(ctx, art('heads', p.head), shade, null, null, 1, 1);
-      for (const group of PARTS) part(ctx, group, p.features[group], shade, eyes);
+      for (const group of DRAWN) part(ctx, group, p.features[group], shade, eyes);
       return;
     }
     study(ctx, art('faces', p.study), shade, eyes, info.eyes, src.width / info.guideWidth, src.height / 760);
@@ -596,8 +613,8 @@
    * P14-09: the parts a look's face takes on the head plate, by the contract's ids: the part painted for
    * the id on that base (`exact`), else the base's default part, which the warp then shapes as before.
    */
-  function features(L) {
-    const base = baseOf(L);
+  function features(L, role) {
+    const base = baseOf(L, role);
     const f = G.fig.contractOf(L).face || {};
     const out = { features: {}, exact: {} };
     for (const group of PARTS) {
@@ -615,8 +632,8 @@
     const D = G.v02.design(L);
     const role = G.v02.ROLES.includes(opts.role) ? opts.role : L.lookChosen ? 'hero' : 'local';
     const cover = covering(L, opts.headwear);
-    const modular = modularOf(opts) ? features(L) : null;
-    const head = modular ? headOf(baseOf(L), D.shape) : null;
+    const modular = modularOf(opts) ? features(L, role) : null;
+    const head = modular ? headOf(baseOf(L, role), D.shape) : null;
     const study = modular ? [head, ...PARTS.map((g) => modular.features[g])].join('+') : studyOf(L, D, role);
     const style = D.hairStyle;
     const hair = (!cover || cover.wear === 'crown' || cover.wear === 'circlet') && style !== 'bald';
@@ -759,5 +776,5 @@
     bases.clear();
   }
 
-  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), HEADS: Object.keys(HEADS), BASES: ['oval', 'man'], PARTS, FINAL_BYTES, BASE_FACES, faces: 'studies', plan, features, covering, paint, canvas, url, draw, status, clear };
+  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), HEADS: Object.keys(HEADS), BASES: ['oval', 'man', 'old-woman', 'old-man'], PARTS, FINAL_BYTES, BASE_FACES, faces: 'studies', plan, features, covering, paint, canvas, url, draw, status, clear };
 })(typeof window !== 'undefined' ? window : globalThis);

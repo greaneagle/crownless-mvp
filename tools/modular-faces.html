@@ -27,9 +27,13 @@ canvas { display: block; }
 <body>
 <main>
 <h1>Modular faces: the P14-09 pilot</h1>
-<p>Two painted bases, a woman and a man, with separate traced eyes, noses and mouths under the appearance contract's ids. The woman has almond, hooded and downturned eyes, a straight, broad and long nose, and a natural, thin and wide mouth; the man has almond eyes, the same three noses and a natural mouth so far. Every other id is the base's default part shaped by the warp, and the jaw's warp gives the eight face shapes. Each cell is one look: the V02 figure's head in front and in profile, the painted portrait at close-up, at 110 px and at the menu's 64 px, and on the right the V02 figure at the town's size (the hero at full zoom).</p>
+<p>Two painted bases, a woman and a man, with separate traced eyes, noses and mouths under the appearance contract's ids. The woman has almond, hooded and downturned eyes, a straight, broad and long nose, and a natural, thin and wide mouth; the man has almond and hooded eyes, a straight, broad and long nose, and a natural and thin mouth. The woman also has round and wide-set eyes, a button and an arched nose, and full and narrow lips. An elder, or anyone with grey hair, takes the old woman's or the old man's head, with the young parts painted into it and its lines kept around them. Every other id is the base's default part shaped by the warp, and the jaw's warp gives the eight face shapes. Each cell is one look: the V02 figure's head in front and in profile, the painted portrait at close-up, at 110 px and at the menu's 64 px, and on the right the V02 figure at the town's size (the hero at full zoom).</p>
 <p id="status">Loading the game's scripts…</p>
-<h2>New: the man, with his three noses and some ids he has no part for yet</h2>
+<h2>New: round and wide-set eyes, button and arched noses, full and narrow lips</h2>
+<div class="grid" id="donorde"></div>
+<h2>New: the old woman and the old man</h2>
+<div class="grid" id="old"></div>
+<h2>The man, with his parts and some ids he has no part for yet</h2>
 <div class="grid" id="man"></div>
 <h2>New: downturned eyes, the long nose, the wide mouth</h2>
 <div class="grid" id="donorc"></div>
@@ -134,9 +138,23 @@ canvas { display: block; }
   }
 
   G.portrait.faces = 'modular';
+  const donorde = document.getElementById('donorde');
+  for (const f of [{ eyes: 'round' }, { nose: 'button' }, { mouth: 'full' }, { eyes: 'round', nose: 'button', mouth: 'full', shape: 'heart' }, { eyes: 'wide' }, { nose: 'arched' }, { mouth: 'narrow' }, { eyes: 'wide', nose: 'arched', mouth: 'narrow', shape: 'long' }]) {
+    await cell(donorde, look(f), `woman · ${Object.entries(f).map((e) => e.reverse().join(' ')).join(', ')}`);
+  }
+  const oldies = document.getElementById('old');
+  for (const [f, extra, note] of [
+    [{}, { female: true }, 'old woman (elder)'],
+    [{ eyes: 'downturned', nose: 'long', mouth: 'wide', shape: 'long' }, { female: true }, 'old woman · downturned/long/wide · long'],
+    [{}, { female: true, hair: '#d8d4cc', contract: { hairStyle: 'bun' } }, 'old woman · grey bun'],
+    [{ shape: 'square' }, { female: false }, 'old man (elder)'],
+    [{ eyes: 'hooded', nose: 'broad', mouth: 'thin' }, { female: false }, 'old man · hooded/broad/thin'],
+    [{ shape: 'long', nose: 'long' }, { female: false, hair: '#d8d4cc', beard: '#d8d4cc', contract: { hairStyle: 'receding', beardStyle: 'full' } }, 'old man · grey, receding, full beard'],
+  ]) await cell(oldies, look(f, extra), note, { role: 'elder' });
   const man = document.getElementById('man');
   for (const [f, extra, note] of [
     [{ shape: 'square' }, {}, 'almond/straight/natural: his painted parts'],
+    [{ shape: 'square', eyes: 'hooded', nose: 'broad', mouth: 'thin' }, {}, 'hooded/broad/thin: his donor B'],
     [{ shape: 'square', nose: 'broad' }, {}, 'broad nose'],
     [{ shape: 'square', nose: 'long' }, {}, 'long nose'],
     [{ eyes: 'hooded', nose: 'long', mouth: 'wide' }, {}, 'hooded eyes and wide mouth (warped), long nose'],
@@ -184,7 +202,7 @@ canvas { display: block; }
   await cell(layered, look({ eyes: 'hooded', nose: 'straight', mouth: 'thin' }, { contract: { hairStyle: 'long' } }), 'long hair (record) · hooded/straight/thin');
   await cell(layered, look({ eyes: 'almond', nose: 'broad', mouth: 'natural' }, { hat: 'coif', contract: { hairStyle: 'bun' } }), 'coif over the ears · almond/broad/natural');
   await cell(layered, look({ eyes: 'hooded', nose: 'broad', mouth: 'natural', expression: 'grim' }, { female: false, beard: '#3b2a20', contract: { hairStyle: 'crop', beardStyle: 'short' } }), 'short beard, crop · hooded/broad/natural · grim');
-  await cell(layered, look({ eyes: 'round', nose: 'button', mouth: 'full' }), 'ids with no part yet: round/button/full (default parts, shaped by the warp)');
+  await cell(layered, look({ eyes: 'round', nose: 'button', mouth: 'full' }, { female: false }), 'the man, ids with no part of his yet: round/button/full (his default parts, shaped by the warp)');
 
   await cell(layered, look({}, { contract: { hairStyle: 'waves' } }), 'waves (record)');
   await cell(layered, look({ eyes: 'hooded', nose: 'straight', mouth: 'thin' }, { crown: 'circlet', hair: '#d9b36a', contract: { hairStyle: 'waves' } }), "a lord's circlet over fair waves");

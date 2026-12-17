@@ -15,20 +15,24 @@ The non-reference faces are isolated, traced painted studies. Their calibration 
 
 ## Modular faces (P14-09 pilot)
 
-Head plates and interchangeable parts, each under the appearance contract's id. Made by `tools/stonebridge-art/pipeline/modular_face.py` from the offline sources in `art-work/p14-09/` (`modular-face/oval-base-clean.png`, donor A `faces/valedorn-woman.png`, donors B and C `modular-face/oval-feature-donor-b.png`, `-c.png`, and the man's `man-base-clean.png`, `man-donor-a.png`; ChatGPT ImageGen, 2026-12-14 and 2026-12-17; checksums in `art-work/p14-09/SOURCES.md` and `modular-face/SOURCES.md`).
+Head plates and interchangeable parts, each under the appearance contract's id. Made by `tools/stonebridge-art/pipeline/modular_face.py` from the offline sources in `art-work/p14-09/` (`modular-face/oval-base-clean.png`, donor A `faces/valedorn-woman.png`, donors B to E `modular-face/oval-feature-donor-b.png` to `-e.png`, the man's `man-base-clean.png`, `man-donor-a.png`, `man-donor-b.png`, and the old heads; ChatGPT ImageGen, 2026-12-14 and 2026-12-17; checksums in `art-work/p14-09/SOURCES.md` and `modular-face/SOURCES.md`).
 
 | Record | From | Purpose |
 | --- | --- | --- |
 | `heads/oval` | the clean plate | The oval head with its eyes, brows, nose and mouth cleared. |
 | `heads/man` | the man's clean plate (`modular-face/man-base-clean.png`) | The man's head, at the oval's scale and on its lines; only his neck ends lower. |
+| `heads/old-woman`, `heads/old-man` | `old-woman-base-clean.png`, `old-man-base-clean.png` | The woman and the man at about 65: lined brow, hollow cheeks, lined neck. |
 | `heads/square` | the clean plate, fitted | The contract's `square` shape: the same plate with a square jaw (a smooth warp of the lower face's sides, `SQUARE` in the script). Nothing within the face's middle moves, so every part keeps one placement on both plates. |
-| `eyes/almond`, `eyes/hooded`, `eyes/downturned` | donors A, B, C | Both eyes with lids, lashes, sockets and brows. |
-| `nose/straight`, `nose/broad`, `nose/long` | donors A, B, C | Bridge, tip and alae. |
-| `mouth/natural`, `mouth/thin`, `mouth/wide` | donors A, B, C | Both lips and their corners. |
+| `eyes/almond`, `eyes/hooded`, `eyes/downturned`, `eyes/round`, `eyes/wide` | donors A to E | Both eyes with lids, lashes, sockets and brows. |
+| `nose/straight`, `nose/broad`, `nose/long`, `nose/button`, `nose/arched` | donors A to E | Bridge, tip and alae. |
+| `mouth/natural`, `mouth/thin`, `mouth/wide`, `mouth/full`, `mouth/narrow` | donors A to E | Both lips and their corners. |
 | `eyes/man-almond`, `nose/man-straight`, `mouth/man-natural` | the man's donor A | The man's own parts. |
-| `nose/man-broad`, `nose/man-long` | donors B, C | The same noses blended into the man's skin. |
+| `eyes/man-hooded`, `nose/man-broad`, `mouth/man-thin` | the man's donor B | The man's second set. |
+| `nose/man-long` | donor C | The long nose blended into the man's skin. |
+| `old-woman-<id>` | donors A, B, C | Their eyes, noses and mouths painted into the old woman's head, its fine lines kept where the part is plain skin. |
+| `old-man-<id>` | the man's donors A and B, donor C's nose | The same for the old man. |
 
-Each part is the donor's paint blended into the plate's skin at its edge (a harmonic correction), traced in the plate's frame and scale: `placement` on the plate, `mask` and `feather` for the soft edge drawn in Canvas, and the eyes' `irises` (centre, radius, the upper lid's edge) for the eye colour. The rig uses them when `faces` is `'modular'` (the pilot page `tools/modular-faces.html`): a man's or a woman's plate (the woman's own for a shape that has one; the jaw's warp gives the rest), and that base's parts for the eye, nose and mouth ids (the man's are named `man-<id>`); an id with no part takes the base's default part, shaped by the warp. Before tracing, every patch of one pigment smaller than the tracer's speckle size takes its neighbour's pigment, so nothing is dropped and no gap shows the record's dark base fill. The V02 figure draws the same ids (`G.v02.EYES`, `NOSES`, `LIPS`).
+Each part is the donor's paint blended into the plate's skin at its edge (a harmonic correction), traced in the plate's frame and scale: `placement` on the plate, `mask` and `feather` for the soft edge drawn in Canvas, and the eyes' `irises` (centre, radius, the upper lid's edge) for the eye colour. The rig uses them when `faces` is `'modular'` (the pilot page `tools/modular-faces.html`): a man's or a woman's plate, young or old (an elder, or grey hair), (the woman's own for a shape that has one; the jaw's warp gives the rest), and that base's parts for the eye, nose and mouth ids (another base's are named `<base>-<id>`); an id with no part takes the base's default part, shaped by the warp. Before tracing, every patch of one pigment smaller than the tracer's speckle size takes its neighbour's pigment, so nothing is dropped and no gap shows the record's dark base fill. The V02 figure draws the same ids (`G.v02.EYES`, `NOSES`, `LIPS`).
 
 ## Hair
 

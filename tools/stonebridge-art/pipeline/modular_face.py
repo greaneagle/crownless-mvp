@@ -25,28 +25,44 @@ FRAME = (516, 730)  # the face profile's bounds: the same native size as the oth
 FEATHER = 9  # source px: the soft edge each part is drawn with (Canvas shadowBlur at native scale)
 
 # Each donor is registered onto the plate it was painted on. The ids are the appearance contract's.
-PLATES = {'oval': 'modular-face/oval-base-clean.png', 'man': 'modular-face/man-base-clean.png'}
+PLATES = {'oval': 'modular-face/oval-base-clean.png', 'man': 'modular-face/man-base-clean.png',
+          'old-woman': 'modular-face/old-woman-base-clean.png', 'old-man': 'modular-face/old-man-base-clean.png'}
 DONORS = {
     'a': ('oval', 'faces/valedorn-woman.png'),
     'b': ('oval', 'modular-face/oval-feature-donor-b.png'),
     'c': ('oval', 'modular-face/oval-feature-donor-c.png'),
+    'd': ('oval', 'modular-face/oval-feature-donor-d.png'),
+    'e': ('oval', 'modular-face/oval-feature-donor-e.png'),
     'man-a': ('man', 'modular-face/man-donor-a.png'),
+    'man-b': ('man', 'modular-face/man-donor-b.png'),
 }
 # A base's parts: group -> {id: donor}. The oval's are named by the id alone; another base's carry its
 # name ('man-almond'), because a part's edge is the skin of the plate it was blended into. A base may
 # borrow a donor painted on another plate (the man's long nose): the heads share their landmarks.
 PARTS = {
     'oval': {
+        'eyes': {'almond': 'a', 'hooded': 'b', 'downturned': 'c', 'round': 'd', 'wide': 'e'},
+        'nose': {'straight': 'a', 'broad': 'b', 'long': 'c', 'button': 'd', 'arched': 'e'},
+        'mouth': {'natural': 'a', 'thin': 'b', 'wide': 'c', 'full': 'd', 'narrow': 'e'},
+    },
+    'man': {
+        'eyes': {'almond': 'man-a', 'hooded': 'man-b'},
+        'nose': {'straight': 'man-a', 'broad': 'man-b', 'long': 'c'},
+        'mouth': {'natural': 'man-a', 'thin': 'man-b'},
+    },
+    # The old heads take the young donors' parts, their wrinkles kept around them (AGED).
+    'old-woman': {
         'eyes': {'almond': 'a', 'hooded': 'b', 'downturned': 'c'},
         'nose': {'straight': 'a', 'broad': 'b', 'long': 'c'},
         'mouth': {'natural': 'a', 'thin': 'b', 'wide': 'c'},
     },
-    'man': {
-        'eyes': {'almond': 'man-a'},
-        'nose': {'straight': 'man-a', 'broad': 'b', 'long': 'c'},
-        'mouth': {'natural': 'man-a'},
+    'old-man': {
+        'eyes': {'almond': 'man-a', 'hooded': 'man-b'},
+        'nose': {'straight': 'man-a', 'broad': 'man-b', 'long': 'c'},
+        'mouth': {'natural': 'man-a', 'thin': 'man-b'},
     },
 }
+AGED = ('old-woman', 'old-man')
 # Small corrections that put a donor's features on the shared lines (source px): y' = about + (y - about) *
 # scale + shift. Donor C's eyes and mouth sit lower than the others', and its nose reached the lips of
 # every other mouth; at 94% it still ends 25 px below donor A's.
@@ -54,6 +70,10 @@ ADJUST = {
     ('c', 'eyes'): (0, 1, -9),
     ('c', 'nose'): (560, 0.94, 0),
     ('c', 'mouth'): (0, 1, -20),
+    ('d', 'eyes'): (0, 1, -12),
+    ('d', 'mouth'): (0, 1, 10),
+    ('e', 'eyes'): (0, 1, -10),
+    ('man-b', 'mouth'): (0, 1, 22),
 }
 
 
@@ -142,7 +162,12 @@ def zone(zones, key, group):
     size = zones[group].shape
     if (key, group) == ('c', 'mouth'):  # the wide mouth's corners
         return blob([(450, 852), (530, 806), (639, 798), (748, 806), (828, 852), (760, 902), (639, 922), (518, 902)], size)
-    if (key, group) == ('man-a', 'eyes'):  # the man's heavier, longer brows
+    if (key, group) == ('d', 'mouth'):  # the full lips reach higher and lower
+        return blob([(486, 852), (548, 792), (639, 784), (730, 792), (792, 852), (744, 912), (639, 934), (534, 912)], size)
+    if (key, group) == ('man-b', 'nose'):  # the broad nose's alae
+        return blob([(600, 560), (678, 560), (704, 640), (772, 690), (786, 750), (726, 788), (639, 794), (552, 788),
+                     (492, 750), (506, 690), (574, 640)], size)
+    if key in ('man-a', 'man-b') and group == 'eyes':  # the man's heavier, longer brows
         return np.maximum(
             blob([(314, 462), (410, 408), (540, 412), (612, 470), (616, 540), (590, 600), (470, 622), (352, 596), (300, 530)], size),
             blob([(964, 462), (868, 408), (738, 412), (666, 470), (662, 540), (688, 600), (808, 622), (926, 596), (978, 530)], size))
@@ -157,6 +182,20 @@ def adjusted(donor, key, group):
     h, w = donor.shape[:2]
     m = np.array([[1, 0, 0], [0, scale, about * (1 - scale) + shift]], np.float32)
     return cv2.warpAffine(donor, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+
+def aged(painted, donor, plate, mask):
+    """An old plate's wrinkles kept where the donor's part is plain skin: its fine detail (the plate less
+    its blur) added back, fading out where the donor has its own structure (lids, brows, lips, nostrils)."""
+    detail = plate[:, :, :3] - cv2.GaussianBlur(plate[:, :, :3], (0, 0), 7)
+    grey = donor[:, :, :3].mean(2)
+    mean = cv2.GaussianBlur(grey, (0, 0), 6)
+    structure = np.sqrt(np.clip(cv2.GaussianBlur(grey * grey, (0, 0), 6) - mean * mean, 0, None))
+    keep = np.clip(1 - (structure - 0.02) / 0.04, 0, 1)[..., None]
+    # A little stronger than the plate's own: the young lids and lips around them read smoother still.
+    out = painted + detail * keep * 1.4
+    out[mask == 0] = plate[:, :, :3][mask == 0]
+    return out
 
 
 def blend(donor, plate, mask):
@@ -197,7 +236,9 @@ def blend(donor, plate, mask):
 ISLANDS = {'plate': 30, 'eyes': 0, 'nose': 40, 'mouth': 12}
 # The last number is the upper lid's edge over the iris: no eye colour goes above it.
 IRISES = {'a': [(479, 534, 29, 516), (787, 533, 29, 516)], 'b': [(477, 537, 28, 523), (787, 537, 28, 523)],
-          'c': [(475, 536, 30, 518), (793, 536, 30, 518)], 'man-a': [(480, 533, 28, 514), (784, 533, 28, 514)]}
+          'c': [(475, 536, 30, 518), (793, 536, 30, 518)], 'man-a': [(480, 533, 28, 514), (784, 533, 28, 514)],
+          'd': [(480, 538, 32, 510), (790, 538, 32, 510)], 'e': [(460, 535, 30, 511), (810, 535, 30, 511)],
+          'man-b': [(475, 533, 26, 516), (790, 533, 26, 516)]}
 
 
 class Native:
@@ -325,7 +366,9 @@ def main():
     size = plates['oval'].shape[:2]
     zones = masks(size)
     natives = {'oval': Native(plates['oval'])}
-    natives['man'] = Native(plates['man'], natives['oval'])
+    for base in plates:
+        if base != 'oval':
+            natives[base] = Native(plates[base], natives['oval'])
     meta = {'plate': {}, 'parts': {}}
 
     def proof(name, rgba):
@@ -335,7 +378,8 @@ def main():
 
     # The plates: the clean oval, the square jaw fitted from it (in the oval's frame) and the man.
     (args.out / 'heads').mkdir(parents=True, exist_ok=True)
-    heads = (('oval', 'oval', plates['oval']), ('square', 'oval', square_plate(plates['oval'])), ('man', 'man', plates['man']))
+    heads = (('oval', 'oval', plates['oval']), ('square', 'oval', square_plate(plates['oval'])), ('man', 'man', plates['man']),
+             ('old-woman', 'old-woman', plates['old-woman']), ('old-man', 'old-man', plates['old-man']))
     for name, base, source in heads:
         native = natives[base]
         rgba = native.image(source)
@@ -356,7 +400,10 @@ def main():
                 ys, xs = np.where(reach > 0)
                 box = native.box(xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
                 donor, warp = donors[key]
-                painted = blend(adjusted(donor, key, group), plate, mask)
+                source = adjusted(donor, key, group)
+                painted = blend(source, plate, mask)
+                if base in AGED:
+                    painted = aged(painted, source, plate, mask)
                 full = np.dstack([painted, plate[:, :, 3:4]])
                 region = native.image(full, box)
                 hard = native.image(np.dstack([np.zeros(size + (3,), np.float32), (reach > 0).astype(np.float32)[..., None]]), box)[:, :, 3] > 127
