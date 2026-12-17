@@ -85,7 +85,7 @@ test('a failure leaves the fallback, and the record is asked for again only on a
 
 test('loaded records stay within the budget, least recently used first, never one still wanted', async () => {
   const MB = 1024 * 1024;
-  const sizes = { faces: { a: 6 * MB, b: 6 * MB, c: 6 * MB, d: 6 * MB } };
+  const sizes = { faces: { a: 4 * MB, b: 4 * MB, c: 4 * MB, d: 4 * MB } };
   const { V, f } = loader({ sizes });
   // A batch over the budget is kept whole until it settles: the portraits waiting for it need all of it.
   V.prepare([['faces', 'a'], ['faces', 'b'], ['faces', 'c']]);
@@ -120,13 +120,16 @@ test('a portrait plan reads the contract and the headwear policy; a covering onl
   // Beards: pieces and their lip; a moustache its lip alone; stubble painted in code.
   assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'forked', hairStyle: 'bald' }) }, { role: 'hero' }), ['faces/man', 'beard/forked', 'beard/lip-full']);
   assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'moustache', hairStyle: 'bald' }) }, { role: 'hero' }), ['faces/man', 'beard/lip-standalone']);
-  assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'stubble', hairStyle: 'waves' }) }, { role: 'hero' }), ['faces/man']);
+  assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'stubble', hairStyle: 'waves' }) }, { role: 'hero' }), ['faces/man', 'hair/waves']);
   // Headwear: worn by default, hiding the hair; 'bare' shows it; a crown stays either way.
   const helmed = { seed: 1, helmet: 'kettle', contract: contract({ hairStyle: 'long' }) };
   assert.deepEqual(parts(helmed, { role: 'guard' }), ['faces/man', 'gear/kettle']);
   assert.deepEqual(parts(helmed, { role: 'guard', headwear: 'bare' }), ['faces/man', 'hair/long']);
   assert.deepEqual(parts({ ...helmed, crown: true }, { headwear: 'bare' }), ['faces/man', 'hair/long', 'gear/crown']);
   assert.deepEqual(parts({ ...helmed, crown: true }), ['faces/man', 'gear/kettle', 'gear/crown']);
+  // P14-09: a lord's circlet is worn the same way, and shows the hair.
+  assert.deepEqual(parts({ ...helmed, crown: 'circlet' }), ['faces/man', 'gear/kettle', 'gear/circlet']);
+  assert.deepEqual(parts({ ...helmed, helmet: undefined, crown: 'circlet' }), ['faces/man', 'hair/long', 'gear/circlet']);
   // No covering from a role or a gender (the lab's automatic caps are not here).
   for (const role of CL.gfx.v02.ROLES) for (const female of [false, true]) assert.equal(P.plan({ seed: 2, female, contract: contract() }, { role }).cover, null, `${role} ${female}`);
   // The study: a woman's, an elder's, a veteran's for a sergeant, the hero by the face's shape.

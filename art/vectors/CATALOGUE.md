@@ -43,7 +43,7 @@ Each part is the donor's paint blended into the plate's skin at its edge (a harm
 | `tied` | `hair/tied` | `tied` |
 | `braided-crown` | `hair/braided-crown` | `braid` |
 | `half-up` | `hair/half-up` | `long` |
-| `waves` | Canvas curves in `runtime/stonebridge-menu-hair.js` | `long` |
+| `waves` | `hair/waves` (P14-09) | `long` |
 | `double-braid` | Canvas curves in `runtime/stonebridge-menu-hair.js` | `braid` |
 | `bald` | No hair layer | `bald` |
 
@@ -68,8 +68,10 @@ The isolated beard studies were traced separately from the face and hair. Their 
 - Metal and plume studies are `kettle`, `nasal`, `spangen`, `sallet`, `plumed`, `crest`, `great` and `bascinet`.
 - Cloth and civilian studies are `hood`, `cap`, `coif`, `kerchief`, `brim`, and `furhat`. Hood fitting has vertical bands. Coif and kerchief require ear clipping.
 - `crown` is the painted royal circlet with its own fixture. It can sit over another selected covering.
+- `circlet` (P14-09) is a lord's plain gold band with a green stone, worn like the crown over hair or another covering: a look with `crown: 'circlet'`.
+- `hair/waves` and `gear/circlet` are made by `tools/stonebridge-art/pipeline/accessory.py` from `art-work/p14-09/` (ChatGPT ImageGen, 2026-12-14; checksums in its `SOURCES.md`).
 - Every headwear item has front/profile/rear gameplay paths in `stonebridge-headgear.js`. The detail records reproduce the approved front art. Test every new dye against the same material and art level.
 
 ## Record format
 
-Each file has source `width` and `height`, an SVG-command `silhouette` string, and two arrays of `[colour, path]` in painting order. The portrait uses them as Canvas `Path2D` descriptions. Hair, beard and headwear generally carry `placement: [x,y,width,height]` in the shared portrait plane. Some also have `frame`, `id`, colour or band metadata. Beard records include `spriteSilhouette`, `spriteWidth` and `spriteHeight`. Source face landmark fits and skin reference values stay in the rig. The builder derives an ID index and the initial sprite-only data from this catalogue.
+Each file has source `width` and `height`, an SVG-command `silhouette` string, and two arrays of `[colour, path]` in painting order. The portrait uses them as Canvas `Path2D` descriptions. From P14-09 the paths in those arrays (and `mask`) are written as steps from the last point, each shape starting at an absolute `M`; the silhouettes stay absolute, for the figures' own path reader. `pipeline/compact_paths.py` does this for every record `write_study` writes. Hair, beard and headwear generally carry `placement: [x,y,width,height]` in the shared portrait plane. Some also have `frame`, `id`, colour or band metadata. Beard records include `spriteSilhouette`, `spriteWidth` and `spriteHeight`. Source face landmark fits and skin reference values stay in the rig. The builder derives an ID index and the initial sprite-only data from this catalogue.

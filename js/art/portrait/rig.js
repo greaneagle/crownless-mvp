@@ -477,11 +477,12 @@
   /** What covers the head under a policy: the look's own helmet or hat ('worn'), none ('bare'); a crown always. */
   function covering(L, headwear = 'worn') {
     const worn = headwear === 'bare' ? null : G.v02.gearOf(L);
-    const wear = worn || (L.crown ? 'crown' : null);
+    const ring = L.crown ? G.v02.ringOf(L) : null; // a crown or a lord's circlet
+    const wear = worn || ring;
     if (!wear) return null;
     const dye = wear === 'hood' ? L.hoodColor || L.cloak : wear === 'cap' ? L.capColor : L.hatColor;
     const color = TEXTILE.includes(wear) && HEX.test(dye || '') ? dye : null;
-    return { wear, color, plume: L.plume || '#9b4635', crown: Boolean(L.crown) && wear !== 'crown' };
+    return { wear, color, plume: L.plume || '#9b4635', ring: ring && wear !== ring ? ring : null };
   }
   /** The ears go behind a coif's or a kerchief's side panels, whatever the face. */
   function clipCoveredEars(ctx, cover) {
@@ -489,7 +490,7 @@
     ctx.clip(path('M0 0H712V344H575 Q568 397 550 446 Q544 508 533 559 Q531 600 549 619 L712 628V920H0V628L161 619 Q181 600 177 559 Q165 508 161 446 Q143 397 137 344H0Z'));
   }
   function headwear(ctx, cover) {
-    const { wear, color, plume, crown } = cover;
+    const { wear, color, plume, ring } = cover;
     const src = V().get('gear', wear);
     const a = art('gear', wear);
     const [x, y, width, height] = src.placement;
@@ -518,7 +519,7 @@
     if (src.bands) {
       for (let i = 1; i < src.bands.length; i++) section(src.bands[i - 1][0], src.bands[i][0], src.bands[i - 1][1], src.bands[i][1]);
     } else section(0, 1, y, y + height);
-    if (crown) headwear(ctx, { wear: 'crown', color: null });
+    if (ring) headwear(ctx, { wear: ring, color: null });
   }
 
   // ---- A whole portrait ----
@@ -560,14 +561,14 @@
     const head = modular ? headOf(D.shape) : null;
     const study = modular ? [head, ...PARTS.map((g) => modular.features[g])].join('+') : studyOf(L, D, role);
     const style = D.hairStyle;
-    const hair = (!cover || cover.wear === 'crown') && style !== 'bald';
+    const hair = (!cover || cover.wear === 'crown' || cover.wear === 'circlet') && style !== 'bald';
     const beard = D.beardStyle;
     const parts = [...(modular ? [['heads', head], ...PARTS.map((g) => [g, modular.features[g]])] : [['faces', study]]), ...beardPieces(beard).map((id) => ['beard', id])];
     const record = hair && V().has('hair', style);
     if (record) parts.push(['hair', style]);
     if (hair && style === 'short') parts.push(['reference', 'hero']);
     if (cover) parts.push(['gear', cover.wear]);
-    if (cover?.crown) parts.push(['gear', 'crown']);
+    if (cover?.ring) parts.push(['gear', cover.ring]);
     const markingList = G.fig.contractOf(L).markings || [];
     return { D, role, cover, study, head, features: modular?.features, exact: modular?.exact, style, hair, record, beard, parts, markings: markingList };
   }

@@ -11,6 +11,7 @@ const RECORDS = path.join(ROOT, 'art', 'vectors');
 const OUT = path.join(ROOT, 'js', 'art', 'sprites-v02.js');
 
 /** The fields each group keeps (the lab's build.py `sprite_artwork`). */
+const DRAWN = new Set(['waves']); // P14-09: the figure keeps its own drawn front for these (figures-v02.js)
 const FIELDS = {
   hair: ['silhouette', 'width', 'height', 'placement'],
   beard: ['spriteSilhouette', 'spriteWidth', 'spriteHeight', 'placement'],
@@ -21,7 +22,7 @@ function make() {
   for (const [group, keys] of Object.entries(FIELDS)) {
     data[group] = {};
     const dir = path.join(RECORDS, group);
-    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json') && !DRAWN.has(f.slice(0, -5))).sort()) {
       const rec = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
       // One shape for both groups: the silhouette, its own size, and where it sits on the portrait plane.
       const [d, w, h, at] = keys.map((k) => rec[k]);

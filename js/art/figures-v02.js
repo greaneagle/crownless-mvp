@@ -246,7 +246,7 @@
     const wear = gearOf(L);
     if (wear) headgear(ctx, L, side, back, wear);
     else hair(ctx, L, D.hairStyle, side, back);
-    if (L.crown) headgear(ctx, L, side, back, 'crown');
+    if (L.crown) headgear(ctx, L, side, back, ringOf(L));
     ctx.restore();
   }
 
@@ -620,11 +620,11 @@
     ctx.restore();
   }
 
-  // ---- Headwear (15 pieces), fitted to the front, the profile and the back ----
+  // ---- Headwear (16 pieces), fitted to the front, the profile and the back ----
 
   const GEAR = {
     kettle: 'helmet', nasal: 'helmet', spangen: 'helmet', sallet: 'helmet', bascinet: 'helmet', great: 'helmet', plumed: 'helmet', crest: 'helmet',
-    cap: 'hat', brim: 'hat', hood: 'helmet', coif: 'hat', kerchief: 'hat', furhat: 'helmet', crown: 'crown',
+    cap: 'hat', brim: 'hat', hood: 'helmet', coif: 'hat', kerchief: 'hat', furhat: 'helmet', crown: 'crown', circlet: 'crown',
   };
   const DOMES = {
     pointed: ['M-14 -83 Q-14 -94 0 -105 Q13 -94 14 -83 Q0 -86 -14 -83Z', 'M-15 -83 Q-14 -97 -3 -105 Q11 -98 15 -83Z', 'M-15 -81 Q-13 -97 0 -105 Q13 -97 15 -81 Q0 -77 -15 -81Z'],
@@ -652,6 +652,8 @@
     crest: ['M-3 -102 Q0 -114 3 -102 L2 -97 H-2Z', 'M-15 -100 Q-15 -115 -4 -115 Q9 -114 13 -104 L8 -101 -7 -103Z', 'M-3 -103 Q0 -115 3 -103 L2 -96 H-2Z'],
     crown: ['M-14 -84 L-15 -95 -10 -92 -7 -98 -4 -92 0 -102 4 -92 7 -98 10 -92 15 -95 14 -84 Q0 -81 -14 -84Z', 'M-16 -87 L-16 -97 -12 -92 -7 -100 -4 -94 3 -101 6 -93 13 -95 12 -86Z', 'M-14 -84 L-15 -95 -8 -92 -4 -98 0 -92 5 -98 10 -92 15 -95 14 -84 Q0 -80 -14 -84Z'],
   };
+  // P14-09: a lord's circlet, a thin band low on the brow with a green stone.
+  const CIRCLET = ['M-14 -90 Q0 -87 14 -90 L14 -88 Q0 -85 -14 -88Z', 'M-15 -88 Q-1 -87 12 -90 L12 -88 Q-1 -85 -15 -86Z', 'M-14 -88 Q0 -85 14 -88 L14 -86 Q0 -83 -14 -86Z'];
   const CLOTH_COLOR = { cap: '#8c573f', brim: '#ab8754', furhat: '#765941', hood: '#76604b', coif: '#d3c4a4', kerchief: '#98714f' };
   const METAL = '#8d9d9b';
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -659,12 +661,14 @@
   /** What the head wears, from the look (a helmet over a hat), or null. */
   function gearOf(L) {
     const wear = L.helmet || L.hat;
-    return wear && GEAR[wear] && wear !== 'crown' ? wear : null;
+    return wear && GEAR[wear] && GEAR[wear] !== 'crown' ? wear : null;
   }
+  /** The gold a ruler or a lord wears over everything (P14-09): `crown: 'circlet'` the plain band, else the crown. */
+  const ringOf = (L) => (L.crown === 'circlet' ? 'circlet' : 'crown');
   /** A cloth piece in the look's own dye (a hood's colour, a cap's, a hat's), else its own; metal stays metal. */
   function gearColor(L, wear) {
     const base = CLOTH_COLOR[wear];
-    if (!base) return wear === 'crown' ? '#ba8b43' : METAL;
+    if (!base) return GEAR[wear] === 'crown' ? '#ba8b43' : METAL;
     const dye = wear === 'hood' ? L.hoodColor || L.cloak : wear === 'cap' ? L.capColor : L.hatColor;
     const chosen = dye || (wear !== 'coif' && wear !== 'brim' && wear !== 'furhat' && L.tunic);
     return typeof chosen === 'string' && HEX.test(chosen) ? chosen : base;
@@ -691,6 +695,9 @@
     if (wear === 'crown') {
       paint(TRIM.crown[index], color);
       seam('M-10 -86 H10', tone(color, 0.43), 0.85);
+    } else if (wear === 'circlet') {
+      paint(CIRCLET[index], color, 0.8);
+      if (!back) paint(side ? 'M10 -91 L12.5 -91 12.5 -87 10 -87Z' : 'M0 -90 Q1.8 -90 1.8 -87.4 Q1.8 -84.8 0 -84.8 Q-1.8 -84.8 -1.8 -87.4 Q-1.8 -90 0 -90Z', '#5f7d46', 0.7);
     } else if (CLOTH[wear]) {
       paint(CLOTH[wear][index], color);
       seam(back ? 'M-1 -99 Q-5 -81 -2 -65' : side ? 'M-15 -73 Q-15 -91 -5 -96' : 'M-14 -72 Q-16 -91 -5 -96', tone(color, 0.26), 0.8);
@@ -762,5 +769,5 @@
     ctx.restore();
   }
 
-  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, pigment, coatCut, costume, gearOf };
+  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, pigment, coatCut, costume, gearOf, ringOf };
 })(typeof window !== 'undefined' ? window : globalThis);

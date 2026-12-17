@@ -1,8 +1,12 @@
-"""Shared writer. On each line, keep the pigment next to its traced shape."""
+"""Shared writer. On each line, keep the pigment next to its traced shape, its path in the short form."""
 import json
+
+from compact_paths import compact_record
 
 
 def write_study(path, record):
+    record = compact_record(record)
+
     def compact(value):
         return json.dumps(value, separators=(',', ':'))
 

@@ -161,6 +161,10 @@ canvas { display: block; }
   await cell(layered, look({ eyes: 'hooded', nose: 'broad', mouth: 'natural', expression: 'grim' }, { female: false, beard: '#3b2a20', contract: { hairStyle: 'crop', beardStyle: 'short' } }), 'short beard, crop · hooded/broad/natural · grim');
   await cell(layered, look({ eyes: 'round', nose: 'button', mouth: 'full' }), 'ids with no part yet: round/button/full (default parts, shaped by the warp)');
 
+  await cell(layered, look({}, { contract: { hairStyle: 'waves' } }), 'waves (record)');
+  await cell(layered, look({ eyes: 'hooded', nose: 'straight', mouth: 'thin' }, { crown: 'circlet', hair: '#d9b36a', contract: { hairStyle: 'waves' } }), "a lord's circlet over fair waves");
+  await cell(layered, look({ shape: 'square' }, { crown: 'circlet', hat: 'coif' }), 'the circlet over a coif');
+
   const close = document.getElementById('close');
   for (const [f, extra, label] of [
     [{ eyes: 'hooded', nose: 'straight', mouth: 'natural' }, {}, 'hooded/straight/natural · easy · medium'],

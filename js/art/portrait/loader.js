@@ -16,7 +16,9 @@
   const G = CL.gfx;
 
   const BASE = 'art/vectors/';
-  const MAX_BYTES = 16 * 1024 * 1024; // about a dozen studies: a face, hair, beard and headwear for three people
+  // About a dozen studies: a face, hair, beard and headwear for three people. (16 MB before P14-09 wrote the
+  // same paths in 62% of the bytes; what a path takes once compiled did not change, so the count stays.)
+  const MAX_BYTES = 10 * 1024 * 1024;
   const MAX_RECORDS = 24;
   const RETRY_MS = 5000;
 

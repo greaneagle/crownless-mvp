@@ -1,6 +1,35 @@
 # P14-09 · Study requests for the image maker
 
-> **Updated face direction.** Follow the [modular-face addendum](P14-09-MODULAR-FACES.md) for the pilot and pause the full-face culture queue below. The hair and headwear requests still apply.
+> **Updated face direction.** The next request is the first section below. Follow the [modular-face addendum](P14-09-MODULAR-FACES.md) for the pilot and pause the full-face culture queue below. The hair and headwear requests still apply.
+
+## The next request (2026-12-17): eight pictures for the modular faces
+
+This replaces the 18 faces further down. `hair/waves` and `gear/circlet` are done; `gear/veil-circlet` and `hair/double-braid` are still welcome, after these.
+
+**Why.** With the parts we have, the painted faces can change, but they all read as the same young woman. Bending the parts covers round and wide-set eyes and every mouth well enough. It does not cover a long, arched or button nose, downturned eyes, a man's face, or age.
+
+**Send the first three, then stop.** Claude fits them and shows them before the rest is painted.
+
+| # | File under `art-work/p14-09/modular-face/` | What |
+|---|---|---|
+| 1 | `man-base-clean.png` | A man's bare head: heavier brow ridge, wider jaw and chin, thicker short neck. Skin only: the eye, brow, nose and mouth areas cleared, as in `oval-base-clean.png`. |
+| 2 | `man-donor-a.png` | The same man with his features: almond eyes under heavier, level brows, a straight nose, natural closed lips. |
+| 3 | `oval-feature-donor-c.png` | The oval woman's head with **downturned eyes** (outer corners clearly lower), a **long nose** (the tip well lower than in donor A) and a wide mouth. |
+| 4 | `man-donor-b.png` | The man with hooded eyes, a broad nose and thin lips. |
+| 5 | `oval-feature-donor-d.png` | The oval head with round open eyes, a small **button nose** (short, round tip) and full lips. |
+| 6 | `oval-feature-donor-e.png` | The oval head with wide-set eyes, an **arched nose** (a visible bend in the bridge, lit from the side) and a narrow mouth. |
+| 7 | `old-woman-base-clean.png` | The oval head at about 65: lined brow, hollow cheeks, a softer jaw. The feature areas cleared as in 1. |
+| 8 | `old-man-base-clean.png` | The man's head at about 65, the same way. |
+
+**For all eight:**
+- Edit from the existing pictures, so the head does not move: 3, 5, 6 and 7 from `oval-base-clean.png`, 2, 4 and 8 from number 1. Keep 1278 x 1230 px, the same scale, and a transparent background. Claude can correct a small shift, not a different head.
+- The eyes' line, the nose's root and the mouth's line stay at the heights they have in `faces/valedorn-woman.png`, except where the nose itself is longer or shorter.
+- The same soft paint as `oval-base-clean.png` and the same light from the upper left. No ink outlines: the older studies have them, and their features do not mix with this plate.
+- The same warm medium skin. The game recolours it.
+- A straight front view, a relaxed closed mouth, level brows. No hair, beard, stubble, scars, moles or clothes.
+- Add each file to `modular-face/SOURCES.md` with its tool, prompt, date and SHA-256.
+
+**What it costs.** See the budget table in `docs/changes/p14-09.md`: all eight fit.
 
 _Written 2026-12-14 by Claude on `claude/p14-09-studies`. The owner chose this split: an agent with an image tool (ChatGPT/Codex, who made the handoff's studies) paints the images; Claude traces, fits and wires them into the game._
 

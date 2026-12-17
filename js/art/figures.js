@@ -507,7 +507,11 @@
   }
 
   /** A ruler's circlet over whatever the head wears. */
-  function crown(ctx, view) {
+  function crown(ctx, view, circlet) {
+    if (circlet) {
+      sh(ctx, view === 'side' ? 'M-13 -88 Q-2 -86 9 -89 L9 -86 Q-2 -83 -13 -85Z' : 'M-13 -89 Q0 -86 13 -89 L13 -86 Q0 -83 -13 -86Z', PAL.gold, 1);
+      return;
+    }
     if (view === 'side') sh(ctx, 'M-14 -88 L-13 -97 L-8 -92 L-3 -99 L2 -92 L7 -97 L9 -88 Q-2 -86 -14 -88Z', PAL.gold, 1.3);
     else sh(ctx, 'M-13 -88 L-14 -98 L-7 -93 L0 -101 L7 -93 L14 -98 L13 -88 Q0 -86 -13 -88Z', PAL.gold, 1.3);
   }
@@ -526,7 +530,7 @@
     if (view === 'side') headSide(ctx, L, F, P);
     else headFront(ctx, L, F, view === 'back', P);
     headgear(ctx, L, F, view, P.t || 0);
-    if (L.crown) crown(ctx, view);
+    if (L.crown) crown(ctx, view, L.crown === 'circlet');
     ctx.restore();
   }
 
