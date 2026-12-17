@@ -1,8 +1,8 @@
-"""P14-09: a clean head plate and interchangeable facial features, traced into Canvas vector records.
+"""P14-09: clean head plates and interchangeable facial features, traced into Canvas vector records.
 
-Inputs (offline, art-work/p14-09/): the clean oval plate and two feature donors painted on the same head.
-1. Register each donor onto the plate (an affine fit of the silhouettes).
-2. For each feature group (eyes with brows, nose, mouth) cut an anatomical mask, the same for both donors,
+Inputs (offline, art-work/p14-09/): the clean plates (an oval woman, a man) and feature donors painted on them.
+1. Register each donor onto its plate (an affine fit of the silhouettes).
+2. For each feature group (eyes with brows, nose, mouth) cut an anatomical mask, shared by the donors,
    and blend the donor's paint into the plate across it (Poisson blending), so the skin at the mask's edge
    is the plate's own and the part sits on any plate of the same base without a seam.
 3. Trace the plate and each part with the same native frame and scale. A part keeps its placement on the
@@ -24,13 +24,36 @@ from trace_study import paint_layers, trace
 FRAME = (516, 730)  # the face profile's bounds: the same native size as the other face studies
 FEATHER = 9  # source px: the soft edge each part is drawn with (Canvas shadowBlur at native scale)
 
-DONORS = {'a': 'faces/valedorn-woman.png', 'b': 'modular-face/oval-feature-donor-b.png'}
-PLATE = 'modular-face/oval-base-clean.png'
-# The pilot's ids (P14-09-MODULAR-FACES.md): donor A almond/straight/natural, donor B hooded/broad/thin.
+# Each donor is registered onto the plate it was painted on. The ids are the appearance contract's.
+PLATES = {'oval': 'modular-face/oval-base-clean.png', 'man': 'modular-face/man-base-clean.png'}
+DONORS = {
+    'a': ('oval', 'faces/valedorn-woman.png'),
+    'b': ('oval', 'modular-face/oval-feature-donor-b.png'),
+    'c': ('oval', 'modular-face/oval-feature-donor-c.png'),
+    'man-a': ('man', 'modular-face/man-donor-a.png'),
+}
+# A base's parts: group -> {id: donor}. The oval's are named by the id alone; another base's carry its
+# name ('man-almond'), because a part's edge is the skin of the plate it was blended into. A base may
+# borrow a donor painted on another plate (the man's long nose): the heads share their landmarks.
 PARTS = {
-    'eyes': {'a': 'almond', 'b': 'hooded'},
-    'nose': {'a': 'straight', 'b': 'broad'},
-    'mouth': {'a': 'natural', 'b': 'thin'},
+    'oval': {
+        'eyes': {'almond': 'a', 'hooded': 'b', 'downturned': 'c'},
+        'nose': {'straight': 'a', 'broad': 'b', 'long': 'c'},
+        'mouth': {'natural': 'a', 'thin': 'b', 'wide': 'c'},
+    },
+    'man': {
+        'eyes': {'almond': 'man-a'},
+        'nose': {'straight': 'man-a', 'broad': 'b', 'long': 'c'},
+        'mouth': {'natural': 'man-a'},
+    },
+}
+# Small corrections that put a donor's features on the shared lines (source px): y' = about + (y - about) *
+# scale + shift. Donor C's eyes and mouth sit lower than the others', and its nose reached the lips of
+# every other mouth; at 94% it still ends 25 px below donor A's.
+ADJUST = {
+    ('c', 'eyes'): (0, 1, -9),
+    ('c', 'nose'): (560, 0.94, 0),
+    ('c', 'mouth'): (0, 1, -20),
 }
 
 
@@ -114,6 +137,28 @@ def masks(size):
     return {'eyes': eyes, 'nose': nose, 'mouth': mouth}
 
 
+def zone(zones, key, group):
+    """The feature zone a donor's part is cut with: the shared one, or a wider one its paint needs."""
+    size = zones[group].shape
+    if (key, group) == ('c', 'mouth'):  # the wide mouth's corners
+        return blob([(450, 852), (530, 806), (639, 798), (748, 806), (828, 852), (760, 902), (639, 922), (518, 902)], size)
+    if (key, group) == ('man-a', 'eyes'):  # the man's heavier, longer brows
+        return np.maximum(
+            blob([(314, 462), (410, 408), (540, 412), (612, 470), (616, 540), (590, 600), (470, 622), (352, 596), (300, 530)], size),
+            blob([(964, 462), (868, 408), (738, 412), (666, 470), (662, 540), (688, 600), (808, 622), (926, 596), (978, 530)], size))
+    return zones[group]
+
+
+def adjusted(donor, key, group):
+    """The donor with its group moved onto the shared lines (ADJUST)."""
+    if (key, group) not in ADJUST:
+        return donor
+    about, scale, shift = ADJUST[key, group]
+    h, w = donor.shape[:2]
+    m = np.array([[1, 0, 0], [0, scale, about * (1 - scale) + shift]], np.float32)
+    return cv2.warpAffine(donor, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+
 def blend(donor, plate, mask):
     """The donor's paint inside the mask, carried onto the plate's skin at the edge.
 
@@ -147,21 +192,32 @@ def blend(donor, plate, mask):
 
 # Landmarks marked by hand on the registered donors (source px): each iris's centre and radius.
 # The dark flecks (review of 1b798e4): pigment islands under this many native px merge into their
-# surroundings before tracing. The eyes keep theirs (the lashes are fine strokes).
-ISLANDS = {'plate': 30, 'eyes': 0, 'nose': 40, 'mouth': 40}
-IRISES = {'a': [(479, 534, 29), (787, 533, 29)], 'b': [(477, 532, 28), (787, 532, 28)]}
+# surroundings before tracing. The eyes keep theirs (the lashes are fine strokes), and the mouth nearly
+# all: at 40 the line between the lips, two pixels thick, broke into steps.
+ISLANDS = {'plate': 30, 'eyes': 0, 'nose': 40, 'mouth': 12}
+# The last number is the upper lid's edge over the iris: no eye colour goes above it.
+IRISES = {'a': [(479, 534, 29, 516), (787, 533, 29, 516)], 'b': [(477, 537, 28, 523), (787, 537, 28, 523)],
+          'c': [(475, 536, 30, 518), (793, 536, 30, 518)], 'man-a': [(480, 533, 28, 514), (784, 533, 28, 514)]}
 
 
 class Native:
     """The crop and scale shared by the plate and its parts (the plate's silhouette, fitted to FRAME)."""
 
-    def __init__(self, plate):
+    def __init__(self, plate, like=None):
         a = plate[:, :, 3] > 135 / 255
         ys, xs = np.where(a)
         self.x0, self.y0 = max(0, xs.min() - 4), max(0, ys.min() - 4)
         self.x1, self.y1 = xs.max() + 5, ys.max() + 5
         w, h = self.x1 - self.x0, self.y1 - self.y0
         self.s = min(FRAME[0] / w, FRAME[1] / h)
+        if like:
+            # Another base at the first one's scale, top and middle, as wide and as tall as it needs: its
+            # features land where the first one's do, and only its neck ends lower.
+            self.s, self.y0 = like.s, like.y0
+            middle = (like.x0 + like.x1) / 2
+            side = max(middle - self.x0, self.x1 - middle)
+            self.x0, self.x1 = int(np.floor(middle - side)), int(np.ceil(middle + side))
+            w, h = self.x1 - self.x0, self.y1 - self.y0
         self.size = (int(w * self.s), int(h * self.s))
 
     def box(self, x0, y0, x1, y1):
@@ -264,53 +320,59 @@ def main():
     parser.add_argument('--proof', type=Path, help='write blended raster proofs here (local review only)')
     args = parser.parse_args()
 
-    plate = load(args.source, PLATE)
-    donors = {k: register(load(args.source, rel), plate) for k, rel in DONORS.items()}
-    size = plate.shape[:2]
+    plates = {k: load(args.source, rel) for k, rel in PLATES.items()}
+    donors = {k: register(load(args.source, rel), plates[base]) for k, (base, rel) in DONORS.items()}
+    size = plates['oval'].shape[:2]
     zones = masks(size)
-    native = Native(plate)
+    natives = {'oval': Native(plates['oval'])}
+    natives['man'] = Native(plates['man'], natives['oval'])
     meta = {'plate': {}, 'parts': {}}
 
-    # The plates: the clean oval and the square jaw fitted from it, in one native frame (the oval's).
+    def proof(name, rgba):
+        if args.proof:
+            args.proof.mkdir(parents=True, exist_ok=True)
+            Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8)).save(args.proof / f'{name}.png')
+
+    # The plates: the clean oval, the square jaw fitted from it (in the oval's frame) and the man.
     (args.out / 'heads').mkdir(parents=True, exist_ok=True)
-    for shape, source in (('oval', plate), ('square', square_plate(plate))):
+    heads = (('oval', 'oval', plates['oval']), ('square', 'oval', square_plate(plates['oval'])), ('man', 'man', plates['man']))
+    for name, base, source in heads:
+        native = natives[base]
         rgba = native.image(source)
         alpha = rgba[:, :, 3] > 115
         record = {'width': native.size[0], 'height': native.size[1], 'silhouette': trace(alpha, 8)}
         record['underpaint'], record['layers'] = layers_of(rgba, alpha, 80, 14, 12, ISLANDS['plate'])
-        write_study(args.out / 'heads' / f'{shape}.json', record)
-        meta['plate'][shape] = {'midtone': midtone(rgba, alpha), 'size': native.size, 'scale': native.s, 'origin': (int(native.x0), int(native.y0))}
-        if args.proof:
-            args.proof.mkdir(parents=True, exist_ok=True)
-            Image.fromarray((np.clip(source, 0, 1) * 255).astype(np.uint8)).save(args.proof / f'head-{shape}.png')
+        write_study(args.out / 'heads' / f'{name}.json', record)
+        meta['plate'][name] = {'midtone': midtone(rgba, alpha), 'size': native.size, 'scale': native.s, 'origin': (int(native.x0), int(native.y0))}
+        proof(f'head-{name}', source)
 
-    for group, ids in PARTS.items():
-        (args.out / group).mkdir(parents=True, exist_ok=True)
-        mask = zones[group]
-        reach = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * FEATHER + 5, 2 * FEATHER + 5)))
-        ys, xs = np.where(reach > 0)
-        box = native.box(xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
-        for key, pid in ids.items():
-            donor, warp = donors[key]
-            painted = blend(donor, plate, mask)
-            full = np.dstack([painted, plate[:, :, 3:4]])
-            region = native.image(full, box)
-            hard = native.image(np.dstack([np.zeros(size + (3,), np.float32), (reach > 0).astype(np.float32)[..., None]]), box)[:, :, 3] > 127
-            soft = native.image(np.dstack([np.zeros(size + (3,), np.float32), (mask > 0).astype(np.float32)[..., None]]), box)[:, :, 3] > 127
-            hard &= region[:, :, 3] > 115
-            rec = {'id': pid, 'width': int(box[2] - box[0]), 'height': int(box[3] - box[1]),
-                   'placement': [int(box[0]), int(box[1]), int(box[2] - box[0]), int(box[3] - box[1])],
-                   'feather': round(FEATHER * native.s, 2), 'mask': trace(soft, 4), 'silhouette': trace(hard, 4)}
-            if group == 'eyes':
-                found = IRISES[key]
-                rec['irises'] = [[round((x - native.x0) * native.s - box[0], 1), round((y - native.y0) * native.s - box[1], 1),
-                                  round(r * native.s, 1)] for x, y, r in found]
-            rec['underpaint'], rec['layers'] = layers_of(region, hard, 64, 12, 10, ISLANDS[group])
-            write_study(args.out / group / f'{pid}.json', rec)
-            meta['parts'][f'{group}/{pid}'] = {'donor': key, 'placement': rec['placement'], 'warp': np.round(warp, 4).tolist()}
-            if args.proof:
-                args.proof.mkdir(parents=True, exist_ok=True)
-                Image.fromarray((np.clip(full, 0, 1) * 255).astype(np.uint8)).save(args.proof / f'{group}-{pid}.png')
+    for base, groups in PARTS.items():
+        plate, native = plates[base], natives[base]
+        for group, ids in groups.items():
+            (args.out / group).mkdir(parents=True, exist_ok=True)
+            for pid, key in ids.items():
+                mask = zone(zones, key, group)
+                reach = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * FEATHER + 5, 2 * FEATHER + 5)))
+                ys, xs = np.where(reach > 0)
+                box = native.box(xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+                donor, warp = donors[key]
+                painted = blend(adjusted(donor, key, group), plate, mask)
+                full = np.dstack([painted, plate[:, :, 3:4]])
+                region = native.image(full, box)
+                hard = native.image(np.dstack([np.zeros(size + (3,), np.float32), (reach > 0).astype(np.float32)[..., None]]), box)[:, :, 3] > 127
+                soft = native.image(np.dstack([np.zeros(size + (3,), np.float32), (mask > 0).astype(np.float32)[..., None]]), box)[:, :, 3] > 127
+                hard &= region[:, :, 3] > 115
+                rec = {'id': pid, 'width': int(box[2] - box[0]), 'height': int(box[3] - box[1]),
+                       'placement': [int(box[0]), int(box[1]), int(box[2] - box[0]), int(box[3] - box[1])],
+                       'feather': round(FEATHER * native.s, 2), 'mask': trace(soft, 4), 'silhouette': trace(hard, 4)}
+                if group == 'eyes':
+                    rec['irises'] = [[round((x - native.x0) * native.s - box[0], 1), round((y - native.y0) * native.s - box[1], 1),
+                                      round(r * native.s, 1), round((lid - native.y0) * native.s - box[1], 1)] for x, y, r, lid in IRISES[key]]
+                rec['underpaint'], rec['layers'] = layers_of(region, hard, 64, 12, 10, ISLANDS[group])
+                name = pid if base == 'oval' else f'{base}-{pid}'
+                write_study(args.out / group / f'{name}.json', rec)
+                meta['parts'][f'{group}/{name}'] = {'donor': key, 'placement': rec['placement'], 'warp': np.round(warp, 4).tolist()}
+                proof(f'{group}-{name}', full)
     print(json.dumps(meta, indent=1))
 
 

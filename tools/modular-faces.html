@@ -27,8 +27,14 @@ canvas { display: block; }
 <body>
 <main>
 <h1>Modular faces: the P14-09 pilot</h1>
-<p>Two head plates under the contract's shape ids: the clean oval, and a square jaw fitted from it. Eyes (almond, hooded), nose (straight, broad) and mouth (natural, thin) are separate traced parts under the appearance contract's ids, one placement on both plates. Each cell is one look: the V02 figure's head in front and in profile, the painted portrait at close-up, at 110 px and at the menu's 64 px, and on the right the V02 figure at the town's size (the hero at full zoom).</p>
+<p>Two painted bases, a woman and a man, with separate traced eyes, noses and mouths under the appearance contract's ids. The woman has almond, hooded and downturned eyes, a straight, broad and long nose, and a natural, thin and wide mouth; the man has almond eyes, the same three noses and a natural mouth so far. Every other id is the base's default part shaped by the warp, and the jaw's warp gives the eight face shapes. Each cell is one look: the V02 figure's head in front and in profile, the painted portrait at close-up, at 110 px and at the menu's 64 px, and on the right the V02 figure at the town's size (the hero at full zoom).</p>
 <p id="status">Loading the game's scripts…</p>
+<h2>New: the man, with his three noses and some ids he has no part for yet</h2>
+<div class="grid" id="man"></div>
+<h2>New: downturned eyes, the long nose, the wide mouth</h2>
+<div class="grid" id="donorc"></div>
+<h2>New: the eight face shapes, woman and man (the same parts; only the jaw, cheeks and chin move)</h2>
+<div class="grid" id="jaws"></div>
 <h2>All eight combinations (same head, skin, eyes' colour and expression)</h2>
 <div class="grid" id="combos"></div>
 <h2>Two head shapes, the same parts: oval and square side by side</h2>
@@ -128,6 +134,25 @@ canvas { display: block; }
   }
 
   G.portrait.faces = 'modular';
+  const man = document.getElementById('man');
+  for (const [f, extra, note] of [
+    [{ shape: 'square' }, {}, 'almond/straight/natural: his painted parts'],
+    [{ shape: 'square', nose: 'broad' }, {}, 'broad nose'],
+    [{ shape: 'square', nose: 'long' }, {}, 'long nose'],
+    [{ eyes: 'hooded', nose: 'long', mouth: 'wide' }, {}, 'hooded eyes and wide mouth (warped), long nose'],
+    [{ shape: 'square', expression: 'warm' }, { skin: SKIN.fair, eyes: '#4a6f94' }, 'smiling, fair skin, blue eyes'],
+    [{ shape: 'broad', nose: 'broad', expression: 'scowl' }, { skin: SKIN.deep, eyes: '#493427' }, 'scowling, deep skin, brown eyes'],
+    [{ shape: 'square' }, { beard: '#4a3220', contract: { hairStyle: 'side-part', beardStyle: 'full' } }, 'side part, full beard'],
+    [{ shape: 'long', nose: 'long' }, { helmet: 'kettle', beard: '#4a3220', contract: { beardStyle: 'moustache' } }, 'kettle hat, moustache'],
+  ]) await cell(man, look(f, { female: false, ...extra }), `man · ${f.shape || 'oval'} · ${note}`);
+  const donorc = document.getElementById('donorc');
+  for (const f of [{ eyes: 'downturned' }, { nose: 'long' }, { mouth: 'wide' }, { eyes: 'downturned', nose: 'long', mouth: 'wide' }]) {
+    await cell(donorc, look(f), `woman · ${Object.entries(f).map((e) => e.reverse().join(' ')).join(', ')}`);
+  }
+  const jaws = document.getElementById('jaws');
+  for (const female of [true, false]) {
+    for (const shape of ['oval', 'round', 'tapered', 'square', 'long', 'heart', 'broad', 'chiseled']) await cell(jaws, look({ shape }, { female }), `${female ? 'woman' : 'man'} · ${shape}`);
+  }
   const combos = document.getElementById('combos');
   for (const eyes of ['almond', 'hooded']) {
     for (const nose of ['straight', 'broad']) {

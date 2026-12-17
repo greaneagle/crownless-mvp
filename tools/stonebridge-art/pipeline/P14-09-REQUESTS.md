@@ -8,7 +8,7 @@ This replaces the 18 faces further down. `hair/waves` and `gear/circlet` are don
 
 **Why.** With the parts we have, the painted faces can change, but they all read as the same young woman. Bending the parts covers round and wide-set eyes and every mouth well enough. It does not cover a long, arched or button nose, downturned eyes, a man's face, or age.
 
-**Send the first three, then stop.** Claude fits them and shows them before the rest is painted.
+**Send the first three, then stop.** Claude fits them and shows them before the rest is painted. _(1 to 3 arrived and are fitted, 2026-12-17. 4 to 8 wait for the owner's word.)_
 
 | # | File under `art-work/p14-09/modular-face/` | What |
 |---|---|---|

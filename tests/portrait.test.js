@@ -152,21 +152,27 @@ test('every painted face part has one contract id and a V02 counterpart, and fit
   const v02 = { eyes: CL.gfx.v02.EYES, nose: CL.gfx.v02.NOSES, mouth: CL.gfx.v02.LIPS };
   assert.deepEqual([...CL.gfx.portrait.PARTS], ['eyes', 'nose', 'mouth']);
   for (const h of CL.gfx.portrait.HEADS) assert.ok(I.heads[h], `heads/${h}`);
-  const plate = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', 'heads', 'oval.json'), 'utf8'));
-  // Every head plate shares the oval's frame, so one placement fits each part to all of them.
+  const record = (group, id) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', group, `${id}.json`), 'utf8'));
+  const plates = { oval: record('heads', 'oval'), man: record('heads', 'man') };
+  assert.deepEqual([...CL.gfx.portrait.BASES], ['oval', 'man']);
+  // A plate is a base, or a contract shape in the oval's frame, so one placement fits each part to all of a base's.
   for (const h of CL.gfx.portrait.HEADS) {
+    if (h === 'man') continue;
     assert.ok(C.FACE_SHAPES.includes(h), `heads/${h} is a contract face shape`);
     assert.ok(CL.gfx.v02.FACE_SHAPES.includes(h), `heads/${h} has a V02 head`);
-    const r = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', 'heads', `${h}.json`), 'utf8'));
-    assert.deepEqual([r.width, r.height], [plate.width, plate.height], `heads/${h} keeps the plate's frame`);
+    const r = record('heads', h);
+    assert.deepEqual([r.width, r.height], [plates.oval.width, plates.oval.height], `heads/${h} keeps the plate's frame`);
   }
   for (const group of CL.gfx.portrait.PARTS) {
     const list = Object.keys(I[group] || {});
     assert.ok(list.length >= 2, `${group}: two parts at least`);
-    for (const id of list) {
+    for (const name of list) {
+      const base = name.startsWith('man-') ? 'man' : 'oval';
+      const id = name.replace('man-', '');
+      const plate = plates[base];
       assert.ok(ids[group].includes(id), `${group}/${id} is a contract id`);
       assert.ok(v02[group][id], `${group}/${id} has a V02 counterpart`);
-      const r = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', group, `${id}.json`), 'utf8'));
+      const r = record(group, name);
       const [x, y, w, h] = r.placement;
       assert.ok(x >= 0 && y >= 0 && x + w <= plate.width && y + h <= plate.height, `${group}/${id} sits on the plate`);
       assert.equal(w, r.width, `${group}/${id} keeps the plate's scale`);
@@ -202,10 +208,31 @@ test('a modular plan takes the plate and a part per group: the chosen id, else t
   assert.equal(sq.study, 'square+hooded+broad+thin');
   assert.deepEqual({ ...sq.features }, { ...p.features }, 'switching the head keeps the chosen parts');
   assert.deepEqual(parts(plan({ shape: 'round', nose: 'broad' })), ['heads/oval', 'eyes/almond', 'nose/broad', 'mouth/natural']);
+  // A man takes the man's plate and the man's parts; an id his set lacks takes his default, never the woman's.
+  const man = (face) => P.plan({ seed: 3, female: false, contract: contract(face) }, { role: 'hero', faces: 'modular' });
+  assert.deepEqual(parts(man({ shape: 'square', nose: 'long' })), ['heads/man', 'eyes/man-almond', 'nose/man-long', 'mouth/man-natural']);
+  const m = man({ eyes: 'downturned', mouth: 'wide' });
+  assert.deepEqual(parts(m), ['heads/man', 'eyes/man-almond', 'nose/man-straight', 'mouth/man-natural']);
+  assert.deepEqual({ ...m.exact }, { eyes: false, nose: true, mouth: false });
   // The switch for the whole page (the pilot's) and its absence.
   P.faces = 'modular';
   assert.deepEqual(parts(plan({}, {})), ['heads/oval', 'eyes/almond', 'nose/straight', 'mouth/natural']);
   P.faces = 'studies';
+});
+
+test('every face the contract allows has its records on the modular heads', () => {
+  const { CL } = loadGame();
+  const P = CL.gfx.portrait;
+  const C = CL.character;
+  for (const female of [true, false])
+    for (const shape of C.FACE_SHAPES)
+      for (const eyes of C.EYE_SHAPES)
+        for (const nose of C.NOSES)
+          for (const mouth of C.MOUTHS) {
+            const p = P.plan({ seed: 3, female, contract: { hairStyle: 'bald', beardStyle: 'clean', markings: [], face: { shape, eyes, nose, mouth, expression: 'easy' } } }, { role: 'hero', faces: 'modular' });
+            assert.equal(p.parts.length, 4);
+            for (const [g, id] of p.parts) assert.ok(CL.gfx.vectors.has(g, id), `${g}/${id}`);
+          }
 });
 
 test('the image caches are bounded: data URLs by count and size', () => {

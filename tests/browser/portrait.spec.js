@@ -170,7 +170,12 @@ test('modular faces: the plate and its parts load; each swap fetches and repaint
   seen.records.length = 0;
   const e = await paint({ shape: 'square', eyes: 'almond', nose: 'straight', mouth: 'natural' });
   expect(seen.records).toEqual(['heads/square.json']);
-  const head = await game(
+  // A shape without a plate moves the jaw in code: nothing fetched, and the face's middle stays too.
+  seen.records.length = 0;
+  const f = await paint({ shape: 'tapered', eyes: 'almond', nose: 'straight', mouth: 'natural' });
+  expect(seen.records).toEqual([]);
+  const moved = (i, j) =>
+    game(
     page,
     (_CL, [i, j]) => {
       const x = window.__faces[i];
@@ -188,9 +193,11 @@ test('modular faces: the plate and its parts load; each swap fetches and repaint
         }
       return { inner, outer };
     },
-    [a, e],
+    [i, j],
   );
-  expect(head.outer).toBeGreaterThan(300);
-  expect(head.inner).toBeLessThan(head.outer * 0.05);
+  for (const head of [await moved(a, e), await moved(a, f)]) {
+    expect(head.outer).toBeGreaterThan(300);
+    expect(head.inner).toBeLessThan(head.outer * 0.05);
+  }
   expect(seen.images).toEqual([]);
 });
