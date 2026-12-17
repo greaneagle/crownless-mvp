@@ -211,7 +211,7 @@
   // ---- Props ----
 
   /** A fence from (x1, y1) to (x2, y2): posts and two rails. */
-  function fence(ctx, x1, y1, x2, y2, s = 1) {
+  function fence(ctx, x1, y1, x2, y2, s = 1, pal = PAL) {
     const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / (16 * s)));
     ctx.strokeStyle = STYLE.outline;
     ctx.lineWidth = 3.4 * s;
@@ -222,14 +222,14 @@
       ctx.lineTo(x2, y2 - h * s);
     }
     ctx.stroke();
-    ctx.strokeStyle = PAL.wood;
+    ctx.strokeStyle = pal.wood;
     ctx.lineWidth = 1.8 * s;
     ctx.stroke();
     for (let i = 0; i <= n; i++) {
       const px = x1 + ((x2 - x1) * i) / n;
       const py = y1 + ((y2 - y1) * i) / n;
       rrect(ctx, px - 1.8 * s, py - 13 * s, 3.6 * s, 13 * s, 1 * s);
-      fillLine(ctx, PAL.woodShade, STYLE.line * 0.8);
+      fillLine(ctx, pal.woodShade, STYLE.line * 0.8);
     }
     ctx.lineCap = 'butt';
   }
@@ -481,14 +481,14 @@
   };
 
   /** A town wall run from (x1, y) to (x2, y) with crenellations, and optional towers at the ends. */
-  function cityWall(ctx, x1, y, x2, s = 1, h = 30) {
+  function cityWall(ctx, x1, y, x2, s = 1, h = 30, pal = PAL) {
     const H = h * s;
     const T = 8 * s;
     ctx.fillStyle = STYLE.shadow;
     ctx.fillRect(x1 + 5, y, x2 - x1, 8 * s);
     poly(ctx, [x1, y, x1, y - H, x2, y - H, x2, y]);
-    fillLine(ctx, PAL.stoneShade);
-    ctx.fillStyle = PAL.stone;
+    fillLine(ctx, pal.stoneShade);
+    ctx.fillStyle = pal.stone;
     ctx.fillRect(x1 + 1, y - H - T, x2 - x1 - 2, T);
     ctx.strokeStyle = STYLE.outline;
     ctx.lineWidth = STYLE.line;
@@ -496,9 +496,9 @@
     // Merlons along the walk.
     for (let xx = x1 + 3 * s; xx < x2 - 6 * s; xx += 12 * s) {
       rrect(ctx, xx, y - H - T - 6 * s, 7 * s, 7 * s, 1 * s);
-      fillLine(ctx, PAL.stone, STYLE.line * 0.8);
+      fillLine(ctx, pal.stone, STYLE.line * 0.8);
     }
-    ctx.strokeStyle = tone(PAL.stoneShade, -0.12);
+    ctx.strokeStyle = tone(pal.stoneShade, -0.12);
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let row = 1; row * 9 * s < H; row++) {
@@ -511,14 +511,14 @@
   }
 
   /** A round tower with a conical roof (or a flat crenellated top when `cap` is 'flat'). */
-  function tower(ctx, x, y, s = 1, h = 54, r = 15, roof = 'slate', cap = 'cone', t = 0, side = null) {
+  function tower(ctx, x, y, s = 1, h = 54, r = 15, roof = 'slate', cap = 'cone', t = 0, side = null, pal = PAL) {
     const H = h * s;
     const Rr = r * s;
     ctx.fillStyle = STYLE.shadow;
     poly(ctx, [x + Rr, y, x + Rr + H * 0.35, y + H * 0.08, x + Rr + H * 0.3, y - H * 0.35, x + Rr * 0.6, y - H * 0.5]);
     ctx.fill();
     ellipse(ctx, x, y, Rr, Rr * 0.42);
-    fill(ctx, PAL.stoneShade);
+    fill(ctx, pal.stoneShade);
     ctx.beginPath();
     ctx.moveTo(x - Rr, y);
     ctx.lineTo(x - Rr, y - H);
@@ -526,21 +526,21 @@
     ctx.lineTo(x + Rr, y);
     ctx.ellipse(x, y, Rr, Rr * 0.42, 0, 0, Math.PI);
     ctx.closePath();
-    fillLine(ctx, PAL.stone);
-    ctx.fillStyle = PAL.stoneShade;
+    fillLine(ctx, pal.stone);
+    ctx.fillStyle = pal.stoneShade;
     ctx.fillRect(x + Rr * 0.3, y - H, Rr * 0.7, H + Rr * 0.3);
     // A slit window.
     rrect(ctx, x - 1.6 * s, y - H * 0.6, 3.2 * s, 8 * s, 1.5 * s);
-    fill(ctx, PAL.window);
+    fill(ctx, pal.window);
     if (cap === 'flat') {
       ellipse(ctx, x, y - H, Rr * 1.1, Rr * 0.45);
-      fillLine(ctx, PAL.stone);
+      fillLine(ctx, pal.stone);
       for (let i = -2; i <= 2; i++) {
         rrect(ctx, x + i * Rr * 0.42 - 3 * s, y - H - 5 * s + Math.abs(i) * 0.8 * s, 6 * s, 6 * s, 1 * s);
-        fillLine(ctx, PAL.stone, STYLE.line * 0.8);
+        fillLine(ctx, pal.stone, STYLE.line * 0.8);
       }
     } else {
-      const [rc, rs] = ROOFS[roof];
+      const [rc, rs] = pal.roofs?.[roof] || ROOFS[roof];
       poly(ctx, [x - Rr * 1.25, y - H + 2 * s, x, y - H - Rr * 2.4, x + Rr * 1.25, y - H + 2 * s]);
       fillLine(ctx, rc);
       poly(ctx, [x, y - H - Rr * 2.4, x + Rr * 1.25, y - H + 2 * s, x + Rr * 0.2, y - H + 2 * s]);
@@ -550,13 +550,13 @@
   }
 
   /** A covered wagon (the merchant's): two wheels, a bed and a cloth hood; `t` turns the wheels. */
-  function wagon(ctx, x, y, s = 1, dir = 1, t = 0, hood = PAL.cloth) {
+  function wagon(ctx, x, y, s = 1, dir = 1, t = 0, hood = PAL.cloth, pal = PAL) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(dir * s, s);
     shadow(ctx, 2, 0, 22, 5, 10);
     rrect(ctx, -18, -15, 36, 9, 2);
-    fillLine(ctx, PAL.wood);
+    fillLine(ctx, pal.wood);
     ctx.beginPath();
     ctx.moveTo(-17, -15);
     ctx.lineTo(-17, -26);
@@ -576,7 +576,7 @@
       ctx.lineTo(hx, -15);
     }
     ctx.stroke();
-    ctx.strokeStyle = PAL.timber;
+    ctx.strokeStyle = pal.timber;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(18, -9);
@@ -584,8 +584,8 @@
     ctx.stroke();
     for (const wx of [-10, 10]) {
       ellipse(ctx, wx, -5, 6, 6);
-      fillLine(ctx, PAL.woodShade);
-      ctx.strokeStyle = PAL.wood;
+      fillLine(ctx, pal.woodShade);
+      ctx.strokeStyle = pal.wood;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       for (let k = 0; k < 3; k++) {

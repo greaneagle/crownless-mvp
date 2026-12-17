@@ -648,22 +648,28 @@
     if (side) G.banner(ctx, x, y - (h + r * 2.3) * s, s * 0.8, side, t, 18);
   }
 
+  /** P14-11: a crowned tree's colours by variant (the map's woods; a weathered town's own trees are `wornTree`). */
+  const TREE = {
+    original: { trunk: SPAL.trunk, crown: SPAL.crown, light: SPAL.crownLight, dark: SPAL.crownDark, birch: '#93ae60', pine: ['#5f8a52', '#52774a', '#36573b'] },
+    weathered: { trunk: '#66503b', crown: '#66703f', light: '#858a55', dark: '#48522f', birch: '#8f8d58', pine: ['#5b6a4a', '#4e5d42', '#374433'] },
+  };
   /** A rounded tree: a trunk with a fork, a bumpy crown, a lit lobe and a shaded one. */
-  function tree(ctx, x, y, s = 1, seed = 1, kind = 'broad', sway = 0) {
+  function tree(ctx, x, y, s = 1, seed = 1, kind = 'broad', sway = 0, variant = 'original') {
+    const T = TREE[variant] || TREE.original;
     const r = G.rng(seed * 17 + 3);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(s, s);
     const h = 40 + r() * 7;
     shadow(ctx, 0, 0, 20, 5.5);
-    poly(ctx, [-4.5, 0, -3, -17, -10, -26, -6, -27.5, 0, -20, 6, -29, 9.5, -27, 3.6, -15, 4.5, 0], SPAL.trunk, 1.4);
-    line(ctx, [-6, 1, -4.5, -2, -1, 0, 3, -2, 6, 1], SPAL.trunk, 1.2);
+    poly(ctx, [-4.5, 0, -3, -17, -10, -26, -6, -27.5, 0, -20, 6, -29, 9.5, -27, 3.6, -15, 4.5, 0], T.trunk, 1.4);
+    line(ctx, [-6, 1, -4.5, -2, -1, 0, 3, -2, 6, 1], T.trunk, 1.2);
     if (kind === 'pine') {
       for (let i = 0; i < 3; i++) {
         const yy = -h - 6 + i * 11;
         const ww = 12 + i * 4;
-        poly(ctx, [-ww, yy + 22, sway * 4, yy, ww, yy + 22], i === 0 ? '#5f8a52' : '#52774a', 1.4);
-        poly(ctx, [sway * 4, yy, ww, yy + 22, 3, yy + 22], '#36573b', 0);
+        poly(ctx, [-ww, yy + 22, sway * 4, yy, ww, yy + 22], i === 0 ? T.pine[0] : T.pine[1], 1.4);
+        poly(ctx, [sway * 4, yy, ww, yy + 22, 3, yy + 22], T.pine[2], 0);
       }
       ctx.restore();
       return;
@@ -685,10 +691,10 @@
       }
     }
     ctx.closePath();
-    paint(ctx, kind === 'birch' ? '#93ae60' : SPAL.crown, 1.6);
-    oval(ctx, cx - 4.5, cy - 5, R * 0.62, R * 0.44, SPAL.crownLight);
-    oval(ctx, cx + 6, cy + 7, R * 0.46, R * 0.32, SPAL.crownDark);
-    for (let i = 0; i < 3; i++) line(ctx, [cx - 8 + i * 7, cy - 1 + (i % 2) * 5, cx - 6 + i * 7, cy + 1 + (i % 2) * 5], SPAL.crownDark, 1);
+    paint(ctx, kind === 'birch' ? T.birch : T.crown, 1.6);
+    oval(ctx, cx - 4.5, cy - 5, R * 0.62, R * 0.44, T.light);
+    oval(ctx, cx + 6, cy + 7, R * 0.46, R * 0.32, T.dark);
+    for (let i = 0; i < 3; i++) line(ctx, [cx - 8 + i * 7, cy - 1 + (i % 2) * 5, cx - 6 + i * 7, cy + 1 + (i % 2) * 5], T.dark, 1);
     ctx.restore();
   }
 
