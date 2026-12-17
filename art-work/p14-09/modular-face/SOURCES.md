@@ -105,3 +105,53 @@ Edit the attached source head plate for Crownless modular facial-feature tracing
 ### Prompt
 
 Edit the attached source head plate for Crownless modular facial-feature tracing. Match the exact straight-on camera angle, front view, head scale, framing, scalp position, ear position, short neck, and warm medium skin of the source. Keep all of the head and neck within the 1278×1230 canvas, with actual alpha transparency around it. The source's soft matte painted tempera finish and gentle light from upper left should remain consistent. No dark ink outlines, hair, beard, stubble, scars, moles, clothing, accessories, props, shoulders, text, or framing border. Age the same man to about 65. Keep the broad male skull, brow ridge, short thicker neck, and head placement. Use deeper but soft forehead lines, restrained hollowing of the cheeks and softly rounded older jaw corners, with slight looseness below the chin. Maintain the recognizably wider masculine jaw relative to the aged oval woman. Make a technically clean skin-only plate with brows, eyes, eyelids, nose, nostrils, lips, and mouth line completely absent. Keep the central eye, nose and mouth attachment zones free of hard details, creases, impressions or holes. Suggest age through fine soft forehead lines above the brow zone, slight temple recession and restrained peripheral creases, subtly hollow cheeks and a softened jawline. Maintain useful broad skin planes and look recognizably about 65. Keep the ears aligned and the neck short.
+
+## old-woman-donor-a.png
+
+- Generated on 2026-12-17 with ChatGPT ImageGen. The tool did not disclose a model version.
+- Edited from `old-woman-base-clean.png`. Transparent PNG, 1278 × 1230.
+- SHA-256: 942d21b7d2584b03c25410faf56dfe30b5695feff4ff51caef89441e7df8f445
+
+### Prompt
+
+Edit the attached exact source head plate for Crownless modular facial-feature tracing. Add aged features to this exact same bare head. Preserve head registration on the 1278×1230 pixel canvas, exact scale and center, frontal pose, skull, jaw, ears, short neck, existing wrinkles and hollow cheeks, original warm medium skin, subtle soft painterly finish and soft upper-left light. Keep true alpha transparency and the head's existing outer silhouette. Eye centers around y=535, nose root around the eye line, nose tip around y=730, mouth closure around y=855. Straight forward gaze with muted olive irises, lips closed, relaxed expression, near-level brows, no frown. Keep the person's appearance about 65. No hair, beard, stubble, scars, moles, jewelry, clothes, shoulder, ink outlines, or props. Paint almond eyes with slightly drooping, finely creased upper lids, visible soft bags and crow's feet, thin pale brows with grey strands, a straight nose, and mature thin natural lips with fine vertical lines above the upper lip and naturally slightly downturned corners, keeping a neutral resting expression.
+
+## old-woman-donor-b.png
+
+- Generated on 2026-12-17 with ChatGPT ImageGen. The tool did not disclose a model version.
+- Edited from `old-woman-base-clean.png`. Transparent PNG, 1278 × 1230.
+- SHA-256: d8a0074d9bb2557cd9bb88419e52b6cb462388b66d2276457ea4683ae1fa2b5f
+
+### Prompt
+
+Edit the attached exact source head plate for Crownless modular facial-feature tracing. Add aged features to this exact same bare head. Preserve head registration on the 1278×1230 pixel canvas, exact scale and center, frontal pose, skull, jaw, ears, short neck, existing wrinkles and hollow cheeks, original warm medium skin, subtle soft painterly finish and soft upper-left light. Keep true alpha transparency and the head's existing outer silhouette. Eye centers around y=535, nose root around the eye line, nose tip around y=730, mouth closure around y=855. Straight forward gaze with muted olive irises, lips closed, relaxed expression, near-level brows, no frown. Keep the person's appearance about 65. No hair, beard, stubble, scars, moles, jewelry, clothes, shoulder, ink outlines, or props. Paint noticeably hooded older eyes with the heavy upper lid fold low over the irises, subtle soft bags, fine creases and pale grey level brows. Give her a visibly broad nose and very thin mature lips, narrower in fullness than natural thin lips, closed and neutral with fine surrounding age lines.
+
+## old-man-donor-a.png
+
+- Generated on 2026-12-17 with ChatGPT ImageGen. The tool did not disclose a model version.
+- Edited from `old-man-base-clean.png`. Transparent PNG, 1278 × 1230.
+- SHA-256: a4235bf3598368035b54dfdd6de0ee13d62a21e735d0bebcca3da4bcca55a697
+
+### Prompt
+
+Edit the attached exact source head plate for Crownless modular facial-feature tracing. Add aged features to this exact same bare head. Preserve head registration on the 1278×1230 pixel canvas, exact scale and center, frontal pose, skull, jaw, ears, short neck, existing wrinkles and hollow cheeks, original warm medium skin, subtle soft painterly finish and soft upper-left light. Keep true alpha transparency and the head's existing outer silhouette. Eye centers around y=535, nose root around the eye line, nose tip around y=730, mouth closure around y=855. Straight forward gaze with muted olive irises, lips closed, relaxed expression, near-level brows, no frown. Keep the person's appearance about 65. No hair, beard, stubble, scars, moles, jewelry, clothes, shoulder, ink outlines, or props. Paint almond eyes with heavy creased upper lids, soft under-eye bags and crow's feet, bushy greying but level brows, a visibly straight nose with a slightly thicker mature tip, and thin relaxed closed lips with fine lines around them.
+
+## old-man-donor-b.png
+
+- Generated on 2026-12-17 with ChatGPT ImageGen. The tool did not disclose a model version.
+- Edited from `old-man-base-clean.png`. Transparent PNG, 1278 × 1230.
+- SHA-256: aa69f03bd752ce43c093e8a4330d7810d4d2699f58b12520377bc0a0cd93a565
+
+### Prompt
+
+Edit the attached exact source head plate for Crownless modular facial-feature tracing. Add aged features to this exact same bare head. Preserve head registration on the 1278×1230 pixel canvas, exact scale and center, frontal pose, skull, jaw, ears, short neck, existing wrinkles and hollow cheeks, original warm medium skin, subtle soft painterly finish and soft upper-left light. Keep true alpha transparency and the head's existing outer silhouette. Eye centers around y=535, nose root around the eye line, nose tip around y=730, mouth closure around y=855. Straight forward gaze with muted olive irises, lips closed, relaxed expression, near-level brows, no frown. Keep the person's appearance about 65. No hair, beard, stubble, scars, moles, jewelry, clothes, shoulder, ink outlines, or props. Paint distinctly hooded older eyes with the lid fold low over the upper iris, creased lids, bags, crow's feet, and level greying brows. Paint a distinctly broad nose and very thin mature lips with fine lines. Keep the approximately 65-year-old appearance and relaxed closed mouth.
+
+## oval-feature-donor-e-arched.png
+
+- Generated on 2026-12-17 with ChatGPT ImageGen. The tool did not disclose a model version.
+- Edited from `oval-feature-donor-e.png`. Transparent PNG, 1278 × 1230.
+- SHA-256: b94a872d83cd76fe558664a19830ed5a769d630aa9739bef98b6feafedbac38f
+
+### Prompt
+
+Edit only the nose in the supplied exact Crownless donor E portrait, preserving the original pixels and registration everywhere else, especially eyes, brows, cheeks, mouth, head perimeter, ears and neck. Keep the exact 1278×1230 RGBA canvas, same frontal head, same scale, genuine transparent background, original warm-medium skin and softly painted upper-left light. On the nose, replace the straight uninterrupted bridge highlight with a clearly visible convex bump in the upper middle of the bridge, readable from directly in front. Give the bump a short brighter plane on the upper-left shoulder, a visible interruption of the vertical highlight immediately below the bump and a soft right-side shadow there so the bridge reads convex. Turn the tip slightly down without changing head angle or moving the mouth. Restrict changes to the bridge, tip and local nose shading. Keep the style unchanged, with natural anatomy and soft matte painterly shading.
