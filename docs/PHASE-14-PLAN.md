@@ -329,7 +329,7 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 **Brief.** Start from `style.css`, `js/art/ui.js`, `docs/ART-STYLE.md`.
 
-**Done (on its branch, 2026-12-17; the version at merge).**
+**Done (7.16.0, 2026-12-17).**
 - **The look:** the approved navy and gold (D-P11m), gone old. Panels of faded slate hide, stained and scuffed, darker toward the edges, with two brass studs; a tarnished rim, rubbed unevenly; buttons of worn painted board, each with its own stretch of grain; rusty wine for ATTACK and the open tab; cards and fields sunk into the panel.
 - **It follows Settings → Art → Places**, not a setting of its own; the note under Places says so. `CL.settings.apply` calls `G.ui.applyLook`, which sets `data-ui` on the page.
 - **The CSS is one block at the end of `style.css`**, every rule under `:where(:root[data-ui="weathered"])`. It sets only colours, backgrounds and shadows. `:where()` adds no weight, so the rules for chosen, warned and pointed-at things still win.

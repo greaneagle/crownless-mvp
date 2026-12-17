@@ -1,3 +1,11 @@
+## v7.16.0 — The weathered interface (P14-12) · 2026-12-17
+
+### New
+- The menus, buttons and the on-screen controls are weathered to match the towns and the map: scuffed slate panels, tarnished brass, worn painted buttons. Settings → Art → Places: Original shows them as before.
+
+### Under the hood
+- Nothing moved: every panel, button and line of text has the same place and size in both looks, and a test measures it on every key screen.
+
 ## v7.15.0 — The weathered world map (P14-11) · 2026-12-17
 
 ### New

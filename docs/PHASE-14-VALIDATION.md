@@ -143,3 +143,32 @@ The land's bake, once per zoom step (median of 5): desktop 12 → 25 ms at 0.4×
 - `npm test`: 1,291 pass. Lint clean (the 2 old warnings). Full browser suite (10.6 min): 432 passed, 13 skipped, 5 failed: gear ×2, surgeon (phone) and the P11-04 tournament test, which fail on `main` too, and `text-size` at larger text (desktop) once under load, on the passing message (alone it passes 3 of 3).
 
 The `layout.spec.js` test "world map, with the message line showing" fails now and then on `main` too: it checks the passing message after six buttons, and the message's own timer sometimes runs out first. Noted, not fixed.
+
+## P14-12 (7.16.0): the interface
+
+`node scripts/bench-browser.js 8 --surfaces map-fit,town --profiles desktop,phone4x`, two runs each, 7.15.0 and this branch in turn, both Weathered: draw ms.
+
+| Surface | 7.15.0 | P14-12 |
+|---|---|---|
+| Map, fit zoom, desktop | 4.01, 3.77 | 3.82, 3.90 |
+| Stonebridge, desktop | 1.96, 1.95 | 2.17, 2.12 |
+| Map, fit zoom, phone 4× | 19.7, 18.5 | 18.8, 19.0 |
+| Stonebridge, phone 4× | 11.1, 10.7 | 11.2, 11.5 |
+| Battle of 100, desktop | 1.1 | 1.2 |
+| Battle of 100, phone 4× | 6.3 | 6.2 |
+
+Frame times (p50, p95) were the same in both. The two textures are drawn once, at start-up (or when Places is first set to Weathered): 14 ms of work on the desktop, 64 ms on the phone 4×. The browser encodes them in the background and they show after about 0.2 s and 1.3 s; until then the panels are plain.
+
+Phone 4×, the HUD and an open menu repainted every frame (two runs, 7.15.0's look as Original, then Weathered): scrolling a menu 42.9, 43.4 → 40.9, 40.8 fps; the map's HUD 39.0, 39.1 → 40.5, 39.4 fps.
+
+Found and fixed on the branch: with the textures as `data:` text in the variables, a full style pass took 64 ms (0.6 in Original, 1.0 now), and the browser suite took 18 minutes with 20 failures.
+
+Original against 7.15.0 with the canvas hidden: 24 screens (12 at each size), the same pixels wherever the text was the same. The settlement, contracts and Journal screens list random offers, and differ between two runs of 7.15.0 in the same way.
+
+The draw times and this comparison were taken before the textures became `blob:` addresses, and not repeated after it.
+
+- `tests/ui-look.test.js` (new, 3): the block sets only colours, backgrounds and shadows, always under the look's attribute; every text colour in the sheet reads at 4.5:1 on the weathered panels, and the ink on the buttons; the look follows Places and not Figures, and the canvas frames keep their box.
+- `tests/browser/art.spec.js` +1 (desktop and phone): 20 key screens, each measured in both looks in the same frame: every element's box, scroll size, text size, padding and border width are equal, and no image is asked for.
+- The "no image asked for" guards (`art.spec.js`, `portrait.spec.js`) pass over `blob:` as they did `data:`: both are drawn in the page. Anything fetched still fails them.
+- `npm test`: 1,294 pass. Lint clean (the 2 old warnings). Full browser suite (11.6 min): 434 passed, 13 skipped, 5 failed. Gear ×2, surgeon (phone) and archery's "out of arrows" (desktop) fail on `main` too. `opening.spec.js` "a wrong road" (desktop) failed once; repeated, 16 of 16 pass on the branch and on `main`.
+- `text-size`, `map-camera` and `mounted`, three runs each in turn, fail now and then on both sides (the message line's own timer, the saddle bow): 3 failures on the branch, 4 on `main`.
