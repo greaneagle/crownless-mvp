@@ -41,7 +41,7 @@
   const NAMES_MAX = 6; // names kept on one entry
   const MILESTONES_MAX = 5; // P12-20: lines about the company's people on a result screen
   const MILESTONES_KEEP = 40; // P12-22: the campaign's milestones kept in the chronicle (of CHRONICLE_MAX)
-  const KINDS = ['founded', 'begun', 'recruited', 'promoted', 'battle', 'deserted', 'retired', 'quest', 'happening', 'tourney', 'practice', 'business', 'holding', 'allegiance'];
+  const KINDS = ['founded', 'begun', 'recruited', 'promoted', 'battle', 'deserted', 'retired', 'quest', 'happening', 'tourney', 'practice', 'business', 'holding', 'allegiance', 'remark'];
   const HOW = ['fell', 'deserted', 'retired'];
 
   /** @returns {HonourRoll} */
@@ -217,6 +217,8 @@
       }
       case 'tourney':
         return CL.tourney.chronicleText(e);
+      case 'remark': // P13-07: a companion's or soldier's word
+        return `${e.name}: “${e.text}”`;
       case 'business':
         return CL.business.chronicleText(e);
       case 'holding':
@@ -347,6 +349,10 @@
       if (e.kind === 'practice') {
         if (!settlements[e.place] || !Object.hasOwn(CL.content.table('practice').names, e.event)) continue;
         Object.assign(out, { event: e.event, place: e.place, win: Boolean(e.win) });
+      }
+      if (e.kind === 'remark') {
+        if (!str(e.text, 300) || !str(e.name, 40)) continue;
+        Object.assign(out, { who: str(e.who, 40) || 'soldier', name: str(e.name, 40), text: str(e.text, 300) });
       }
       if (e.kind === 'tourney') {
         if (!settlements[e.place] || !['champion', 'final', 'out'].includes(e.result)) continue;

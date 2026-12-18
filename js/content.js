@@ -40,6 +40,7 @@
     'world_events',
     'tournaments',
     'businesses',
+    'remarks', // P13-07 (data/remarks.js)
   ];
 
   /** P9-08: tables a world may leave empty (a sandbox world has no story or walkable town). */

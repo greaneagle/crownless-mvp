@@ -753,3 +753,207 @@ test('P13-04: the plain start skips the rescue (bots, scripts); a lost first fig
   assert.match(errs, /quest q0 skip: unknown item nothing/);
   assert.match(errs, /recruit name needs a person role, not witness/);
 });
+
+// ---- P13-07: the narrative's small words and the remarks table ----
+
+const { newCampaign: newGame } = require('../scripts/simulate-campaign');
+
+/** A campaign past the opening, in Stonebridge, with three soldiers and Sigrun; remarks reset. */
+function wordsGame(seed = 71) {
+  const { CL } = newGame(seed, 'farmhand', { realm: 'valedorn', plain: true });
+  const c = CL.campaign;
+  c.roster.length = 0;
+  for (const t of ['levy', 'levy', 'hunter']) CL.save.addSoldier(c, t);
+  c.roster[0].joined = 5;
+  c.roster[1].joined = 1; // the longest in the company
+  c.roster[2].joined = 3;
+  c.day = 10;
+  Object.assign(c.world, { location: 'stonebridge' });
+  const said = [];
+  CL.ui.message = (m) => said.push(m);
+  return { CL, c, said };
+}
+
+test('P13-07: the condition words: companion, lastBattle, visited, loyalty, motive, region', () => {
+  const { CL, c } = wordsGame();
+  const S = CL.story;
+  // companion: one of the retinue too; fit means with you and unhurt.
+  assert.equal(S.test({ companion: 'sigrun' }, c), false);
+  assert.equal(CL.retinue.join(c, 'sigrun'), true);
+  assert.equal(S.test({ companion: 'sigrun' }, c), true);
+  assert.equal(S.test({ companion: 'sigrun', is: 'fit' }, c), true);
+  CL.retinue.find(c, 'sigrun').woundedUntil = c.day + 2;
+  assert.equal(S.test({ companion: 'sigrun', is: 'fit' }, c), false);
+  assert.equal(S.test({ companion: 'sigrun' }, c), true);
+  CL.retinue.find(c, 'sigrun').woundedUntil = null;
+  // lastBattle: what the last battle was.
+  assert.equal(S.test({ lastBattle: 'won' }, c), false);
+  S.emit('battle', { win: true }, c);
+  assert.equal(S.test({ lastBattle: 'won' }, c), true);
+  S.emit('battle', { win: false }, c);
+  assert.equal(S.test({ lastBattle: 'lost' }, c), true);
+  // visited: a place reached, by id or role; where you stand counts.
+  assert.equal(S.test({ visited: 'eastwatch' }, c), false);
+  S.emit('enter', { settlement: 'eastwatch' }, c);
+  assert.equal(S.test({ visited: 'eastwatch' }, c), true);
+  c.world.location = 'stonebridge';
+  assert.equal(S.test({ visited: '@home' }, c), c.story.cast.home === 'stonebridge' || S.state(c).words.visited.includes(c.story.cast.home));
+  // loyalty: a retinue companion's, at least min.
+  const m = CL.retinue.find(c, 'sigrun');
+  m.loyalty = 70;
+  assert.equal(S.test({ loyalty: { id: 'sigrun', min: 60 } }, c), true);
+  assert.equal(S.test({ loyalty: { id: 'sigrun', min: 80 } }, c), false);
+  assert.equal(S.test({ loyalty: { id: 'livia', min: 0 } }, c), false, 'not with you');
+  // motive: the lord spoken of (a scene's lord, else whoever holds the place you stand in).
+  const pid = Object.keys(c.people).find((p) => CL.nobles.motives(c, p).length);
+  const mv = CL.nobles.motives(c, pid)[0];
+  const other = ['guard', 'glory', 'loyal', 'restless', 'coin', 'land'].find((x) => !CL.nobles.motives(c, pid).includes(x));
+  assert.equal(S.withScope({ lord: pid }, () => S.test({ motive: mv }, c)), true);
+  assert.equal(S.withScope({ lord: pid }, () => S.test({ motive: other }, c)), false);
+  // region: where the company is.
+  const r = CL.world.regionAt(c.world.x, c.world.y, c);
+  assert.ok(r, 'the company stands in a region');
+  assert.equal(S.test({ region: r.id }, c), true);
+  assert.equal(S.test({ region: 'nowhere' }, c), false);
+});
+
+test('P13-07: the placeholder words: veteran, fallen, lastPlace, companion, lord, region', () => {
+  const { CL, c } = wordsGame();
+  const S = CL.story;
+  // {veteran}: one born here with the most battles, else the longest in the company.
+  for (const s of c.roster) s.origin = 'oakford';
+  assert.equal(S.format('{veteran}', c), c.roster[1].name);
+  c.roster[2].origin = 'stonebridge';
+  c.roster[2].record.battles = 4;
+  assert.equal(S.format('{veteran}', c), c.roster[2].name, 'born here comes first (the homecoming)');
+  // {fallen}: the last soldier lost, by name.
+  assert.equal(S.format('{fallen}', c), 'a fallen comrade');
+  const lost = c.roster[0];
+  CL.events.emit(c, 'SoldierKilled', { soldier: lost, encounterName: 'Looters', kills: 0, win: true });
+  assert.equal(S.format('{fallen}', c), lost.name);
+  // {lastPlace}: the last place reached.
+  S.emit('enter', { settlement: 'eastwatch' }, c);
+  assert.equal(S.format('{lastPlace}', c), 'Eastwatch');
+  // {companion}: a companion with you, never the one speaking.
+  assert.equal(S.format('{companion}', c), 'your companion');
+  CL.retinue.join(c, 'sigrun');
+  CL.retinue.join(c, 'livia');
+  assert.equal(S.format('{companion}', c), 'Sigrun Ashfoot');
+  assert.equal(S.withScope({ speaker: 'sigrun' }, () => S.format('{companion}', c)), 'Livia Corvo');
+  // {lord}: a scene's lord, else the holder of the place you stand in.
+  const pid = Object.keys(c.people)[0];
+  assert.equal(S.withScope({ lord: pid }, () => S.format('{lord}', c)), CL.realm.titled(pid, c));
+  c.world.location = 'eastwatch';
+  const holder = CL.realm.holderOf('eastwatch', c);
+  assert.equal(S.format('{lord}', c), holder && holder !== CL.realm.PLAYER ? CL.realm.titled(holder, c) : 'the lord');
+  // {region}: the region the company is in.
+  assert.equal(S.format('{region}', c), CL.world.regionAt(c.world.x, c.world.y, c).name);
+});
+
+test('P13-07: a remark: one said, in the message line and the chronicle; cooldown, a day each, saved', () => {
+  const { CL, c, said } = wordsGame();
+  const S = CL.story;
+  const R = CL.content.table('remarks');
+  R.t_a = { id: 't_a', who: 'sigrun', on: 'battle_won', text: 'For the steadings, {name}.' };
+  R.t_b = { id: 't_b', who: 'sigrun', on: 'battle_won', when: { lastBattle: 'won' }, text: 'Again!' };
+  R.t_home = { id: 't_home', who: 'soldier', on: 'place_reached', match: { place: 'eastwatch' }, text: 'Eastwatch at last.' };
+  // Nobody to say Sigrun's lines yet: the soldier's own line for a win (data/remarks.js) is said.
+  const first = S.remark(c, 'battle_won');
+  assert.equal(first.who, 'soldier');
+  assert.equal(first.name, c.roster[1].name, 'the longest-serving fit soldier speaks');
+  assert.equal(S.remark(c, 'battle_won'), null, 'one line a day for a speaker, and none of the others can say it');
+  // Sigrun joins: of her two lines the first (never said, table order); her second the next day; then both rest.
+  CL.retinue.join(c, 'sigrun');
+  said.length = 0;
+  S.state(c).words.lastBattle = 'won';
+  const a = S.remark(c, 'battle_won');
+  assert.equal(a.id, 't_a');
+  assert.equal(a.text, `For the steadings, ${c.character.name}.`);
+  assert.deepEqual(said, [`Sigrun Ashfoot: “For the steadings, ${c.character.name}.”`]);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.chronicle.at(-1))), { day: c.day, kind: 'remark', who: 'sigrun', name: 'Sigrun Ashfoot', text: a.text });
+  assert.match(CL.chronicle.text(c.chronicle.at(-1)), /^Sigrun Ashfoot: “For the steadings/);
+  assert.equal(S.remark(c, 'battle_won'), null, 'Sigrun has spoken today');
+  c.day = 11;
+  assert.equal(S.remark(c, 'battle_won').id, 't_b', 'the line never said comes first');
+  c.day = 12;
+  const third = S.remark(c, 'battle_won');
+  assert.notEqual(third?.who, 'sigrun', 'both her lines rest their seven days');
+  c.day = 18.5;
+  assert.equal(S.remark(c, 'battle_won', {}, 'sigrun').id, 't_a', 'of hers, the one said longest ago, once rested');
+  // Facts and conditions: a place's line only there; a wounded speaker says nothing.
+  c.day = 30;
+  assert.equal(S.remark(c, 'place_reached', { place: 'oakford' }), null);
+  assert.equal(S.remark(c, 'place_reached', { place: 'eastwatch' }).id, 't_home');
+  c.day = 31;
+  CL.retinue.find(c, 'sigrun').woundedUntil = 40;
+  assert.equal(S.remark(c, 'battle_won', {}, 'sigrun'), null);
+  // The memory is saved; a line or speaker unknown is dropped.
+  c.story.remarks.said.gone = 3;
+  c.story.remarks.by.nobody = 3;
+  const back = CL.save.sanitize(JSON.parse(JSON.stringify(c)));
+  assert.equal(back.story.remarks.said.t_a, 18.5);
+  assert.equal(back.story.remarks.by.sigrun, 18);
+  assert.equal(back.story.remarks.said.gone, undefined);
+  assert.equal(back.story.remarks.by.nobody, undefined);
+  assert.equal(back.story.words.lastPlace, c.story.words.lastPlace);
+  assert.deepEqual(JSON.parse(JSON.stringify(back.chronicle.at(-1))), JSON.parse(JSON.stringify(c.chronicle.at(-1))));
+});
+
+test('P13-07: remarks answer the retinue, battles, a fallen soldier and tournaments', () => {
+  const { CL, c, said } = wordsGame();
+  const S = CL.story;
+  CL.retinue.join(c, 'sigrun');
+  CL.retinue.join(c, 'iacopo');
+  said.length = 0;
+  CL.retinue.onEvent(c, 'bandits_beaten');
+  assert.ok(said.some((m) => /^Sigrun Ashfoot: “One band fewer/.test(m)), said.join(' | '));
+  // A companion's own pay: only they speak of it.
+  c.gold = 1000;
+  said.length = 0;
+  CL.retinue.payday(c);
+  assert.ok(said.some((m) => /^Iacopo Lanza: “Paid to the day/.test(m)), said.join(' | '));
+  // A soldier lost: remembered and spoken of.
+  said.length = 0;
+  c.day = 12;
+  CL.events.emit(c, 'SoldierKilled', { soldier: c.roster[0], encounterName: 'Looters', kills: 0, win: true });
+  assert.ok(said.some((m) => m.includes(`${c.roster[0].name} stood with us`)), said.join(' | '));
+  // A tournament's result reaches the remarks with its facts.
+  const R = CL.content.table('remarks');
+  R.t_champ = { id: 't_champ', who: 'iacopo', on: 'tourney', match: { result: 'champion' }, text: 'Champion! Drinks are on you.' };
+  c.day = 14;
+  assert.equal(S.remark(c, 'tourney', { place: 'stonebridge', result: 'out' }), null);
+  assert.equal(S.remark(c, 'tourney', { place: 'stonebridge', result: 'champion' }).id, 't_champ');
+  // Every retinue event is one a remark may answer.
+  for (const e of CL.retinue.EVENTS) assert.ok(S.REMARK_EVENTS.includes(e), e);
+});
+
+test('P13-07: the content checks know every word, placeholder and event', () => {
+  const { CL } = loadGame();
+  const C = loadContent();
+  C.remarks.r_who = { id: 'r_who', who: 'nobody', on: 'battle_won', text: 'Hm.' };
+  C.remarks.r_on = { id: 'r_on', who: 'soldier', on: 'feast', text: 'Hm.' };
+  C.remarks.r_match = { id: 'r_match', who: 'soldier', on: 'battle_won', match: { place: 'eastwatch' }, text: 'Hm.' };
+  C.remarks.r_word = { id: 'r_word', who: 'soldier', on: 'battle_won', text: 'For {king}!' };
+  C.remarks.r_lord = { id: 'r_lord', who: 'soldier', on: 'battle_won', text: 'Tell {lord}.' };
+  C.remarks.r_lord_ok = { id: 'r_lord_ok', who: 'soldier', on: 'place_reached', text: '{lord} holds {lastPlace}, in {region}.' };
+  C.remarks.r_cool = { id: 'r_cool', who: 'soldier', on: 'battle_won', cooldown: -1, text: 'Hm.' };
+  C.remarks.r_when = { id: 'r_when', who: 'mara', on: 'battle_lost', when: [{ lastBattle: 'draw' }, { visited: 'atlantis' }, { loyalty: { id: 'mara', min: 10 } }, { motive: 'greed' }, { region: 'moon' }], text: 'Hm.' };
+  C.dialogue.story_elder.nodes[Object.keys(C.dialogue.story_elder.nodes)[0]].options.push({ text: 'Greet {nobody}.' });
+  const errors = [];
+  CL.story.validate(C, (e) => errors.push(e));
+  for (const want of [
+    /remark r_who: unknown speaker nobody/,
+    /remark r_on: unknown event feast/,
+    /remark r_match: battle_won has no fact place/,
+    /remark r_word: unknown placeholder \{king\}/,
+    /remark r_lord: \{lord\} can't be cast here/,
+    /remark r_cool: cooldown needs days/,
+    /remark r_when: lastBattle is won or lost/,
+    /remark r_when: unknown settlement atlantis/,
+    /remark r_when: loyalty needs a retinue companion's id/,
+    /remark r_when: unknown motive greed/,
+    /remark r_when: unknown region moon/,
+    /dialogue story_elder\.\w+: unknown placeholder \{nobody\}/,
+  ]) assert.ok(errors.some((e) => want.test(e)), `${want} in ${errors.join(' | ')}`);
+  assert.ok(!errors.some((e) => /r_lord_ok/.test(e)), errors.join(' | '));
+});

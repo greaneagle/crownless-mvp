@@ -147,6 +147,10 @@ declare global {
     training: Record<ContentId, { step: number; heard: boolean; retryAt: number; attempt?: number }>;
     /** The story's cast, role → realm, settlement or site id (P10-04), or null. P13-00: `hideout` is a map point. */
     cast: Record<string, string | { x: number; y: number; hours: number } | null> | null;
+    /** P13-07: what the small words remember. */
+    words?: { lastBattle: 'won' | 'lost' | null; fallen: string | null; lastPlace: ContentId | null; visited: ContentId[] };
+    /** P13-07: the day each remark was last said, and the day each speaker last spoke. */
+    remarks?: { said: Record<ContentId, number>; by: Record<string, number> };
   }
 
   interface CompanionState {
@@ -455,6 +459,9 @@ declare global {
     dest?: string;
     /** P7-10 'business' (event bought / sold / seized): who seized it. */
     by?: string;
+    /** P13-07 'remark': who spoke (a companion id or 'soldier') and their words; `name` is the speaker's. */
+    who?: string;
+    text?: string;
   }
 
   /** P7-10: a week at the mill (js/business.js). */
