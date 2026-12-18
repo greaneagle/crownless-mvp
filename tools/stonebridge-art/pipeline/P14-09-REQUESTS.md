@@ -4,7 +4,7 @@
 
 ## The next request (2026-12-17): old features and an arched nose (five pictures)
 
-The owner asked for this after seeing pictures 1 to 8 fitted. Paint all five, then stop.
+The owner asked for this after seeing pictures 1 to 8 fitted. Paint all five, then stop. _(9 to 13 arrived and are fitted, 2026-12-18. Nothing is waiting.)_
 
 **Why.** The old heads (7 and 8) work, but they wear the young donors' eyes and mouths, so they read as middle-aged: smooth lids and full young lips on a lined face. And donor E's nose (6) reads almost straight: there is no bend to see.
 
