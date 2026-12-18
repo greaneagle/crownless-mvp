@@ -1,3 +1,13 @@
+## v7.18.0 — Portraits for everyone (P14-10) · 2026-12-18
+
+### New
+- **Everyone is painted.** Soldiers, companions, lords and ladies, and whoever you talk to now have painted portraits, like the hero (Settings → Art → Figures: Painted). Original keeps the drawn busts.
+- **Lords wear their rank:** a ruler the crown, other lords a circlet, some ladies a veil and circlet.
+- **Ask a lord** on the Realm screen and their face is beside the question.
+
+### Under the hood
+- Long lists paint the rows you can see first, a few a frame; Party with 40 soldiers opens as fast as before.
+
 ## v7.17.0 — Modular faces and new studies (P14-09) · 2026-12-18
 
 ### New

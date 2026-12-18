@@ -178,3 +178,10 @@ The draw times and this comparison were taken before the textures became `blob:`
 - Records: 86, 43.7 MiB (the cap 56); the same 51 records as steps 32.8 MiB, from 53.0.
 - `npm test` 1,298 pass; lint the 2 old warnings.
 - Portrait, look, hero-portrait, art and settlement specs, desktop and phone: 91 passed, 1 skipped, 2 failed, both failing on `main` too (art's tournament bout, about half the time; settlement's Vessara walk on desktop). The full browser suite was not run.
+
+## P14-10 (7.18.0): portraits for everyone
+
+- `node scripts/bench-browser.js 5 --surfaces party` (40 soldiers, cold / warm ms): desktop 146 / 31, phone 4× 919 / 139; 7.17.0 on the same machine 140 / 34 and 902 / 140. P14-00's 90 / 32 and 489 / 133 predate the hero's painted portrait (P14-07).
+- After Party's list of 40: 10 records, 9.4 MB of the loader's 10, no evictions; 26 finished portraits, 0.5 MB on the desktop, 4.3 MB on the phone, of 24.
+- `tests/portraits-everyone.test.js` (new, 3): the lords' crowns, circlets and veils, and the plans that wear them; the speakers' roles; 20 soldiers, 20 different painted faces. `tests/browser/portraits.spec.js` (new, 3, desktop and phone): Party's rows painted as they come into view, 20 faces by pixels; the Realm's lords and the Ask card; the elder's conversation; Original's busts with no record asked for. `art.spec.js`: the town walk now lets the speakers' vector records through (still no image).
+- `npm test` 1,301 pass; lint the 2 old warnings. Full browser suite (11.7 min): 442 passed, 13 skipped, 5 failed, all five failing on `main` too (archery's out of arrows, the art tournament bout, gear ×2, surgeon on the phone).

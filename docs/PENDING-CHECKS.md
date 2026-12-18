@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.18.0 (P14-10; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | Look for |
+|---|---|
+| The owner opens Party with a large company, the Realm screen and a conversation on a phone (Figures Painted) | The faces fill in quickly as you scroll; the lords' circlets and veils read; nobody looks alike in one list. |
+
 **For 7.17.0 (P14-09; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | Look for |
