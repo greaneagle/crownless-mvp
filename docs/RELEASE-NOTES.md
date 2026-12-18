@@ -1,3 +1,12 @@
+## v8.1.0 — The opening's loose ends (Phase 13, P13-06) · 2026-12-18
+
+### Changed
+- The opening's road is quiet: until the rescue is done, no band of the world stops you on the way, and none forms near it.
+- The village feeds your company until the rescue is done, and the first wages fall a week after it. The low-food card waits until then.
+### Under the hood
+- `docs/WORLD-FORMAT.md` says what a world with a story must give the opening.
+- The opening's checks wait ten days on the way in every realm; the origins suite checks 30 starts for a world encounter before the handoff.
+
 ## v8.0.0 — The Painted Look (Phase 14, P14-T) · 2026-12-18
 
 ### Changed

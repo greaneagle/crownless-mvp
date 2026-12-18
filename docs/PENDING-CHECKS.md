@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.1.0 (P13-06; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| A new game, the way to the hideout, taken slowly (wait a few days near it) | no band stops you, food doesn't fall, no wage is paid; after the handoff food is eaten and the first wage comes a week later. |
+
 **For 8.0.0 (P14-T, milestone M9: the owner's art gate; deferred to the owner's checks at the end, 2026-12-18):**
 
 | Run | What to look for |

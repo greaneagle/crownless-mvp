@@ -107,3 +107,16 @@ Nothing in the night run touches the opening. What stays open is the inherited w
 ### Open
 
 - **The owner's new-player play (M8)**, written in `docs/PENDING-CHECKS.md`. Whether two robbers is right for a first-timer is part of it.
+
+## P13-06 (8.1.0): the opening's loose ends
+
+Taken on 2026-12-18 on the P13-06 branch.
+
+| Check | Result |
+|---|---|
+| `opening-validation.test.js`, every start realm (6): ten days halfway to the hideout, a band of 60 a troop beside the company, less than a day's food | no world encounter, no hostile party formed near the way, food untouched, nobody hungry, no wage, no low-food card; after the handoff food is eaten and the first wage paid a week on |
+| The same with the guard switched off | fails at the first quarter day (the band catches the company) |
+| `slow/origins.test.js`, 5 origins × 6 realms | 30 starts through the rescue, no world encounter before the handoff, all within the band (28 s) |
+| `opening-play.spec.js`, `opening.spec.js` | 16 passed, desktop and phone |
+| `npm test` | 1,302 pass |
+| `npm run lint` | the 2 old warnings, 16 infos |
