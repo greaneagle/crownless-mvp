@@ -74,7 +74,6 @@
   }
 
   function fill(text, e, c) {
-    text = CL.story.format(text, c); // P10-04: the story's places, as cast ({cast:fort.place})
     const good = e.good ? CL.content.table('markets')[e.good]?.name || e.good : 'goods';
     const fort = e.fort || CL.story.castOf(c)?.fort || CL.realm.forts()[0]?.id; // the fort the news is about: the story's, or the world's first
     const owner = e.owner || (fort ? CL.realm.owner(fort, c) : null);
@@ -91,7 +90,9 @@
       hero: c.character?.name || 'a wanderer',
       region: regionOf(e.place) || 'the border', // W-05b: the named area the place lies in
     };
-    const out = text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+    // The news's own words first ({region} is where it happened), then the story's places, as cast
+    // ({cast:fort.place}, P10-04; P13-07: the story's {region} is the company's, so it comes second).
+    const out = CL.story.format(text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)), c);
     return out.replace(/(^|[.!?]\s+)([a-z])/g, (_m, a, b) => a + b.toUpperCase()); // sentence starts
   }
 

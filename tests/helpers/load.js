@@ -32,6 +32,7 @@ const CONTENT_MODULES = [
   'world_events',
   'tournaments',
   'businesses',
+  'remarks', // P13-07
   'help',
   'names',
   'styles', // P11-10

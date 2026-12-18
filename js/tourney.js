@@ -505,6 +505,7 @@
       text += ` ${foe.name} is your rival now.`;
     }
     CL.chronicle.add(c, { day: c.day, kind: 'tourney', place: sid, result, foe: short(foe.name), round: b.round, format: formatOf(b.format).id });
+    CL.story?.remark(c, 'tourney', { place: sid, result }); // P13-07
     const hero = c.character?.name || 'A wanderer';
     const news = { champion: `${hero} won the tournament at ${hostName(sid)}, beating ${foe.name} in the final.`, final: `${foe.name} won the tournament at ${hostName(sid)}, beating ${hero} in the final.`, out: `The tournament at ${hostName(sid)} is over; ${hero} went out early.` }[result];
     CL.news.record(c, 'tourney_end', { place: sid, text: news });

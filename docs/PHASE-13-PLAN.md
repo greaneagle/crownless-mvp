@@ -341,7 +341,7 @@ Order: P13-06 → P13-07 → P13-08 → P13-09 → then P13-10, P13-11 and P13-1
 
 ---
 
-### P13-07 · The narrative's small words and the remarks table (S–M) — 8.2.0
+### P13-07 · The narrative's small words and the remarks table (S–M) — 8.2.0; ✅ Done in 8.2.0
 
 **Outcome.**
 - **Condition words** for dialogue options, stages and remarks: `companion: id` (in the company and fit), `lastBattle: 'won' | 'lost'`, `visited: '@role' | id`, `loyalty: { id, min }`, `motive: id` (a lord's), `region: id`.
@@ -354,6 +354,15 @@ Order: P13-06 → P13-07 → P13-08 → P13-09 → then P13-10, P13-11 and P13-1
 **Tests.** `tests/story.test.js`: each word, each placeholder, a remark chosen, its cooldown, the daily limit, validation's errors.
 
 **Brief.** Start from `js/story.js` (conditions, `fill`), `js/retinue.js` `onEvent`, `js/chronicle.js` `add`, `js/soldiers.js` records.
+
+**Done (2026-12-18).** The owner confirmed the remarks table (D-P13m) on 2026-12-18 ("Yes, push and start").
+- **Condition words** (`js/story.js` `test`): `companion` now also takes the retinue's companions (with `is: 'fit'`, with you and unhurt; it was Mara's alone); `lastBattle`, `visited` (an id or a role; where you stand counts), `loyalty: { id, min }` (a retinue companion's), `motive` (the lord spoken of), `region`.
+- **Placeholder words** (`format`): `{veteran}` is still the soldier born here with the most battles (the homecoming), else now the one longest in the company; `{fallen}`, `{lastPlace}`, `{companion}` (a companion with you, never the speaker), `{lord}` (a scene's lord through `withScope`, else whoever holds the place you stand in), `{region}`. What they remember is in the story record (`words`: the last battle, the last soldier lost, the last place reached, the places visited).
+- **Remarks** (`data/remarks.js`, `remark`): `who`, `on`, optional `match` (the event's facts: a place, a tournament's result, the foe's kind), `when`, `text`, `cooldown` (7 days if not given). On an event, of the lines whose speaker is with you and fit, hasn't spoken today and is off its rest, the one said longest ago is said (never said first, then the table's order): no random draw, so the simulation is untouched. It goes to the message line with the speaker's name and to the chronicle (a new `remark` line). They answer the retinue's six events (`js/retinue.js`; a companion's own pay only they speak of), a battle won or lost, a soldier fallen (`SoldierKilled`), a place reached, and a tournament's result (`js/tourney.js`). Seven seed lines; the companions' own voices are P13-08's.
+- **Content checks:** every condition word's values, every placeholder in remarks and dialogue (unknown ones refused; `{lord}` only where a lord can be cast: dialogue, or a remark on reaching a place), every remark's speaker, event, facts and cooldown.
+- **Save:** `words` and the remarks' memory (`said`, `by`) in the story record; defaults and unknown entries dropped through `sanitize`.
+- **Along the way:** news filled its own `{region}` after the story's words, so it now fills its own words first (`js/news.js`). A world that leaves out shared companions gives its own `remarks` without their lines (`docs/WORLD-FORMAT.md`; the test world's helper does).
+- **Tests:** `tests/browser/remarks.spec.js` (new): Sigrun's words in the message line and the chronicle, desktop and phone. `tests/story.test.js` (five new): each word, each placeholder, a remark chosen, its message and chronicle line, the cooldown, a day each, the save, the retinue's events, a fallen soldier and a tournament, the content checks' errors. `chronicle.test.js` counts its battle lines apart from remarks.
 
 ---
 

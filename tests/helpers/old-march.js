@@ -92,6 +92,7 @@ function oldMarch(content) {
   C.dialogue = Object.fromEntries(Object.entries(C.dialogue).filter(([, t]) => !t.place || t.place[0] === '@' || settlements[t.place])); // '@role': the story's cast (P10-04)
   C.quests = Object.fromEntries(Object.entries(C.quests).filter(([, q]) => C.dialogue[q.giver]));
   C.companions = Object.fromEntries(Object.entries(C.companions).filter(([, m]) => !m.home || settlements[m.home])); // P7-06: the wider world's companions
+  C.remarks = Object.fromEntries(Object.entries(C.remarks || {}).filter(([, r]) => r.who === 'soldier' || C.companions[r.who])); // P13-07: and their words
   return C;
 }
 

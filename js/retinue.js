@@ -113,6 +113,7 @@
       const delta = (l.likes?.[event] || 0) + (l.dislikes?.[event] || 0);
       nudge(c, m, delta, event);
     }
+    CL.story?.remark(c, event); // P13-07: someone may say something
   }
 
   /**
@@ -151,6 +152,7 @@
   function onOne(c, m, event) {
     const l = def(m.id)?.loyalty || {};
     nudge(c, m, (l.likes?.[event] || 0) + (l.dislikes?.[event] || 0), event);
+    if (find(c, m.id)) CL.story?.remark(c, event, {}, m.id); // P13-07: about their own pay, only they speak
   }
 
   /** A word for how they feel. */

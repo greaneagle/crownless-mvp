@@ -74,12 +74,13 @@ test('the chronicle keeps notable things only, and folds same-day recruits and p
   assert.equal(rec.kind, 'recruited');
   assert.equal(rec.n, 3);
   assert.match(CL.chronicle.text(rec), / joined the company at Stonebridge\.$/);
-  const n = c.chronicle.length;
+  const lines = () => c.chronicle.filter((e) => e.kind !== 'remark').length; // P13-07: a soldier's word may follow any battle
+  const n = lines();
   battle(CL, c, { kills: 3 }); // an ordinary win
-  assert.equal(c.chronicle.length, n, 'not worth a line');
+  assert.equal(lines(), n, 'not worth a line');
   battle(CL, c, { kills: CL.chronicle.NOTABLE_KILLS }); // a big one
   battle(CL, c, { win: false }); // any defeat
-  assert.equal(JSON.stringify(c.chronicle.slice(-2).map((e) => [e.kind, e.win])), JSON.stringify([['battle', true], ['battle', false]]));
+  assert.equal(JSON.stringify(c.chronicle.filter((e) => e.kind !== 'remark').slice(-2).map((e) => [e.kind, e.win])), JSON.stringify([['battle', true], ['battle', false]]));
   for (const s of c.roster) s.xp = 60;
   assert.equal(CL.party.upgrade('levy', CL.party.upgradeOptions('levy')[0].to), 3);
   const pro = c.chronicle.at(-1);

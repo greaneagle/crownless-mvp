@@ -15,6 +15,9 @@
  *    { companion: 'mara' } (with you)  { companion: 'mara', is: 'fit' }  { room: 1 } (free party slots)
  *    { veteran: 3 } (a soldier born where you are, with at least 3 battles; V2-Q)
  *    { follower: 'quartermaster' | 'merchant' } (hired; V2-Q)
+ *    P13-07: { companion: 'sigrun' } also for the retinue's companions ('fit': with you and not hurt)
+ *    { lastBattle: 'won' | 'lost' }  { visited: 'stonebridge' | '@home' }  { loyalty: { id: 'sigrun', min: 60 } }
+ *    { motive: 'glory' } (the lord spoken of: see {lord})  { region: 'id' } (where the company is)
  *
  *  Effects (`do`): a list, applied in order.
  *    { set: 'flag', to: v = true }  { clear: 'flag' }  { add: 'counter', by: 1 }
@@ -55,7 +58,15 @@
  * current (the driver, freed at the hideout); a quest's `skip` effects give what playing it would,
  * for the plain start (`skipQuest`). { recruit, name: '@witness' } names the recruit after the person.
  *
- * Text may use {name}, {gold}, {renown}, {settlement}, {veteran} and {flag:some_flag}.
+ * Text may use {name}, {gold}, {renown}, {settlement}, {veteran} and {flag:some_flag}. P13-07: {veteran} is
+ * the soldier born here with the most battles, else the one longest in the company; {fallen} the last
+ * soldier lost; {lastPlace} the last place reached; {companion} a companion with you (not the one
+ * speaking); {lord} the lord spoken of (a scene's, else whoever holds the place you stand in); {region}
+ * the region the company is in.
+ *
+ * Remarks (P13-07, D-P13m, data/remarks.js): a companion's or soldier's line said when an event happens
+ * (`remark`): at most one an event, in the message line and the chronicle; each line rests its cooldown,
+ * and a speaker says at most one a day.
  *
  * The cast (P10-04): the main story is told from whichever kingdom you chose (`c.startRealm`), so its
  * places, realms and people are roles, cast from the map at a new game (`c.story.cast`, see `castFor`):
@@ -114,7 +125,15 @@
   const OPEN_GROUND = ['road', 'grass', 'forest', 'hills', 'ford', 'bridge'];
   // P13-01: the buttons a stage's guide may point at (the settlement menu's and the HUD's).
   const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#gearBtn', '#placeJournalBtn', '#primaryBtn', '#secondaryBtn', '#journalBtn', '#partyBtn', '#waitBtn'];
-  const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower'];
+  const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'motive', 'region'];
+  // P13-07: what a remark may answer: the retinue's events (js/retinue.js EVENTS) and the chronicle's moments.
+  const REMARK_EVENTS = ['bandits_beaten', 'kingdom_attacked', 'toll_paid', 'caravan_saved', 'paid', 'unpaid', 'battle_won', 'battle_lost', 'soldier_fell', 'place_reached', 'tourney'];
+  const REMARK_MATCH = { place_reached: ['place'], tourney: ['place', 'result'], battle_won: ['kind'], battle_lost: ['kind'] };
+  const REMARK_COOLDOWN = 7; // days, unless a line says
+  const MOTIVE_IDS = ['guard', 'glory', 'loyal', 'restless', 'coin', 'land']; // js/nobles.js MOTIVES
+  // Every placeholder text may use; {lord} only where a lord can be cast (a place, or a remark on reaching one).
+  const WORDS = ['name', 'gold', 'renown', 'settlement', 'veteran', 'fallen', 'lastPlace', 'companion', 'lord', 'region'];
+  const MAX_VISITED = 400;
   const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue', 'origin'];
 
   const ORIGIN_MOMENTS = ['hideout', 'handoff']; // P13-05: when an origin's edge comes in the rescue
@@ -125,13 +144,18 @@
 
   /** A new campaign's story. P9-08: a sandbox world (no story) begins as the others are after theirs. */
   function blank(realm = null) {
-    return { flags: CL.world?.map().sandbox ? { ending: 'sandbox' } : {}, quests: {}, visits: {}, training: {}, cast: castFor(realm) };
+    return { flags: CL.world?.map().sandbox ? { ending: 'sandbox' } : {}, quests: {}, visits: {}, training: {}, cast: castFor(realm), words: blankWords(), remarks: { said: {}, by: {} } };
   }
 
   const state = (c = camp()) => {
     if (!c.story) c.story = blank(c.startRealm);
     return c.story;
   };
+  /** P13-07: what the small words remember: the last battle, the last soldier lost, places reached. */
+  const blankWords = () => ({ lastBattle: null, fallen: null, lastPlace: null, visited: [] });
+  const words = (c) => (state(c).words ||= blankWords());
+  /** P13-07: the remarks' memory: when each line was last said, and the day each speaker last spoke. */
+  const remarkState = (c) => (state(c).remarks ||= { said: {}, by: {} });
 
   // ---- The cast (P10-04) ----
 
@@ -395,11 +419,66 @@
     if ('has' in cond) return (c.inventory[cond.has] || 0) > 0 || Object.values(c.equipment || {}).includes(cond.has);
     if ('owner' in cond) return CL.realm.owner(resolve(cond.owner, c), c) === resolve(cond.is, c);
     if ('at' in cond) return c.world.location === resolve(cond.at, c);
-    if ('companion' in cond) return cond.is === 'fit' ? CL.companion.fit(c) && CL.companion.has(c, cond.companion) : CL.companion.has(c, cond.companion);
+    if ('companion' in cond) return companionWith(c, cond.companion, cond.is === 'fit');
     if ('room' in cond) return CL.party.partyCap(c) - CL.party.headcount(c) >= cond.room;
     if ('veteran' in cond) return Boolean(veteranHere(c, cond.veteran));
     if ('follower' in cond) return Boolean(c.followers?.[cond.follower]);
+    if ('lastBattle' in cond) return words(c).lastBattle === cond.lastBattle;
+    if ('visited' in cond) {
+      const sid = resolve(cond.visited, c);
+      return c.world?.location === sid || words(c).visited.includes(sid);
+    }
+    if ('loyalty' in cond) {
+      const m = CL.retinue?.find(c, cond.loyalty?.id);
+      return Boolean(m) && m.loyalty >= (cond.loyalty.min ?? 0);
+    }
+    if ('motive' in cond) {
+      const pid = lordOf(c);
+      return pid != null && pid !== CL.realm?.PLAYER && Boolean(CL.nobles?.motives(c, pid).includes(cond.motive));
+    }
+    if ('region' in cond) return CL.world?.regionAt(c.world.x, c.world.y, c)?.id === cond.region;
     return false;
+  }
+
+  /** P13-07: is a companion with you (Mara, or one of the retinue), and with `fit` also unhurt and not away? */
+  function companionWith(c, id, fit = false) {
+    if (CL.companion.has(c, id)) return !fit || CL.companion.fit(c);
+    const m = CL.retinue?.find(c, id);
+    return Boolean(m) && !m.detached && (!fit || CL.retinue.fit(m));
+  }
+
+  /** P13-07: the companions with you now, by id (Mara first). */
+  function companionsWith(c, fit = false) {
+    const out = [];
+    if (CL.companion.has(c) && (!fit || CL.companion.fit(c))) out.push(CL.companion.get(c).id);
+    for (const m of CL.retinue?.list(c) || []) if (!m.detached && (!fit || CL.retinue.fit(m))) out.push(m.id);
+    return out;
+  }
+
+  const companionName = (id) => CL.content.table('companions')[id]?.name || id;
+
+  // P13-07: who a line speaks for. A scene or a remark may name its lord; otherwise the holder of the place you stand in.
+  let scope = {};
+  /** Run `fn` with `ctx` as the words' scope ({ lord, speaker }). */
+  function withScope(ctx, fn) {
+    const was = scope;
+    scope = { ...was, ...ctx };
+    try {
+      return fn();
+    } finally {
+      scope = was;
+    }
+  }
+  function lordOf(c) {
+    if (scope.lord != null) return scope.lord;
+    const sid = c.world?.location;
+    return sid ? CL.realm?.holderOf(sid, c) ?? null : null;
+  }
+
+  /** P13-07: the soldier longest in the company (the earliest joined; before the records counts as first). */
+  function longestServing(c, fit = false) {
+    const list = c.roster.filter((s) => !fit || s.woundedUntil === null);
+    return list.sort((a, b) => (a.joined ?? -1) - (b.joined ?? -1) || a.id - b.id)[0] || null;
   }
 
   /** The most-travelled soldier born where the company is, with at least `n` battles (V2-Q). @param {Campaign} c */
@@ -692,6 +771,17 @@
    */
   function emit(name, payload = {}, c = camp()) {
     if (!c?.story) return 0;
+    // P13-07: the small words remember, and someone may say something.
+    if (name === 'battle') {
+      words(c).lastBattle = payload.win ? 'won' : 'lost';
+      remark(c, payload.win ? 'battle_won' : 'battle_lost', { kind: payload.kind || null });
+    }
+    if (name === 'enter' && payload.settlement) {
+      const w = words(c);
+      w.lastPlace = payload.settlement;
+      if (!w.visited.includes(payload.settlement) && w.visited.length < MAX_VISITED) w.visited.push(payload.settlement);
+      remark(c, 'place_reached', { place: payload.settlement });
+    }
     let fired = 0;
     for (const [id, r] of Object.entries(state(c).quests)) {
       if (r.status !== 'active') continue;
@@ -705,6 +795,55 @@
     return fired;
   }
 
+  // ---- Remarks (P13-07) ----
+
+  /** Who could say a line now: { id, name } for a fit companion with you, or the longest-serving fit soldier; or null. */
+  function speakerFor(c, who) {
+    if (who === 'soldier') {
+      const s = longestServing(c, true);
+      return s ? { id: 'soldier', name: s.name } : null;
+    }
+    return companionWith(c, who, true) ? { id: who, name: companionName(who) } : null;
+  }
+
+  /**
+   * Something happened (one of REMARK_EVENTS, with its facts): at most one remark is said. Of the lines
+   * that answer it, whose speaker is with you and fit and hasn't spoken today, off their rest and whose
+   * facts and conditions hold, the one said longest ago (never said first; then the table's order). Only
+   * `only` speaks when given (a companion's own pay). Returns { id, who, name, text } or null.
+   */
+  function remark(c, on, payload = {}, only = null) {
+    if (!c?.story || !Array.isArray(c.roster)) return null;
+    const r = remarkState(c);
+    const today = Math.floor(c.day);
+    let best = null;
+    for (const x of Object.values(CL.content.table('remarks') || {})) {
+      if (x.on !== on || (only && x.who !== only) || r.by[x.who] === today) continue;
+      const last = r.said[x.id];
+      if (last != null && c.day - last < (x.cooldown ?? REMARK_COOLDOWN)) continue;
+      const sp = speakerFor(c, x.who);
+      if (!sp || !matches(x.match, payload, c) || !withScope({ speaker: x.who }, () => test(x.when, c))) continue;
+      if (!best || (last ?? -Infinity) < (best.last ?? -Infinity)) best = { x, sp, last };
+    }
+    if (!best) return null;
+    const { x, sp } = best;
+    const text = withScope({ speaker: x.who }, () => format(x.text, c));
+    r.said[x.id] = c.day;
+    r.by[x.who] = today;
+    CL.ui?.message(`${sp.name}: “${text}”`);
+    CL.chronicle?.add(c, { day: c.day, kind: 'remark', who: x.who, name: sp.name, text });
+    CL.diag.log('info', 'Remark', { id: x.id, on, who: x.who });
+    return { id: x.id, who: x.who, name: sp.name, text };
+  }
+
+  // P13-07: a soldier lost is remembered by name, and someone may speak of them.
+  CL.events?.on('SoldierKilled', (e, c) => {
+    const s = /** @type {any} */ (e.soldier);
+    if (!c?.story || !s?.name) return;
+    words(c).fallen = String(s.name).slice(0, 40);
+    remark(c, 'soldier_fell', {});
+  });
+
   // ---- Dialogue ----
 
   function format(text, c = camp()) {
@@ -714,7 +853,18 @@
       .replace(/\{gold\}/g, String(c.gold))
       .replace(/\{renown\}/g, String(c.renown))
       .replace(/\{settlement\}/g, here)
-      .replace(/\{veteran\}/g, veteranHere(c)?.name || 'your veteran')
+      .replace(/\{veteran\}/g, () => (veteranHere(c) || longestServing(c))?.name || 'your veteran')
+      .replace(/\{fallen\}/g, () => words(c).fallen || 'a fallen comrade')
+      .replace(/\{lastPlace\}/g, () => CL.content.table('settlements')[words(c).lastPlace]?.name || here)
+      .replace(/\{companion\}/g, () => {
+        const id = companionsWith(c).find((x) => x !== scope.speaker);
+        return id ? companionName(id) : 'your companion';
+      })
+      .replace(/\{lord\}/g, () => {
+        const pid = lordOf(c);
+        return pid != null && pid !== CL.realm?.PLAYER ? CL.realm.titled(pid, c) : 'the lord';
+      })
+      .replace(/\{region\}/g, () => CL.world?.regionAt(c.world.x, c.world.y, c)?.name || 'these lands')
       .replace(/\{([Cc])ast:([a-z_]+)(?:\.([a-z]+))?\}/g, (_, k, role, field) => {
         const w = castWord(c, role, field);
         return k === 'C' ? w.charAt(0).toUpperCase() + w.slice(1) : w;
@@ -1041,6 +1191,40 @@
     if (k === 'companion' && !C.companions?.[cond.companion]) err(`${where}: unknown companion ${cond.companion}`);
     if (k === 'veteran' && !(Number.isInteger(cond.veteran) && cond.veteran >= 0)) err(`${where}: veteran needs a number of battles`);
     if (k === 'follower' && !['quartermaster', 'merchant'].includes(cond.follower)) err(`${where}: unknown follower ${cond.follower}`);
+    if (k === 'lastBattle' && !['won', 'lost'].includes(cond.lastBattle)) err(`${where}: lastBattle is won or lost`);
+    if (k === 'visited' && !placeKnown(cond.visited, C)) err(`${where}: unknown settlement ${cond.visited}`);
+    if (k === 'loyalty' && !(C.companions?.[cond.loyalty?.id]?.retinue && Number.isFinite(cond.loyalty.min ?? 0))) err(`${where}: loyalty needs a retinue companion's id and a min`);
+    if (k === 'motive' && !MOTIVE_IDS.includes(cond.motive)) err(`${where}: unknown motive ${cond.motive}`);
+    if (k === 'region' && !Object.values(C.world_map || {}).some((m) => m.regions?.[cond.region])) err(`${where}: unknown region ${cond.region}`);
+  }
+
+  /** P13-07: every placeholder in a text is known, and {lord} is used only where a lord can be cast. */
+  function checkText(text, where, err, { lord = true } = {}) {
+    for (const t of Array.isArray(text) ? text : [text]) {
+      const str = typeof t === 'string' ? t : t?.text;
+      if (typeof str !== 'string') continue;
+      for (const [, w] of str.matchAll(/\{([A-Za-z]+)(?::[^}]*)?\}/g)) {
+        if (['flag', 'cast', 'Cast', 'compass'].includes(w)) continue;
+        if (!WORDS.includes(w)) err(`${where}: unknown placeholder {${w}}`);
+        else if (w === 'lord' && !lord) err(`${where}: {lord} can't be cast here (no lord to speak of)`);
+      }
+    }
+  }
+
+  /** P13-07: data/remarks.js. */
+  function checkRemarks(C, err) {
+    for (const [id, x] of Object.entries(C.remarks || {})) {
+      const w = `remark ${id}`;
+      if (x.id !== id) err(`${w}: id is '${x.id}'`);
+      if (x.who !== 'soldier' && !C.companions?.[x.who]) err(`${w}: unknown speaker ${x.who}`);
+      if (!REMARK_EVENTS.includes(x.on)) err(`${w}: unknown event ${x.on}`);
+      for (const k of Object.keys(x.match || {})) if (!(REMARK_MATCH[x.on] || []).includes(k)) err(`${w}: ${x.on} has no fact ${k}`);
+      if (x.match?.place != null && !placeKnown(x.match.place, C)) err(`${w}: unknown place ${x.match.place}`);
+      if ('cooldown' in x && !(Number.isFinite(x.cooldown) && x.cooldown >= 0)) err(`${w}: cooldown needs days`);
+      if (typeof x.text !== 'string' || !x.text) err(`${w}: needs text`);
+      else checkText(x.text, w, err, { lord: x.on === 'place_reached' });
+      checkCond(x.when, C, w, err);
+    }
   }
 
   function checkEffects(list, C, where, err, questId) {
@@ -1152,6 +1336,7 @@
       }
     }
     checkOpening(C, err);
+    checkRemarks(C, err); // P13-07
     // P13-05: an origin's effects at the start, the hideout and the handoff.
     for (const o of Object.values(C.origins || {})) for (const k of ['begin', ...ORIGIN_MOMENTS]) checkEffects(o[k], C, `origin ${o.id} ${k}`, err);
     for (const [id, t] of Object.entries(C.dialogue || {})) {
@@ -1177,8 +1362,10 @@
         const entries = Array.isArray(node.text) ? node.text : [node.text];
         if (!entries.length || entries.some((x) => typeof x !== 'string' && typeof x?.text !== 'string')) err(`${wn}: needs text`);
         for (const x of entries) if (typeof x === 'object') checkCond(x.if, C, wn, err);
+        checkText(entries, wn, err); // P13-07
         for (const o of node.options || []) {
           if (!o.text) err(`${wn}: option needs text`);
+          checkText(o.text, wn, err);
           if (o.next && !t.nodes[o.next]) err(`${wn}: option goes to unknown node ${o.next}`);
           if (o.quest && !C.quests?.[o.quest]) err(`${wn}: unknown quest ${o.quest}`);
           checkCond(o.if, C, wn, err);
@@ -1267,6 +1454,20 @@
     for (const [id, n] of Object.entries(src.visits || {})) {
       if (tree(id) && Number.isInteger(n) && n >= 0) s.story.visits[id] = Math.min(n, 99999);
     }
+    // P13-07: the small words and the remarks' memory.
+    const settlements = CL.content.table('settlements');
+    const w = src.words || {};
+    s.story.words = {
+      lastBattle: ['won', 'lost'].includes(w.lastBattle) ? w.lastBattle : null,
+      fallen: typeof w.fallen === 'string' && w.fallen ? w.fallen.slice(0, 40) : null,
+      lastPlace: settlements[w.lastPlace] ? w.lastPlace : null,
+      visited: Array.isArray(w.visited) ? [...new Set(w.visited.filter((x) => settlements[x]))].slice(0, MAX_VISITED) : [],
+    };
+    const remarks = CL.content.table('remarks') || {};
+    const rs = src.remarks || {};
+    const day = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+    for (const [id, d] of Object.entries(rs.said || {})) if (remarks[id] && day(d)) s.story.remarks.said[id] = d;
+    for (const [who, d] of Object.entries(rs.by || {})) if ((who === 'soldier' || CL.content.table('companions')[who]) && Number.isInteger(d) && d >= 0) s.story.remarks.by[who] = d;
   }
 
   CL.story = {
@@ -1314,6 +1515,10 @@
     cueShown,
     remind,
     holdAt,
+    remark,
+    withScope,
+    REMARK_EVENTS,
+    WORDS,
     openingOn,
     openingWay,
     refuseLeave,
