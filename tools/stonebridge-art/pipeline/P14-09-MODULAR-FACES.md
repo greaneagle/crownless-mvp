@@ -16,7 +16,7 @@ The rendering can simplify small details at gameplay scale. Keep the defining sh
 
 ## Source pack and pilot IDs
 
-The original pilot PNGs and both provenance manifests are checked in on this work branch under [`art-work/p14-09/`](../../../art-work/p14-09/). Pull `claude/p14-09-studies` to get the same source files as the handoff ZIP. Use these inputs offline. Leave `art-work/` out of production integration so the raster references stay on this handoff branch and the deployed game receives only Canvas code and traced vector records. The source pair was generated against the same donor and is close in placement. Register and fit it before isolating features.
+The original pilot PNGs were checked in on the work branch under `art-work/p14-09/` for the handoff and came off it before the merge; they stay in the local, ignored folder. Their provenance is in [`P14-09-SOURCES.md`](P14-09-SOURCES.md). Use these inputs offline. Leave `art-work/` out of production integration so the raster references stay on this handoff branch and the deployed game receives only Canvas code and traced vector records. The source pair was generated against the same donor and is close in placement. Register and fit it before isolating features.
 
 | Path under `art-work/p14-09/` | Use |
 | --- | --- |

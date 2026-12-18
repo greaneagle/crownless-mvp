@@ -280,6 +280,19 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 **Brief.** Start from `tools/stonebridge-art/pipeline/README.md`. If no image tool is available, stop and ask the owner.
 
+**Done (on its branch, 2026-12-18; the version at merge).**
+- **The way changed:** after the first culture face (2026-12-14) the owner chose modular faces over 18 whole culture faces (`tools/stonebridge-art/pipeline/P14-09-MODULAR-FACES.md`): head plates, and eyes, noses and mouths that swap on them. Claude has no image tool, so ChatGPT painted the pictures (15 in all, `P14-09-REQUESTS.md`) and Claude traced, fitted and wired them (`modular_face.py`, `accessory.py`). The pictures stay in the local, ignored `art-work/p14-09/`; their prompts and checksums are in `tools/stonebridge-art/pipeline/P14-09-SOURCES.md`.
+- **Four heads:** a woman (`heads/oval`, and `heads/square` fitted from it), a man, an old woman and an old man. A look takes the head of its sex; an elder or grey hair takes the old one.
+- **Their parts:** the woman has every eye, nose and mouth id the contract has; the man and each old head two sets of their own (`<base>-<id>`). An id a head has no part for takes its default part, shaped by the warp.
+- **Face shapes from code:** the cheekbones, the jaw's corner, the chin and the neck move on any plate (`SHAPE_JAW`, `jawAt` in `rig.js`); the eyes, nose and mouth stay. All eight shapes read apart at 110 px with no more records.
+- **Eye colour:** a part's irises take the look's eye colour, light and dark from the paint, and stop at the lid.
+- **New pieces:** `hair/waves`, `hair/double-braid` (both replace the hair drawn in code in every painted portrait, today's included), `gear/circlet` and `gear/veil-circlet` (a lady's circlet over a veil that hides the hair; under a helmet only its band shows). The V02 figure and the original figures draw the circlet and the veil's band too. Nobody wears them until P14-10.
+- **Both renderers:** every part id is a contract id with a V02 counterpart (a test); V02's relaxed mouth is now a level closed line and every V02 mouth has a lip body.
+- **Smaller records:** points are now steps from the last point (`compact_paths.py`): the same 51 records went from 53.0 to 32.8 MiB. Now 86 records, 43.7 MiB (the cap 56).
+- **Still opt-in:** the game's portraits are the whole studies (`G.portrait.faces` is `'studies'`); `tools/modular-faces.html` shows every head, part, shape and piece. Making modular the default is the owner's call (P14-10 or M9).
+- **Culture as a leaning:** troops and townsfolk carry their realm's culture, and their seeded face leans toward its ids; every id stays possible.
+- **Open:** the man's and old heads' other ids are their default parts, warped; the veil's lower edge is a straight cut; the outcome's 20 different soldiers is P14-10's test.
+
 ---
 
 ### P14-10 · Portraits for everyone (L) — 7.16.0

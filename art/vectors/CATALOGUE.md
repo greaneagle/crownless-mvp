@@ -15,7 +15,7 @@ The non-reference faces are isolated, traced painted studies. Their calibration 
 
 ## Modular faces (P14-09 pilot)
 
-Head plates and interchangeable parts, each under the appearance contract's id. Made by `tools/stonebridge-art/pipeline/modular_face.py` from the offline sources in `art-work/p14-09/` (`modular-face/oval-base-clean.png`, donor A `faces/valedorn-woman.png`, donors B to E `modular-face/oval-feature-donor-b.png` to `-e.png`, the man's `man-base-clean.png`, `man-donor-a.png`, `man-donor-b.png`, the old heads and their donors; ChatGPT ImageGen, 2026-12-14 and 2026-12-17; checksums in `art-work/p14-09/SOURCES.md` and `modular-face/SOURCES.md`).
+Head plates and interchangeable parts, each under the appearance contract's id. Made by `tools/stonebridge-art/pipeline/modular_face.py` from the offline sources in `art-work/p14-09/` (`modular-face/oval-base-clean.png`, donor A `faces/valedorn-woman.png`, donors B to E `modular-face/oval-feature-donor-b.png` to `-e.png`, the man's `man-base-clean.png`, `man-donor-a.png`, `man-donor-b.png`, the old heads and their donors; ChatGPT ImageGen, 2026-12-14 and 2026-12-17; checksums in `tools/stonebridge-art/pipeline/P14-09-SOURCES.md`).
 
 | Record | From | Purpose |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ The isolated beard studies were traced separately from the face and hair. Their 
 - Cloth and civilian studies are `hood`, `cap`, `coif`, `kerchief`, `brim`, and `furhat`. Hood fitting has vertical bands. Coif and kerchief require ear clipping.
 - `crown` is the painted royal circlet with its own fixture. It can sit over another selected covering.
 - `circlet` (P14-09) is a lord's plain gold band with a green stone, worn like the crown over hair or another covering: a look with `crown: 'circlet'`.
-- `hair/waves` and `gear/circlet` are made by `tools/stonebridge-art/pipeline/accessory.py` from `art-work/p14-09/` (ChatGPT ImageGen, 2026-12-14; checksums in its `SOURCES.md`).
+- `hair/waves` and `gear/circlet` are made by `tools/stonebridge-art/pipeline/accessory.py` from `art-work/p14-09/` (ChatGPT ImageGen, 2026-12-14; checksums in `tools/stonebridge-art/pipeline/P14-09-SOURCES.md`).
 - `hair/double-braid` and `gear/veil-circlet` (a lady's circlet over a linen veil, `crown: 'veil-circlet'`) by the same script, from pictures painted worn on the clean oval head (2026-12-18): the piece is what differs from the head, carried into the portrait plane through the oval's own bands, so it sits on the painted faces exactly.
 - Every headwear item has front/profile/rear gameplay paths in `stonebridge-headgear.js`. The detail records reproduce the approved front art. Test every new dye against the same material and art level.
 
