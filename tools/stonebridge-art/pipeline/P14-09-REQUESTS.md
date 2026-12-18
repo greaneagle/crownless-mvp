@@ -2,7 +2,25 @@
 
 > **Updated face direction.** The next request is the first section below (five pictures, 2026-12-17). Follow the [modular-face addendum](P14-09-MODULAR-FACES.md) for the pilot and pause the full-face culture queue below. The hair and headwear requests still apply.
 
-## The next request (2026-12-17): old features and an arched nose (five pictures)
+## The next request (2026-12-18): the veil circlet and the double braid (two pictures)
+
+The owner asked for these after the faces were done. Paint both, then stop.
+
+**How.** Paint each one **worn on the clean oval head**, by editing `modular-face/oval-base-clean.png`. Leave the head itself exactly as it is: Claude finds the piece by comparing the picture with the clean head, so the head must not move, change colour or gain detail anywhere the piece does not cover. This way the piece fits the painted heads exactly (the waves and the circlet were painted alone and had to be fitted by eye).
+
+| # | File | Edit from | What |
+|---|---|---|---|
+| 14 | `gear/veil-circlet.png` | `modular-face/oval-base-clean.png` | A lady's circlet over a veil. A thin, plain, muted gold band low across the brow, plainer than the lord's circlet (`gear/circlet.png`), no stones. Under it a light veil of undyed linen covers the top of the head, falls behind it and down both sides, covers the ears and drapes past the jaw to the bottom of the picture. The face stays open from the hairline down: forehead, cheeks, jaw and chin uncovered. Soft folds, quiet off-white. |
+| 15 | `hair/double-braid.png` | `modular-face/oval-base-clean.png` | Medium-brown hair parted in the middle, close to the head over the crown, the ears covered. Two thick plaited braids, one each side, falling down past the jaw in front of the neck to the bottom of the picture, each tied at the end with a short cord. The forehead, face and the middle of the neck stay uncovered. |
+
+**For both:**
+- 1278 x 1230 px, a transparent background, the same framing as the clean head. The piece may run to the bottom edge of the picture.
+- The same soft paint, light from the upper left, no ink outlines.
+- The braid's hair a neutral medium brown with clear light, mid and dark masses (the game recolours it). The veil off-white with soft grey-brown shadows (the game may dye it).
+- No face features, other jewellery, clothes or shoulders.
+- Add each file to `SOURCES.md` beside it (`art-work/p14-09/SOURCES.md`) with its tool, the picture it was edited from, the prompt, the date and the SHA-256.
+
+## The earlier request (2026-12-17): old features and an arched nose (five pictures)
 
 The owner asked for this after seeing pictures 1 to 8 fitted. Paint all five, then stop. _(9 to 13 arrived and are fitted, 2026-12-18. Nothing is waiting.)_
 
