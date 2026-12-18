@@ -1,3 +1,12 @@
+## v8.0.0 — The Painted Look (Phase 14, P14-T) · 2026-12-18
+
+### Changed
+- Phase 14, "The Painted Look", is complete: painted figures in town and battle, weathered towns, villages and map, a painted interface, and painted portraits for everyone with a face.
+### Under the hood
+- An acceptance spec checks the two Art settings stay independent, that the hero and companions look the same in the street, a battle, the menus and a conversation, the five complexions and every expression, and how fast a portrait loads.
+- The render-only proof (`node scripts/render-only.js`) runs the slow battle and campaign suites with each art setting and finds identical results.
+- The sample pack's engine range raised to `<9.0.0`, so it still loads at 8.0.0.
+
 ## v7.18.0 — Portraits for everyone (P14-10) · 2026-12-18
 
 ### New

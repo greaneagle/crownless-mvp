@@ -185,3 +185,49 @@ The draw times and this comparison were taken before the textures became `blob:`
 - After Party's list of 40: 10 records, 9.4 MB of the loader's 10, no evictions; 26 finished portraits, 0.5 MB on the desktop, 4.3 MB on the phone, of 24.
 - `tests/portraits-everyone.test.js` (new, 3): the lords' crowns, circlets and veils, and the plans that wear them; the speakers' roles; 20 soldiers, 20 different painted faces. `tests/browser/portraits.spec.js` (new, 3, desktop and phone): Party's rows painted as they come into view, 20 faces by pixels; the Realm's lords and the Ask card; the elder's conversation; Original's busts with no record asked for. `art.spec.js`: the town walk now lets the speakers' vector records through (still no image).
 - `npm test` 1,301 pass; lint the 2 old warnings. Full browser suite (11.7 min): 442 passed, 13 skipped, 5 failed, all five failing on `main` too (archery's out of arrows, the art tournament bout, gear ×2, surgeon on the phone).
+
+## P14-T (8.0.0): acceptance, milestone M9
+
+Taken on 2026-12-18 on the P14-T branch (7.18.0 code plus the acceptance checks), with nothing else running.
+
+**The handoff's acceptance checks**, where each is now guarded:
+
+| Check | Where |
+|---|---|
+| The two settings independent | `p14-acceptance.spec.js`: all four pairs of Figures and Places, each draws its own figures and places (desktop and phone) |
+| Four facings and every pose | `art-v02.test.js` (every hair, beard, headwear and face in four facings and seven roles); `art-battle-v02.test.js` (every unit in battle, painted, in its role, riders too) |
+| Identity across street, battle, menu and dialogue | `p14-acceptance.spec.js`: the hero's look and painted plan are the same in the street, a battle, the menus and a conversation; Mara's in a battle and her menu portrait; `hero-portrait.spec.js` the hero on screen |
+| Colour at five complexions | `p14-acceptance.spec.js`: the face's luminance falls in order, each its own: 178, 159, 127, 95, 71 (from Fair to Dark) |
+| Features and expressions | `p14-acceptance.spec.js`: every expression paints its own portrait; `portrait.test.js` the plans for features |
+| Headwear | `portrait.test.js` (worn, bare, the crown, circlet and veil); `portraits-everyone.test.js` (lords) |
+| Loading on a phone, cold and warm | `p14-acceptance.spec.js`: a portrait's first open 281 ms on the phone project (322 desktop), the second 4 ms |
+
+**The render-only proof over the slow suites** (`node scripts/render-only.js --seeds 10`, each setting in its own process): the parity fights and their Simulate (five scenarios, 10 seeds), a siege at 40, the eight 15-day campaign bots and Prototype G in four styles to day 8 give **identical** results with Painted and Weathered and with Original. (The suites do not draw; the drawing itself is proved by `art-battle-v02.test.js`, which draws every frame of a field fight, a siege and a bout.)
+
+**Battles** (the P14-00 command), fps on `phone4x`, P14-00 → today; desktop holds 60 everywhere:
+
+| Scenario | 40 | 100 | 150 | 200 |
+|---|---|---|---|---|
+| mixed | 40 → 37 | 39 → 39 | 34 → 32 | 26 → 25 |
+| mounted | 39 → 31 | 38 → 32 | 33 → 27 | 26 → 21 |
+| siege | 41 → 34 | 41 → 38 | 33 → 28 | 27 → 24 |
+
+The simulation's own time rose as well (mounted 200: 7.3 → 8.3 ms), which the art does not touch: part of the drop is the machine today. A second run, Painted and Original back to back: mounted 29 / 37, 34 / 37, 30 / 32, 21 / 24; siege 37 / 36, 35 / 39, 29 / 28, 26 / 25. **Sieges match Original. Mounted 100–200 are within 3–12%; a mounted fight of 40 is 19–22% slower painted**: there riders fight with their painted heads drawn live (P14-03's open item, larger with horses). The step if it matters on the owner's phone: bake each painted head per look and facing.
+
+**Other surfaces** (`--surfaces`), desktop · phone4x:
+
+| Surface | P14-00 | Today |
+|---|---|---|
+| Stonebridge's streets (draw ms) | 1.35 · 7.2 | 1.99 · 10.5 (Original today: 8.1) |
+| Hrothgard's streets (draw ms) | 1.17 · 6.2 | 1.79 · 9.3 (Original today: 7.2) |
+| World map, fit (draw ms) | 3.6 · 17.4 | 3.8 · 17.7 |
+| World map, 2.4× (draw ms) | 3.6 · 16.9 | 3.7 · 19.8 |
+| Party, 40 soldiers, cold / warm ms | 90 / 32 · 489 / 133 | 178 / 34 · 934 / 145 |
+
+Desktop holds 60 fps on every surface. The towns' frames on the slowed phone are 50 ms at p50 painted and Original alike today; drawing costs 2–2.5 ms more painted. Party's cold open includes the painted portraits (P14-07, P14-10; 7.18.0 measured 146 / 31 and 919 / 139).
+
+**The full browser suite:** 447 passed, 13 skipped, 6 failed (13.0 min). Five fail on `main` as well (archery's out of arrows and the P11-04 tournament bout on desktop, gear's requirement on both, surgeon on the phone: listed since 7.0.0). The sixth, `text-size` at a 150% desktop zoom, passed when run alone: a timing flake under the suite's load.
+
+**Found:** soldiers in battle are drawn by their troop and one of four seeds, while Party's list paints each soldier's own face (P14-10): the same soldier can look different in the two. By design until now (hundreds of soldiers in battle); listed for M9.
+
+**Not done here, by the owner's direction (2026-12-18, the checks at the end):** M9 itself, and what follows the owner's acceptance: removing Original and the Settings → Art switch, `docs/ART-STYLE.md` rewritten for the painted look, the Art gallery updated.

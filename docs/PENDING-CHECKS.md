@@ -9,6 +9,18 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.0.0 (P14-T, milestone M9: the owner's art gate; deferred to the owner's checks at the end, 2026-12-18):**
+
+| Run | What to look for |
+|---|---|
+| P14 M9: the whole game on desktop, Figures Painted and Places Weathered (the defaults) | A new game through the opening, every town, a battle, a siege, the map, Party, the Realm, conversations, the Journal. Does it read as one painted world? Anything still in the old look? |
+| P14 M9: the same on the owner's phone, outdoors | Text and faces readable; no visible stall entering a town, opening Party or a first conversation; a mounted fight of about 40 feels smooth (it measured 19–22% slower painted on the throttled profile) |
+| P14 M9: Settings → Art, both switches, on the phone | Each switch changes only its own part (figures, places); nothing breaks when switched mid-game |
+| P14 M9: the same hero everywhere | Street, battle, Party, Appearance, a conversation: one face, hair and beard. A soldier in battle may look unlike their Party portrait (battle draws by troop): acceptable? |
+| P14 M9: modular faces (`/tools/modular-faces.html`) | Should they become the default for soldiers and townsfolk, or stay opt-in? |
+| P14 M9: the 7.6.1–7.18.0 lists below | Each of the Phase 14 looks below, in one sitting |
+| **After the owner accepts M9** (a task, not a check) | Remove Original and the Settings → Art switch, rewrite `docs/ART-STYLE.md` for the painted look, update the Art gallery: one commit, then the Phase 14 lists move to Done |
+
 **For 7.18.0 (P14-10; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | Look for |
