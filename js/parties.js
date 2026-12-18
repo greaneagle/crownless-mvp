@@ -835,6 +835,7 @@
           leaveAlone(e, IGNORE_AFTER.intimidate);
           // Send them scurrying away from the player.
           [e.party.tx, e.party.ty] = W().clampToMap(e.party.x * 2 - c.world.x, e.party.y * 2 - c.world.y, EDGE);
+          CL.story?.remark(c, 'toll_refused'); // P13-08: Reavers wanting a toll, sent off
         } else {
           CL.accounts.spend(c, n.cost, `toll to the ${e.name}`);
           leaveAlone(e, IGNORE_AFTER.toll);

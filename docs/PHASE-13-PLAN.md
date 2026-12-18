@@ -366,7 +366,7 @@ Order: P13-06 → P13-07 → P13-08 → P13-09 → then P13-10, P13-11 and P13-1
 
 ---
 
-### P13-08 · Companions on what happens (M) — 8.3.0, about 100 lines
+### P13-08 · Companions on what happens (M) — 8.3.0, about 100 lines; ✅ Done in 8.3.0
 
 **Outcome.** Each of the four companions remarks on what really happened, in their own voice:
 - a battle won and lost; a soldier fallen, by name; their home town reached; a toll paid or refused; a caravan saved; a wage paid late;
@@ -378,6 +378,13 @@ Warmth and dry humour, never undercutting a loss.
 **Tests.** A 90-day bot campaign with every companion: remarks come, none twice in a row, at most one a day; content checks.
 
 **Brief.** Start from `data/companions.js` (motives), `data/remarks.js`, `data/dialogue.js` (their voices).
+
+**Done (2026-12-18).** `data/remarks.js` holds 105 lines (98 new): each companion on a battle won and lost, a soldier fallen by name, a toll paid and refused, a caravan saved and a late wage; their home towns (Sigrun's Hrothgard, Iacopo's Vessara, Livia's Tessaro; Mara, who has none, speaks in the old empire's towns); their motives (Sigrun on raiders, Iacopo on coin and the lists, Livia on the roads and on attacking a crown's men, Mara on the empire); eight lines between two who ride together; and a few soldiers' lines.
+- **One new event:** `toll_refused`, Reavers asking a toll sent off (`js/parties.js`).
+- **Choosing, refined** (`js/story.js` `remark`): a line that names the event's facts (a homecoming) wins over a general one; one remark a moment (none within an hour of the last), so a battle's fallen, its win and its foe are one moment: a soldier's death is spoken of and nobody cheers after it; a win over raiders lets the win's lines and the raiders' lines answer it together. A place in `match` may be a list.
+- **The message line:** a message said just after a remark (the toll paid, a result) shows with it instead of over it.
+- **Worlds:** a world that leaves out companions or places drops the remarks that name them (`docs/WORLD-FORMAT.md`; the test world's helper does).
+- **Tests:** `tests/slow/remarks-bots.test.js` (new, 1 min 30 s): the campaign bot plays 90 days with all four companions: 136 remarks (soldiers 35, Sigrun 32, Iacopo 31, Livia 21, Mara 17; 52 different lines), never the same line twice in a row, one a day for each speaker, every line after its rest, no placeholder left unfilled. `tests/story.test.js`: one remark a moment, a raiders' win answered once. `remarks.spec.js`: the merged message line, desktop and phone.
 
 ---
 

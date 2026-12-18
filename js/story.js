@@ -127,9 +127,11 @@
   const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#gearBtn', '#placeJournalBtn', '#primaryBtn', '#secondaryBtn', '#journalBtn', '#partyBtn', '#waitBtn'];
   const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'motive', 'region'];
   // P13-07: what a remark may answer: the retinue's events (js/retinue.js EVENTS) and the chronicle's moments.
-  const REMARK_EVENTS = ['bandits_beaten', 'kingdom_attacked', 'toll_paid', 'caravan_saved', 'paid', 'unpaid', 'battle_won', 'battle_lost', 'soldier_fell', 'place_reached', 'tourney'];
+  // P13-08: toll_refused, Reavers wanting a toll sent off (js/parties.js, intimidate).
+  const REMARK_EVENTS = ['bandits_beaten', 'kingdom_attacked', 'toll_paid', 'toll_refused', 'caravan_saved', 'paid', 'unpaid', 'battle_won', 'battle_lost', 'soldier_fell', 'place_reached', 'tourney'];
   const REMARK_MATCH = { place_reached: ['place'], tourney: ['place', 'result'], battle_won: ['kind'], battle_lost: ['kind'] };
   const REMARK_COOLDOWN = 7; // days, unless a line says
+  const REMARK_GAP = 1 / 24; // P13-08: one remark a moment: none within an hour of the last (a battle's fallen, win and foe are one moment)
   const MOTIVE_IDS = ['guard', 'glory', 'loyal', 'restless', 'coin', 'land']; // js/nobles.js MOTIVES
   // Every placeholder text may use; {lord} only where a lord can be cast (a place, or a remark on reaching one).
   const WORDS = ['name', 'gold', 'renown', 'settlement', 'veteran', 'fallen', 'lastPlace', 'companion', 'lord', 'region'];
@@ -144,7 +146,7 @@
 
   /** A new campaign's story. P9-08: a sandbox world (no story) begins as the others are after theirs. */
   function blank(realm = null) {
-    return { flags: CL.world?.map().sandbox ? { ending: 'sandbox' } : {}, quests: {}, visits: {}, training: {}, cast: castFor(realm), words: blankWords(), remarks: { said: {}, by: {} } };
+    return { flags: CL.world?.map().sandbox ? { ending: 'sandbox' } : {}, quests: {}, visits: {}, training: {}, cast: castFor(realm), words: blankWords(), remarks: { said: {}, by: {}, at: null } };
   }
 
   const state = (c = camp()) => {
@@ -155,7 +157,7 @@
   const blankWords = () => ({ lastBattle: null, fallen: null, lastPlace: null, visited: [] });
   const words = (c) => (state(c).words ||= blankWords());
   /** P13-07: the remarks' memory: when each line was last said, and the day each speaker last spoke. */
-  const remarkState = (c) => (state(c).remarks ||= { said: {}, by: {} });
+  const remarkState = (c) => (state(c).remarks ||= { said: {}, by: {}, at: null });
 
   // ---- The cast (P10-04) ----
 
@@ -774,7 +776,9 @@
     // P13-07: the small words remember, and someone may say something.
     if (name === 'battle') {
       words(c).lastBattle = payload.win ? 'won' : 'lost';
-      remark(c, payload.win ? 'battle_won' : 'battle_lost', { kind: payload.kind || null });
+      // P13-08: a win over raiders is one moment with their beating (js/retinue.js says it next): both kinds of line may answer.
+      const on = payload.win ? (payload.kind === 'bandit' ? ['battle_won', 'bandits_beaten'] : 'battle_won') : 'battle_lost';
+      remark(c, on, { kind: payload.kind || null });
     }
     if (name === 'enter' && payload.settlement) {
       const w = words(c);
@@ -809,30 +813,43 @@
   /**
    * Something happened (one of REMARK_EVENTS, with its facts): at most one remark is said. Of the lines
    * that answer it, whose speaker is with you and fit and hasn't spoken today, off their rest and whose
-   * facts and conditions hold, the one said longest ago (never said first; then the table's order). Only
-   * `only` speaks when given (a companion's own pay). Returns { id, who, name, text } or null.
+   * facts and conditions hold: one that names the event's facts (`match`: a homecoming) before a general
+   * one (P13-08), then the one said longest ago (never said first; then the table's order). Only
+   * `only` speaks when given (a companion's own pay). `on` may list events of one moment. At most one
+   * remark a moment (REMARK_GAP). Returns { id, who, name, text } or null.
    */
   function remark(c, on, payload = {}, only = null) {
     if (!c?.story || !Array.isArray(c.roster)) return null;
     const r = remarkState(c);
+    if (r.at != null && c.day >= r.at && c.day - r.at < REMARK_GAP) return null;
+    const ons = [on].flat();
     const today = Math.floor(c.day);
     let best = null;
     for (const x of Object.values(CL.content.table('remarks') || {})) {
-      if (x.on !== on || (only && x.who !== only) || r.by[x.who] === today) continue;
+      if (!ons.includes(x.on) || (only && x.who !== only) || r.by[x.who] === today) continue;
       const last = r.said[x.id];
       if (last != null && c.day - last < (x.cooldown ?? REMARK_COOLDOWN)) continue;
       const sp = speakerFor(c, x.who);
       if (!sp || !matches(x.match, payload, c) || !withScope({ speaker: x.who }, () => test(x.when, c))) continue;
-      if (!best || (last ?? -Infinity) < (best.last ?? -Infinity)) best = { x, sp, last };
+      const sharp = x.match ? 1 : 0;
+      if (!best || sharp > best.sharp || (sharp === best.sharp && (last ?? -Infinity) < (best.last ?? -Infinity))) best = { x, sp, last, sharp };
     }
     if (!best) return null;
     const { x, sp } = best;
     const text = withScope({ speaker: x.who }, () => format(x.text, c));
     r.said[x.id] = c.day;
     r.by[x.who] = today;
-    CL.ui?.message(`${sp.name}: “${text}”`);
+    r.at = c.day;
+    const line = `${sp.name}: “${text}”`;
+    CL.ui?.message(line);
+    // P13-08: a message said just after it (the toll paid, a battle's result) would hide it at once: then both show.
+    if (typeof queueMicrotask === 'function')
+      queueMicrotask(() => {
+        const m = CL.game?.message;
+        if (m && m !== line && !m.includes(line)) CL.ui?.message(`${m} ${line}`);
+      });
     CL.chronicle?.add(c, { day: c.day, kind: 'remark', who: x.who, name: sp.name, text });
-    CL.diag.log('info', 'Remark', { id: x.id, on, who: x.who });
+    CL.diag.log('info', 'Remark', { id: x.id, on: x.on, who: x.who, text });
     return { id: x.id, who: x.who, name: sp.name, text };
   }
 
@@ -1219,7 +1236,7 @@
       if (x.who !== 'soldier' && !C.companions?.[x.who]) err(`${w}: unknown speaker ${x.who}`);
       if (!REMARK_EVENTS.includes(x.on)) err(`${w}: unknown event ${x.on}`);
       for (const k of Object.keys(x.match || {})) if (!(REMARK_MATCH[x.on] || []).includes(k)) err(`${w}: ${x.on} has no fact ${k}`);
-      if (x.match?.place != null && !placeKnown(x.match.place, C)) err(`${w}: unknown place ${x.match.place}`);
+      for (const pl of [x.match?.place ?? []].flat()) if (!placeKnown(pl, C)) err(`${w}: unknown place ${pl}`); // P13-08: one place, or a list
       if ('cooldown' in x && !(Number.isFinite(x.cooldown) && x.cooldown >= 0)) err(`${w}: cooldown needs days`);
       if (typeof x.text !== 'string' || !x.text) err(`${w}: needs text`);
       else checkText(x.text, w, err, { lord: x.on === 'place_reached' });
@@ -1468,6 +1485,7 @@
     const day = (n) => typeof n === 'number' && Number.isFinite(n) && n >= 0;
     for (const [id, d] of Object.entries(rs.said || {})) if (remarks[id] && day(d)) s.story.remarks.said[id] = d;
     for (const [who, d] of Object.entries(rs.by || {})) if ((who === 'soldier' || CL.content.table('companions')[who]) && Number.isInteger(d) && d >= 0) s.story.remarks.by[who] = d;
+    if (day(rs.at)) s.story.remarks.at = rs.at;
   }
 
   CL.story = {
