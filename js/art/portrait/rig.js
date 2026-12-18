@@ -771,6 +771,9 @@
     return lastState === 'loading' ? 'loading' : 'error';
   }
 
+  /** P14-10: what the last paint found ('ready', 'loading' or 'error'), for a caller of `url` or `canvas` that got null. */
+  const last = () => lastState;
+
   /** Cache sizes (for the tests, the benchmark and Debug). */
   function status() {
     return { finals: finals.size, finalBytes, bases: bases.size, paths: H().pathCount() };
@@ -781,5 +784,5 @@
     bases.clear();
   }
 
-  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), HEADS: Object.keys(HEADS), BASES: ['oval', 'man', 'old-woman', 'old-man'], PARTS, FINAL_BYTES, BASE_FACES, faces: 'studies', plan, features, covering, paint, canvas, url, draw, status, clear };
+  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), HEADS: Object.keys(HEADS), BASES: ['oval', 'man', 'old-woman', 'old-man'], PARTS, FINAL_BYTES, BASE_FACES, faces: 'studies', plan, features, covering, paint, canvas, url, draw, last, status, clear };
 })(typeof window !== 'undefined' ? window : globalThis);

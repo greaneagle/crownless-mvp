@@ -306,6 +306,16 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 **Brief.** Start from `js/art/ui.js` (`soldierLook`, `portrait`), `js/ui.js` lists, `js/nobles.js` and `js/houses.js` looks.
 
+**Done (on its branch, 2026-12-18; the version at merge).**
+- **One way to show anyone:** `G.ui.portraitFor(L, size, { role, headwear, context })` gives the painted face (P14-06's engine) when Settings → Art → Figures is Painted and its records are in, the bust otherwise; `faceImg` in `js/ui.js` puts it in an image and repaints it once the records come. Original draws the busts as before and asks for nothing.
+- **Who:** soldiers in Party's list and on their card, companions, lords and ladies (the Realm screen's lords and the Ask card, which now shows whom you ask), and whoever you talk to: the story's cast, townsfolk and companions. Each speaker takes the painted role of their street role (`speakerRole`: an innkeeper, an elder, a merchant); a line your town's own elder speaks shows the elder (portrait only: the story's data, which also drives the streets' menus, is unchanged).
+- **Lists:** a row asks for its painted face only when it comes into view (an `IntersectionObserver`), a few paintings a frame; until then, the bust. Party's 40 soldiers hold 10 records (9.4 of the loader's 10 MB) and 26 finished portraits (0.5 MB on the desktop, 4.3 MB at a phone's scale, of 24): P14-06's open item, measured.
+- **Lords' headwear:** a ruler the crown, every other lord a circlet, a lady sometimes the veil circlet (P14-09's pieces, now worn). The original busts show the band too.
+- **Soldiers' faces** lean toward their own culture's ids (P14-09), else their troop's.
+- **Different faces:** a company of 20 soldiers has 20 different painted faces (a Node test by plan, a browser test by pixels).
+- **Measured:** opening Party with 40 soldiers costs the same as 7.17.0 (desktop 146 / 31 ms cold / warm against 140 / 34; the throttled phone 919 / 139 against 902 / 140). P14-00's baseline (90 / 32, 489 / 133) came before the hero's painted portrait (P14-07), which the cold open now includes.
+- **Open:** soldiers and lords take the whole studies; modular faces stay opt-in until the owner chooses (M9).
+
 ---
 
 ### P14-11 · The world map (M–L) — 7.17.0

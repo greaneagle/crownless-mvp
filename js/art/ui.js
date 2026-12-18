@@ -74,6 +74,7 @@
       skin: G.fig.SKINS[SKIN_OF[+skin] ?? 1],
       hair: G.fig.HAIRS[HAIR_OF[+hair] ?? 1],
       face: faceOf(`${s.id}|${s.troop}`, +face || 0),
+      culture: CL.content.table('appearance')?.cultures?.[s.culture] ? s.culture : L.culture, // P14-10: their own culture's leanings (P14-09), else their troop's
       hairStyle: female ? (+extra ? 'braid' : 'long') : 'short',
       beardKind: female ? 0 : +extra || 0,
       beard: null,
@@ -103,7 +104,8 @@
       cloak: R.dark,
       cloakTrim: PAL.gold,
       fur: north,
-      crown: Boolean(CL.realm.rules?.(pid, c)),
+      // P14-10: a ruler's crown; every other lord a circlet, a lady sometimes over a veil (P14-09's pieces).
+      crown: CL.realm.rules?.(pid, c) ? true : female && (n >>> 11) % 2 ? 'veil-circlet' : 'circlet',
     };
   }
 
@@ -121,6 +123,12 @@
     if (L.female) Object.assign(L, { beard: null, beardKind: 0, hairStyle: L.hairStyle === 'short' || L.hairStyle === 'bald' ? 'long' : L.hairStyle });
     L.face = faceOf(npc.id);
     return L;
+  }
+
+  /** P14-10: whose painted face a speaker takes (G.v02.ROLES): the streets' roles (js/art/town.js), else a local's. */
+  function speakerRole(npc) {
+    if (!npc || npc.companion || npc.person) return 'local';
+    return G.town?.PAINTED_ROLE?.[npc.role] || 'local';
   }
 
   /** The hero's portrait look: the creator's choices, in their gear (P11-04: `kit` and `ctx` as G.fig.heroFrom). */
@@ -211,6 +219,22 @@
   /** A portrait image URL, `size` CSS px square. */
   function portraitUrl(L, size = 64, opts) {
     return url(`p|${lookKey(L)}|${opts?.helm ?? 1}`, size, size, (ctx) => portrait(ctx, 0, 0, size, L, opts));
+  }
+
+  /**
+   * P14-10: anyone's portrait as an image URL by Settings → Art: the painted face (js/art/portrait/rig.js) when
+   * its records are in, the bust otherwise. `role` one of G.v02.ROLES; `headwear` 'worn' or 'bare' (a crown or a
+   * circlet stays); `context` 'menu', 'dialogue' or 'list'; `onSettle` is called once when records it waited for
+   * are in. `paint` false gives the bust without asking for any record (a list's rows before they are seen).
+   * Returns { src, state }: state 'painted', 'loading', 'error' or 'bust'.
+   */
+  function portraitFor(L, size = 64, { role = 'local', headwear = 'worn', context = 'menu', onSettle, paint = true } = {}) {
+    if (paint && G.portrait && G.art.style().figures === 'painted') {
+      const src = G.portrait.url(L, size, { role, headwear, context, onSettle });
+      if (src) return { src, state: 'painted' };
+      return { src: portraitUrl(L, size, { helm: headwear !== 'bare' }), state: G.portrait.last() === 'loading' ? 'loading' : 'error' };
+    }
+    return { src: portraitUrl(L, size, { helm: headwear !== 'bare' }), state: 'bust' };
   }
 
   /** A full figure standing, drawn to fit a w×h box (the creator's preview, a troop's small figure). */
@@ -536,5 +560,5 @@
     if (el.dataset.ui !== variant) el.dataset.ui = variant;
   }
 
-  G.ui = { CHROME, chrome, frame, applyLook, urlStatus, itemIcon, ICON_NAMES, faceOf, portrait, heroPortrait, soldierLook, lordLook, speakerLook, heroLook, houseArms, arms, DEVICES, canvas, url, portraitUrl, figure, troopUrl, ICONS, iconSvg, colourSvg, iconCss, installIcons };
+  G.ui = { CHROME, chrome, frame, applyLook, urlStatus, itemIcon, ICON_NAMES, faceOf, portrait, heroPortrait, portraitFor, soldierLook, lordLook, speakerLook, speakerRole, heroLook, houseArms, arms, DEVICES, canvas, url, portraitUrl, figure, troopUrl, ICONS, iconSvg, colourSvg, iconCss, installIcons };
 })(typeof window !== 'undefined' ? window : globalThis);

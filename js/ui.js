@@ -641,6 +641,69 @@
     return cv;
   }
 
+  // ---- Everyone else's portrait (P14-10): painted by Settings → Art, the bust first ----
+
+  /** Paintings waiting their turn: a few each frame, so a long list stays smooth. */
+  const faceQueue = [];
+  let pumping = false;
+  function pumpFaces() {
+    const end = performance.now() + 8;
+    while (faceQueue.length && performance.now() < end) faceQueue.shift()();
+    pumping = faceQueue.length > 0;
+    if (pumping) requestAnimationFrame(pumpFaces);
+  }
+  function queueFace(fn) {
+    faceQueue.push(fn);
+    if (pumping) return;
+    pumping = true;
+    requestAnimationFrame(pumpFaces);
+  }
+  /** A list's rows ask for their painted face only when they come into view (the visible rows first). */
+  const faceSight =
+    typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(
+          (seen) => {
+            for (const e of seen) {
+              if (!e.isIntersecting) continue;
+              faceSight.unobserve(e.target);
+              const paint = e.target._paintFace;
+              if (paint) queueFace(() => e.target.isConnected && paint());
+            }
+          },
+          { rootMargin: '160px' },
+        )
+      : null;
+  /**
+   * Put a portrait of look `L` into `img` (size CSS px): the bust at once, then the painted face when
+   * Settings → Art says Painted (CL.gfx.ui.portraitFor). `lazy` (lists) waits until the row is seen.
+   * `data-portrait` says what it shows: 'painted', 'loading', 'error' or 'bust' (a test hook).
+   */
+  function faceImg(img, L, size, { lazy = false, ...opts } = {}) {
+    const put = (r) => {
+      if (img.getAttribute('src') !== r.src) img.src = r.src;
+      img.dataset.portrait = r.state;
+    };
+    const paint = () =>
+      put(
+        CL.gfx.ui.portraitFor(L, size, {
+          ...opts,
+          onSettle: () => {
+            if (img.isConnected) queueFace(() => img.isConnected && paint());
+          },
+        }),
+      );
+    if (!lazy || !faceSight) {
+      paint();
+      return img;
+    }
+    put(CL.gfx.ui.portraitFor(L, size, { ...opts, paint: false })); // the bust until the row is seen
+    if (CL.gfx.art.style().figures === 'painted') {
+      img._paintFace = paint;
+      faceSight.observe(img);
+    }
+    return img;
+  }
+
   /** P10-G5: who you are talking to, as a portrait beside their name (a companion, a lord, a townsperson). */
   function talkPortrait(n) {
     let img = $('#talkPortrait');
@@ -650,9 +713,12 @@
     }
     const tree = CL.content.table('dialogue')[n.dialogue || n.id];
     const cast = !n.role && !n.companion && tree ? CL.story.lookOf(tree) : {};
-    const L = CL.gfx.ui.speakerLook({ ...cast, ...n, role: n.role || cast.role, companion: n.companion || cast.companion, gender: n.gender || cast.gender }, CL.campaign);
+    // P14-10: a line your town's own elder, recruiter, innkeeper or merchant speaks shows them in their role (portrait only).
+    const street = !n.role && ['elder', 'recruiter', 'innkeeper', 'merchant'].includes(tree?.cast) && cast.role === 'townsman' ? tree.cast : null;
+    const who = { ...cast, ...n, role: n.role || street || cast.role, companion: n.companion || cast.companion, gender: n.gender || cast.gender };
+    const L = CL.gfx.ui.speakerLook(who, CL.campaign);
     img.classList.toggle('hidden', !L);
-    if (L) img.src = CL.gfx.ui.portraitUrl(L, 72, { helm: false });
+    if (L) faceImg(img, L, 72, { role: CL.gfx.ui.speakerRole(who), headwear: 'bare', context: 'dialogue' }); // P14-10: painted, as the hero across
     // P14-07: and the hero across from them, bare-headed as they are.
     $('#talkHero')?.remove();
     if (CL.campaign?.character) {
@@ -2370,7 +2436,8 @@
   /** A companion's portrait (P10-G5), in their own look. */
   function companionPic(id) {
     if (!CL.content.table('companions')[id]) return document.createTextNode('');
-    return Object.assign(document.createElement('img'), { className: 'portrait small companionPic', src: CL.gfx.ui.portraitUrl(CL.gfx.fig.companionLook(id, companySide()), 64), alt: '' });
+    const img = Object.assign(document.createElement('img'), { className: 'portrait small companionPic', alt: '' });
+    return faceImg(img, CL.gfx.fig.companionLook(id, companySide()), 64, { lazy: true }); // P14-10
   }
 
   function renderCompanion() {
@@ -2970,8 +3037,8 @@
     const c = CL.campaign;
     return (c && (CL.allegiance?.sworn?.(c) || CL.allegiance?.serves?.(c))) || 'player';
   };
-  const portraitSrc = (s) => CL.gfx.ui.portraitUrl(CL.gfx.ui.soldierLook(s, companySide()), 64);
-  const portraitImg = (s, cls = 'portrait') => (s.portrait ? el('img', { className: cls, src: portraitSrc(s), alt: '' }) : null);
+  // P14-10: a soldier's own face, painted by Settings → Art once their row is seen.
+  const portraitImg = (s, cls = 'portrait') => (s.portrait ? faceImg(el('img', { className: cls, alt: '' }), CL.gfx.ui.soldierLook(s, companySide()), 64, { role: 'guard', context: 'list', lazy: true }) : null);
   /** A troop's small figure (P10-G5): in the recruit screens, the troop tree and the soldiers' cards. */
   const troopImg = (id, side, cls = 'troopFig') => el('img', { className: cls, src: CL.gfx.ui.troopUrl(id, side), alt: '' });
 
@@ -3850,7 +3917,8 @@
   /** P10-G5: a lord's portrait and their house's arms, drawn by the art kit. */
   function lordPics(c, pid) {
     const box = Object.assign(document.createElement('span'), { className: 'lordPics' });
-    box.append(Object.assign(document.createElement('img'), { className: 'portrait small', src: CL.gfx.ui.portraitUrl(CL.gfx.ui.lordLook(c, pid), 64, { helm: false }), alt: '' }));
+    const img = Object.assign(document.createElement('img'), { className: 'portrait small', alt: '' });
+    box.append(faceImg(img, CL.gfx.ui.lordLook(c, pid), 64, { headwear: 'bare', context: 'list', lazy: true })); // P14-10
     const h = CL.houses?.houseOf(c, pid);
     const arms = h && CL.gfx.ui.houseArms(c, h);
     if (arms) box.append(armsPic(arms, h));
@@ -4082,7 +4150,8 @@
     if (!pid || !c.people[pid] || R.rules(pid, c)) return out;
     const card = el('div', 'contractCard lordAskCard');
     card.dataset.person = pid;
-    card.append(el('h3', '', `Ask ${R.titled(pid, c)}`), ...N.lordLines(c, pid).slice(1).map((l) => el('p', '', l)));
+    const face = faceImg(Object.assign(document.createElement('img'), { className: 'portrait lordAskPortrait', alt: '' }), CL.gfx.ui.lordLook(c, pid), 72, { headwear: 'bare', context: 'dialogue' }); // P14-10: whom you ask
+    card.append(face, el('h3', '', `Ask ${R.titled(pid, c)}`), ...N.lordLines(c, pid).slice(1).map((l) => el('p', '', l)));
     const wish = N.wants(c, pid); // P12-21: the favour that would win them
     if (wish) card.append(el('p', 'lordWants', wish));
     const can = N.askable(c, pid);
