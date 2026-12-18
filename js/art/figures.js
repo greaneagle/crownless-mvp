@@ -530,7 +530,7 @@
     if (view === 'side') headSide(ctx, L, F, P);
     else headFront(ctx, L, F, view === 'back', P);
     headgear(ctx, L, F, view, P.t || 0);
-    if (L.crown) crown(ctx, view, L.crown === 'circlet');
+    if (L.crown) crown(ctx, view, L.crown === 'circlet' || L.crown === 'veil-circlet'); // the original figures draw only the veil's band
     ctx.restore();
   }
 

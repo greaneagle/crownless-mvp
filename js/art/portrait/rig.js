@@ -551,15 +551,20 @@
   /** What covers the head under a policy: the look's own helmet or hat ('worn'), none ('bare'); a crown always. */
   function covering(L, headwear = 'worn') {
     const worn = headwear === 'bare' ? null : G.v02.gearOf(L);
-    const ring = L.crown ? G.v02.ringOf(L) : null; // a crown or a lord's circlet
+    let ring = L.crown ? G.v02.ringOf(L) : null; // a crown, a lord's circlet, a lady's veil and circlet
+    if (worn && ring === 'veil-circlet') ring = 'circlet'; // under a helmet or a hat, only the band shows
     const wear = worn || ring;
     if (!wear) return null;
     const dye = wear === 'hood' ? L.hoodColor || L.cloak : wear === 'cap' ? L.capColor : L.hatColor;
     const color = TEXTILE.includes(wear) && HEX.test(dye || '') ? dye : null;
     return { wear, color, plume: L.plume || '#9b4635', ring: ring && wear !== ring ? ring : null };
   }
-  /** The ears go behind a coif's or a kerchief's side panels, whatever the face. */
+  /** The ears go behind a coif's or a kerchief's side panels, whatever the face; under a veil only their tops (they poked out where the veil is tight). */
   function clipCoveredEars(ctx, cover) {
+    if (cover?.wear === 'veil-circlet') {
+      ctx.clip(path('M0 0H712V320H566V470H712V920H0V470H144V320H0Z'));
+      return;
+    }
     if (cover?.wear !== 'coif' && cover?.wear !== 'kerchief') return;
     ctx.clip(path('M0 0H712V344H575 Q568 397 550 446 Q544 508 533 559 Q531 600 549 619 L712 628V920H0V628L161 619 Q181 600 177 559 Q165 508 161 446 Q143 397 137 344H0Z'));
   }

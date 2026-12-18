@@ -11,7 +11,7 @@ const RECORDS = path.join(ROOT, 'art', 'vectors');
 const OUT = path.join(ROOT, 'js', 'art', 'sprites-v02.js');
 
 /** The fields each group keeps (the lab's build.py `sprite_artwork`). */
-const DRAWN = new Set(['waves']); // P14-09: the figure keeps its own drawn front for these (figures-v02.js)
+const DRAWN = new Set(['waves', 'double-braid']); // P14-09: the figure keeps its own drawn front for these (figures-v02.js)
 const FIELDS = {
   hair: ['silhouette', 'width', 'height', 'placement'],
   beard: ['spriteSilhouette', 'spriteWidth', 'spriteHeight', 'placement'],

@@ -207,6 +207,11 @@ canvas { display: block; }
   await cell(layered, look({}, { contract: { hairStyle: 'waves' } }), 'waves (record)');
   await cell(layered, look({ eyes: 'hooded', nose: 'straight', mouth: 'thin' }, { crown: 'circlet', hair: '#d9b36a', contract: { hairStyle: 'waves' } }), "a lord's circlet over fair waves");
   await cell(layered, look({ shape: 'square' }, { crown: 'circlet', hat: 'coif' }), 'the circlet over a coif');
+  await cell(layered, look({}, { crown: 'veil-circlet', contract: { hairStyle: 'long' } }), "a lady's veil and circlet (the long hair under it)");
+  await cell(layered, look({ shape: 'broad', expression: 'warm' }, { crown: 'veil-circlet', skin: SKIN.deep, eyes: '#493427' }), 'the veil on a broad face, smiling, deep skin');
+  await cell(layered, look({}, { crown: 'veil-circlet' }), 'the veil on the old woman', { role: 'elder' });
+  await cell(layered, look({}, { contract: { hairStyle: 'double-braid' } }), 'the double braid (record)');
+  await cell(layered, look({ eyes: 'round', nose: 'button', mouth: 'full' }, { hair: '#d9b36a', skin: SKIN.fair, contract: { hairStyle: 'double-braid' } }), 'the double braid, fair');
 
   const close = document.getElementById('close');
   for (const [f, extra, label] of [

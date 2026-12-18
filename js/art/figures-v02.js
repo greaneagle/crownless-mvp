@@ -245,7 +245,7 @@
     }
     const wear = gearOf(L);
     if (wear) headgear(ctx, L, side, back, wear);
-    else hair(ctx, L, D.hairStyle, side, back);
+    else if (L.crown !== 'veil-circlet') hair(ctx, L, D.hairStyle, side, back); // the veil covers the hair
     if (L.crown) headgear(ctx, L, side, back, ringOf(L));
     ctx.restore();
   }
@@ -624,7 +624,7 @@
 
   const GEAR = {
     kettle: 'helmet', nasal: 'helmet', spangen: 'helmet', sallet: 'helmet', bascinet: 'helmet', great: 'helmet', plumed: 'helmet', crest: 'helmet',
-    cap: 'hat', brim: 'hat', hood: 'helmet', coif: 'hat', kerchief: 'hat', furhat: 'helmet', crown: 'crown', circlet: 'crown',
+    cap: 'hat', brim: 'hat', hood: 'helmet', coif: 'hat', kerchief: 'hat', furhat: 'helmet', crown: 'crown', circlet: 'crown', 'veil-circlet': 'crown',
   };
   const DOMES = {
     pointed: ['M-14 -83 Q-14 -94 0 -105 Q13 -94 14 -83 Q0 -86 -14 -83Z', 'M-15 -83 Q-14 -97 -3 -105 Q11 -98 15 -83Z', 'M-15 -81 Q-13 -97 0 -105 Q13 -97 15 -81 Q0 -77 -15 -81Z'],
@@ -654,6 +654,12 @@
   };
   // P14-09: a lord's circlet, a thin band low on the brow with a green stone.
   const CIRCLET = ['M-14 -90 Q0 -87 14 -90 L14 -88 Q0 -85 -14 -88Z', 'M-15 -88 Q-1 -87 12 -90 L12 -88 Q-1 -85 -15 -86Z', 'M-14 -88 Q0 -85 14 -88 L14 -86 Q0 -83 -14 -86Z'];
+  // P14-09: a lady's veil under a plain circlet: linen over the head and ears, falling behind to the shoulders, the face open.
+  const VEIL = [
+    'M-16 -80 Q-17 -97 0 -101 Q17 -97 16 -80 L19 -57 Q16 -55 13 -57 L12.6 -78 Q12 -89 0 -90 Q-12 -89 -12.6 -78 L-13 -57 Q-16 -55 -19 -57Z',
+    'M-17 -77 Q-16 -96 -4 -101 Q10 -101 13 -90 L12 -88 Q0 -89 -4 -82 L-6 -70 Q-8 -62 -4 -57 L-21 -56 Q-20 -66 -17 -77Z',
+    'M-17 -76 Q-17 -98 0 -101 Q17 -98 17 -76 L20 -56 Q0 -52 -20 -56Z',
+  ];
   const CLOTH_COLOR = { cap: '#8c573f', brim: '#ab8754', furhat: '#765941', hood: '#76604b', coif: '#d3c4a4', kerchief: '#98714f' };
   const METAL = '#8d9d9b';
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -664,10 +670,11 @@
     return wear && GEAR[wear] && GEAR[wear] !== 'crown' ? wear : null;
   }
   /** The gold a ruler or a lord wears over everything (P14-09): `crown: 'circlet'` the plain band, else the crown. */
-  const ringOf = (L) => (L.crown === 'circlet' ? 'circlet' : 'crown');
+  const ringOf = (L) => (L.crown === 'circlet' || L.crown === 'veil-circlet' ? L.crown : 'crown');
   /** A cloth piece in the look's own dye (a hood's colour, a cap's, a hat's), else its own; metal stays metal. */
   function gearColor(L, wear) {
     const base = CLOTH_COLOR[wear];
+    if (wear === 'veil-circlet') return '#ba8b43';
     if (!base) return GEAR[wear] === 'crown' ? '#ba8b43' : METAL;
     const dye = wear === 'hood' ? L.hoodColor || L.cloak : wear === 'cap' ? L.capColor : L.hatColor;
     const chosen = dye || (wear !== 'coif' && wear !== 'brim' && wear !== 'furhat' && L.tunic);
@@ -695,6 +702,10 @@
     if (wear === 'crown') {
       paint(TRIM.crown[index], color);
       seam('M-10 -86 H10', tone(color, 0.43), 0.85);
+    } else if (wear === 'veil-circlet') {
+      paint(VEIL[index], '#ddd3bf', 0.9);
+      if (!back) seam(side ? 'M-14 -74 Q-15 -88 -7 -94' : 'M-15 -70 Q-15 -86 -9 -94 M15 -70 Q15 -86 9 -94', '#f1ebde', 0.8);
+      paint(CIRCLET[index], color, 0.8);
     } else if (wear === 'circlet') {
       paint(CIRCLET[index], color, 0.8);
       if (!back) paint(side ? 'M10 -91 L12.5 -91 12.5 -87 10 -87Z' : 'M0 -90 Q1.8 -90 1.8 -87.4 Q1.8 -84.8 0 -84.8 Q-1.8 -84.8 -1.8 -87.4 Q-1.8 -90 0 -90Z', '#5f7d46', 0.7);

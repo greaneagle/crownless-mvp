@@ -130,6 +130,12 @@ test('a portrait plan reads the contract and the headwear policy; a covering onl
   // P14-09: a lord's circlet is worn the same way, and shows the hair.
   assert.deepEqual(parts({ ...helmed, crown: 'circlet' }), ['faces/man', 'gear/kettle', 'gear/circlet']);
   assert.deepEqual(parts({ ...helmed, helmet: undefined, crown: 'circlet' }), ['faces/man', 'hair/long', 'gear/circlet']);
+  // A lady's veil and circlet covers the hair; under a helmet or a hat only its band shows.
+  assert.deepEqual(parts({ ...helmed, helmet: undefined, crown: 'veil-circlet' }), ['faces/man', 'gear/veil-circlet']);
+  assert.deepEqual(parts({ ...helmed, crown: 'veil-circlet' }), ['faces/man', 'gear/kettle', 'gear/circlet']);
+  assert.equal(CL.gfx.v02.ringOf({ crown: 'veil-circlet' }), 'veil-circlet');
+  // The painted double braid.
+  assert.deepEqual(parts({ seed: 1, contract: contract({ hairStyle: 'double-braid' }) }, { role: 'hero' }), ['faces/man', 'hair/double-braid']);
   // No covering from a role or a gender (the lab's automatic caps are not here).
   for (const role of CL.gfx.v02.ROLES) for (const female of [false, true]) assert.equal(P.plan({ seed: 2, female, contract: contract() }, { role }).cover, null, `${role} ${female}`);
   // The study: a woman's, an elder's, a veteran's for a sergeant, the hero by the face's shape.

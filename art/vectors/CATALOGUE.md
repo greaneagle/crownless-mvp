@@ -51,7 +51,7 @@ Each part is the donor's paint blended into the plate's skin at its edge (a harm
 | `braided-crown` | `hair/braided-crown` | `braid` |
 | `half-up` | `hair/half-up` | `long` |
 | `waves` | `hair/waves` (P14-09) | `long` |
-| `double-braid` | Canvas curves in `runtime/stonebridge-menu-hair.js` | `braid` |
+| `double-braid` | `hair/double-braid` (P14-09) | `braid` |
 | `bald` | No hair layer | `bald` |
 
 Gameplay V02 uses the shared style id. Everyday front cuts and the crown braid can reuse the traced outer mask, with hand-built highlights. The other V02 views are fitted sprite shapes in `stonebridge-classic-tempera.js`.
@@ -77,6 +77,7 @@ The isolated beard studies were traced separately from the face and hair. Their 
 - `crown` is the painted royal circlet with its own fixture. It can sit over another selected covering.
 - `circlet` (P14-09) is a lord's plain gold band with a green stone, worn like the crown over hair or another covering: a look with `crown: 'circlet'`.
 - `hair/waves` and `gear/circlet` are made by `tools/stonebridge-art/pipeline/accessory.py` from `art-work/p14-09/` (ChatGPT ImageGen, 2026-12-14; checksums in its `SOURCES.md`).
+- `hair/double-braid` and `gear/veil-circlet` (a lady's circlet over a linen veil, `crown: 'veil-circlet'`) by the same script, from pictures painted worn on the clean oval head (2026-12-18): the piece is what differs from the head, carried into the portrait plane through the oval's own bands, so it sits on the painted faces exactly.
 - Every headwear item has front/profile/rear gameplay paths in `stonebridge-headgear.js`. The detail records reproduce the approved front art. Test every new dye against the same material and art level.
 
 ## Record format

@@ -4,7 +4,7 @@
 
 ## The next request (2026-12-18): the veil circlet and the double braid (two pictures)
 
-The owner asked for these after the faces were done. Paint both, then stop.
+The owner asked for these after the faces were done. Paint both, then stop. _(14 and 15 arrived and are fitted, 2026-12-18. Nothing is waiting.)_
 
 **How.** Paint each one **worn on the clean oval head**, by editing `modular-face/oval-base-clean.png`. Leave the head itself exactly as it is: Claude finds the piece by comparing the picture with the clean head, so the head must not move, change colour or gain detail anywhere the piece does not cover. This way the piece fits the painted heads exactly (the waves and the circlet were painted alone and had to be fitted by eye).
 
