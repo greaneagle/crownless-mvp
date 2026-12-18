@@ -202,6 +202,7 @@ test('P14-04/05: every town in Weathered and Original keeps its layout, collisio
   page.on('request', (r) => {
     const url = r.url();
     if (/^(data|blob):/.test(url) || /\/icons\//.test(url)) return;
+    if (/\/art\/vectors\//.test(url)) return; // P14-10: whoever you talk to is painted from vector records (no image)
     if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|json)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
   });
   await open(page, { settings: { artSetting: 'weathered' } });
