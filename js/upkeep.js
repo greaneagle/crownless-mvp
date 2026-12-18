@@ -103,8 +103,12 @@
   function tick(c, from, to) {
     const days = to - from;
     if (days <= 0) return;
+    // P13-06: until the opening's handoff the giver feeds the company and no wage falls; the first
+    // payday is a full week after the handoff.
+    const fed = Boolean(CL.story?.openingOn(c));
+    if (fed) c.nextWagesDay = Math.max(c.nextWagesDay, Math.floor(to) + WAGE_INTERVAL);
     const daysBefore = foodDays(c);
-    const need = dailyRations(c) * days;
+    const need = fed ? 0 : dailyRations(c) * days;
     let fedDays = days;
     if (c.food >= need) {
       c.food -= need;

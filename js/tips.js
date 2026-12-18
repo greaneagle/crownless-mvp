@@ -74,7 +74,7 @@
     // P10-01: the speed hint, after the first contract done; P10-05: or at the end of your origin's opening quest.
     contractDone: (c) => (c.contractsDone || 0) > 0,
     originDone: (c) => Boolean(CL.story.state(c).flags.origin_done) || (c.contractsDone || 0) > 0,
-    lowFood: (c) => c.roster.length > 0 && CL.upkeep.foodDays(c) < 2,
+    lowFood: (c) => c.roster.length > 0 && CL.upkeep.foodDays(c) < 2 && !CL.story.openingOn(c), // P13-06: the giver feeds the company until the handoff
     points: (c) => Boolean(c.character?.skillPoints || c.character?.attributePoints),
     wounded: () => CL.party.woundedSoldiers().length > 0,
     reserves: () => Boolean(CL.game.allyReserve?.length || CL.game.enemyReserve?.length),
