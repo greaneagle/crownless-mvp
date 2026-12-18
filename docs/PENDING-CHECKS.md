@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.2.0 (P13-07; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Play a while with Sigrun, Iacopo or Livia in the company | after raiders are beaten, a payday or a battle, one of them or a soldier says a line now and then (never two from one person in a day), and the Journal's chronicle keeps it. |
+
 **For 8.1.0 (P13-06; part of M10, the owner's checks at the end):**
 
 | Run | What to look for |

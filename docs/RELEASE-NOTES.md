@@ -1,3 +1,12 @@
+## v8.2.0 — The narrative's small words and remarks (Phase 13, P13-07) · 2026-12-18
+
+### Added
+- Your companions and soldiers now speak up when something happens: a battle won or lost, a soldier fallen, raiders beaten, a wage paid. A line shows with the speaker's name, and the Journal's chronicle keeps it. A few lines for now; the companions' own voices come next.
+### Under the hood
+- New words for conversations and quests: conditions on a companion (any of them now), the last battle, places visited, a companion's loyalty, a lord's motive and the region; placeholders for the longest-serving soldier, the last one lost, the last place reached, a companion, a lord and the region.
+- A new table, `data/remarks.js`: each line's speaker, the event it answers, its conditions and how long it rests. The content checks refuse unknown words, placeholders, speakers and events.
+- News fills its own words before the story's, so a news line's region is where it happened.
+
 ## v8.1.0 — The opening's loose ends (Phase 13, P13-06) · 2026-12-18
 
 ### Changed

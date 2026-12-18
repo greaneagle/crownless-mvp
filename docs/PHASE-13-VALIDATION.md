@@ -120,3 +120,17 @@ Taken on 2026-12-18 on the P13-06 branch.
 | `opening-play.spec.js`, `opening.spec.js` | 16 passed, desktop and phone |
 | `npm test` | 1,302 pass |
 | `npm run lint` | the 2 old warnings, 16 infos |
+
+## P13-07 (8.2.0): the small words and the remarks table
+
+Taken on 2026-12-18 on the P13-07 branch.
+
+| Check | Result |
+|---|---|
+| `story.test.js`, five new tests | each condition word, each placeholder, a remark chosen with its message and chronicle line, the rest, one a day for a speaker, the save; the retinue's events, a fallen soldier and a tournament; the content checks' twelve errors |
+| `remarks.spec.js` (new), desktop and phone | Sigrun's words in the message line after raiders are beaten, and in the Journal's chronicle, inside the screen |
+| `happenings.spec.js`, `layout.spec.js` | pass, desktop and phone |
+| No random draw | a remark is chosen by when each line was last said, then the table's order: the simulation's streams are untouched |
+| `npm test` | 1,307 pass |
+| Slow: `campaign-bots`, `origins`, `test-world`, `second-world` | all 6 pass (3 min 39 s): the campaign bots and Prototype G as before, 30 starts of the rescue, the coast, the test world |
+| `npm run lint` | the 2 old warnings, 16 infos |
