@@ -280,7 +280,7 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 **Brief.** Start from `tools/stonebridge-art/pipeline/README.md`. If no image tool is available, stop and ask the owner.
 
-**Done (on its branch, 2026-12-18; the version at merge).**
+**Done (7.17.0, 2026-12-18; merged after P14-11 and -12, so 7.17.0, not the plan's 7.15.0).**
 - **The way changed:** after the first culture face (2026-12-14) the owner chose modular faces over 18 whole culture faces (`tools/stonebridge-art/pipeline/P14-09-MODULAR-FACES.md`): head plates, and eyes, noses and mouths that swap on them. Claude has no image tool, so ChatGPT painted the pictures (15 in all, `P14-09-REQUESTS.md`) and Claude traced, fitted and wired them (`modular_face.py`, `accessory.py`). The pictures stay in the local, ignored `art-work/p14-09/`; their prompts and checksums are in `tools/stonebridge-art/pipeline/P14-09-SOURCES.md`.
 - **Four heads:** a woman (`heads/oval`, and `heads/square` fitted from it), a man, an old woman and an old man. A look takes the head of its sex; an elder or grey hair takes the old one.
 - **Their parts:** the woman has every eye, nose and mouth id the contract has; the man and each old head two sets of their own (`<base>-<id>`). An id a head has no part for takes its default part, shaped by the warp.

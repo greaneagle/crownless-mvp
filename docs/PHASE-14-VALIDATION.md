@@ -172,3 +172,9 @@ The draw times and this comparison were taken before the textures became `blob:`
 - The "no image asked for" guards (`art.spec.js`, `portrait.spec.js`) pass over `blob:` as they did `data:`: both are drawn in the page. Anything fetched still fails them.
 - `npm test`: 1,294 pass. Lint clean (the 2 old warnings). Full browser suite (11.6 min): 434 passed, 13 skipped, 5 failed. Gear ×2, surgeon (phone) and archery's "out of arrows" (desktop) fail on `main` too. `opening.spec.js` "a wrong road" (desktop) failed once; repeated, 16 of 16 pass on the branch and on `main`.
 - `text-size`, `map-camera` and `mounted`, three runs each in turn, fail now and then on both sides (the message line's own timer, the saddle bow): 3 failures on the branch, 4 on `main`.
+
+## P14-09 (7.17.0): modular faces and new studies
+
+- Records: 86, 43.7 MiB (the cap 56); the same 51 records as steps 32.8 MiB, from 53.0.
+- `npm test` 1,298 pass; lint the 2 old warnings.
+- Portrait, look, hero-portrait, art and settlement specs, desktop and phone: 91 passed, 1 skipped, 2 failed, both failing on `main` too (art's tournament bout, about half the time; settlement's Vessara walk on desktop). The full browser suite was not run.

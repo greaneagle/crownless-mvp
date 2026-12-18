@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 7.17.0 (P14-09; the owner may look at any time, M9 at P14-T is the gate):**
+
+| Run | Look for |
+|---|---|
+| The owner opens `/tools/modular-faces.html` (desktop and phone) | Do the four heads, their parts, the eight shapes and the veil and braid read as one face each? Should modular faces become the default (P14-10 or M9)? |
+
 **For 7.16.0 (P14-12; the owner may look at any time, M9 at P14-T is the gate):**
 
 | Run | What to look for |

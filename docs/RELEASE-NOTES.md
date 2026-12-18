@@ -1,3 +1,16 @@
+## v7.17.0 — Modular faces and new studies (P14-09) · 2026-12-18
+
+### New
+- **Modular faces, a pilot.** Painted faces built from parts: four heads (a woman, a man, an old woman, an old man) and eyes, noses and mouths that swap on them, each traced from a painted picture. Face shapes now come from the head's own lines. Not in the game yet: the portraits stay as they were until the owner chooses. See them on `tools/modular-faces.html`.
+- **Painted waves and double braid** in every painted portrait, in place of the hair drawn in code.
+- **A circlet and a veil circlet** for lords and ladies, in the portraits and on both figures. Nobody wears them until P14-10.
+- **V02's relaxed mouth** is a level closed line, and every V02 mouth has full lips.
+
+### Under the hood
+- Vector records store points as steps: the same records are 38% smaller. 86 records, 43.7 MiB of 56.
+- Troops and townsfolk lean toward their realm's faces.
+- The source pictures stay local; their prompts and checksums are in `tools/stonebridge-art/pipeline/P14-09-SOURCES.md`.
+
 ## v7.16.0 — The weathered interface (P14-12) · 2026-12-17
 
 ### New
