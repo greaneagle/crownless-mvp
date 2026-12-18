@@ -24,17 +24,45 @@ class State(Structure):
 class Param(Structure):
     _fields_ = [('turdsize',c_int),('turnpolicy',c_int),('alphamax',c_double),('opticurve',c_int),('opttolerance',c_double)]
 
-pot=CDLL(find_library('potrace') or 'libpotrace.so.0')
-pot.potrace_param_default.restype=POINTER(Param)
-pot.potrace_param_free.argtypes=[POINTER(Param)]
-pot.potrace_trace.argtypes=[POINTER(Param),POINTER(Bitmap)]
-pot.potrace_trace.restype=POINTER(State)
-pot.potrace_state_free.argtypes=[POINTER(State)]
+try:
+    pot=CDLL(find_library('potrace') or 'libpotrace.so.0')
+    pot.potrace_param_default.restype=POINTER(Param)
+    pot.potrace_param_free.argtypes=[POINTER(Param)]
+    pot.potrace_trace.argtypes=[POINTER(Param),POINTER(Bitmap)]
+    pot.potrace_trace.restype=POINTER(State)
+    pot.potrace_state_free.argtypes=[POINTER(State)]
+except OSError:
+    # P14-09: no Potrace library (Windows has none by default). Trace with OpenCV instead: the mask's
+    # pixel-edge contours, simplified, as smooth quadratic curves through the edges' midpoints.
+    pot=None
 
 def num(n):
     return str(round(n,1)).removesuffix('.0')
 
+def trace_cv(mask, speckle):
+    import cv2
+    m=np.pad(mask.astype(np.uint8),1)
+    # Upsample 2x so the contours follow pixel edges (not centres), then halve the coordinates.
+    m=cv2.resize(m,None,fx=2,fy=2,interpolation=cv2.INTER_NEAREST)
+    contours,_=cv2.findContours(m,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE)
+    commands=[]
+    for c in contours:
+        if abs(cv2.contourArea(c))<speckle*4:
+            continue
+        c=cv2.approxPolyDP(c,1.1,True).reshape(-1,2).astype(float)
+        if len(c)<3:
+            continue
+        pts=(c+0.5)/2-1
+        mids=(pts+np.roll(pts,-1,0))/2
+        out=['M'+num(mids[-1][0])+' '+num(mids[-1][1])]
+        for p,q in zip(pts,mids):
+            out.append('Q'+num(p[0])+' '+num(p[1])+' '+num(q[0])+' '+num(q[1]))
+        commands.append(''.join(out)+'Z')
+    return ''.join(commands)
+
 def trace(mask, speckle):
+    if pot is None:
+        return trace_cv(mask, speckle)
     h,w=mask.shape
     bits=np.dtype("L").itemsize*8
     dy=(w+bits-1)//bits

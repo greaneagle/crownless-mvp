@@ -39,6 +39,44 @@
     longMan: { midtone: '#e59561', width: 510, guideWidth: 483, y: [0, 272, 509, 655, 760], eyes: [[163, 272, 19], [346, 272, 19]] },
     taperedMan: { midtone: '#e89460', width: 531, guideWidth: 517, y: [0, 296, 505, 644, 760], eyes: [[169, 294, 19], [359, 297, 19]] },
   };
+  // P14-09: a head plate (art/vectors/heads) with its eyes, nose and mouth cleared, and the parts that
+  // go on it (art/vectors/eyes, nose, mouth: one record per contract id, each blended into the plate's
+  // skin at its edge, its placement in the plate's native px). The parts keep the plate's frame.
+  // `base` is the painted person a plate shows: its parts are that person's. `own` is the face shape the
+  // plate already has: the jaw's warp goes from there to the look's shape.
+  const HEADS = {
+    oval: { base: 'oval', own: 'oval', midtone: '#cf8556', width: 532, guideWidth: 516, y: [0, 338.6, 553, 683, 760], eyes: [[160.7, 338.6, 18], [354.7, 338.6, 18]], mouthReach: [86, 250, 1.3] },
+  };
+  /**
+   * Another base, traced at the oval's scale, top and middle (modular_face.py, Native): its record is w×h
+   * native px, its left edge x0 source px. Its features sit where the oval's do, so only the frame changes.
+   */
+  function alike(w, h, x0, extra) {
+    const o = HEADS.oval;
+    const k = 710 / h; // the oval's record height over this one's: the guide's 760 is each record's height
+    const dx = (224 - x0) * 0.63003663;
+    return { ...o, width: (o.width * w) / 516, guideWidth: w, y: [0, ...o.y.slice(1, 4).map((v) => v * k), 760], eyes: o.eyes.map(([x, y, r]) => [x + dx, y * k, r]), ...extra };
+  }
+  // The man and the old: only their necks end lower (the man's is thicker), so their bands sit higher.
+  HEADS.man = alike(523, 733, 218, { base: 'man', own: 'square', give: 0.85, midtone: '#c78359' });
+  HEADS['old-woman'] = alike(519, 715, 221, { base: 'old-woman', midtone: '#ce8b5e' });
+  HEADS['old-man'] = alike(536, 737, 208, { base: 'old-man', own: 'square', give: 0.85, midtone: '#c38362' });
+  // The review's second shape: the square jaw fitted from the clean plate (modular_face.py, SQUARE). Its
+  // eyes, nose and mouth sit where the oval's do, so the parts keep one placement on both.
+  HEADS.square = { ...HEADS.oval, own: 'square' };
+  /** Whose painted head a look takes: a woman's or a man's, young or old (an elder, or grey hair). */
+  function baseOf(L, role) {
+    const old = role === 'elder' || Boolean(G.fig.features(L).old);
+    const named = L.female ? (old ? 'old-woman' : 'oval') : old ? 'old-man' : 'man';
+    return V().has('heads', named) ? named : !L.female && V().has('heads', 'man') ? 'man' : 'oval';
+  }
+  /** The plate a face shape id takes: the base's own for that shape when there is one, else the base (the warp shapes it). */
+  const headOf = (base, shape) => (HEADS[shape]?.base === base && V().has('heads', shape) ? shape : base);
+  const PARTS = ['eyes', 'nose', 'mouth'];
+  const DRAWN = ['eyes', 'mouth', 'nose']; // a long nose over full lips, never the lips' skin over the nose
+  const PART_DEFAULT = { eyes: 'almond', nose: 'straight', mouth: 'natural' }; // each base's donor A
+  /** A part's record on a base: the oval's are named by the contract id alone, another base's carry its name. */
+  const partOf = (base, id) => (base === 'oval' ? id : `${base}-${id}`);
   const SHARED_Y = [79, 425, 644, 790, 884];
   const MASCULINE = { oval: 'man', round: 'roundMan', tapered: 'taperedMan', square: 'squareMan', long: 'longMan', heart: 'taperedMan', broad: 'squareMan', chiseled: 'man' };
   const ROLE_WIDTH = {
@@ -48,6 +86,12 @@
   const SHAPE_WIDTH = {
     round: [1.016, 1.061, 1.045, 0.985], oval: [1, 1, 1, 1], tapered: [1.008, 0.995, 0.921, 1.005], square: [1.013, 1.023, 1.078, 1.006],
     long: [0.985, 0.957, 0.961, 1.029], heart: [1.012, 1.073, 0.937, 0.99], broad: [1.015, 1.052, 1.1, 0.988], chiseled: [1.013, 1.014, 0.982, 1.02],
+  };
+  // P14-09: a face shape on a head plate, as how far the sides move out (plane px) at the cheekbones, the jaw's
+  // corner and the chin, and how far the chin drops. The eyes, nose and mouth stay where they are.
+  const SHAPE_JAW = {
+    oval: [0, 0, 0, 0], round: [15, 17, 15, -13], tapered: [0, -20, -13, 5], square: [5, 22, 20, 0],
+    long: [-14, -13, -5, 20], heart: [13, -17, -17, 2], broad: [17, 27, 18, -6], chiseled: [11, -5, 9, 7],
   };
   const EXPRESSION = {
     easy: [0, -3, 0], warm: [-5, -34, 3], gentle: [-3, -19, 1], curious: [-9, -3, -5], thoughtful: [-4, 9, 2],
@@ -91,6 +135,15 @@
       );
     };
   }
+  /** P14-09: a part's iris: the look's eye colour in the paint's light and dark (a scale per channel turned brown eyes pink). */
+  function irisPalette(target) {
+    const eye = channels(HEX.test(target) ? target : '#5a6e48');
+    return (hex) => {
+      const [r, g, b] = channels(hex);
+      const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 72; // 1 at the painted irises' middle tone
+      return hexOf(eye.map((c) => (light < 1 ? c * light : c + (255 - c) * Math.min(1, (light - 1) * 0.28))));
+    };
+  }
   function clothPalette(color) {
     if (!color || color === '#a8743e') return (p) => p;
     const target = channels(color);
@@ -113,7 +166,8 @@
   function art(group, id) {
     return V().compiled(group, id, (src) => {
       const list = (l) => l.map(([c, d]) => [c, new root.Path2D(d)]);
-      return { silhouette: new root.Path2D(src.silhouette), base: list(src.underpaint), detail: list(src.layers) };
+      const mask = src.mask ? new root.Path2D(src.mask) : null;
+      return { silhouette: new root.Path2D(src.silhouette), mask, base: list(src.underpaint), detail: list(src.layers) };
     });
   }
   function layers(ctx, list, shade, width) {
@@ -130,10 +184,24 @@
 
   const BASE_FACES = 16;
   const bases = new Map();
-  function faceStudy(ctx, id, skin, eyes) {
-    const src = V().get('faces', id);
-    const a = art('faces', id);
-    const shade = complexion(skin, STUDY[id].midtone);
+  /** The geometry of a plan's face: a whole study's, or the head plate's (its parts keep its frame). */
+  const infoOf = (p) => (p.head ? HEADS[p.head] : STUDY[p.study]);
+  const sourceOf = (p) => (p.head ? V().get('heads', p.head) : V().get('faces', p.study));
+  function irisClip(ctx, list, sx, sy) {
+    ctx.beginPath();
+    for (const [x, y, r, lid] of list) {
+      const h = r * 0.89;
+      // P14-09: a part says where its upper lid crosses the iris: the colour stops there.
+      const cut = lid == null ? 1 : Math.max(0, Math.min(1, (y - lid) / h));
+      const t = Math.asin(cut);
+      ctx.moveTo((x + r * Math.cos(t)) * sx, (y - h * cut) * sy);
+      ctx.ellipse(x * sx, y * sy, r * sx, h * sy, 0, -t, Math.PI + t);
+      ctx.closePath();
+    }
+    ctx.clip();
+  }
+  /** A record's paint in one palette (and the irises in the eyes' colour, when it has any). */
+  function study(ctx, a, shade, eyes, irisList, sx, sy, shadeIris = null) {
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.fillStyle = shade('#8d5132');
@@ -141,35 +209,63 @@
     ctx.clip(a.silhouette, 'evenodd');
     layers(ctx, a.base, shade, 1.75);
     layers(ctx, a.detail, shade, 1.03);
-    if (eyes && eyes !== '#5a6e48') {
+    if (eyes && (shadeIris || eyes !== '#5a6e48') && irisList) {
       ctx.save();
-      ctx.beginPath();
-      const cx = src.width / STUDY[id].guideWidth;
-      const cy = src.height / 760;
-      for (const [x, y, r] of STUDY[id].eyes) {
-        ctx.moveTo((x + r) * cx, y * cy);
-        ctx.ellipse(x * cx, y * cy, r * cx, r * 0.89 * cy, 0, 0, Math.PI * 2);
-      }
-      ctx.clip();
-      const iris = palette(eyes, '#5a6e48', 0.98);
+      irisClip(ctx, irisList, sx, sy);
+      const iris = shadeIris || palette(eyes, '#5a6e48', 0.98);
       layers(ctx, a.base, iris, 1.7);
       layers(ctx, a.detail, iris, 1);
       ctx.restore();
     }
     ctx.restore();
   }
-  function faceBase(id, skin, eyes) {
-    const key = `${id}|${skin}|${eyes}`;
+  const FAR = 4096; // the soft mask is drawn as a shadow of a path this far off the canvas
+  /** P14-09: a part on the plate, at its placement, its edge softened (the mask's shadow, at native px). */
+  function part(ctx, group, id, shade, eyes) {
+    const src = V().get(group, id);
+    const a = art(group, id);
+    const [x, y, w, h] = src.placement;
+    const c = canvasOf(src.width, src.height);
+    const g = c.getContext('2d');
+    study(g, a, shade, eyes, src.irises, 1, 1, irisPalette(eyes));
+    if (a.mask) {
+      // The soft mask on its own canvas (only the blurred shadow lands on it), then kept where it is.
+      const m = canvasOf(src.width, src.height);
+      const mg = m.getContext('2d');
+      mg.shadowColor = '#000';
+      mg.shadowBlur = 2 * (src.feather || 4);
+      mg.shadowOffsetX = FAR;
+      mg.translate(-FAR, 0);
+      mg.fillStyle = '#000';
+      mg.fill(a.mask, 'evenodd');
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(m, 0, 0);
+    }
+    ctx.drawImage(c, x, y, w, h);
+  }
+  function faceStudy(ctx, p, skin, eyes) {
+    const src = sourceOf(p);
+    const info = infoOf(p);
+    const shade = complexion(skin, info.midtone);
+    if (p.head) {
+      study(ctx, art('heads', p.head), shade, null, null, 1, 1);
+      for (const group of DRAWN) part(ctx, group, p.features[group], shade, eyes);
+      return;
+    }
+    study(ctx, art('faces', p.study), shade, eyes, info.eyes, src.width / info.guideWidth, src.height / 760);
+  }
+  function faceBase(p, skin, eyes) {
+    const key = `${p.study}|${skin}|${eyes}`;
     let c = bases.get(key);
     if (c) {
       bases.delete(key);
       bases.set(key, c);
       return c;
     }
-    const src = V().get('faces', id);
-    const info = STUDY[id];
+    const src = sourceOf(p);
+    const info = infoOf(p);
     const native = canvasOf(src.width, src.height);
-    faceStudy(native.getContext('2d'), id, skin, eyes);
+    faceStudy(native.getContext('2d'), p, skin, eyes);
     c = canvasOf(PLANE.width, PLANE.height);
     const ctx = c.getContext('2d');
     for (let i = 1; i < SHARED_Y.length; i++) {
@@ -185,23 +281,49 @@
 
   // ---- The warp: the shape, the eyes, nose, mouth and the expression ----
 
-  function offsets(D, role, id) {
-    const shape = SHAPE_WIDTH[D.shape] || SHAPE_WIDTH.oval;
+  function offsets(D, role, p) {
+    const info = infoOf(p);
+    // P14-09: a part painted for the chosen id already has its shape: no warp on top of it.
+    const exact = p.exact || {};
+    const whole = SHAPE_WIDTH[D.shape] || SHAPE_WIDTH.oval;
+    // P14-09: on a head plate the jaw's own warp shapes the lower face (none, when the plate has the shape).
+    const shape = !p.head ? whole : info.own === D.shape ? SHAPE_WIDTH.oval : [whole[0], 1, 1, whole[3]];
+    const from = SHAPE_JAW[info.own];
+    const jaw = p.head ? (SHAPE_JAW[D.shape] || SHAPE_JAW.oval).map((v, i) => (v - from[i]) * (info.give || 1)) : null;
     const r = ROLE_WIDTH[role] || ROLE_WIDTH.hero;
     const [brow, mouth, tense] = EXPRESSION[D.expression] || EXPRESSION.easy;
     return {
       width: [0, 1, 2, 3].map((i) => shape[i] * r[i]),
+      jaw: jaw?.some((v) => v) ? jaw : null,
       brow,
       mouth,
       tense,
       eyebrow: D.expression === 'grim' || D.expression === 'scowl',
-      eyeShape: D.eyeShape,
-      noseShape: D.noseShape,
-      lipShape: D.lipShape,
-      eyeCenters: STUDY[id].eyes.map(([x]) => (712 - STUDY[id].width) / 2 + (x * STUDY[id].width) / STUDY[id].guideWidth),
+      eyeShape: exact.eyes ? G.v02.EYES.natural : D.eyeShape,
+      noseShape: exact.nose ? G.v02.NOSES.natural : D.noseShape,
+      lipShape: exact.mouth ? G.v02.LIPS.natural : D.lipShape,
+      eyeCenters: info.eyes.map(([x]) => (712 - info.width) / 2 + (x * info.width) / info.guideWidth),
       sneer: D.expression === 'sneer',
       wary: D.expression === 'wary',
+      reach: info.mouthReach || [78, 184, 1],
     };
+  }
+  /** P14-09: the jaw's warp on a head plate: the sides' move out and the chin's drop at a point. */
+  function jawAt(x, y, [cheek, jaw, chin, drop]) {
+    const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+    const along = (from, to, u) => from + (to - from) * ease(u);
+    const d = Math.abs(x - 355);
+    // Down the face: nothing at the eyes' top, the cheekbones (505), the jaw's corner (690), the chin (765).
+    let push = y < 505 ? cheek * ease((y - 345) / 160) : y < 690 ? along(cheek, jaw, (y - 505) / 185) : along(jaw, chin, (y - 690) / 75);
+    if (y > 690) {
+      // Below the jaw's corner the outline is the neck: it thins with a narrow jaw and stays under a wide one.
+      const neck = along(jaw, Math.min(0, jaw) * 0.7, (y - 690) / 75);
+      push = along(push * (1 - ease((y - 765) / 110)), neck, (d - 95) / 45);
+    }
+    // Across it: clear of the eyes and their brows, then of the mouth, then in to the chin's middle.
+    const keep = y < 600 ? along(165, 100, (y - 470) / 130) : along(100, 15, (y - 665) / 70);
+    const fall = y < 790 ? ease((y - 665) / 125) : 1 - ease((y - 790) / 94);
+    return [Math.sign(x - 355) * push * ease((d - keep) / (y < 600 ? 40 : along(60, 120, (y - 665) / 70))), drop * fall];
   }
   function field(x, y, a) {
     const falloff = (p, c, r) => Math.max(0, 1 - Math.abs(p - c) / r);
@@ -214,6 +336,8 @@
     const mouth = smooth(falloff(y, 645, 48));
     const side = x < 355 ? -1 : 1;
     const reach = Math.min(1, Math.abs(x - 355) / 78) * smooth(falloff(x, 355, 184));
+    // P14-09: the corners' reach and lift (a head plate's own, for its wider mouth parts).
+    const corner = Math.min(1, Math.abs(x - 355) / a.reach[0]) * smooth(falloff(x, 355, a.reach[1])) * a.reach[2];
     const bridge = smooth(falloff(x, 355, 114)) * smooth(falloff(y, 552, 120));
     const noseTip = smooth(falloff(x, 355, 108)) * smooth(falloff(y, 584, 93));
     const eyeCenter = a.eyeCenters[side < 0 ? 0 : 1];
@@ -222,8 +346,9 @@
     const eyeY = ((y - 425) * (a.eyeShape.height - 1) * 1.8 - side * (x - eyeCenter) * a.eyeShape.tilt * 0.22 + (y < 425 ? 1 : -1) * a.tense) * eyeCore;
     const eyebrow = (a.eyebrow ? 5 : 0) + a.brow * (0.72 + (1 - reach) * 0.65) + (a.wary && x > 355 ? -13 : 0);
     const lipsX = (x - 355) * (a.lipShape.width - 1) * mouth * smooth(falloff(x, 355, 152)) * 1.65;
-    const lipsY = ((y - 645) * (a.lipShape.fullness - 1) * 1.6 + a.mouth * reach + (a.sneer && x > 355 ? -26 * reach : 0)) * mouth;
-    return [355 + (x - 355) * (sides + (a.noseShape.width - 1) * bridge * 1.1) + a.noseShape.curve * 12 * bridge + eyeX + lipsX, y + (y - 427) * (a.width[3] - 1) + eyebrow * brow + (a.noseShape.length - 1) * 76 * noseTip + eyeY + lipsY];
+    const lipsY = ((y - 645) * (a.lipShape.fullness - 1) * 1.6 + a.mouth * corner + (a.sneer && x > 355 ? -26 * reach : 0)) * mouth;
+    const [jawX, jawY] = a.jaw ? jawAt(x, y, a.jaw) : [0, 0];
+    return [355 + (x - 355) * (sides + (a.noseShape.width - 1) * bridge * 1.1) + a.noseShape.curve * 12 * bridge + eyeX + lipsX + jawX, y + jawY + (y - 427) * (a.width[3] - 1) + eyebrow * brow + (a.noseShape.length - 1) * 76 * noseTip + eyeY + lipsY];
   }
   function triangle(ctx, source, a, b, c, A, B, C, overlap) {
     const dx = b[0] - a[0];
@@ -263,6 +388,13 @@
       const bottom = MESH_Y[r];
       const A = field(0, top, a);
       const B = field(712, bottom, a);
+      if (a.jaw) {
+        // The jaw's warp moves the sides by a distance, not a scale: measure the row where its outline is.
+        const l = field(170, (top + bottom) / 2, a)[0];
+        const k = (field(540, (top + bottom) / 2, a)[0] - l) / 370;
+        A[0] = l - 170 * k;
+        B[0] = A[0] + 712 * k;
+      }
       ctx.drawImage(source, 0, top, 712, bottom - top, A[0], A[1], B[0] - A[0], B[1] - A[1] + 0.3);
     }
     // The jaw and neck share one mesh, so their outlines stay joined.
@@ -419,19 +551,25 @@
   /** What covers the head under a policy: the look's own helmet or hat ('worn'), none ('bare'); a crown always. */
   function covering(L, headwear = 'worn') {
     const worn = headwear === 'bare' ? null : G.v02.gearOf(L);
-    const wear = worn || (L.crown ? 'crown' : null);
+    let ring = L.crown ? G.v02.ringOf(L) : null; // a crown, a lord's circlet, a lady's veil and circlet
+    if (worn && ring === 'veil-circlet') ring = 'circlet'; // under a helmet or a hat, only the band shows
+    const wear = worn || ring;
     if (!wear) return null;
     const dye = wear === 'hood' ? L.hoodColor || L.cloak : wear === 'cap' ? L.capColor : L.hatColor;
     const color = TEXTILE.includes(wear) && HEX.test(dye || '') ? dye : null;
-    return { wear, color, plume: L.plume || '#9b4635', crown: Boolean(L.crown) && wear !== 'crown' };
+    return { wear, color, plume: L.plume || '#9b4635', ring: ring && wear !== ring ? ring : null };
   }
-  /** The ears go behind a coif's or a kerchief's side panels, whatever the face. */
+  /** The ears go behind a coif's or a kerchief's side panels, whatever the face; under a veil only their tops (they poked out where the veil is tight). */
   function clipCoveredEars(ctx, cover) {
+    if (cover?.wear === 'veil-circlet') {
+      ctx.clip(path('M0 0H712V320H566V470H712V920H0V470H144V320H0Z'));
+      return;
+    }
     if (cover?.wear !== 'coif' && cover?.wear !== 'kerchief') return;
     ctx.clip(path('M0 0H712V344H575 Q568 397 550 446 Q544 508 533 559 Q531 600 549 619 L712 628V920H0V628L161 619 Q181 600 177 559 Q165 508 161 446 Q143 397 137 344H0Z'));
   }
   function headwear(ctx, cover) {
-    const { wear, color, plume, crown } = cover;
+    const { wear, color, plume, ring } = cover;
     const src = V().get('gear', wear);
     const a = art('gear', wear);
     const [x, y, width, height] = src.placement;
@@ -460,7 +598,7 @@
     if (src.bands) {
       for (let i = 1; i < src.bands.length; i++) section(src.bands[i - 1][0], src.bands[i][0], src.bands[i - 1][1], src.bands[i][1]);
     } else section(0, 1, y, y + height);
-    if (crown) headwear(ctx, { wear: 'crown', color: null });
+    if (ring) headwear(ctx, { wear: ring, color: null });
   }
 
   // ---- A whole portrait ----
@@ -476,23 +614,43 @@
     return MASCULINE[D.shape] || 'man';
   }
 
+  /**
+   * P14-09: the parts a look's face takes on the head plate, by the contract's ids: the part painted for
+   * the id on that base (`exact`), else the base's default part, which the warp then shapes as before.
+   */
+  function features(L, role) {
+    const base = baseOf(L, role);
+    const f = G.fig.contractOf(L).face || {};
+    const out = { features: {}, exact: {} };
+    for (const group of PARTS) {
+      const id = f[group];
+      out.exact[group] = Boolean(id) && V().has(group, partOf(base, id));
+      out.features[group] = partOf(base, out.exact[group] ? id : PART_DEFAULT[group]);
+    }
+    return out;
+  }
+  /** Whole studies (the default) or the modular head ('modular', the P14-09 pilot): opts.faces, else G.portrait.faces. */
+  const modularOf = (opts) => (opts.faces || G.portrait.faces) === 'modular' && V().has('heads', 'oval');
+
   /** The records a look's portrait needs, and what it will draw. */
   function plan(L, opts = {}) {
     const D = G.v02.design(L);
     const role = G.v02.ROLES.includes(opts.role) ? opts.role : L.lookChosen ? 'hero' : 'local';
     const cover = covering(L, opts.headwear);
-    const study = studyOf(L, D, role);
+    const modular = modularOf(opts) ? features(L, role) : null;
+    const head = modular ? headOf(baseOf(L, role), D.shape) : null;
+    const study = modular ? [head, ...PARTS.map((g) => modular.features[g])].join('+') : studyOf(L, D, role);
     const style = D.hairStyle;
-    const hair = (!cover || cover.wear === 'crown') && style !== 'bald';
+    const hair = (!cover || cover.wear === 'crown' || cover.wear === 'circlet') && style !== 'bald';
     const beard = D.beardStyle;
-    const parts = [['faces', study], ...beardPieces(beard).map((id) => ['beard', id])];
+    const parts = [...(modular ? [['heads', head], ...PARTS.map((g) => [g, modular.features[g]])] : [['faces', study]]), ...beardPieces(beard).map((id) => ['beard', id])];
     const record = hair && V().has('hair', style);
     if (record) parts.push(['hair', style]);
     if (hair && style === 'short') parts.push(['reference', 'hero']);
     if (cover) parts.push(['gear', cover.wear]);
-    if (cover?.crown) parts.push(['gear', 'crown']);
+    if (cover?.ring) parts.push(['gear', cover.ring]);
     const markingList = G.fig.contractOf(L).markings || [];
-    return { D, role, cover, study, style, hair, record, beard, parts, markings: markingList };
+    return { D, role, cover, study, head, features: modular?.features, exact: modular?.exact, style, hair, record, beard, parts, markings: markingList };
   }
 
   const FRAME = { menu: [0.93, 0.94], dialogue: [0.98, 0.98], list: [1.25, 1.25] };
@@ -505,7 +663,7 @@
     lastState = state;
     if (state !== 'ready') return state;
     const F = G.fig.features(L);
-    const base = faceBase(p.study, L.skin || '#e2b48c', L.eyes || '#5a6e48');
+    const base = faceBase(p, L.skin || '#e2b48c', L.eyes || '#5a6e48');
     const hairRec = p.record ? V().get('hair', p.style) : null;
     const [gx, gy, gw, gh] = p.cover ? V().get('gear', p.cover.wear).placement : [0, 42, 712, 0];
     const [hl, ht, hr, hb] = hairRec?.frame || [0, p.hair && p.style === 'bun' ? -22 : p.hair && p.style === 'short' ? -4 : 42, 712, 890];
@@ -516,7 +674,7 @@
     const [fw, fh] = FRAME[opts.context] || FRAME.menu;
     const scale = Math.min((w * fw) / width, (h * fh) / height);
     const shift = opts.context === 'list' ? h * 0.08 : 0; // the face close: its middle in the middle
-    const adjust = offsets(p.D, p.role, p.study);
+    const adjust = offsets(p.D, p.role, p);
     const color = L.hair || '#a8743e';
     ctx.save();
     ctx.translate((w - width * scale) * 0.5 - left * scale, (h - height * scale) * 0.5 - top * scale + shift);
@@ -551,7 +709,7 @@
   let finalBytes = 0;
   const DPR = () => Math.min(3, Math.max(1, Math.ceil(root.devicePixelRatio || 1)));
   const lookKey = (L) => JSON.stringify(L, (k, v) => (k === 'realm' && v && typeof v === 'object' ? v.color : v));
-  const keyOf = (L, size, opts, k) => `${lookKey(L)}|${opts.context || 'menu'}|${opts.headwear || 'worn'}|${opts.role || ''}|${size}|${k}`;
+  const keyOf = (L, size, opts, k) => `${lookKey(L)}|${opts.context || 'menu'}|${opts.headwear || 'worn'}|${opts.role || ''}|${modularOf(opts) ? 'modular' : 'studies'}|${size}|${k}`;
 
   /** A finished portrait (`size` CSS px square at the screen's scale, on the realm's backdrop), or null while loading or failed. */
   function canvas(L, size = 96, opts = {}) {
@@ -623,5 +781,5 @@
     bases.clear();
   }
 
-  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), FINAL_BYTES, BASE_FACES, plan, covering, paint, canvas, url, draw, status, clear };
+  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), HEADS: Object.keys(HEADS), BASES: ['oval', 'man', 'old-woman', 'old-man'], PARTS, FINAL_BYTES, BASE_FACES, faces: 'studies', plan, features, covering, paint, canvas, url, draw, status, clear };
 })(typeof window !== 'undefined' ? window : globalThis);

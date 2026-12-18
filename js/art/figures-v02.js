@@ -162,7 +162,7 @@
     curious: 'M-2.8 .15 Q-.8 -.17 .15 .55 Q1.7 .64 2.85 -.05',
     warm: 'M-3.24 -.8 Q-1 .9 1.15 .61 Q2.55 .4 3.36 -1.04',
     gentle: 'M-3.18 -.65 Q-.96 1.03 1.52 .74 Q2.45 .54 3.1 -.81',
-    easy: 'M-3 .14 Q-.9 .87 .88 .49 Q2.07 .91 3.34 -.6',
+    easy: 'M-2.9 .22 Q-1.55 .3 -.45 .36 Q0 .5 .45 .36 Q1.55 .3 2.9 .22',
     focused: 'M-2.55 .03 Q-.78 -.27 .17 -.13 L2.58 -.03',
     thoughtful: 'M-2.75 -.21 Q-.62 .19 .42 -.1 L2.52 .28',
     grim: 'M-3.15 .5 L-1 -.18 Q.8 -.43 3.09 .28',
@@ -245,8 +245,8 @@
     }
     const wear = gearOf(L);
     if (wear) headgear(ctx, L, side, back, wear);
-    else hair(ctx, L, D.hairStyle, side, back);
-    if (L.crown) headgear(ctx, L, side, back, 'crown');
+    else if (L.crown !== 'veil-circlet') hair(ctx, L, D.hairStyle, side, back); // the veil covers the hair
+    if (L.crown) headgear(ctx, L, side, back, ringOf(L));
     ctx.restore();
   }
 
@@ -268,6 +268,26 @@
     ctx.restore();
   }
 
+  // P14-09: the lips' body follows the expression's line: its corners and the point under the nose, so
+  // a smile, a scowl and the relaxed mouth each close over the same two lips the portrait paints.
+  const LIP_BODY = {};
+  function lipBody(expression) {
+    if (LIP_BODY[expression]) return LIP_BODY[expression];
+    const n = MOUTHS[expression].match(/-?\d*\.?\d+/g).map(Number);
+    const pts = [];
+    for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]);
+    const [lx, ly] = pts[0];
+    const [rx, ry] = pts[pts.length - 1];
+    const m = pts.reduce((a, b) => (Math.abs(b[0]) < Math.abs(a[0]) ? b : a))[1];
+    const f = (v) => +v.toFixed(2);
+    LIP_BODY[expression] = {
+      upper: `M${lx} ${ly} Q-1.45 ${f(m - 1.08)} -.4 ${f(m - 0.92)} Q0 ${f(m - 0.74)} .4 ${f(m - 0.92)} Q1.45 ${f(m - 1.08)} ${rx} ${ry} Q0 ${f(m + 0.12)} ${lx} ${ly}Z`,
+      lower: `M${lx} ${ly} Q0 ${f(m + 0.12)} ${rx} ${ry} Q1.5 ${f(m + 1.62)} 0 ${f(m + 1.68)} Q-1.5 ${f(m + 1.62)} ${lx} ${ly}Z`,
+      shine: `M-.8 ${f(m + 1.05)} Q0 ${f(m + 1.2)} .8 ${f(m + 1.05)}`,
+    };
+    return LIP_BODY[expression];
+  }
+
   function mouth(ctx, L, D, side, y, P, skin) {
     const lip = D.lipShape;
     ctx.save();
@@ -277,11 +297,16 @@
     const ink = tone(skin, warm ? -0.67 : -0.53);
     if ((P.talk || L.talk || 0) > 0.15) stud(ctx, 0, 0, 1.47, ink);
     else {
-      if (lip.fullness !== 1) {
-        const lips = linear(ctx, 0, -0.8, 0, 1.52, [[0, `${tone(skin, -0.23)}8b`], [0.49, `${tone(skin, -0.17)}5d`], [1, `${tone(skin, 0.14)}00`]]);
-        shape(ctx, 'M-2.75 -.01 Q-1.09 -.67 -.31 -.48 Q.02 -.66 .53 -.45 Q1.5 -.65 2.59 -.06 Q1.23 1.31 -.02 1.3 Q-1.59 1.27 -2.75 -.01Z', lips, 0);
-      }
-      mark(ctx, MOUTHS[D.expression], ink, warm ? 1.06 : 0.91);
+      const body = lipBody(D.expression);
+      shape(ctx, body.upper, tone(skin, -0.17), 0);
+      shape(ctx, body.lower, tone(skin, -0.05), 0);
+      ctx.save();
+      ctx.globalAlpha *= 0.34;
+      shape(ctx, body.upper, '#b4545a', 0);
+      shape(ctx, body.lower, '#c2646a', 0);
+      ctx.restore();
+      mark(ctx, body.shine, tone(skin, 0.2), 0.5);
+      mark(ctx, MOUTHS[D.expression], ink, warm ? 1.06 : D.expression === 'easy' ? 0.72 : 0.91);
       if (warm) mark(ctx, 'M-.8 1.72 Q.7 1.99 1.75 1.4', tone(skin, 0.24), 0.63);
     }
     ctx.restore();
@@ -301,7 +326,10 @@
       const lift = ex === 'curious' && sign > 0 ? 0.88 : ex === 'thoughtful' && sign < 0 ? 0.67 : 0;
       const innerDrop = tension?.inner ?? (ex === 'focused' ? 0.16 : warm ? -0.15 : 0.02);
       const top = browY - lift - (sign > 0 ? (tension?.raised ?? 0) : 0);
-      mark(ctx, `M${outer} ${top + 0.28} Q${x} ${top - (warm ? 1.31 : tension ? 0.42 : 0.78)} ${inner} ${top + innerDrop}`, shade, tension ? 1.27 : warm ? 0.88 : 1.05);
+      // P14-09: hooded eyes carry their painted counterpart's soft, straighter brow (lower, less arched).
+      const arch = (warm ? 1.31 : tension ? 0.42 : 0.78) * (E.fold ? 0.45 : 1);
+      const low = E.fold ? 0.32 : 0;
+      mark(ctx, `M${outer} ${top + 0.28 + low} Q${x} ${top - arch + low} ${inner} ${top + innerDrop + low}`, shade, tension ? 1.27 : warm ? 0.88 : 1.05);
       if (blink) {
         mark(ctx, `M${x - 1.73} ${eyeY} Q${x} ${eyeY + 0.92} ${x + 1.78} ${eyeY - 0.18}`, INK, 0.9);
         continue;
@@ -592,11 +620,11 @@
     ctx.restore();
   }
 
-  // ---- Headwear (15 pieces), fitted to the front, the profile and the back ----
+  // ---- Headwear (16 pieces), fitted to the front, the profile and the back ----
 
   const GEAR = {
     kettle: 'helmet', nasal: 'helmet', spangen: 'helmet', sallet: 'helmet', bascinet: 'helmet', great: 'helmet', plumed: 'helmet', crest: 'helmet',
-    cap: 'hat', brim: 'hat', hood: 'helmet', coif: 'hat', kerchief: 'hat', furhat: 'helmet', crown: 'crown',
+    cap: 'hat', brim: 'hat', hood: 'helmet', coif: 'hat', kerchief: 'hat', furhat: 'helmet', crown: 'crown', circlet: 'crown', 'veil-circlet': 'crown',
   };
   const DOMES = {
     pointed: ['M-14 -83 Q-14 -94 0 -105 Q13 -94 14 -83 Q0 -86 -14 -83Z', 'M-15 -83 Q-14 -97 -3 -105 Q11 -98 15 -83Z', 'M-15 -81 Q-13 -97 0 -105 Q13 -97 15 -81 Q0 -77 -15 -81Z'],
@@ -624,6 +652,14 @@
     crest: ['M-3 -102 Q0 -114 3 -102 L2 -97 H-2Z', 'M-15 -100 Q-15 -115 -4 -115 Q9 -114 13 -104 L8 -101 -7 -103Z', 'M-3 -103 Q0 -115 3 -103 L2 -96 H-2Z'],
     crown: ['M-14 -84 L-15 -95 -10 -92 -7 -98 -4 -92 0 -102 4 -92 7 -98 10 -92 15 -95 14 -84 Q0 -81 -14 -84Z', 'M-16 -87 L-16 -97 -12 -92 -7 -100 -4 -94 3 -101 6 -93 13 -95 12 -86Z', 'M-14 -84 L-15 -95 -8 -92 -4 -98 0 -92 5 -98 10 -92 15 -95 14 -84 Q0 -80 -14 -84Z'],
   };
+  // P14-09: a lord's circlet, a thin band low on the brow with a green stone.
+  const CIRCLET = ['M-14 -90 Q0 -87 14 -90 L14 -88 Q0 -85 -14 -88Z', 'M-15 -88 Q-1 -87 12 -90 L12 -88 Q-1 -85 -15 -86Z', 'M-14 -88 Q0 -85 14 -88 L14 -86 Q0 -83 -14 -86Z'];
+  // P14-09: a lady's veil under a plain circlet: linen over the head and ears, falling behind to the shoulders, the face open.
+  const VEIL = [
+    'M-16 -80 Q-17 -97 0 -101 Q17 -97 16 -80 L19 -57 Q16 -55 13 -57 L12.6 -78 Q12 -89 0 -90 Q-12 -89 -12.6 -78 L-13 -57 Q-16 -55 -19 -57Z',
+    'M-17 -77 Q-16 -96 -4 -101 Q10 -101 13 -90 L12 -88 Q0 -89 -4 -82 L-6 -70 Q-8 -62 -4 -57 L-21 -56 Q-20 -66 -17 -77Z',
+    'M-17 -76 Q-17 -98 0 -101 Q17 -98 17 -76 L20 -56 Q0 -52 -20 -56Z',
+  ];
   const CLOTH_COLOR = { cap: '#8c573f', brim: '#ab8754', furhat: '#765941', hood: '#76604b', coif: '#d3c4a4', kerchief: '#98714f' };
   const METAL = '#8d9d9b';
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -631,12 +667,15 @@
   /** What the head wears, from the look (a helmet over a hat), or null. */
   function gearOf(L) {
     const wear = L.helmet || L.hat;
-    return wear && GEAR[wear] && wear !== 'crown' ? wear : null;
+    return wear && GEAR[wear] && GEAR[wear] !== 'crown' ? wear : null;
   }
+  /** The gold a ruler or a lord wears over everything (P14-09): `crown: 'circlet'` the plain band, else the crown. */
+  const ringOf = (L) => (L.crown === 'circlet' || L.crown === 'veil-circlet' ? L.crown : 'crown');
   /** A cloth piece in the look's own dye (a hood's colour, a cap's, a hat's), else its own; metal stays metal. */
   function gearColor(L, wear) {
     const base = CLOTH_COLOR[wear];
-    if (!base) return wear === 'crown' ? '#ba8b43' : METAL;
+    if (wear === 'veil-circlet') return '#ba8b43';
+    if (!base) return GEAR[wear] === 'crown' ? '#ba8b43' : METAL;
     const dye = wear === 'hood' ? L.hoodColor || L.cloak : wear === 'cap' ? L.capColor : L.hatColor;
     const chosen = dye || (wear !== 'coif' && wear !== 'brim' && wear !== 'furhat' && L.tunic);
     return typeof chosen === 'string' && HEX.test(chosen) ? chosen : base;
@@ -663,6 +702,13 @@
     if (wear === 'crown') {
       paint(TRIM.crown[index], color);
       seam('M-10 -86 H10', tone(color, 0.43), 0.85);
+    } else if (wear === 'veil-circlet') {
+      paint(VEIL[index], '#ddd3bf', 0.9);
+      if (!back) seam(side ? 'M-14 -74 Q-15 -88 -7 -94' : 'M-15 -70 Q-15 -86 -9 -94 M15 -70 Q15 -86 9 -94', '#f1ebde', 0.8);
+      paint(CIRCLET[index], color, 0.8);
+    } else if (wear === 'circlet') {
+      paint(CIRCLET[index], color, 0.8);
+      if (!back) paint(side ? 'M10 -91 L12.5 -91 12.5 -87 10 -87Z' : 'M0 -90 Q1.8 -90 1.8 -87.4 Q1.8 -84.8 0 -84.8 Q-1.8 -84.8 -1.8 -87.4 Q-1.8 -90 0 -90Z', '#5f7d46', 0.7);
     } else if (CLOTH[wear]) {
       paint(CLOTH[wear][index], color);
       seam(back ? 'M-1 -99 Q-5 -81 -2 -65' : side ? 'M-15 -73 Q-15 -91 -5 -96' : 'M-14 -72 Q-16 -91 -5 -96', tone(color, 0.26), 0.8);
@@ -734,5 +780,5 @@
     ctx.restore();
   }
 
-  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, pigment, coatCut, costume, gearOf };
+  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, pigment, coatCut, costume, gearOf, ringOf };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -32,6 +32,10 @@ python3 "$lab/pipeline/fit_study.py" art-work/goatee.trace.json "$lab/../../art/
 
 The example extraction assumes two columns and four visually separated studies. For a known source cutout, start at `trace_study.py`. The tracer crops to the alpha bounds, carries nearby opaque colour into the cutout edge before filtering, quantizes a broad underpaint and detailed pigment passes, then traces separate masks with Potrace. The coarse fill limits gaps between later details. Beard mode emits a simplified front mask at sprite scale. The included trace and fitting tools reproduced the checked-in goatee record field for field from the approved local cutout `goatee-gear-source.png`.
 
+Without the Potrace library (Windows has none by default), `trace_study.py` traces with OpenCV instead: pixel-edge contours, simplified, as quadratic curves. `modular_face.py` builds the P14-09 modular head and its parts (see `P14-09-MODULAR-FACES.md`), and `accessory.py` the waves and the circlet.
+
+Every record is written in the short form: `write_study` passes it through `compact_paths.py`, which writes each point as a step from the last one, in whole tenths, and checks that the points are the same ones.
+
 Supported trace profiles are `face`, `hair`, `beard`, `gear`, and `reference`. The already accepted fixed hero includes a hand-drawn front hair clip. Retracing a new reference portrait does not produce that clip or exact historical paint parameters. Use the checked-in record to reproduce the current fixed hero.
 
 ## 3. Fit it and compare both art levels

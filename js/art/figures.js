@@ -236,7 +236,11 @@
     if (L?.contract) return L.contract;
     const F = features(L);
     const f = L.face && typeof L.face === 'object' ? L.face : faceOf(`p|${L.seed ?? 1}`);
-    return CL.character.fromOriginal({ hairStyle: L.hairStyle, beardKind: F.beardKind, face: f, seed: num(`e|${L.seed ?? 1}`) });
+    const c = CL.character.fromOriginal({ hairStyle: L.hairStyle, beardKind: F.beardKind, face: f, seed: num(`e|${L.seed ?? 1}`) });
+    // P14-09: a seeded person of a culture (L.culture: troops, townsfolk) takes the culture's leanings
+    // over the shared face ids (the expression stays). Never a look someone chose.
+    if (!L.culture || L.lookChosen) return c;
+    return { ...c, face: { ...c.face, ...CL.character.cultureFace(L.culture, G.rng(num(`c|${L.seed ?? 1}|${L.culture}`))) } };
   }
 
   // ---- Heads (v0.7 units: the head's centre at (0, -78)) ----
@@ -503,7 +507,11 @@
   }
 
   /** A ruler's circlet over whatever the head wears. */
-  function crown(ctx, view) {
+  function crown(ctx, view, circlet) {
+    if (circlet) {
+      sh(ctx, view === 'side' ? 'M-13 -88 Q-2 -86 9 -89 L9 -86 Q-2 -83 -13 -85Z' : 'M-13 -89 Q0 -86 13 -89 L13 -86 Q0 -83 -13 -86Z', PAL.gold, 1);
+      return;
+    }
     if (view === 'side') sh(ctx, 'M-14 -88 L-13 -97 L-8 -92 L-3 -99 L2 -92 L7 -97 L9 -88 Q-2 -86 -14 -88Z', PAL.gold, 1.3);
     else sh(ctx, 'M-13 -88 L-14 -98 L-7 -93 L0 -101 L7 -93 L14 -98 L13 -88 Q0 -86 -13 -88Z', PAL.gold, 1.3);
   }
@@ -522,7 +530,7 @@
     if (view === 'side') headSide(ctx, L, F, P);
     else headFront(ctx, L, F, view === 'back', P);
     headgear(ctx, L, F, view, P.t || 0);
-    if (L.crown) crown(ctx, view);
+    if (L.crown) crown(ctx, view, L.crown === 'circlet' || L.crown === 'veil-circlet'); // the original figures draw only the veil's band
     ctx.restore();
   }
 
@@ -1417,6 +1425,7 @@
       seed,
       female,
       realm: side,
+      culture,
       tabard: base.tabard ? side : null,
       skin: base.skin || SKINS[Math.floor(r() * (pale ? 3 : SKINS.length))],
       hair,
@@ -1588,6 +1597,7 @@
       ...base,
       tunic: base.tunic && !['townsman', 'townswoman', 'farmer', 'child'].includes(role) ? base.tunic : tunics[Math.floor(r() * tunics.length)],
       tabard: base.tabard ? realm : null,
+      culture: G.realm(realm).culture,
       female,
       dress: female && DRESSED.includes(role),
       face: faceOf(`town|${role}|${seed}`),

@@ -162,6 +162,23 @@
    * one most of the rest, two now and then.
    * @param {string} [gender] @param {() => number} [rnd]
    */
+  /**
+   * P14-09: a face from a name culture's leanings (data/character.js `appearance.cultures`): every id of
+   * the shape, eyes, nose and mouth is possible, the culture's own likelier. `rnd` a seeded random.
+   */
+  function cultureFace(culture, rnd = Math.random) {
+    const lean = CL.content.table('appearance')?.cultures?.[culture] || {};
+    const pick = (field, ids) => {
+      const w = ids.map((id) => 1 + (Number(lean[field]?.[id]) || 0));
+      let r = rnd() * w.reduce((a, b) => a + b, 0);
+      for (let i = 0; i < ids.length; i++) {
+        r -= w[i];
+        if (r < 0) return ids[i];
+      }
+      return ids[ids.length - 1];
+    };
+    return { shape: pick('shape', FACE_SHAPES), eyes: pick('eyes', EYE_SHAPES), nose: pick('nose', NOSES), mouth: pick('mouth', MOUTHS) };
+  }
   function randomLook(gender = 'unspecified', rnd = Math.random) {
     const A = CL.content.table('appearance') || {};
     const pick = (list) => list[Math.floor(rnd() * list.length) % list.length];
@@ -723,6 +740,7 @@
   }
 
   CL.character = {
+    cultureFace,
     ATTRIBUTES,
     ATTRIBUTE_NAMES,
     SLOTS,

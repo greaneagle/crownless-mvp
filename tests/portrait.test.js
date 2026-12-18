@@ -85,7 +85,7 @@ test('a failure leaves the fallback, and the record is asked for again only on a
 
 test('loaded records stay within the budget, least recently used first, never one still wanted', async () => {
   const MB = 1024 * 1024;
-  const sizes = { faces: { a: 6 * MB, b: 6 * MB, c: 6 * MB, d: 6 * MB } };
+  const sizes = { faces: { a: 4 * MB, b: 4 * MB, c: 4 * MB, d: 4 * MB } };
   const { V, f } = loader({ sizes });
   // A batch over the budget is kept whole until it settles: the portraits waiting for it need all of it.
   V.prepare([['faces', 'a'], ['faces', 'b'], ['faces', 'c']]);
@@ -120,13 +120,22 @@ test('a portrait plan reads the contract and the headwear policy; a covering onl
   // Beards: pieces and their lip; a moustache its lip alone; stubble painted in code.
   assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'forked', hairStyle: 'bald' }) }, { role: 'hero' }), ['faces/man', 'beard/forked', 'beard/lip-full']);
   assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'moustache', hairStyle: 'bald' }) }, { role: 'hero' }), ['faces/man', 'beard/lip-standalone']);
-  assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'stubble', hairStyle: 'waves' }) }, { role: 'hero' }), ['faces/man']);
+  assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'stubble', hairStyle: 'waves' }) }, { role: 'hero' }), ['faces/man', 'hair/waves']);
   // Headwear: worn by default, hiding the hair; 'bare' shows it; a crown stays either way.
   const helmed = { seed: 1, helmet: 'kettle', contract: contract({ hairStyle: 'long' }) };
   assert.deepEqual(parts(helmed, { role: 'guard' }), ['faces/man', 'gear/kettle']);
   assert.deepEqual(parts(helmed, { role: 'guard', headwear: 'bare' }), ['faces/man', 'hair/long']);
   assert.deepEqual(parts({ ...helmed, crown: true }, { headwear: 'bare' }), ['faces/man', 'hair/long', 'gear/crown']);
   assert.deepEqual(parts({ ...helmed, crown: true }), ['faces/man', 'gear/kettle', 'gear/crown']);
+  // P14-09: a lord's circlet is worn the same way, and shows the hair.
+  assert.deepEqual(parts({ ...helmed, crown: 'circlet' }), ['faces/man', 'gear/kettle', 'gear/circlet']);
+  assert.deepEqual(parts({ ...helmed, helmet: undefined, crown: 'circlet' }), ['faces/man', 'hair/long', 'gear/circlet']);
+  // A lady's veil and circlet covers the hair; under a helmet or a hat only its band shows.
+  assert.deepEqual(parts({ ...helmed, helmet: undefined, crown: 'veil-circlet' }), ['faces/man', 'gear/veil-circlet']);
+  assert.deepEqual(parts({ ...helmed, crown: 'veil-circlet' }), ['faces/man', 'gear/kettle', 'gear/circlet']);
+  assert.equal(CL.gfx.v02.ringOf({ crown: 'veil-circlet' }), 'veil-circlet');
+  // The painted double braid.
+  assert.deepEqual(parts({ seed: 1, contract: contract({ hairStyle: 'double-braid' }) }, { role: 'hero' }), ['faces/man', 'hair/double-braid']);
   // No covering from a role or a gender (the lab's automatic caps are not here).
   for (const role of CL.gfx.v02.ROLES) for (const female of [false, true]) assert.equal(P.plan({ seed: 2, female, contract: contract() }, { role }).cover, null, `${role} ${female}`);
   // The study: a woman's, an elder's, a veteran's for a sergeant, the hero by the face's shape.
@@ -137,6 +146,110 @@ test('a portrait plan reads the contract and the headwear policy; a covering onl
   // Anyone's look plans: the hero, companions, townsfolk, troops (their contract from G.fig.contractOf).
   const looks = [CL.gfx.fig.heroFrom(CL.campaign.character, CL.campaign.equipment), ...Object.keys(CL.content.table('companions')).map((id) => CL.gfx.fig.companionLook(id)), ...Object.keys(CL.content.table('troops')).slice(0, 20).map((id, i) => CL.gfx.fig.troopLook(id, 'valedorn', i + 1))];
   for (const L of looks) for (const [g, id] of P.plan(L).parts) assert.ok(CL.gfx.vectors.has(g, id), `${g}/${id} exists`);
+});
+
+// P14-09 (the modular-face pilot, tools/stonebridge-art/pipeline/P14-09-MODULAR-FACES.md): a head plate
+// and interchangeable parts under the contract's ids, each with its V02 counterpart.
+test('every painted face part has one contract id and a V02 counterpart, and fits the plate', () => {
+  const { CL } = loadGame();
+  const I = CL.gfx.vectorIndex;
+  const C = CL.character;
+  const ids = { eyes: C.EYE_SHAPES, nose: C.NOSES, mouth: C.MOUTHS };
+  const v02 = { eyes: CL.gfx.v02.EYES, nose: CL.gfx.v02.NOSES, mouth: CL.gfx.v02.LIPS };
+  assert.deepEqual([...CL.gfx.portrait.PARTS], ['eyes', 'nose', 'mouth']);
+  for (const h of CL.gfx.portrait.HEADS) assert.ok(I.heads[h], `heads/${h}`);
+  const record = (group, id) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'art', 'vectors', group, `${id}.json`), 'utf8'));
+const bases = CL.gfx.portrait.BASES;
+  assert.deepEqual([...bases], ['oval', 'man', 'old-woman', 'old-man']);
+  const plates = Object.fromEntries(bases.map((b) => [b, record('heads', b)]));
+  // A plate is a base, or a contract shape in the oval's frame, so one placement fits each part to all of a base's.
+  for (const h of CL.gfx.portrait.HEADS) {
+    if (bases.includes(h) && h !== 'oval') continue;
+    assert.ok(C.FACE_SHAPES.includes(h), `heads/${h} is a contract face shape`);
+    assert.ok(CL.gfx.v02.FACE_SHAPES.includes(h), `heads/${h} has a V02 head`);
+    const r = record('heads', h);
+    assert.deepEqual([r.width, r.height], [plates.oval.width, plates.oval.height], `heads/${h} keeps the plate's frame`);
+  }
+  for (const group of CL.gfx.portrait.PARTS) {
+    const list = Object.keys(I[group] || {});
+    assert.ok(list.length >= 2, `${group}: two parts at least`);
+    for (const name of list) {
+      const base = ['old-woman', 'old-man', 'man'].find((b) => name.startsWith(`${b}-`)) || 'oval';
+      const id = base === 'oval' ? name : name.slice(base.length + 1);
+      const plate = plates[base];
+      assert.ok(ids[group].includes(id), `${group}/${id} is a contract id`);
+      assert.ok(v02[group][id], `${group}/${id} has a V02 counterpart`);
+      const r = record(group, name);
+      const [x, y, w, h] = r.placement;
+      assert.ok(x >= 0 && y >= 0 && x + w <= plate.width && y + h <= plate.height, `${group}/${id} sits on the plate`);
+      assert.equal(w, r.width, `${group}/${id} keeps the plate's scale`);
+      assert.ok(typeof r.mask === 'string' && r.mask.startsWith('M') && r.feather > 0, `${group}/${id} has a soft edge`);
+      if (group === 'eyes') assert.equal(r.irises.length, 2, `${group}/${id}: two irises`);
+    }
+  }
+});
+
+test('a modular plan takes the plate and a part per group: the chosen id, else the default and the warp', () => {
+  const { CL } = loadGame();
+  const P = CL.gfx.portrait;
+  const contract = (face) => ({ hairStyle: 'bald', beardStyle: 'clean', markings: [], face: { shape: 'oval', eyes: 'almond', nose: 'straight', mouth: 'natural', expression: 'easy', ...face } });
+  const plan = (face, opts = { faces: 'modular' }) => P.plan({ seed: 3, female: true, contract: contract(face) }, { role: 'hero', ...opts });
+  const parts = (p) => JSON.parse(JSON.stringify(p.parts.map((x) => x.join('/'))));
+  // Whole studies stay the default.
+  assert.equal(P.faces, 'studies');
+  assert.deepEqual(parts(plan({}, {})), ['faces/woman']);
+  // Each group swaps alone.
+  assert.deepEqual(parts(plan({})), ['heads/oval', 'eyes/almond', 'nose/straight', 'mouth/natural']);
+  assert.deepEqual(parts(plan({ nose: 'broad' })), ['heads/oval', 'eyes/almond', 'nose/broad', 'mouth/natural']);
+  assert.deepEqual(parts(plan({ eyes: 'hooded', mouth: 'thin' })), ['heads/oval', 'eyes/hooded', 'nose/straight', 'mouth/thin']);
+  const p = plan({ eyes: 'hooded', nose: 'broad', mouth: 'thin' });
+  assert.deepEqual({ ...p.exact }, { eyes: true, nose: true, mouth: true });
+  assert.equal(p.study, 'oval+hooded+broad+thin', 'the face cache key carries the resolved parts');
+  // An id with no part yet: the default part, not exact (the warp shapes it).
+  // Every id has a part on the woman; on the man, an id with no part yet takes his default, not exact (the warp shapes it).
+  const q = plan({ eyes: 'round', nose: 'button', mouth: 'full' });
+  assert.deepEqual(parts(q), ['heads/oval', 'eyes/round', 'nose/button', 'mouth/full']);
+  const qm = P.plan({ seed: 3, female: false, contract: contract({ eyes: 'round', nose: 'button', mouth: 'full' }) }, { role: 'hero', faces: 'modular' });
+  assert.deepEqual(parts(qm), ['heads/man', 'eyes/man-almond', 'nose/man-straight', 'mouth/man-natural']);
+  assert.deepEqual({ ...qm.exact }, { eyes: false, nose: false, mouth: false });
+  // The head plate follows the shape id (its own plate, else the oval and the warp); the parts stay.
+  const sq = plan({ shape: 'square', eyes: 'hooded', nose: 'broad', mouth: 'thin' });
+  assert.deepEqual(parts(sq), ['heads/square', 'eyes/hooded', 'nose/broad', 'mouth/thin']);
+  assert.equal(sq.study, 'square+hooded+broad+thin');
+  assert.deepEqual({ ...sq.features }, { ...p.features }, 'switching the head keeps the chosen parts');
+  assert.deepEqual(parts(plan({ shape: 'round', nose: 'broad' })), ['heads/oval', 'eyes/almond', 'nose/broad', 'mouth/natural']);
+  // A man takes the man's plate and the man's parts; an id his set lacks takes his default, never the woman's.
+  const man = (face) => P.plan({ seed: 3, female: false, contract: contract(face) }, { role: 'hero', faces: 'modular' });
+  assert.deepEqual(parts(man({ shape: 'square', nose: 'long' })), ['heads/man', 'eyes/man-almond', 'nose/man-long', 'mouth/man-natural']);
+  const m = man({ eyes: 'downturned', mouth: 'wide' });
+  assert.deepEqual(parts(m), ['heads/man', 'eyes/man-almond', 'nose/man-straight', 'mouth/man-natural']);
+  assert.deepEqual({ ...m.exact }, { eyes: false, nose: true, mouth: false });
+  assert.deepEqual(parts(man({ eyes: 'hooded', nose: 'broad', mouth: 'thin' })), ['heads/man', 'eyes/man-hooded', 'nose/man-broad', 'mouth/man-thin']);
+  // The old: an elder, or a look with grey hair, takes the old head of its sex and that head's parts.
+  const old = (female, opts, extra = {}) => parts(P.plan({ seed: 3, female, ...extra, contract: contract({ eyes: 'hooded', nose: 'button' }) }, { role: 'hero', faces: 'modular', ...opts }));
+  assert.deepEqual(old(true, { role: 'elder' }), ['heads/old-woman', 'eyes/old-woman-hooded', 'nose/old-woman-straight', 'mouth/old-woman-natural']);
+  assert.deepEqual(old(false, {}, { hair: '#d8d4cc' }), ['heads/old-man', 'eyes/old-man-hooded', 'nose/old-man-straight', 'mouth/old-man-natural']);
+  assert.deepEqual(old(true, {}), ['heads/oval', 'eyes/hooded', 'nose/button', 'mouth/natural']);
+  // The switch for the whole page (the pilot's) and its absence.
+  P.faces = 'modular';
+  assert.deepEqual(parts(plan({}, {})), ['heads/oval', 'eyes/almond', 'nose/straight', 'mouth/natural']);
+  P.faces = 'studies';
+});
+
+test('every face the contract allows has its records on the modular heads', () => {
+  const { CL } = loadGame();
+  const P = CL.gfx.portrait;
+  const C = CL.character;
+  for (const female of [true, false])
+    for (const role of ['hero', 'elder'])
+    for (const shape of C.FACE_SHAPES)
+      for (const eyes of C.EYE_SHAPES)
+        for (const nose of C.NOSES)
+          for (const mouth of C.MOUTHS) {
+            const p = P.plan({ seed: 3, female, contract: { hairStyle: 'bald', beardStyle: 'clean', markings: [], face: { shape, eyes, nose, mouth, expression: 'easy' } } }, { role, faces: 'modular' });
+            assert.equal(p.parts.length, 4);
+            for (const [g, id] of p.parts) assert.ok(CL.gfx.vectors.has(g, id), `${g}/${id}`);
+          }
 });
 
 test('the image caches are bounded: data URLs by count and size', () => {
