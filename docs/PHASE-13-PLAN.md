@@ -322,7 +322,7 @@ Order: P13-06 → P13-07 → P13-08 → P13-09 → then P13-10, P13-11 and P13-1
 
 ---
 
-### P13-06 · The opening's loose ends (S) — 8.1.0
+### P13-06 · The opening's loose ends (S) — 8.1.0; ✅ Done in 8.1.0
 
 **Outcome.** The §5 gaps still open after 7.6.0:
 - **A quiet road (§5 item 1).** Until the handoff, no hostile band forms within a radius of the opening's way, and those already there let the company pass. A night run shows no world encounter before the rescue in 30 starts.
@@ -332,6 +332,12 @@ Order: P13-06 → P13-07 → P13-08 → P13-09 → then P13-10, P13-11 and P13-1
 **Tests.** `tests/opening-validation.test.js`: no world encounter, no hunger, no payday before the handoff, in every realm. `opening-play.spec.js` stays green.
 
 **Brief.** Start from `js/parties.js` (spawns, pursuit), `js/party.js` (food, wages), `js/story.js` (the opening's stages).
+
+**Done (2026-12-18).** `js/story.js` `openingOn` (the opening's quest active) and `openingWay` (the start to the hideout).
+- **A quiet road:** until the handoff no party of the world catches the company (`js/parties.js` `wantsPlayer`; the story's own bands still do). No hostile party forms within 25 map units (`QUIET_RADIUS`) of the way: the spawn is dropped and its template waits. A world event's infestation doesn't start near the way either (`js/happenings.js`).
+- **Food and wages:** until the handoff the company eats nothing (the giver feeds it), and the next payday stays a full week ahead (`js/upkeep.js`), so the first wage falls a week after the handoff. The low-food card waits (`js/tips.js`).
+- **Worlds:** `docs/WORLD-FORMAT.md` says what a world with a story must give the opening (the three people and the hideout name in each start realm, a village that hires, ground for the hideout, a recipient in the home town); the content checks already refuse a world that can't.
+- **Tests:** `tests/opening-validation.test.js` waits ten days on the way, in every start realm, with a strong band beside the company and less than a day's food: no world encounter, no hostile party formed near the way, no food eaten, no wage, no low-food card; after the handoff the company eats and the first wage is paid a week on. With the guard switched off, it fails at once. `tests/slow/origins.test.js` (5 origins × 6 realms, 30 starts) now also checks that no world encounter comes before the handoff: passes (28 s). `tests/guide.test.js`: the low-food card waits for the handoff. `opening-play.spec.js` and `opening.spec.js` pass, desktop and phone (16).
 
 ---
 

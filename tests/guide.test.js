@@ -57,6 +57,8 @@ test('skip one step (Got it) and the next still comes; skip the guide and only t
   c.food = 0;
   c.day = 1.2;
   CL.game.mode = 'map';
+  assert.notEqual(CL.tips.due('map')?.id, 'lowFood', 'P13-06: the giver feeds the company until the handoff');
+  CL.story.state(c).quests.q0.status = 'done'; // past the handoff
   assert.equal(CL.tips.due('map').id, 'lowFood');
   CL.tips.check('map');
   CL.tips.dismiss(); // Got it: this step only
@@ -84,6 +86,8 @@ test('the guide’s later moments: food low, then the first day on the road', ()
   CL.tips.reset();
   const c = CL.campaign;
   c.food = 0;
+  assert.notEqual(CL.tips.due('map')?.id, 'lowFood', 'P13-06: the giver feeds the company until the handoff');
+  CL.story.state(c).quests.q0.status = 'done'; // past the handoff
   assert.equal(CL.tips.due('map').id, 'lowFood');
   CL.tips.check('map');
   CL.tips.dismiss();

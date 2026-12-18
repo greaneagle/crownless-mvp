@@ -125,6 +125,8 @@
       if (!d) continue;
       for (const sid of Object.keys(CL.content.table('settlements'))) {
         if (busy.has(sid) || (h.cool[coolKey(kind, sid)] || 0) > c.day) continue;
+        // P13-06: no band of an infestation forms near the opening's way until the handoff.
+        if (kind === 'infestation' && CL.parties?.quietAt(c, settlement(sid).mapX, settlement(sid).mapY, d.distance?.[1] || 0)) continue;
         if (fits(c, d, sid)) out.push({ kind, place: sid, weight: d.weight });
       }
     }

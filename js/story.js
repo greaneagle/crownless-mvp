@@ -348,6 +348,25 @@
     return state(c).quests[id]?.status || 'unstarted';
   }
 
+  /**
+   * P13-06: is the guided opening on (its quest, `opening: true`, active)? Until the handoff the giver
+   * feeds the company, no wage falls, and the world's bands let it pass (js/upkeep.js, js/parties.js).
+   */
+  function openingOn(c = camp()) {
+    if (!c?.story) return false;
+    for (const q of Object.values(CL.content.table('quests') || {})) if (q.opening && questStatus(c, q.id) === 'active') return true;
+    return false;
+  }
+
+  /** P13-06: the opening's way while it is on, from the start to the hideout: { from, to } map points, or null. */
+  function openingWay(c = camp()) {
+    if (!openingOn(c)) return null;
+    const k = c.story.cast;
+    const s = k?.start && CL.content.get('settlements', k.start);
+    const h = k?.hideout;
+    return s && h && typeof h === 'object' ? { from: { x: s.mapX, y: s.mapY }, to: { x: h.x, y: h.y } } : null;
+  }
+
   function test(cond, c = camp()) {
     if (cond == null) return true;
     if (Array.isArray(cond)) return cond.every((x) => test(x, c));
@@ -1295,6 +1314,8 @@
     cueShown,
     remind,
     holdAt,
+    openingOn,
+    openingWay,
     refuseLeave,
     marks,
     markWords,

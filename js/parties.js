@@ -115,6 +115,23 @@
     return here > cap;
   }
 
+  // P13-06: how near the opening's way (start to hideout) no hostile party forms until the handoff.
+  const QUIET_RADIUS = 25;
+
+  /** P13-06: is (x, y) within QUIET_RADIUS (+ `pad`) of the opening's way, while the opening is on? */
+  function quietAt(c, x, y, pad = 0) {
+    const way = CL.story?.openingWay(c);
+    if (!way) return false;
+    const { from: a, to: b } = way;
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const len = dx * dx + dy * dy;
+    const u = len > 0 ? clamp(((x - a.x) * dx + (y - a.y) * dy) / len, 0, 1) : 0;
+    return W().mapDist(x, y, a.x + u * dx, a.y + u * dy) <= QUIET_RADIUS + pad;
+  }
+
+  /** P13-06: would this new party be hostile and near the opening's way while the opening is on? */
+  const nearOpeningWay = (c, p) => hostileTo(c, tpl(p.template)) && quietAt(c, p.x, p.y);
+
   /** Keep each template at its target count once its respawn timer has passed. */
   function ensure(c, ignoreTimers = false) {
     // P10-00 (the long run): a realm that holds nothing has no patrols; theirs stand down, and none
@@ -130,6 +147,13 @@
         const p = spawn(c, t.id);
         active++;
         if (!ignoreTimers) c.partySpawns[t.id] = now(c) + t.respawnDays;
+        if (nearOpeningWay(c, p)) {
+          // P13-06: until the handoff no hostile party forms near the opening's way; the template waits.
+          c.parties.splice(c.parties.indexOf(p), 1);
+          c.partySpawns[t.id] = now(c) + t.respawnDays;
+          CL.diag.log('info', 'Spawn skipped: the opening', { template: t.id });
+          break;
+        }
         if (crowded(c, p)) {
           // W-07: the region is full; this one never sets out, and the template tries again later.
           c.parties.splice(c.parties.indexOf(p), 1);
@@ -164,6 +188,7 @@
     const t = tpl(p.template);
     const hunting = t.kind === 'lord' && CL.allegiance?.hunted(c, t.faction); // after a defection, its lords ride you down (P8-04)
     if ((!hostileTo(c, t) && !hunting) || !playerOnMap(c) || now(c) < p.ignoreUntil) return false;
+    if (!p.questTag && CL.story?.openingOn(c)) return false; // P13-06: until the handoff the world's parties let the company pass
     if (!CL.sight.partySees(c, p, now(c))) return false; // P7-04: night, ground, forest, size, Hide
     if (p.questTag) return !p.camp; // a story ambush springs whatever the odds; a camp waits to be found
     if (p.ambush) return dist(p, c.world) <= AMBUSH_RANGE; // lies still on the escort road and springs as you pass
@@ -1070,6 +1095,9 @@
 
   CL.parties = {
     CONTACT,
+    QUIET_RADIUS,
+    nearOpeningWay,
+    quietAt,
     SEARCH,
     NEAR_PLAYER,
     COARSE_HOURS,
