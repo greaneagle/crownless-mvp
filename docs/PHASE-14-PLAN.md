@@ -363,7 +363,7 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 
 ---
 
-### P14-T · Acceptance (M) — 8.0.0, milestone M9
+### P14-T · Acceptance (M) — 8.0.0, milestone M9; ✅ Done in 8.0.0 (M9 deferred)
 
 **Outcome.**
 - The handoff's acceptance checks across the whole game (`docs/PHASE-14-VALIDATION.md`): the two settings independent until removal; all four facings and every pose; identity across street, battle, menu and dialogue; colour at five complexions; features and expressions; headwear; loading on a phone, cold and warm.
@@ -373,6 +373,12 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 - **After the owner accepts:** Original and the Settings → Art switch are removed, `docs/ART-STYLE.md` rewritten for the painted look, the Art gallery updated. The removal is the last commit before the merge.
 
 **Tests.** The full browser suite; slow suites as above.
+
+**Done (8.0.0, 2026-12-18; M9 deferred to the owner's checks at the end, by the owner's direction of 2026-12-18).**
+- **The acceptance checks** are each guarded by a test (`docs/PHASE-14-VALIDATION.md`, P14-T): a new `tests/browser/p14-acceptance.spec.js` checks the two Art settings in all four pairs, one hero and one companion across the street, a battle, the menus and a conversation, five complexions in order, every expression its own, and a portrait cold (281–322 ms) then warm (4 ms); facings, poses and headwear were already covered by the tasks' own tests.
+- **The render-only proof:** `node scripts/render-only.js` runs the parity fights, a siege, the eight campaign bots and Prototype G once per art setting (`CROWNLESS_ART` in the test loader) and finds identical results.
+- **Performance against P14-00:** desktop 60 fps on every surface. On the throttled phone, sieges and mixed battles match Original; a mounted fight of 40 is 19–22% slower painted (live painted heads), listed for M9 with its fix (bake the heads).
+- **Waits for the owner's M9:** removing Original and the switch, `docs/ART-STYLE.md` rewritten, the Art gallery updated (listed in `docs/PENDING-CHECKS.md`).
 
 ## 5. Risks
 
