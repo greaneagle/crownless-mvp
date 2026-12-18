@@ -134,6 +134,16 @@ function loadGame({ storage = memoryStorage(), random, party = true, worldPartie
     const problems = CL.packs.use(packs);
     if (problems.length) throw new Error(`packs: ${problems.join('; ')}`);
   }
+  // P14-T: the render-only proof runs the slow suites once with each art setting
+  // (CROWNLESS_ART=original|painted, scripts/render-only.js); unset, the defaults stand.
+  const art = process.env.CROWNLESS_ART;
+  if (art === 'original') {
+    CL.settings.set('artFigures', 'original');
+    CL.settings.set('artSetting', 'original');
+  } else if (art === 'painted') {
+    CL.settings.set('artFigures', 'painted');
+    CL.settings.set('artSetting', 'weathered');
+  }
   // P10-01: the map runs Fast in tests, as it did before 4.1.0's Normal default, so the bots and the
   // tests that ride in fixed steps keep their results. Pinned without touching the stored settings
   // (tests check those); the first set('mapSpeed') releases it. `mapSpeed: null` keeps the default.
