@@ -173,7 +173,7 @@
     }
     h.open.push(e);
     h.cool[coolKey(kind, place)] = c.day + d.cooldown;
-    CL.news.record(c, 'happening', { place, dest: e.dest, text: fill(d.news.start, e, c) });
+    CL.news.record(c, 'happening', { place, dest: e.dest, text: fill(d.news.start, e, c), turn: d.turns?.start });
     CL.diag.log('info', 'World event', { id: e.id, kind, place, until: e.until });
     if (c.world?.location === place) see(c, e); // happening where you stand: you hear of it at once
     return e;
@@ -369,7 +369,7 @@
     const past = { id: e.id, kind: e.kind, place: e.place, day: c.day, result, ...(e.dest ? { dest: e.dest } : {}) };
     h.past.push(past);
     h.past = h.past.slice(-PAST_MAX);
-    if (d.news[result]) CL.news.record(c, 'happening_end', { place: e.place, dest: e.dest, text: fill(d.news[result], e, c, extra) });
+    if (d.news[result]) CL.news.record(c, 'happening_end', { place: e.place, dest: e.dest, text: fill(d.news[result], e, c, extra), turn: d.turns?.[result] });
     const involved = e.taken || e.seen || !['ignored', 'others'].includes(result);
     if (d.chronicle?.[result] && involved && result !== 'others') {
       CL.chronicle.add(c, { day: c.day, kind: 'happening', event: e.kind, result, place: e.place, ...(e.dest ? { dest: e.dest } : {}), ...(extra.n != null ? { n: extra.n } : {}) });
@@ -524,6 +524,10 @@
       for (const [r, t] of Object.entries(d.chronicle || {})) {
         if (!(RESULTS[id] || []).includes(r)) err(`${at}: chronicle for unknown result ${r}`);
         check(`${at} chronicle ${r}`, t);
+      }
+      for (const [r, t] of Object.entries(d.turns || {})) {
+        if (!d.news?.[r]) err(`${at}: turn ${r} has no news`); // P13-11
+        else if (!CL.news.TURNS.includes(t)) err(`${at}: turn ${r} is ${CL.news.TURNS.join(' or ')}`);
       }
       if (!Array.isArray(d.choices) || !d.choices.length) err(`${at}: needs choices`);
       for (const o of d.choices || []) check(`${at} choice ${o.id}`, o.text);

@@ -183,6 +183,13 @@
     return true;
   }
 
+  /** P13-11: how this land's people greet you (data/lore.js): neighbours use the two greetings in turn. */
+  function greeting(n) {
+    const greet = CL.journal?.loreAt(CL.campaign.world.location)?.greet || [];
+    const i = g().town ? g().town.npcs.findIndex((x) => x.id === n.id) : 0;
+    return greet.length ? greet[Math.max(0, i) % greet.length] : '';
+  }
+
   function open(n) {
     if (n.action === 'leave') return leave();
     if (n.dialogue) {
@@ -191,7 +198,8 @@
       g().talk = { npc: n, conv, line: conv.text };
     } else {
       const rumour = n.action === 'tavern' ? CL.training.townRumour(CL.campaign, CL.campaign.world.location) : '';
-      const line = rumour || n.lines[(n.lineIndex || 0) % n.lines.length];
+      const said = rumour || n.lines[(n.lineIndex || 0) % n.lines.length];
+      const line = n.lineIndex ? said : `${greeting(n)} ${said}`.trim(); // P13-11: a greeting first, once a visit
       n.lineIndex = (n.lineIndex || 0) + 1;
       g().talk = { npc: n, line };
     }

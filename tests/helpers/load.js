@@ -34,6 +34,7 @@ const CONTENT_MODULES = [
   'businesses',
   'remarks', // P13-07
   'noble_voices', // P13-10
+  'lore', // P13-11
   'help',
   'names',
   'styles', // P11-10

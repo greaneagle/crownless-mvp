@@ -3,6 +3,8 @@
  * events (caravan losses, patrol defeats, frontier clashes, forts changing hands, the player's
  * deeds). Each kind has a priority (the bulletin tells the most important recent event) and one or
  * more lines, picked in turn. `market` is the line the Trade screen shows at the town concerned.
+ * `turn` (P13-11): how the news is taken where it happened, 'loss' or 'cheer': now and then the bulletin
+ * ends with what the people there say of it (data/lore.js).
  * Placeholders: {place} nearest settlement, {region} the region it lies in (W-05b: "the northern
  * highlands"), {dest} destination, {good}, {faction} / {winner} /
  * {loser} / {other} (a kingdom's short name: "Valedorn"), {owner} (its full name), {fort}, {hero}.
@@ -57,6 +59,7 @@
     peace_made: {
       id: 'peace_made',
       priority: 4,
+      turn: 'cheer',
       lines: ['Tempers cool between {faction} and {other}: the border is quiet again.']
     },
     // P9-02: treaties. Each line is written by its teller (js/diplomacy.js), naming the treaty.
@@ -98,6 +101,7 @@
     village_raided: {
       id: 'village_raided',
       priority: 6,
+      turn: 'loss',
       lines: ['{faction} have raided {place}.']
     },
     army_disbanded: {
@@ -123,6 +127,7 @@
     married: {
       id: 'married',
       priority: 5,
+      turn: 'cheer',
       lines: ['A wedding near {place}.']
     },
     marriage_ended: {
@@ -159,6 +164,7 @@
     lord_captured: {
       id: 'lord_captured',
       priority: 6,
+      turn: 'loss',
       lines: ['A lord has been taken prisoner near {place}.']
     },
     lord_ransomed: {
@@ -169,8 +175,8 @@
     // P8-06a: sieges. Each line is written by its teller (js/sieges.js), naming the fort.
     siege_begun: { id: 'siege_begun', priority: 7, lines: ['{place} is under siege.'] },
     siege_lifted: { id: 'siege_lifted', priority: 5, lines: ['The siege of {place} is lifted.'] },
-    siege_relieved: { id: 'siege_relieved', priority: 6, lines: ['A relief army has reached {place}.'] },
-    fort_fell: { id: 'fort_fell', priority: 8, lines: ['{place} has fallen.'] },
+    siege_relieved: { id: 'siege_relieved', priority: 6, turn: 'cheer', lines: ['A relief army has reached {place}.'] },
+    fort_fell: { id: 'fort_fell', priority: 8, turn: 'loss', lines: ['{place} has fallen.'] },
     // P8-07: the lords' politics (each line names them: js/nobles.js).
     summons: { id: 'summons', priority: 5, lines: ['The lords are summoned to {place}.'] },
     summons_refused: { id: 'summons_refused', priority: 5, lines: ['A lord refuses the summons to {place}.'] },
@@ -206,6 +212,7 @@
     caravan_lost: {
       id: 'caravan_lost',
       priority: 4,
+      turn: 'loss',
       lines: [
         'Road Reavers fell on {faction} wagons near {place}. {good} will cost more in {dest} for a while.',
         'The {faction} caravan bound for {dest} never arrived. Reavers took it near {place}.',
@@ -216,6 +223,7 @@
     patrol_beaten: {
       id: 'patrol_beaten',
       priority: 4,
+      turn: 'loss',
       lines: [
         'Road Reavers cut up {faction} soldiers near {place}. The roads there are not safe.',
         'The roads of {region} are not safe: Reavers cut up {faction} soldiers near {place}.'
@@ -224,12 +232,14 @@
     escort_arrived: {
       id: 'escort_arrived',
       priority: 3,
+      turn: 'cheer',
       lines: ['{hero} brought {faction} wagons safely into {dest}, Reavers or no Reavers.'],
       market: 'The caravan you guarded came in with {good}. Its price has eased.'
     },
     player_deed: {
       id: 'player_deed',
       priority: 3,
+      turn: 'cheer',
       lines: [
         'Travellers talk of {hero}, who broke a band of Road Reavers near {place}.',
         'Word on the road: a band of Reavers near {place} met {hero} and did not walk away.',
@@ -239,6 +249,7 @@
     reavers_broken: {
       id: 'reavers_broken',
       priority: 2,
+      turn: 'cheer',
       lines: ['{faction} soldiers broke a band of Road Reavers near {place}.', '{faction} soldiers are clearing {region} of Reavers: they broke a band near {place}.']
     },
     delivered: {

@@ -42,6 +42,7 @@
     'businesses',
     'remarks', // P13-07 (data/remarks.js)
     'noble_voices', // P13-10 (data/noble_voices.js)
+    'lore', // P13-11 (data/lore.js)
   ];
 
   /** P9-08: tables a world may leave empty (a sandbox world has no story or walkable town). */
@@ -604,6 +605,7 @@
     // Dialogue trees and quests: node links, conditions, effects and triggers (js/story.js).
     CL.story?.validate(C, err);
     CL.news?.validate(C, err);
+    CL.journal?.validate(C, err); // P13-11: the lands' lore
     CL.happenings?.validate(C, err); // world events (P7-08)
     CL.training?.validate(C, err); // P11-17: instructors and unlocks
     CL.tourney?.validate(C, err); // tournaments (P7-09)

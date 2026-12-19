@@ -3909,6 +3909,7 @@
     if (!CL.campaign.character) return;
     const m = CL.game.mode;
     CL.game.journalReturn = m === 'map' ? 'map' : 'place';
+    CL.game.journalLore = false; // P13-11: the Journal opens on its first page
     changeMode('journal');
   }
 
@@ -4272,11 +4273,36 @@
   }
 
   function closeJournal() {
+    if (CL.game.journalLore) {
+      // P13-11: back from the Lore page to the Journal first.
+      CL.game.journalLore = false;
+      renderJournal();
+      $('#journalScreen').scrollTop = 0;
+      return;
+    }
     if (CL.game.journalReturn === 'map') changeMode('map');
     else CL.town.backToPlace();
   }
 
+  /** P13-11: the Journal's Lore page: each land you have been to, its history, customs and saying; the rest by name. */
+  function lorePage() {
+    const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+    const { known, unseen } = CL.journal.lore(CL.campaign);
+    const cards = known.map((l) => {
+      const card = el('div', 'newsCard loreCard');
+      card.dataset.lore = l.id;
+      const ul = el('ul');
+      for (const t of l.customs) ul.append(el('li', '', t));
+      card.append(el('h3', '', l.name), el('p', '', l.history), el('h4', '', 'Customs'), ul, el('p', 'loreSaying', `They say: “${l.saying}”`));
+      return card;
+    });
+    const rest = unseen.length ? [el('p', 'loreUnseen', `Not yet visited: ${unseen.join(', ')}.`)] : [];
+    $('#journalScreen').replaceChildren(el('p', 'loreIntro', known.length ? 'What you have learned of the lands you have been to.' : 'Travel to a land to learn its ways.'), ...cards, ...rest);
+  }
+
   function renderJournal() {
+    $('#overlayTitle').textContent = CL.game.journalLore ? 'LORE' : 'JOURNAL';
+    if (CL.game.journalLore) return lorePage();
     const rows = CL.story.journal();
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
     // Regional news (GDD §12): the latest bulletins, newest first.
@@ -4368,6 +4394,19 @@
     realmBtn.id = 'journalRealmBtn';
     realmBtn.onclick = openRealm;
     realmRow.append(realmBtn);
+    // P13-11: the Lore page, where the world has any.
+    const lore = CL.journal.lore(CL.campaign);
+    if (lore.known.length + lore.unseen.length) {
+      const loreBtn = el('button', '', `Lore: the lands you have seen (${lore.known.length} of ${lore.known.length + lore.unseen.length})`);
+      loreBtn.type = 'button';
+      loreBtn.id = 'journalLoreBtn';
+      loreBtn.onclick = () => {
+        CL.game.journalLore = true;
+        renderJournal();
+        $('#journalScreen').scrollTop = 0;
+      };
+      realmRow.append(loreBtn);
+    }
     if (!rows.length) {
       $('#journalScreen').replaceChildren(glance, realmRow, el('p', '', CL.world.map().sandbox ? 'No story in this world: take contracts, serve a realm or found your own.' : 'No quests yet. People in Stonebridge may have work for a stranger — try the Elder.'), ...extra, chronCard, newsCard);
       return;

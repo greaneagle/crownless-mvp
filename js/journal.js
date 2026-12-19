@@ -20,6 +20,30 @@
   const dayNo = (d) => CL.party.dayNumber(d);
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
+  // ---- Lore (P13-11, data/lore.js) ----
+
+  /** The lore of the land a place lies in: the kingdom or free city it belonged to when the world began. */
+  const loreAt = (sid) => CL.content.table('lore')[CL.content.table('settlements')[sid]?.ownerFaction] || null;
+
+  /** The Lore page: the land you began in and those you have been to ({ id, name, history, customs, saying }), and the names of the rest. @param {Campaign} c */
+  function lore(c) {
+    const been = new Set([CL.story.castOf(c)?.start, ...(CL.story.state(c).words?.visited || []), c.world?.location].map((sid) => loreAt(sid)?.id));
+    const lands = (CL.world.map().factions || []).filter((f) => CL.content.table('lore')[f]).map((f) => ({ ...CL.content.table('lore')[f], name: CL.realm.faction(f)?.name || f }));
+    return { known: lands.filter((l) => been.has(l.id)), unseen: lands.filter((l) => !been.has(l.id)).map((l) => l.name) };
+  }
+
+  /** Content checks: each land's entry is whole, and its turns of phrase fit a news line. */
+  function validate(C, err) {
+    const text = (t) => typeof t === 'string' && t && !/[{}]/.test(t);
+    const pair = (a) => Array.isArray(a) && a.length === 2 && a.every(text);
+    for (const [id, l] of Object.entries(C.lore || {})) {
+      if (l.id !== id) err(`lore ${id}: id is '${l.id}'`);
+      for (const k of ['history', 'saying']) if (!text(l[k])) err(`lore ${id}: needs ${k}, without placeholders`);
+      for (const k of ['customs', 'greet']) if (!pair(l[k])) err(`lore ${id}: needs two ${k}, without placeholders`);
+      for (const k of ['loss', 'cheer']) if (!text(l.turns?.[k]) || l.turns[k].length > 100) err(`lore ${id}: needs a turn of phrase for a ${k}, at most 100 letters`);
+    }
+  }
+
   /** The Journal's summary: the lines, in order. @param {Campaign} c @returns {{ key: string, text: string, warn: boolean }[]} */
   function glance(c) {
     /** @type {{ key: string, text: string, warn: boolean }[]} */
@@ -97,5 +121,5 @@
     return out;
   }
 
-  CL.journal = { LOW_FOOD, SOON, FIEF_ALERTS, glance };
+  CL.journal = { LOW_FOOD, SOON, FIEF_ALERTS, glance, loreAt, lore, validate };
 })(typeof window !== 'undefined' ? window : globalThis);
