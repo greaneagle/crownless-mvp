@@ -25,3 +25,17 @@ test('Remarks: Sigrun speaks when bandits are beaten, and the chronicle keeps it
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
 });
+
+test('Remarks: a message said just after a remark (the toll paid) shows with it, not over it', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  // Test setup: Sigrun with the company; a toll is paid (her remark), then its own message follows at once.
+  await game(page, (CL) => {
+    const c = CL.campaign;
+    CL.retinue.join(c, 'sigrun');
+    c.day += 1;
+    CL.retinue.onEvent(c, 'toll_paid');
+    CL.ui.message('You pay 20 crowns. The Road Reavers let you pass.');
+  });
+  await expect(page.locator('#message')).toHaveText('You pay 20 crowns. The Road Reavers let you pass. Sigrun Ashfoot: “You paid them. Now they will buy more spears and do it to the next carter.”');
+});

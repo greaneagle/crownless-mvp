@@ -150,7 +150,7 @@ declare global {
     /** P13-07: what the small words remember. */
     words?: { lastBattle: 'won' | 'lost' | null; fallen: string | null; lastPlace: ContentId | null; visited: ContentId[] };
     /** P13-07: the day each remark was last said, and the day each speaker last spoke. */
-    remarks?: { said: Record<ContentId, number>; by: Record<string, number> };
+    remarks?: { said: Record<ContentId, number>; by: Record<string, number>; at: number | null };
   }
 
   interface CompanionState {

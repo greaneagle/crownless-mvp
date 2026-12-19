@@ -854,10 +854,12 @@ test('P13-07: a remark: one said, in the message line and the chronicle; cooldow
   const { CL, c, said } = wordsGame();
   const S = CL.story;
   const R = CL.content.table('remarks');
+  for (const k of Object.keys(R)) delete R[k]; // P13-08: the fixture's lines alone
+  R.t_soldier = { id: 't_soldier', who: 'soldier', on: 'battle_won', text: 'We held, captain.' };
   R.t_a = { id: 't_a', who: 'sigrun', on: 'battle_won', text: 'For the steadings, {name}.' };
   R.t_b = { id: 't_b', who: 'sigrun', on: 'battle_won', when: { lastBattle: 'won' }, text: 'Again!' };
   R.t_home = { id: 't_home', who: 'soldier', on: 'place_reached', match: { place: 'eastwatch' }, text: 'Eastwatch at last.' };
-  // Nobody to say Sigrun's lines yet: the soldier's own line for a win (data/remarks.js) is said.
+  // Nobody to say Sigrun's lines yet: the soldier's line for a win is said.
   const first = S.remark(c, 'battle_won');
   assert.equal(first.who, 'soldier');
   assert.equal(first.name, c.roster[1].name, 'the longest-serving fit soldier speaks');
@@ -866,11 +868,14 @@ test('P13-07: a remark: one said, in the message line and the chronicle; cooldow
   CL.retinue.join(c, 'sigrun');
   said.length = 0;
   S.state(c).words.lastBattle = 'won';
+  assert.equal(S.remark(c, 'battle_won'), null, 'P13-08: one remark a moment');
+  c.day += 0.05; // a little over an hour later
   const a = S.remark(c, 'battle_won');
   assert.equal(a.id, 't_a');
   assert.equal(a.text, `For the steadings, ${c.character.name}.`);
   assert.deepEqual(said, [`Sigrun Ashfoot: “For the steadings, ${c.character.name}.”`]);
   assert.deepEqual(JSON.parse(JSON.stringify(c.chronicle.at(-1))), { day: c.day, kind: 'remark', who: 'sigrun', name: 'Sigrun Ashfoot', text: a.text });
+  c.day += 0.05;
   assert.match(CL.chronicle.text(c.chronicle.at(-1)), /^Sigrun Ashfoot: “For the steadings/);
   assert.equal(S.remark(c, 'battle_won'), null, 'Sigrun has spoken today');
   c.day = 11;
@@ -893,6 +898,7 @@ test('P13-07: a remark: one said, in the message line and the chronicle; cooldow
   const back = CL.save.sanitize(JSON.parse(JSON.stringify(c)));
   assert.equal(back.story.remarks.said.t_a, 18.5);
   assert.equal(back.story.remarks.by.sigrun, 18);
+  assert.equal(back.story.remarks.at, c.story.remarks.at);
   assert.equal(back.story.remarks.said.gone, undefined);
   assert.equal(back.story.remarks.by.nobody, undefined);
   assert.equal(back.story.words.lastPlace, c.story.words.lastPlace);
@@ -908,6 +914,7 @@ test('P13-07: remarks answer the retinue, battles, a fallen soldier and tourname
   CL.retinue.onEvent(c, 'bandits_beaten');
   assert.ok(said.some((m) => /^Sigrun Ashfoot: “One band fewer/.test(m)), said.join(' | '));
   // A companion's own pay: only they speak of it.
+  c.day += 0.5;
   c.gold = 1000;
   said.length = 0;
   CL.retinue.payday(c);
@@ -917,12 +924,20 @@ test('P13-07: remarks answer the retinue, battles, a fallen soldier and tourname
   c.day = 12;
   CL.events.emit(c, 'SoldierKilled', { soldier: c.roster[0], encounterName: 'Looters', kills: 0, win: true });
   assert.ok(said.some((m) => m.includes(`${c.roster[0].name} stood with us`)), said.join(' | '));
+  // P13-08: a battle won against raiders is one moment: the win and the raiders' beating answer it together, once.
+  c.day = 13;
+  said.length = 0;
+  S.emit('battle', { win: true, kind: 'bandit' }, c);
+  CL.retinue.onEvent(c, 'bandits_beaten');
+  assert.equal(said.length, 1, said.join(' | '));
   // A tournament's result reaches the remarks with its facts.
   const R = CL.content.table('remarks');
-  R.t_champ = { id: 't_champ', who: 'iacopo', on: 'tourney', match: { result: 'champion' }, text: 'Champion! Drinks are on you.' };
+  R.t_champ = { id: 't_champ', who: 'iacopo', on: 'tourney', match: { result: 'champion', place: 'eastwatch' }, text: 'Champion! Drinks are on you.' };
   c.day = 14;
-  assert.equal(S.remark(c, 'tourney', { place: 'stonebridge', result: 'out' }), null);
-  assert.equal(S.remark(c, 'tourney', { place: 'stonebridge', result: 'champion' }).id, 't_champ');
+  assert.equal(S.remark(c, 'tourney', { place: 'stonebridge', result: 'final' }), null);
+  assert.equal(S.remark(c, 'tourney', { place: 'eastwatch', result: 'champion' }).id, 'iacopo_tourney', 'his own line first, in table order');
+  c.day = 15;
+  assert.equal(S.remark(c, 'tourney', { place: 'eastwatch', result: 'champion' }).id, 't_champ');
   // Every retinue event is one a remark may answer.
   for (const e of CL.retinue.EVENTS) assert.ok(S.REMARK_EVENTS.includes(e), e);
 });
