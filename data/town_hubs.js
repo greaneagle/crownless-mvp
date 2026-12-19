@@ -11,7 +11,8 @@
  *   npcs[].role:   'innkeeper' | 'merchant' | 'recruiter' | 'elder' | 'official' | 'guard': who they
  *                  are in the town, so the story can cast them (CL.town.cast). Every hub has an
  *                  innkeeper, a merchant, a recruiter and an elder or official.
- *   npcs[].lines:  what they say (one is picked each time you talk)
+ *   npcs[].lines:  what they say (one is picked each time you talk; the first on a visit after a greeting in
+ *                  their land's way, data/lore.js, P13-11)
  *   npcs[].tag:    short title shown under their feet
  *   npcs[].visible: optional story condition for appearing at all (js/story.js vocabulary)
  *   npcs[].short:  the name the story calls them by ('Maren'), for those it casts (P10-04)
@@ -112,7 +113,8 @@
           lines: [
             'A bed, a bowl and a fire. Sit, rest your feet.',
             'Merchants say the Eastwatch road is thick with reavers this season.',
-            'The notice by my door has paid work, if your sword wants feeding.'
+            'The notice by my door has paid work, if your sword wants feeding.',
+            'That axe over the door is not for show. When the beacons burn, I take it down with everyone else.'
           ]
         },
         {
@@ -149,7 +151,7 @@
           x: 775,
           y: 318,
           action: 'talk',
-          lines: ['Stonebridge has stood at this ford since before the empire. It will stand after.']
+          lines: ['Stonebridge has stood at this ford since before the empire. It will stand after.', 'The king ate at my table once, when he was young. He washed his own bowl. I have thought well of him since.']
         },
         {
           id: 'guard',
@@ -208,7 +210,8 @@
           lines: [
             'Nine miles from the old milestone, and the wine is older still.',
             'Legion men drink here. Mind your tongue about the emperor.',
-            'A bed upstairs, a bath out back. Both cost the same.'
+            'A bed upstairs, a bath out back. Both cost the same.',
+            'On the year’s last night we lay a place for the emperor. I keep him the good cup. Somebody should.'
           ]
         },
         {
@@ -245,7 +248,8 @@
           action: 'talk',
           lines: [
             'Eastwatch keeps the old laws, written down. That is what makes us an empire still.',
-            'The Remnant holds the east because it remembers. Do not forget that here.'
+            'The Remnant holds the east because it remembers. Do not forget that here.',
+            'I will read you the terms, and then you will read them to me. Yes, all of them. That is how it is done.'
           ]
         },
         {
@@ -307,7 +311,8 @@
           lines: [
             'Mead, mutton and a seat by the fire. Snow off your boots first.',
             'The skalds sing of the old jarls here every winter night.',
-            'When the passes close, every sword in Hrothgard drinks at my tables.'
+            'When the passes close, every sword in Hrothgard drinks at my tables.',
+            'I have had two men at that fire who had sworn to kill each other. It was snowing. They played dice.'
           ]
         },
         {
@@ -345,7 +350,8 @@
           action: 'talk',
           lines: [
             'I hold the law of the mark in my head, every word. The jarl listens when I speak it.',
-            'Hrothgard was a clan camp on this hill before it was a town. The hill remembers.'
+            'Hrothgard was a clan camp on this hill before it was a town. The hill remembers.',
+            'Each summer I say the whole law aloud. Last year a goatherd corrected me. She was right, and it stands.'
           ]
         },
         {
@@ -405,7 +411,8 @@
           lines: [
             'The lamp in my window brings the boats home. And their thirsty crews.',
             'Wine from the hills, fish from the bay. Sit where you can see the sea.',
-            'The League pays its captains well, and they spend it here.'
+            'The League pays its captains well, and they spend it here.',
+            'Finish your cup. Leave the last drop in this town and people will count their change.'
           ]
         },
         {
@@ -444,7 +451,8 @@
           action: 'talk',
           lines: [
             'Every hull in this harbour is written in my book, and every tax it owes.',
-            'Vessara was built on the sea, not on land. The League never forgets it.'
+            'Vessara was built on the sea, not on land. The League never forgets it.',
+            'See the lamp in the third window? I have written that ship down as late. I have not written down how late.'
           ]
         },
         {
@@ -505,7 +513,8 @@
           lines: [
             'My grandfather ran the ferry before the bridge. Now I run the beer.',
             'Valedorn men, Aurelian men, Vessaro men. In Merrow they all pay the same.',
-            'Rooms by the river. You will sleep to the sound of it.'
+            'Rooms by the river. You will sleep to the sound of it.',
+            'That is my receipt on the wall. Born here, carried over, toll paid. Finest family portrait we have.'
           ]
         },
         {
@@ -543,7 +552,8 @@
           action: 'talk',
           lines: [
             'The council keeps Merrow free. The walls and the bridge toll help.',
-            'Kings come to us for loans and leave with debts. That is our crown.'
+            'Kings come to us for loans and leave with debts. That is our crown.',
+            'Do not kneel, please. It confuses people, and somebody will charge you for the floor.'
           ]
         },
         {
@@ -608,7 +618,8 @@
           lines: [
             'Sailors, wreckers and kings’ men all drink here. I serve the ones who pay.',
             'Fish stew and a dry bed. The gulls are free.',
-            'Ships come in from the whole coast. So do the rumours.'
+            'Ships come in from the whole coast. So do the rumours.',
+            'You look half drowned. House rule: if it is breathing, it gets soup.'
           ]
         },
         {
@@ -661,7 +672,8 @@
           action: 'talk',
           lines: [
             'Sixty years I have mended nets on this jetty. Gullhaven was a fishing hamlet then.',
-            'Watch for false lights on the cliffs. The wreckers still lure ships onto the rocks.'
+            'Watch for false lights on the cliffs. The wreckers still lure ships onto the rocks.',
+            'I drew the lot for the harbour lamp this year. My grandfather lit the other kind. He would be so ashamed.'
           ]
         },
         {
@@ -720,7 +732,8 @@
           lines: [
             'Shut the door, the wind comes off the sea like a blade. Soup is hot.',
             'The king’s men say Saltreach will pay for the last raid. They always say that.',
-            'You can hear the waves from every bed. Some guests even sleep.'
+            'You can hear the waves from every bed. Some guests even sleep.',
+            'Count the shields on the roof as you go out. Eleven. The rain comes in where the twelfth should be.'
           ]
         },
         {
@@ -758,7 +771,8 @@
           action: 'talk',
           lines: [
             'I keep the king’s keep, his ledgers and his patience. The last is thinnest.',
-            'Harrowgate has never fallen from the sea side. The cliff sees to that.'
+            'Harrowgate has never fallen from the sea side. The cliff sees to that.',
+            'At midwinter I read the names out over the water. It takes longer each year. Nobody has ever asked me to hurry.'
           ]
         },
         {
@@ -823,7 +837,8 @@
           lines: [
             'Everything here tastes of salt, even the wine. You get used to it.',
             'The panners drink at dusk. Sit near the door if you dislike singing.',
-            'The League sends its pikemen through every month. They empty my cellar.'
+            'The League sends its pikemen through every month. They empty my cellar.',
+            'Bread, and a pinch of salt. Eat it, do not pocket it. You would be surprised who tries.'
           ]
         },
         {
@@ -873,7 +888,7 @@
           x: 700,
           y: 368,
           action: 'talk',
-          lines: ['I raked these pans as a boy, and my father before me. The sea gives salt to the patient.']
+          lines: ['I raked these pans as a boy, and my father before me. The sea gives salt to the patient.', 'Hear them singing? Now listen for who is not. That is what the song is for.']
         },
         {
           id: 'guard',

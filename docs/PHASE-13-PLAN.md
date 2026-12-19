@@ -428,7 +428,7 @@ Warmth and dry humour, never undercutting a loss.
 
 ---
 
-### P13-11 · Regional lore and town voices (M) — 8.6.0, about 70 lines
+### P13-11 · Regional lore and town voices (M) — 8.6.0, about 70 lines; ✅ Done in 8.6.0
 
 **Outcome.**
 - For each kingdom and the free cities: a short history, a custom or two, and a saying, readable in the Journal (a Lore page) once you have been there.
@@ -438,6 +438,14 @@ Warmth and dry humour, never undercutting a loss.
 **Tests.** The Lore page at desktop and phone size; every region has its entry; content checks.
 
 **Brief.** Start from `data/town_hubs.js`, `data/news.js`, `js/journal.js`.
+
+**Done (2026-12-19).** 80 lines: 64 in `data/lore.js` (eight lands: a history, two customs, a saying, two greetings, two turns of phrase each) and 16 in `data/town_hubs.js`.
+- **The Lore page** (`js/journal.js` `lore`, `js/ui.js` `lorePage`): a button in the Journal, with how many lands you have seen. A land opens once you have been to any place in it; the one you begin in is open from the start; the rest are named. Back returns to the Journal.
+- **A land** is the one a place lay in when the world began, so a conquest changes the banner and not the customs.
+- **The towns:** the first time you talk to a townsperson on a visit they greet you in their land's way (neighbours use its two greetings in turn), then say their line. Each town's innkeeper and elder or official has one new line about its customs. People with a story conversation have no greeting.
+- **The news:** a kind of news (`data/news.js` `turn`) or a world event's result (`data/world_events.js` `turns`) may be taken as a `loss` or a `cheer`; the bulletin then ends with what the land it happened in says of it, unless a bulletin still on the page says so already. Wars, treaties and the lords' politics have none.
+- **Worlds:** `lore` is a shared table; a land without an entry has no page, greeting or turn (`docs/WORLD-FORMAT.md`).
+- **Tests:** `tests/lore.test.js` (new, 5), `tests/browser/lore.spec.js` (new, desktop and phone); three older tests updated for the greeting and the turns.
 
 ---
 

@@ -17,6 +17,7 @@
   const MARKET_DAYS = 4; // how long a price-moving event is talked about at the market
   const MAX_CATCH_UP = 2; // after a long wait, at most this many bulletins at once
   const REPEAT_PENALTY = 3; // priority lost by the kind told in the last bulletin
+  const TURNS = ['loss', 'cheer']; // P13-11: data/lore.js `turns`
   const MAX_TEXT = 300; // a line written by its teller: world events (P7-08)
 
   const kinds = () => CL.content.table('news');
@@ -62,6 +63,7 @@
     for (const k of ['place', 'dest', 'good', 'faction', 'other', 'winner', 'loser', 'fort', 'owner']) {
       if (typeof data[k] === 'string') e[k] = data[k];
     }
+    if (TURNS.includes(data.turn)) e.turn = data.turn; // P13-11: how it is taken where it happened
     if (typeof data.text === 'string' && data.text) e.text = data.text.slice(0, MAX_TEXT); // a line written by its teller (P7-08)
     n.events.push(e);
     prune(c);
@@ -107,6 +109,18 @@
   }
 
   /**
+   * P13-11: a local turn of phrase after the news (data/lore.js `turns`), where the event's kind, or its
+   * teller, says how it is taken (`turn`: 'loss' or 'cheer'): by the land it happened in. Not while one of
+   * the bulletins still kept says it already.
+   */
+  function localTurn(n, e, text) {
+    const turn = e.turn || kinds()[e.kind].turn;
+    const said = turn && CL.journal?.loreAt(e.place || e.dest)?.turns[turn];
+    if (!said || n.lines.some((l) => l.text.includes(said)) || text.length + said.length + 1 > MAX_TEXT) return text;
+    return `${text} ${said}`;
+  }
+
+  /**
    * Write one bulletin now: the most important untold event (latest first on ties), or tensions.
    * The kind told last time counts for less, so one busy road does not fill every bulletin.
    */
@@ -120,7 +134,7 @@
     }
     const e = best || { day, kind: 'tensions' };
     if (best) best.told = true;
-    const line = { day, kind: e.kind, text: lineFor(c, e.kind, e) };
+    const line = { day, kind: e.kind, text: localTurn(n, e, lineFor(c, e.kind, e)) };
     n.turns = n.turns || {};
     n.turns[e.kind] = (n.turns[e.kind] || 0) + 1;
     n.lines.push(line);
@@ -195,6 +209,7 @@
         for (const k of ['faction', 'winner', 'loser', 'owner']) if (id(e[k], 'factions')) q[k] = e[k];
         if (id(e.good, 'markets')) q.good = e.good;
         if (e.told === true) q.told = true;
+        if (TURNS.includes(e.turn)) q.turn = e.turn;
         if (typeof e.text === 'string' && e.text && e.text.length <= MAX_TEXT) q.text = e.text;
         n.events.push(q);
       }
@@ -218,12 +233,14 @@
       if (!num(k.priority)) err(`news ${k.id}: needs a priority`);
       if (!Array.isArray(k.lines) || !k.lines.length) err(`news ${k.id}: needs lines`);
       for (const l of k.lines || []) check(`news ${k.id}`, l);
+      if (k.turn != null && !TURNS.includes(k.turn)) err(`news ${k.id}: turn is ${TURNS.join(' or ')}`);
       if (k.market != null) check(`news ${k.id} market`, k.market);
       for (const [end, ls] of Object.entries(k.byEnding || {})) for (const l of ls) check(`news ${k.id} ${end}`, l);
     }
   }
 
   CL.news = {
+    TURNS,
     INTERVAL,
     KEEP_DAYS,
     MAX_LINES,

@@ -74,7 +74,7 @@ test('each resolves exactly once, with its result; the news and the chronicle ar
   assert.match(messages().at(-1), /^Food shortage in Stonebridge: Bread is short/);
   assert.ok(grain(c, 'stonebridge') >= base(CL, 'stonebridge') + def(CL, 'food_shortage').rise - 1e-9, 'grain goes dear');
   assert.equal(c.news.events.at(-1).kind, 'happening');
-  assert.equal(CL.news.bulletin(c).text, 'Hunger in Stonebridge: grain is short and its price climbs by the day.');
+  assert.equal(CL.news.bulletin(c).text, 'Hunger in Stonebridge: grain is short and its price climbs by the day. In the west they say it softly: stone stands, water passes.');
   const [food, gold] = [c.food, c.gold];
   const r = H.choose(c, e.id, 'sell');
   assert.equal(r.ok, true, r.reason);
@@ -85,7 +85,7 @@ test('each resolves exactly once, with its result; the news and the chronicle ar
   // Once: the choice is gone, a second resolve and the end of its time do nothing.
   assert.equal(H.choose(c, e.id, 'sell').ok, false);
   assert.equal(H.resolve(c, e, 'ignored'), false);
-  assert.equal(CL.news.bulletin(c).text, 'A company sold food to Stonebridge at the old price, and its bread is back.');
+  assert.equal(CL.news.bulletin(c).text, 'A company sold food to Stonebridge at the old price, and its bread is back. They rang the ford bell for it, twice, which is a great deal of noise in the west.');
   CL.party.advanceDays(10);
   assert.equal(H.state(c).past.length, 1);
   const ch = c.chronicle.filter((x) => x.kind === 'happening');

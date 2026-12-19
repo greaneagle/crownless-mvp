@@ -12,6 +12,7 @@
  *   cooldown  days before the same kind can start again in the same region
  *   text      what you are told in the town; `ignored` is what happens if no one helps (always shown)
  *   news      the news lines: `start`, and one per result
+ *   turns     how the news of each is taken there, 'loss' or 'cheer' (P13-11, data/lore.js)
  *   chronicle the company's own line, for each result it had a hand in
  *   choices   what you can do there (one decision: take part or not); numbers are the handler's
  * Placeholders: {place}, {dest} (the courier's destination), {owner} (the kingdom holding {place}),
@@ -39,6 +40,7 @@
         eased: 'A company sold food to {place} at the old price, and its bread is back.',
         ignored: 'No relief came to {place}. Its grain stays dear.'
       },
+      turns: { start: 'loss', eased: 'cheer' },
       chronicle: { eased: 'Sold {n} rations to hungry {place} at the old price.', ignored: 'Rode on from hungry {place}; grain stayed dear there.' },
       choices: [{ id: 'sell', text: 'Sell {n} rations at the old price ({gold} crowns)' }]
     },
@@ -65,6 +67,7 @@
         others: 'The Reavers around {place} are gone: someone else saw to them.',
         ignored: 'The Reavers plundered the farms of {place} and made off. Grain and wool are dear there now.'
       },
+      turns: { start: 'loss', cleared: 'cheer', ignored: 'loss' },
       chronicle: { cleared: 'Drove the Reavers from the fields of {place} and took the bounty.', ignored: 'Left the Reavers to plunder {place}.' },
       choices: [{ id: 'take', text: 'Take the bounty (the band is marked on your map)' }]
     },
@@ -87,6 +90,7 @@
         drilled: 'A company of veterans drilled the militia of {place}. The {owner} are grateful.',
         ignored: 'The militia of {place} drilled alone.'
       },
+      turns: { drilled: 'cheer' },
       chronicle: { drilled: 'Spent a day drilling the militia of {place}.', ignored: 'Rode on when the militia of {place} asked for help.' },
       choices: [{ id: 'drill', text: 'Drill the militia (one day, {gold} crowns)' }]
     },
@@ -110,6 +114,7 @@
         late: 'The letter from {place} reached {dest} too late, and someone is angry about it.',
         ignored: 'The letter from {place} went on by slower hands.'
       },
+      turns: { delivered: 'cheer' },
       chronicle: { delivered: 'Carried a letter from {place} to {dest} in time.', late: 'A letter from {place} reached {dest} too late in your hands.' },
       choices: [{ id: 'carry', text: 'Carry the letter to {dest} ({gold} crowns on delivery)' }]
     },
@@ -134,6 +139,7 @@
         took: 'A company took on some of the refugees at {place}.',
         ignored: 'The refugees at {place} moved on, and grain is dearer there for it.'
       },
+      turns: { start: 'loss', fed: 'cheer', took: 'cheer' },
       chronicle: { fed: 'Fed the refugees at {place}.', took: 'Took on {n} of the refugees at {place} as soldiers.', ignored: 'Passed the refugees at {place} by.' },
       choices: [
         { id: 'feed', text: 'Feed them ({n} rations)' },

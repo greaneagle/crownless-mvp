@@ -36,7 +36,7 @@ test('the bulletin tells the most important untold event; each event is told onc
   CL.news.record(c, 'reavers_broken', { x: 10, y: 10, faction: 'aurelian' });
   let l = CL.news.bulletin(c);
   assert.equal(l.kind, 'caravan_lost');
-  assert.equal(l.text, 'Road Reavers fell on Valedorn wagons near Stonebridge. Wool will cost more in Highmere for a while.');
+  assert.equal(l.text, 'Road Reavers fell on Valedorn wagons near Stonebridge. Wool will cost more in Highmere for a while. In the west they say it softly: stone stands, water passes.');
   assert.equal(CL.news.bulletin(c).kind, 'reavers_broken');
   assert.equal(CL.news.bulletin(c).kind, 'caravan_arrived');
   l = CL.news.bulletin(c);
