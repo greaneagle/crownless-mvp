@@ -1,3 +1,10 @@
+## v8.6.0 — Regional lore and town voices (Phase 13, P13-11) · 2026-12-20
+
+### Added
+- The Journal has a Lore page: the history, two customs and a saying of each kingdom and free city, once you have been there. The land you begin in is there from the start.
+- Townspeople greet you in their land's own way the first time you talk to them on a visit, and innkeepers and elders speak of its customs.
+- News now and then ends with what the people there say of it.
+
 ## v8.5.0 — Nobles' voices (Phase 13, P13-10) · 2026-12-19
 
 ### Added

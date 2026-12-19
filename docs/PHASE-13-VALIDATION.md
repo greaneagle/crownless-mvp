@@ -175,3 +175,16 @@ Taken on 2026-12-19 on the P13-10 branch.
 | Slow: `prototype-f` | fails, the same on `main` before this task (Lord Hamon refuses where the test expects a price) |
 | Related browser specs, desktop and phone | 66 pass (nobles, lords, realm, sieges, remarks, companion talk, startup); nobles, lords and realm run again after the last changes, all pass; the full suite was not run |
 | `npm run lint` | the 2 old warnings, 16 infos |
+
+## P13-11 (8.6.0): regional lore and town voices
+
+Taken on 2026-12-19 on the P13-11 branch.
+
+| Check | Result |
+|---|---|
+| `lore.test.js` (new, 5) | every kingdom and free city has its entry, in its own words; a land opens once you have been to any place in it; every townsperson greets once a visit, both greetings used in every town; the news's turns, not repeated while still on the page, kept in the save; the content checks' errors |
+| `lore.spec.js` (new), desktop and phone | the Lore page, its lands, the unseen ones named, Back to the Journal and then the map; a greeting in Hrothgard's streets |
+| `npm test` | 1,329 pass |
+| Slow: `campaign-bots`, `remarks-bots`, `second-world`, `test-world`, `happenings-bots` | all 7 pass (3 min 43 s); the companions' remarks as before (136) |
+| Related browser specs, desktop and phone | 117 passed, 1 skipped (lore, layout, settlement, town, hero portrait, world map, training, opening, realm); the full suite was not run |
+| `npm run lint` | the 2 old warnings, 16 infos |

@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.6.0 (P13-11; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Visit towns of three or four lands, talk to their people, and read the Journal's Lore page | each land feels like its own place, the greetings and the news's turns of phrase don't grow stale, and the page reads well on the phone. |
+
 **For 8.5.0 (P13-10; part of M10, the owner's checks at the end):**
 
 | Run | What to look for |

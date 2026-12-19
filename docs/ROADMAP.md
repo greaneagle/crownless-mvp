@@ -260,6 +260,7 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
     - ✅ (8.3.0) P13-08 Companions on what happens: 98 new lines in the four companions' voices (battles, the fallen, tolls, caravans, wages, homes, motives, each other), one remark a moment
     - ✅ (8.4.0) P13-09 Companions' conversations and requests: three conversations each, opening with days together and loyalty, and one request each (two fights, two talks), from a Talk button in the Party screen
     - ✅ (8.5.0) P13-10 Nobles' voices: 77 lines by motive: greetings, farewells, answers to requests beside the reasons, war and peace, and rising or falling in their eyes
+    - ✅ (8.6.0) P13-11 Regional lore and town voices: eight lands with a history, customs and a saying on the Journal's Lore page, regional greetings in the walkable towns, and local turns of phrase in the news
   - ✅ (7.6.1) P14-00 Phase 14's baseline: the Stonebridge art lab landed, traced vector records allowed and guarded (D-P14a), the Original look's screenshots and timings
   - ✅ (7.7.0) P14-01 The appearance contract and the art setting: the look kept in the painted look's ids (hair, beard, face, expression, markings), drawn unchanged by today's art; Settings → Art on the device, with one resolver
   - ✅ (7.8.0) P14-02 Painted figures in town: the V02 figure for every townsperson and the hero by Settings → Art; every hair style, beard and headwear in four facings; Maren's coif from data; the same positions, collision and Talk targets in either setting
