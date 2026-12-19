@@ -125,7 +125,7 @@
   };
 
   /** @returns {any} */
-  const blank = () => ({ opinions: {}, debts: [], petitions: [], asks: {}, pledges: [], moved: {}, warned: {}, lent: {}, pressed: {}, summons: null, nextPetition: 1, petitionAfter: 0, week: 0 });
+  const blank = () => ({ opinions: {}, debts: [], petitions: [], asks: {}, pledges: [], moved: {}, warned: {}, lent: {}, pressed: {}, summons: null, spoke: null, nextPetition: 1, petitionAfter: 0, week: 0 });
   /** @returns {any} */
   const state = (c) => (c.nobles ||= blank());
 
@@ -176,7 +176,9 @@
    */
   function note(c, from, to, kind, { kin = true, day = c.day } = {}) {
     if (!DEEDS[kind] || from === to || from === PLAYER || !c.people?.[from] || !isPerson(c, to)) return;
+    const was = to === PLAYER ? standing(opinion(c, from, to)) : 0;
     add(c, from, to, kind, DEEDS[kind], day, false);
+    if (to === PLAYER) swayed(c, from, standing(opinion(c, from, to)) - was);
     // A ransom waived is a debt (an obligation, paid by doing what is asked once).
     if (kind === 'freed' && !state(c).debts.some((x) => x.from === from && x.to === to && x.kind === 'freed')) state(c).debts.push({ from, to, kind: 'freed', day: c.day });
     if (!kin) return;
@@ -186,6 +188,49 @@
     const e = slot(slot(state(c).opinions, from, () => ({})), to, () => ({ rel: 0, log: [] }));
     e.rel = clamp(Math.round((e.rel + delta) * 10) / 10, -100, 100);
     e.log = [...e.log, viaKin ? [kind, Math.floor(day), 1] : [kind, Math.floor(day)]].slice(-RULES.logMax);
+  }
+
+  /** Where an opinion stands, as `opinionLine` words it: 0 hates, 1 ill, 2 hardly knows, 3 well, 4 a friend. */
+  const standing = (n) => (n >= 40 ? 4 : n >= 10 ? 3 : n > -10 ? 2 : n > -40 ? 1 : 0);
+
+  // ---- Voices (P13-10, data/noble_voices.js): manner only; nothing here changes an answer ----
+
+  const VOICE_KINDS = ['greet', 'cold', 'farewell', 'yes', 'no', 'price', 'later', 'war', 'peace', 'rise', 'fall'];
+  const ANSWER_VOICE = { obey: 'yes', negotiate: 'price', delay: 'later', refuse: 'no' };
+
+  /** The motive a lord speaks from today: one of theirs, by the day (no random draw); a ruler has no crown to be loyal to. */
+  function voiceOf(c, pid) {
+    const own = motives(c, pid).filter((m) => !(m === 'loyal' && R().rules(pid, c)));
+    if (!own.length) return 'plain';
+    let h = 0;
+    for (const ch of c.people[pid].key || pid) h = (h * 31 + ch.charCodeAt(0)) % 9973;
+    return own[(h + Math.floor(c.day)) % own.length];
+  }
+  /** What a lord says: one of VOICE_KINDS, in their own manner. @param {Campaign} c @param {string} pid @param {string} kind */
+  function voice(c, pid, kind) {
+    const text = CL.content.table('noble_voices')[voiceOf(c, pid)]?.[kind];
+    return text && c.people[pid] ? CL.story.format(text, c) : '';
+  }
+  /** Would they greet you coldly: an enemy of their crown, or someone they think ill of? */
+  const coldTo = (c, pid) => opinion(c, pid, PLAYER) <= -10 || CL.rights.enemyOf(c, PLAYER, c.people[pid].realm);
+  /** A free lord's greeting, with a word on the war or the peace (a cold one says no more). */
+  function greeting(c, pid) {
+    if (c.people[pid]?.status !== 'free') return '';
+    if (coldTo(c, pid)) return voice(c, pid, 'cold');
+    return `${voice(c, pid, 'greet')} ${voice(c, pid, atWar(c, c.people[pid].realm) ? 'war' : 'peace')}`;
+  }
+  /** Their parting word, or '' (a captive's, or a cold lord's). */
+  const farewell = (c, pid) => (c.people[pid]?.status === 'free' && !coldTo(c, pid) ? voice(c, pid, 'farewell') : '');
+
+  /** A deed of yours moved them a step up or down (`standing`): they say so, one lord a day. */
+  function swayed(c, pid, step) {
+    const n = state(c);
+    const today = Math.floor(c.day);
+    if (!step || n.spoke === today || c.people[pid].status === 'dead') return;
+    const text = voice(c, pid, step > 0 ? 'rise' : 'fall');
+    if (!text) return;
+    n.spoke = today;
+    CL.story.utter(c, { who: 'lord', name: R().titled(pid, c), text });
   }
 
   /** The deeds behind an opinion, direct ones only. */
@@ -606,7 +651,7 @@
       if (p) p.forAsk = kind;
     }
     CL.diag.log('info', 'Asked a lord', { lord: pid, kind, answer: r.answer, score: r.score });
-    return { ...r, words: answerWords(c, pid, r), line: reasonLine(r) };
+    return { ...r, words: answerWords(c, pid, r), line: reasonLine(r), said: voice(c, pid, ANSWER_VOICE[r.answer]) };
   }
 
   /** Pay a negotiated price (once): the lord does it. */
@@ -1291,6 +1336,7 @@
     n.nextPetition = Number.isInteger(x.nextPetition) && x.nextPetition > 0 ? x.nextPetition : 1;
     if (n.petitions[0]) n.nextPetition = Math.max(n.nextPetition, n.petitions[0].id + 1);
     n.petitionAfter = num(x.petitionAfter) ? x.petitionAfter : 0;
+    n.spoke = Number.isInteger(x.spoke) && x.spoke <= s.day ? x.spoke : null; // P13-10
     n.week = Number.isInteger(x.week) ? x.week : Math.floor(s.day / 7);
     if (Number.isInteger(x.lastPetitionCheck)) n.lastPetitionCheck = x.lastPetitionCheck;
   }
@@ -1306,6 +1352,11 @@
     state,
     motives,
     motiveLine,
+    VOICE_KINDS,
+    voice,
+    coldTo,
+    greeting,
+    farewell,
     entry,
     opinion,
     note,

@@ -859,7 +859,14 @@
     r.said[x.id] = c.day;
     r.by[x.who] = today;
     r.at = c.day;
-    const line = `${sp.name}: “${text}”`;
+    utter(c, { who: x.who, name: sp.name, text });
+    CL.diag.log('info', 'Remark', { id: x.id, on: x.on, who: x.who, text });
+    return { id: x.id, who: x.who, name: sp.name, text };
+  }
+
+  /** Someone says something: the message line with their name, and the chronicle keeps it (P13-07; a lord too, P13-10). */
+  function utter(c, { who, name, text }) {
+    const line = `${name}: “${text}”`;
     CL.ui?.message(line);
     // P13-08: a message said just after it (the toll paid, a battle's result) would hide it at once: then both show.
     if (typeof queueMicrotask === 'function')
@@ -867,9 +874,7 @@
         const m = CL.game?.message;
         if (m && m !== line && !m.includes(line)) CL.ui?.message(`${m} ${line}`);
       });
-    CL.chronicle?.add(c, { day: c.day, kind: 'remark', who: x.who, name: sp.name, text });
-    CL.diag.log('info', 'Remark', { id: x.id, on: x.on, who: x.who, text });
-    return { id: x.id, who: x.who, name: sp.name, text };
+    CL.chronicle?.add(c, { day: c.day, kind: 'remark', who, name, text });
   }
 
   // P13-07: a soldier lost is remembered by name, and someone may speak of them.
@@ -1264,6 +1269,19 @@
     }
   }
 
+  /** P13-10: data/noble_voices.js: every motive, and `plain`, has every kind of line. */
+  function checkVoices(C, err) {
+    const V = C.noble_voices || {};
+    for (const m of Object.keys(V)) if (m !== 'plain' && !MOTIVE_IDS.includes(m)) err(`noble voices: unknown motive ${m}`);
+    for (const m of [...MOTIVE_IDS, 'plain'])
+      for (const k of new Set([...(CL.nobles?.VOICE_KINDS || []), ...Object.keys(V[m] || {}).filter((x) => x !== 'id')])) {
+        const text = V[m]?.[k];
+        if (CL.nobles && !CL.nobles.VOICE_KINDS.includes(k)) err(`noble voices ${m}: unknown kind ${k}`);
+        else if (typeof text !== 'string' || !text) err(`noble voices ${m}: no ${k} line`);
+        else for (const [w] of text.matchAll(/\{[^}]*\}/g)) if (w !== '{name}') err(`noble voices ${m} ${k}: unknown placeholder ${w}`);
+      }
+  }
+
   function checkEffects(list, C, where, err, questId) {
     if (list == null) return;
     if (!Array.isArray(list)) return err(`${where}: effects must be a list`);
@@ -1375,6 +1393,7 @@
     }
     checkOpening(C, err);
     checkRemarks(C, err); // P13-07
+    checkVoices(C, err); // P13-10
     // P13-05: an origin's effects at the start, the hideout and the handoff.
     for (const o of Object.values(C.origins || {})) for (const k of ['begin', ...ORIGIN_MOMENTS]) checkEffects(o[k], C, `origin ${o.id} ${k}`, err);
     for (const [id, t] of Object.entries(C.dialogue || {})) {
@@ -1559,6 +1578,7 @@
     companionLeft,
     hasNews,
     withScope,
+    utter,
     REMARK_EVENTS,
     WORDS,
     openingOn,

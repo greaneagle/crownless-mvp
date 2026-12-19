@@ -619,3 +619,99 @@ test('P12-21: what would win a lord: the favour they would ask, in words', () =>
   L.beaten(c, L.partyOf(c, id('hawise_greymantle')), 'aurelian'); // his sister taken
   assert.match(N.wants(c, hamon), /^He would welcome your help: pay the \d+-crown ransom of Lady Hawise Greymantle\.$/);
 });
+
+// ---- P13-10: the nobles' voices ----
+
+test('P13-10: every motive has every kind of line, and every lord a voice of their own motives', () => {
+  const { CL, c, N, R } = world();
+  const V = CL.content.table('noble_voices');
+  assert.deepEqual(Object.keys(V).sort(), ['coin', 'glory', 'guard', 'land', 'loyal', 'plain', 'restless']);
+  const all = Object.values(V).flatMap((v) => N.VOICE_KINDS.map((k) => v[k]));
+  assert.equal(all.length, 77);
+  assert.equal(new Set(all).size, all.length, 'no line twice');
+  for (const pid of Object.keys(c.people)) {
+    const own = N.motives(c, pid).filter((m) => !(m === 'loyal' && R.rules(pid, c)));
+    for (const kind of N.VOICE_KINDS) {
+      const said = new Set();
+      for (let d = 0; d < 2; d++) said.add(N.voice({ ...c, day: c.day + d }, pid, kind));
+      const theirs = (own.length ? own : ['plain']).map((m) => CL.story.format(V[m][kind], c));
+      for (const t of said) assert.ok(theirs.includes(t), `${pid} ${kind}: ${t}`);
+      assert.equal(said.size, theirs.length, `${pid} speaks from each motive in turn`);
+    }
+  }
+});
+
+test('P13-10: an answer in their manner, its reasons beside it and unchanged', () => {
+  const { CL, c, N, id } = world();
+  vassal(c);
+  const tancred = id('tancred_greymantle');
+  const r = N.consider(c, tancred, { by: 'player', kind: 'ride' });
+  const got = N.ask(c, tancred, 'ride');
+  assert.equal(got.answer, r.answer);
+  assert.equal(got.line, N.reasonLine(r), 'the reasons as before');
+  const V = CL.content.table('noble_voices');
+  const kind = { obey: 'yes', negotiate: 'price', delay: 'later', refuse: 'no' }[r.answer];
+  assert.ok([V.glory[kind], V.land[kind]].includes(got.said), got.said);
+});
+
+test('P13-10: a greeting with a word on war or peace; a cold word to an enemy; none from a captive', () => {
+  const { c, N, R, id } = world();
+  const serlo = id('serlo_fernby');
+  const says = (kind) => N.voice(c, serlo, kind);
+  const war = R.realms().some((k) => k.id !== 'valedorn' && R.relation(c, 'valedorn', k.id) === 'war');
+  assert.equal(N.greeting(c, serlo), `${says('greet')} ${says(war ? 'war' : 'peace')}`);
+  assert.equal(N.farewell(c, serlo), says('farewell'));
+  N.note(c, serlo, 'player', 'beat');
+  assert.equal(N.greeting(c, serlo), says('cold'));
+  assert.equal(N.farewell(c, serlo), '', 'no kind parting');
+  c.people[serlo].status = 'captive';
+  assert.equal(N.greeting(c, serlo), '');
+});
+
+test('P13-10: met on the road, the lord speaks after the household, warmly or coldly', () => {
+  const { CL, c, N, L, id } = world();
+  const hamon = id('hamon_greymantle');
+  CL.game.partyId = L.partyOf(c, hamon).id;
+  const text = () => CL.parties.current(c).text;
+  assert.ok(text().endsWith(` Lord Hamon Greymantle: “${N.voice(c, hamon, 'greet')}”`), text());
+  N.note(c, hamon, 'player', 'beat');
+  assert.ok(text().endsWith(` Lord Hamon Greymantle: “${N.voice(c, hamon, 'cold')}”`), text());
+});
+
+test('P13-10: rising and falling in their eyes: said once a step, one lord a day, kept in the chronicle and the save', () => {
+  const { CL, c, N, id } = world();
+  const serlo = id('serlo_fernby');
+  const avice = id('avice_westmere');
+  const said = () => CL.chronicle.recent(c, 50).filter((e) => e.kind === 'remark' && e.who === 'lord');
+  N.note(c, serlo, 'player', 'answered', { kin: false }); // +4: no step
+  assert.equal(said().length, 0);
+  N.note(c, serlo, 'player', 'helped', { kin: false }); // +14: thinks well
+  assert.equal(said().length, 1);
+  assert.equal(said()[0].text, N.voice(c, serlo, 'rise'));
+  assert.match(CL.chronicle.text(said()[0]), /^Lord Serlo Fernby: “/);
+  N.note(c, avice, 'player', 'beat', { kin: false }); // a step down, the same day
+  assert.equal(said().length, 1, 'one lord a day');
+  c.day += 1;
+  N.note(c, serlo, 'player', 'helped', { kin: false }); // +24: the same step
+  assert.equal(said().length, 1);
+  N.note(c, avice, serlo, 'beat', { kin: false }); // not your deed
+  assert.equal(said().length, 1);
+  N.note(c, serlo, 'player', 'took_fief', { kin: false });
+  assert.equal(said().length, 2);
+  assert.ok(said().some((e) => e.text === N.voice(c, serlo, 'fall')));
+  assert.equal(CL.save.sanitize(plain(c)).nobles.spoke, Math.floor(c.day));
+});
+
+test('P13-10: content checks: a missing line, an unknown motive, kind or placeholder', () => {
+  const { CL } = loadGame();
+  const V = CL.content.table('noble_voices');
+  const errors = () => CL.content.validate().filter((e) => e.startsWith('noble voices'));
+  assert.deepEqual(plain(errors()), []);
+  const keep = V.coin.no;
+  delete V.coin.no;
+  V.guard.shrug = 'Hm.';
+  V.plain.yes = 'For {lord}, yes.';
+  V.envy = { ...V.glory, id: 'envy' };
+  assert.deepEqual(plain(errors()).sort(), ['noble voices coin: no no line', 'noble voices guard: unknown kind shrug', 'noble voices plain yes: unknown placeholder {lord}', 'noble voices: unknown motive envy']);
+  V.coin.no = keep;
+});

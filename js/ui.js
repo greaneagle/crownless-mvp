@@ -4018,6 +4018,8 @@
       $('#realmScreen').replaceChildren(tabs, me, ...(ways.length ? [pathsCard] : []), ...leave, ...armyCards(c, redo), ...risingCards(c, redo));
       return;
     }
+    const bye = CL.game.lordBye; // P13-10: a parting word, for this showing only
+    CL.game.lordBye = null;
     for (const f of R.realms()) {
       const card = el('div', 'contractCard realmCard');
       card.dataset.realm = f.id;
@@ -4044,6 +4046,7 @@
           li.dataset.person = p.id;
           const [first, ...rest] = CL.nobles.lordLines(c, p.id);
           li.append(lordPics(c, p.id), el('b', '', first), ...rest.map((l) => el('span', 'lordLine', l)));
+          if (bye?.pid === p.id && bye.text) li.append(el('span', 'lordLine lordSays lordBye', `“${bye.text}”`));
           if (!R.rules(p.id, c) && p.status !== 'dead') {
             const b = el('button', 'lordAskBtn', 'Ask…');
             b.type = 'button';
@@ -4163,6 +4166,8 @@
     card.dataset.person = pid;
     const face = faceImg(Object.assign(document.createElement('img'), { className: 'portrait lordAskPortrait', alt: '' }), CL.gfx.ui.lordLook(c, pid), 72, { headwear: 'bare', context: 'dialogue' }); // P14-10: whom you ask
     card.append(face, el('h3', '', `Ask ${R.titled(pid, c)}`), ...N.lordLines(c, pid).slice(1).map((l) => el('p', '', l)));
+    const hello = N.greeting(c, pid); // P13-10: in their own manner
+    if (hello) card.append(el('p', 'lordSays', `“${hello}”`));
     const wish = N.wants(c, pid); // P12-21: the favour that would win them
     if (wish) card.append(el('p', 'lordWants', wish));
     const can = N.askable(c, pid);
@@ -4222,11 +4227,11 @@
     if (why && !Object.values(can).some((k) => k.ok)) card.append(el('p', 'lordWhyNot', `${why}.`));
     // A price named earlier and not yet paid stays open until the lord's answer runs out.
     const open = N.state(c).asks[pid];
-    const r = CL.game.lordAnswer?.pid === pid ? CL.game.lordAnswer : open?.price && !open.paid && c.day < open.until ? { pid, answer: 'negotiate', price: open.price, words: `${R.titled(pid, c)} will, for ${open.price} crowns (until day ${CL.party.dayNumber(open.until)}).`, line: '' } : null;
+    const r = CL.game.lordAnswer?.pid === pid ? CL.game.lordAnswer : open?.price && !open.paid && c.day < open.until ? { pid, answer: 'negotiate', price: open.price, words: `${R.titled(pid, c)} will, for ${open.price} crowns (until day ${CL.party.dayNumber(open.until)}).`, line: '', said: N.voice(c, pid, 'price') } : null;
     if (r && r.pid === pid && r.answer) {
       const ans = el('div', 'lordAnswer');
       ans.dataset.answer = r.answer;
-      ans.append(el('b', '', r.words), ...(r.line ? [el('p', '', r.line)] : []));
+      ans.append(el('b', '', r.words), ...(r.said ? [el('p', 'lordSays', `“${r.said}”`)] : []), ...(r.line ? [el('p', '', r.line)] : []));
       const a = N.state(c).asks[pid];
       if (r.answer === 'negotiate' && r.price && a && !a.paid) {
         const pay = btn(`Pay ${r.price} crowns`, () => {
@@ -4256,7 +4261,9 @@
     const close = btn('Close', () => {
       CL.game.realmLord = null;
       CL.game.lordAnswer = null;
+      CL.game.lordBye = { pid, text: N.farewell(c, pid) }; // P13-10: said once, in their own row
       redo();
+      $('#realmScreen .lordBye')?.closest('.lordRow').scrollIntoView({ block: 'nearest' });
     });
     close.id = 'lordAskClose';
     card.append(close);
