@@ -1,3 +1,9 @@
+## v8.5.0 — Nobles' voices (Phase 13, P13-10) · 2026-12-19
+
+### Added
+- Lords speak in their own manner: one who guards their lands, one hungry for glory, one who minds the coin. They greet you on the Lords tab and on the road, with a word on the war or the peace, answer your requests in their own words, and see you off. An enemy, or a lord who thinks ill of you, is cold.
+- When a lord comes to think better or worse of you, they say so, and the chronicle keeps it.
+
 ## v8.4.0 — Companions' conversations and requests (Phase 13, P13-09) · 2026-12-19
 
 ### Added

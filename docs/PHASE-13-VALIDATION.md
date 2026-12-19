@@ -161,3 +161,17 @@ Taken on 2026-12-19 on the P13-09 branch.
 | Slow: `campaign-bots`, `origins`, `remarks-bots`, `test-world`, `second-world` | all 7 pass (3 min 47 s); the remarks as in P13-08 (136) |
 | Related browser specs, desktop and phone | 113 passed, 5 skipped, 2 failed: `gear.spec.js`, a requirement on the sheet (desktop and phone), which already failed on `main` (P14-T); the full suite was not run |
 | `npm run lint` | the 2 old warnings, 16 infos |
+
+## P13-10 (8.5.0): nobles' voices
+
+Taken on 2026-12-19 on the P13-10 branch.
+
+| Check | Result |
+|---|---|
+| `nobles.test.js` (6 new) | every motive has every kind of line, none twice; every lord speaks from each of their motives in turn; the answer and its reasons unchanged; greeting, cold word, farewell, none from a captive; met on the road; a step up or down said once, one lord a day, kept in the chronicle and the save; the content checks' errors |
+| `nobles.spec.js`, desktop and phone | the greeting, the answer's line beside its reasons, the farewell in the lord's row |
+| `npm test` | 1,324 pass |
+| Slow: `campaign-bots`, `remarks-bots`, `second-world`, `test-world` | all 6 pass (3 min 40 s); the companions' remarks as in P13-09 (136) |
+| Slow: `prototype-f` | fails, the same on `main` before this task (Lord Hamon refuses where the test expects a price) |
+| Related browser specs, desktop and phone | 66 pass (nobles, lords, realm, sieges, remarks, companion talk, startup); nobles, lords and realm run again after the last changes, all pass; the full suite was not run |
+| `npm run lint` | the 2 old warnings, 16 infos |

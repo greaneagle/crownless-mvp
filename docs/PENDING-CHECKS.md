@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.5.0 (P13-10; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Talk to five or six lords of different realms on the Lords tab, and meet some on the road | You can tell the manners apart, the lines fit what was asked, and they don't grow stale too fast; win one over and cross another, and notice they say so. |
+
 **For 8.4.0 (P13-09; part of M10, the owner's checks at the end):**
 
 | Run | What to look for |
