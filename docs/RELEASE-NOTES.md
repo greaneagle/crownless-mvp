@@ -1,3 +1,11 @@
+## v8.3.0 — Companions on what happens (Phase 13, P13-08) · 2026-12-19
+
+### Added
+- Sigrun, Iacopo, Livia and Mara speak in their own voices about what really happens: battles won and lost, soldiers fallen (by name), tolls paid or refused, caravans saved, late wages, and their home towns. Mara remembers the old empire's towns. Two who ride together sometimes speak of each other.
+### Changed
+- At most one remark at a time: when a soldier falls, someone speaks of them, and nobody cheers after it.
+- A message that comes just after a remark shows beside it instead of hiding it.
+
 ## v8.2.0 — The narrative's small words and remarks (Phase 13, P13-07) · 2026-12-18
 
 ### Added

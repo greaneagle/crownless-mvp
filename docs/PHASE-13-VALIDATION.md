@@ -134,3 +134,17 @@ Taken on 2026-12-18 on the P13-07 branch.
 | `npm test` | 1,307 pass |
 | Slow: `campaign-bots`, `origins`, `test-world`, `second-world` | all 6 pass (3 min 39 s): the campaign bots and Prototype G as before, 30 starts of the rescue, the coast, the test world |
 | `npm run lint` | the 2 old warnings, 16 infos |
+
+## P13-08 (8.3.0): companions on what happens
+
+Taken on 2026-12-18 on the P13-08 branch.
+
+| Check | Result |
+|---|---|
+| `slow/remarks-bots.test.js` (new): the campaign bot, 90 days, all four companions | 136 remarks (soldiers 35, Sigrun 32, Iacopo 31, Livia 21, Mara 17; 52 different lines; by event: battle won 75, lost 10, a soldier fallen 10, a place reached 17, raiders beaten 15, paid 7, unpaid 2); never the same line twice in a row; one a day for each speaker; every line after its rest; no placeholder left unfilled (1 min 30 s) |
+| Before one remark a moment | 223 remarks in the same 90 days (a battle often drew two): too many, so one a moment |
+| `story.test.js` | one remark a moment; a raiders' win answered once; the companion's own tournament line first |
+| `remarks.spec.js`, desktop and phone | Sigrun's words in the message line and the chronicle; a message just after a remark shows with it |
+| `npm test` | 1,307 pass |
+| Slow: `campaign-bots`, `origins`, `test-world`, `second-world` | all 6 pass (3 min 44 s) |
+| `npm run lint` | the 2 old warnings, 16 infos |

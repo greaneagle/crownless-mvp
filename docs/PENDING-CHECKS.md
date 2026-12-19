@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.3.0 (P13-08; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Play a few hours with two or more companions | their lines sound like them, none undercuts a loss, about one a battle feels right (not too chatty, not too quiet); visit Hrothgard, Vessara or Tessaro with the companion from there, and an old-empire town with Mara. |
+
 **For 8.2.0 (P13-07; part of M10, the owner's checks at the end):**
 
 | Run | What to look for |
