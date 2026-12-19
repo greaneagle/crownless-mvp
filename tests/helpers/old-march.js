@@ -90,6 +90,7 @@ function oldMarch(content) {
   C.party_templates = templates;
   // People and errands of the lands beyond the March (W-05c) go with them.
   C.dialogue = Object.fromEntries(Object.entries(C.dialogue).filter(([, t]) => !t.place || t.place[0] === '@' || settlements[t.place])); // '@role': the story's cast (P10-04)
+  C.dialogue = Object.fromEntries(Object.entries(C.dialogue).filter(([, t]) => !t.companion || !C.companions[t.companion]?.home || settlements[C.companions[t.companion].home])); // P13-09: a missing companion's scenes
   C.quests = Object.fromEntries(Object.entries(C.quests).filter(([, q]) => C.dialogue[q.giver]));
   C.companions = Object.fromEntries(Object.entries(C.companions).filter(([, m]) => !m.home || settlements[m.home])); // P7-06: the wider world's companions
   C.remarks = Object.fromEntries(Object.entries(C.remarks || {}).filter(([, r]) => (r.who === 'soldier' || C.companions[r.who]) && (!r.when?.companion || C.companions[r.when.companion]) && [r.match?.place ?? []].flat().every((p) => settlements[p]))); // P13-07: and their words (P13-08: about places here)

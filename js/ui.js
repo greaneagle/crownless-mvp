@@ -2448,6 +2448,16 @@
     $('#companionHead').classList.toggle('hidden', !m && !others.length);
     $('#sheetCompanion').classList.toggle('hidden', !m && !others.length);
     const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text || '' });
+    // P13-09: talk to any companion here; the button says when they have something new to say.
+    const talkBtn = (id, name) => {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'companionTalk', textContent: `Talk to ${name}${CL.story.hasNews(id, c) ? ' · something to say' : ''}` });
+      b.dataset.talk = id;
+      b.onclick = () => {
+        talkTo(id);
+        CL.save.write();
+      };
+      return b;
+    };
     const retinueRows = others.map((r) => {
       const R = CL.retinue;
       const rd = R.def(r.id);
@@ -2464,6 +2474,7 @@
         el('p', `${rd.name}, ${rd.title} · ${R.mood(r)} (${r.loyalty}) · ${where} · HP ${rs.hp} · Damage ${Math.round(rs.damage * 10) / 10} · Armor ${rs.armor}${lend ? ` · ${lend} while fit` : ''} · ${rd.wage} crowns a week`),
         el('p', `Cares about: ${rd.motive}${r.loyalty < R.WARN_BELOW && r.why ? `. Unhappy: ${R.REASONS[r.why] || r.why}` : ''}`),
       );
+      if (!r.detached) card.append(talkBtn(r.id, rd.name)); // P13-09
       return card;
     });
     if (!m) {
@@ -2497,7 +2508,7 @@
       }
       rows.push(row);
     }
-    rows.push(btn(`Talk to ${d.name}`, () => talkTo(m.id)));
+    if (!m.away && !m.detached) rows.push(talkBtn(m.id, d.name));
     $('#sheetCompanion').replaceChildren(...rows, ...retinueRows);
   }
 

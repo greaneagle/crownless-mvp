@@ -625,13 +625,66 @@
           options: [{ text: 'Lead on.' }]
         },
         with_us: {
+          services: false,
           cycle: true,
           text: [
             'The low roads flood in spring. Keep to the high track past {cast:fence_town}.',
             'Both crowns want {cast:fort.place}. Neither asked the people who live under it.',
             { if: { flag: 'mara_saved' }, text: 'I have not forgotten that you came for me on the road. I never will.' },
             { if: { companion: 'mara', is: 'fit' }, text: 'I am ready when you are.' },
-            { if: { not: { companion: 'mara', is: 'fit' } }, text: 'Give me a day or two. That last fight took more out of me than I let on.' }
+            { if: { not: { companion: 'mara', is: 'fit' } }, text: 'Give me a day or two. That last fight took more out of me than I let on.' },
+            { if: { quest: 'sq_mara_post', is: 'done' }, text: 'I passed a milestone today and did not look behind it for a message. First time in years.' }
+          ],
+          // P13-09: three conversations that open with days together, and one request.
+          options: [
+            { text: 'Tell me about scouting for the empire.', fresh: true, if: [{ together: { id: 'mara', days: 2 } }, { not: { flag: 'mara_talk1' } }], next: 'past' },
+            { text: 'What are you looking for, Mara?', fresh: true, if: [{ flag: 'mara_talk1' }, { together: { id: 'mara', days: 8 } }, { not: { flag: 'mara_talk2' } }], next: 'wants' },
+            { text: 'You watch me. What do you see?', fresh: true, if: [{ flag: 'mara_talk2' }, { together: { id: 'mara', days: 18 } }, { not: { flag: 'mara_talk3' } }], next: 'you' },
+            { text: 'Who did you scout with?', fresh: true, if: [{ quest: 'sq_mara_post', is: 'unstarted' }, { flag: 'mara_talk1' }, { together: { id: 'mara', days: 5 } }], next: 'sq_mara_post_offer' }
+          ]
+        },
+        past: {
+          services: false,
+          text: ['You ride ahead, alone, and you come back and say what you saw. People think the riding is the hard part.', 'I once told a legate there was no bridge where his map had one. He marched to it anyway. Two days. He stood on the bank and looked at the map, and then at me, as if I had taken it.'],
+          options: [
+            { text: 'I’d have listened.', do: [{ set: 'mara_talk1' }], next: 'past_listen' },
+            { text: 'Had you taken it?', do: [{ set: 'mara_talk1' }], next: 'past_taken' }
+          ]
+        },
+        past_listen: { services: false, text: ['You might have. That is why I am telling it to you, and not to him.'], options: [{ text: 'Go on ahead, then.' }] },
+        past_taken: { services: false, text: ['Hah. Where would I put a bridge?'], options: [{ text: 'You’d find somewhere.' }] },
+        wants: {
+          services: false,
+          text: [
+            'An empire ends and nobody tells the people at the far posts. Somebody was still lighting a signal fire a year later. I saw it from the road.',
+            { if: { flag: 'mara_why', is: 'coin' }, text: 'You told me you fight for coin. That is honest. I would like to find out what I do it for.' },
+            { if: { flag: 'mara_why', is: 'people' }, text: 'You told me you fight for the people on these roads. I have been looking for someone who would still say so after a wet winter.' },
+            { if: { flag: 'mara_why', is: 'name' }, text: 'You told me you want a name people remember. Be careful. The empire had one of those.' },
+            { if: { not: { flag: 'mara_why' } }, text: 'I suppose I am looking for something that is worth reporting back to.' }
+          ],
+          options: [
+            { text: 'Report to me, then.', do: [{ set: 'mara_talk2' }], next: 'wants_report' },
+            { text: 'Who lit the fire?', do: [{ set: 'mara_talk2' }], next: 'wants_fires' }
+          ]
+        },
+        wants_report: { services: false, text: ['Road clear. Weather holding. Captain a little soft about strays. That is my report.'], options: [{ text: 'Noted.' }] },
+        wants_fires: { services: false, text: ['I never went to see. I told myself I was in a hurry. I was not in a hurry.'], options: [{ text: 'You were tired.' }] },
+        you: {
+          services: false,
+          text: [
+            'I see where you look when you come into a room. The doors first, like everyone. Then whoever is sitting alone. Not like everyone.',
+            { if: { renown: 100 }, text: 'They know your name in towns you have never visited. You still ask what theirs is.' },
+            { if: { not: { renown: 100 } }, text: 'Hardly anyone knows your name yet. Enjoy it. It is the last quiet road you will have.' },
+            'I have scouted for generals. I never once wondered if they got home. With you I count you in.'
+          ],
+          options: [{ text: 'And I you.', do: [{ set: 'mara_talk3' }] }]
+        },
+        sq_mara_post_offer: {
+          services: false,
+          text: ['There were nine posts. When the recall came, I was the one sent to carry it. I reached eight. Somebody had to miss the ninth, and I was tired, and it was snowing.', 'It stood off the road between Eastwatch and the old fort at Ashgate. There are thieves camped in it now. I want to see what is left. I should have gone years ago.'],
+          options: [
+            { text: 'Then we go now.', do: [{ start: 'sq_mara_post' }] },
+            { text: 'When the road allows.' }
           ]
         }
       }
@@ -769,8 +822,66 @@
       speaker: 'Sigrun',
       place: 'hrothgard',
       visible: { not: { flag: 'sigrun_joined' } },
-      start: 'talk',
+      tag: 'Huntress',
+      companion: 'sigrun', // P13-09: in their own look, as Mara
+      // P13-09: once they ride with you they speak from the Party screen: three conversations, each opening
+      // with days together and loyalty, and one request.
+      start: [{ if: { companion: 'sigrun' }, node: 'with_us' }, 'talk'],
       nodes: {
+        with_us: {
+          services: false,
+          cycle: true,
+          text: [
+            'Sit, if you are sitting. I talk better with a whetstone in my hand.',
+            'The company marches well. Loud, but well.',
+            { if: { quest: 'sq_sigrun_torch', is: 'done' }, text: 'I sleep through the night now. It is a strange thing to get used to.' },
+            { if: { quest: 'sq_sigrun_torch', is: 'active' }, text: 'The Broken Tower, captain. I have not forgotten. I doubt you have.' }
+          ],
+          options: [
+            { text: 'What was your home like?', fresh: true, if: [{ together: { id: 'sigrun', days: 2 } }, { not: { flag: 'sigrun_talk1' } }], next: 'past' },
+            { text: 'What will you do when the raiders are gone?', fresh: true, if: [{ flag: 'sigrun_talk1' }, { together: { id: 'sigrun', days: 8 } }, { loyalty: { id: 'sigrun', min: 60 } }, { not: { flag: 'sigrun_talk2' } }], next: 'wants' },
+            { text: 'What do you make of me, Sigrun?', fresh: true, if: [{ flag: 'sigrun_talk2' }, { together: { id: 'sigrun', days: 18 } }, { loyalty: { id: 'sigrun', min: 65 } }, { not: { flag: 'sigrun_talk3' } }], next: 'you' },
+            { text: 'You keep looking east. What is there?', fresh: true, if: [{ quest: 'sq_sigrun_torch', is: 'unstarted' }, { flag: 'sigrun_talk1' }, { together: { id: 'sigrun', days: 5 } }, { loyalty: { id: 'sigrun', min: 60 } }], next: 'sq_sigrun_torch_offer' }
+          ]
+        },
+        past: {
+          services: false,
+          text: ['The Steading? One long hall, eleven goats and a roof my brother Leif swore he had mended. He had not. We slept with a bucket between us every spring.', 'I was out hunting when they came. I saw the smoke from the ridge. I ran the whole way, and I was too late by the whole way.'],
+          options: [
+            { text: 'I’m sorry about your brother.', do: [{ set: 'sigrun_talk1' }], next: 'past_leif' },
+            { text: 'You couldn’t have known.', do: [{ set: 'sigrun_talk1' }], next: 'past_known' }
+          ]
+        },
+        past_leif: { services: false, text: ['So am I. He was a bad carpenter and a good man. Say his name now and then. It helps more than sorry.'], options: [{ text: 'Leif.' }] },
+        past_known: { services: false, text: ['No. I have told myself so every night. One day I expect to believe it.'], options: [{ text: 'One day.' }] },
+        wants: {
+          services: false,
+          text: ['Gone? Raiders are like mice. But say it happened.', 'I would build again. Not at the Steading; let the grass have it. Somewhere with a view of the road, so I can see who is coming. And a dry roof.'],
+          options: [
+            { text: 'I’d help you raise it.', do: [{ set: 'sigrun_talk2' }], next: 'wants_help' },
+            { text: 'You’d miss the road.', do: [{ set: 'sigrun_talk2' }], next: 'wants_road' }
+          ]
+        },
+        wants_help: { services: false, text: ['You? I have seen you put up a tent. You may carry the beams.'], options: [{ text: 'Fair.' }] },
+        wants_road: { services: false, text: ['Hm. Perhaps. I did not think I would like any of this. The noise, the bad soup. People asking if I have eaten.'], options: [{ text: 'Have you eaten?' }] },
+        you: {
+          services: false,
+          text: [
+            'You want it plain? Good. I only have plain.',
+            { if: { lastBattle: 'lost' }, text: 'We lost the last one. You did not blame the line for it. I noticed.' },
+            { if: { not: { lastBattle: 'lost' } }, text: 'You do not send people where you would not stand. I have followed chiefs with twice your name who did.' },
+            'In the clans, when you trust someone, you tell them where you sleep. I sleep by the third cart. There.'
+          ],
+          options: [{ text: 'I’ll know where to find you.', do: [{ set: 'sigrun_talk3' }] }]
+        },
+        sq_sigrun_torch_offer: {
+          services: false,
+          text: ['The band at the Steading is broken, and I said my feud was done. I was wrong. I counted the dead. The man who held the torch was not there.', 'His name is Hask. He has a burned hand and a new band, at the Broken Tower in the east. I want to look at him. Will you come?'],
+          options: [
+            { text: 'We’ll find him together.', do: [{ start: 'sq_sigrun_torch' }] },
+            { text: 'Not yet, Sigrun.' }
+          ]
+        },
         talk: {
           cycle: true,
           text: ['Sigrun sharpens an axe by the hearth and does not look up. Raiders burned my hall at the Steading. I ride with no one until they are broken.', 'The clans fight in a wedge. You would do well to learn it.'],
@@ -803,8 +914,66 @@
       speaker: 'Iacopo',
       place: 'vessara',
       visible: { not: { flag: 'iacopo_joined' } },
-      start: 'talk',
+      tag: 'Crossbow captain',
+      companion: 'iacopo', // P13-09: in their own look, as Mara
+      // P13-09: once they ride with you they speak from the Party screen: three conversations, each opening
+      // with days together and loyalty, and one request.
+      start: [{ if: { companion: 'iacopo' }, node: 'with_us' }, 'talk'],
       nodes: {
+        with_us: {
+          services: false,
+          cycle: true,
+          text: [
+            'Captain. If this is about the dice, they were like that when I found them.',
+            'I have been through the accounts. You spend too much on rope. Nobody knows why.',
+            { if: { quest: 'sq_iacopo_orsola', is: 'done' }, text: 'I walked past a bank yesterday with my hood down. You have no idea.' },
+            { if: { quest: 'sq_iacopo_orsola', is: 'active' }, text: 'Donna Orsola does not grow more patient, and I do not grow more brave. Vessara, captain. When you can.' }
+          ],
+          options: [
+            { text: 'How does a captain of the League end up in debt?', fresh: true, if: [{ together: { id: 'iacopo', days: 2 } }, { not: { flag: 'iacopo_talk1' } }], next: 'past' },
+            { text: 'What would you do with a full purse?', fresh: true, if: [{ flag: 'iacopo_talk1' }, { together: { id: 'iacopo', days: 8 } }, { loyalty: { id: 'iacopo', min: 60 } }, { not: { flag: 'iacopo_talk2' } }], next: 'wants' },
+            { text: 'Am I a good investment, Iacopo?', fresh: true, if: [{ flag: 'iacopo_talk2' }, { together: { id: 'iacopo', days: 18 } }, { loyalty: { id: 'iacopo', min: 65 } }, { not: { flag: 'iacopo_talk3' } }], next: 'you' },
+            { text: 'You went pale when someone said Vessara.', fresh: true, if: [{ quest: 'sq_iacopo_orsola', is: 'unstarted' }, { flag: 'iacopo_talk1' }, { together: { id: 'iacopo', days: 5 } }, { loyalty: { id: 'iacopo', min: 60 } }], next: 'sq_iacopo_orsola_offer' }
+          ]
+        },
+        past: {
+          services: false,
+          text: ['Slowly, and then at a card table. No. That is the story I tell. It gets a laugh.', 'I had sixty crossbows on a hill above the salt road. The order was to hold. I held a quarter of an hour too long, and then I ordered them to run. Thirty-one came down the hill.'],
+          options: [
+            { text: 'You got thirty-one out.', do: [{ set: 'iacopo_talk1' }], next: 'past_out' },
+            { text: 'Why tell the other story?', do: [{ set: 'iacopo_talk1' }], next: 'past_why' }
+          ]
+        },
+        past_out: { services: false, text: ['That is one way to write the sum. Thank you. I have only ever seen it written the other way.'], options: [{ text: 'Write it my way.' }] },
+        past_why: { services: false, text: ['Because people buy a drink for a gambler. Nobody knows what to buy the other fellow.'], options: [{ text: 'Same drink. I’ll buy.' }] },
+        wants: {
+          services: false,
+          text: ['Pay everyone. Every last one, on one morning, and walk down the middle of the street at noon with nobody to cross it for.', 'After that? A small shop. Scales, ink, a bell on the door. I would be bored to tears. I think about it all the time.'],
+          options: [
+            { text: 'I’d be your first customer.', do: [{ set: 'iacopo_talk2' }], next: 'wants_shop' },
+            { text: 'You’d be back within a month.', do: [{ set: 'iacopo_talk2' }], next: 'wants_back' }
+          ]
+        },
+        wants_shop: { services: false, text: ['Then you would pay full price. Friendship is one thing.'], options: [{ text: 'Naturally.' }] },
+        wants_back: { services: false, text: ['Two weeks. Do not tell the others. I have a reputation for wanting to leave.'], options: [{ text: 'Your secret’s safe.' }] },
+        you: {
+          services: false,
+          text: [
+            'Let me see. Risky. Unpredictable. Sleeps in fields.',
+            { if: { gold: 500 }, text: 'On the other side of the page: there is coin in the chest, and it goes to the people who earned it. I checked. Twice.' },
+            { if: { not: { gold: 500 } }, text: 'On the other side of the page: the chest is half empty, and nobody has left. That is not in any ledger I know.' },
+            'I have stopped looking for a better offer, captain. I thought you should have that in writing, but I find I would rather just say it.'
+          ],
+          options: [{ text: 'I’ll take it as signed.', do: [{ set: 'iacopo_talk3' }] }]
+        },
+        sq_iacopo_orsola_offer: {
+          services: false,
+          text: ['You paid the moneylender. There is one more, and I ought to have said so. Donna Orsola. She sold me sixty crossbows on my word alone, and twenty-nine of them are still on that hill.', 'She never sent a collector. She never even wrote. It is much worse. Come with me to Vessara? I would like not to be alone when I knock.'],
+          options: [
+            { text: 'We’ll knock together.', do: [{ start: 'sq_iacopo_orsola' }] },
+            { text: 'Another time.' }
+          ]
+        },
         talk: {
           cycle: true,
           text: ['A thin man with ink on his fingers counts coins that are not his. Iacopo, once a crossbow captain of the League. Now I owe a moneylender 120 crowns.', 'My bolts go where I point them, and I know the price of everything. Pay me on time and I will never leave you.'],
@@ -837,8 +1006,66 @@
       speaker: 'Livia',
       place: 'tessaro',
       visible: { not: { flag: 'livia_joined' } },
-      start: 'talk',
+      tag: 'Medic',
+      companion: 'livia', // P13-09: in their own look, as Mara
+      // P13-09: once they ride with you they speak from the Party screen: three conversations, each opening
+      // with days together and loyalty, and one request.
+      start: [{ if: { companion: 'livia' }, node: 'with_us' }, 'talk'],
       nodes: {
+        with_us: {
+          services: false,
+          cycle: true,
+          text: [
+            'Show me your hands. Hm. Wash them, and then talk to me.',
+            'Everyone has eaten, and everyone who should be lying down is lying down. Ask me again in an hour.',
+            { if: { quest: 'sq_livia_tribune', is: 'done' }, text: 'I signed a letter with my whole name this morning. It looked very long.' },
+            { if: { quest: 'sq_livia_tribune', is: 'active' }, text: 'I keep rehearsing what I will say to him. It gets shorter each time.' }
+          ],
+          options: [
+            { text: 'Why did you join the legion at all?', fresh: true, if: [{ together: { id: 'livia', days: 2 } }, { not: { flag: 'livia_talk1' } }], next: 'past' },
+            { text: 'What keeps you going, Livia?', fresh: true, if: [{ flag: 'livia_talk1' }, { together: { id: 'livia', days: 8 } }, { loyalty: { id: 'livia', min: 60 } }, { not: { flag: 'livia_talk2' } }], next: 'wants' },
+            { text: 'Do you think I’m doing right?', fresh: true, if: [{ flag: 'livia_talk2' }, { together: { id: 'livia', days: 18 } }, { loyalty: { id: 'livia', min: 65 } }, { not: { flag: 'livia_talk3' } }], next: 'you' },
+            { text: 'You hide your face near legion men.', fresh: true, if: [{ quest: 'sq_livia_tribune', is: 'unstarted' }, { flag: 'livia_talk1' }, { together: { id: 'livia', days: 5 } }, { loyalty: { id: 'livia', min: 60 } }], next: 'sq_livia_tribune_offer' }
+          ]
+        },
+        past: {
+          services: false,
+          text: ['They came to Tessaro when I was seventeen and asked who could sew. I thought they meant cloaks.', 'I was good at it. Six years. Then we were sent to empty a village that had hidden its grain, and afterwards I was told to bandage our own men first. There was nothing wrong with our own men. So I bandaged the village, and then I kept walking.'],
+          options: [
+            { text: 'That took courage.', do: [{ set: 'livia_talk1' }], next: 'past_brave' },
+            { text: 'Do you regret it?', do: [{ set: 'livia_talk1' }], next: 'past_regret' }
+          ]
+        },
+        past_brave: { services: false, text: ['It took shoes. I did not think about courage until much later, and by then it was raining.'], options: [{ text: 'Both, then.' }] },
+        past_regret: { services: false, text: ['Not the leaving. The six years, sometimes. But I learned to sew in them, so I try to spend it well.'], options: [{ text: 'You do.' }] },
+        wants: {
+          services: false,
+          text: ['Small things. A fever that breaks. A road where a girl can take eggs to market and come home with the money.', 'I used to want to mend everything. Now I pick the nearest thing and mend that. Then the next nearest.'],
+          options: [
+            { text: 'What’s nearest today?', do: [{ set: 'livia_talk2' }], next: 'wants_near' },
+            { text: 'That sounds tiring.', do: [{ set: 'livia_talk2' }], next: 'wants_rest' }
+          ]
+        },
+        wants_near: { services: false, text: ['The cook’s tooth. He says it is nothing. He has said it very carefully, out of one side of his mouth.'], options: [{ text: 'I’ll hold him down.' }] },
+        wants_rest: { services: false, text: ['It is. But I sleep, and I did not always. You could try it. I have seen your lamp.'], options: [{ text: 'I’ll put it out earlier.' }] },
+        you: {
+          services: false,
+          text: [
+            'I think you ask. The legion never did. Nobody there ever came to the medic’s tent with that question.',
+            { if: { soldiers: 20 }, text: 'You have a great many people trusting you now. Learn their names, as many as you can. It makes the orders harder to give, and it ought to.' },
+            { if: { not: { soldiers: 20 } }, text: 'You know every name in this company. Keep that, when it grows. It makes the orders harder to give, and it ought to.' },
+            'I would tell you if I thought you were wrong. I promise you that. It is most of why I stay.'
+          ],
+          options: [{ text: 'I’ll hold you to it.', do: [{ set: 'livia_talk3' }] }]
+        },
+        sq_livia_tribune_offer: {
+          services: false,
+          text: ['On the legion’s roll I am still a deserter. While my name stands there, my mother cannot sell a hen in Castra Nova without someone asking where I am.', 'Tribune Varro keeps that roll. He was not a cruel man. He just never asked what the orders were for. I want to stand in front of him and say why I left. Will you come?'],
+          options: [
+            { text: 'I’ll stand beside you.', do: [{ start: 'sq_livia_tribune' }] },
+            { text: 'Let it rest a while.' }
+          ]
+        },
         talk: {
           cycle: true,
           text: ['A woman with an Aurelian shield on her back binds a farmer’s hand. Livia. Six years I patched up the legion’s wounded, until I saw what it did to people like these.', 'Deserters from my own legion robbed this village. I want them answered for.'],
@@ -864,6 +1091,91 @@
             { text: 'Not yet.' }
           ]
         }
+      }
+    },
+
+    // ---- P13-09: the people and the moments of the companions' requests (data/quests.js) ----
+    // Scenes on the map, once the fight is won (a stage's `scene`).
+    sigrun_torch: {
+      id: 'sigrun_torch',
+      speaker: 'Sigrun',
+      tag: 'Huntress',
+      companion: 'sigrun',
+      start: 'hask',
+      nodes: {
+        hask: {
+          services: false,
+          text: ['That is him. The burned hand. He is smaller than I remember. He says it was a hungry winter and he did what the others did. He says he does not remember the hall.', 'I have thought about this day for three years, and I do not know what to do with it. You say something, captain.'],
+          options: [
+            { text: 'It’s yours to decide. I’ll stand by it.', do: [{ set: 'sigrun_torch', to: 'hers' }, { loyalty: 'sigrun', by: 10 }, { complete: 'sq_sigrun_torch' }, { give: 'hand_axe' }], next: 'hers' },
+            { text: 'Take him to the clans. Let them judge him.', do: [{ set: 'sigrun_torch', to: 'clans' }, { loyalty: 'sigrun', by: 10 }, { complete: 'sq_sigrun_torch' }, { give: 'hand_axe' }], next: 'clans' },
+            { text: 'He’s beaten. Let him walk away.', do: [{ set: 'sigrun_torch', to: 'free' }, { loyalty: 'sigrun', by: 5 }, { complete: 'sq_sigrun_torch' }, { give: 'hand_axe' }], next: 'free' }
+          ]
+        },
+        hers: { services: false, text: ['Then he goes to Hrothgard, on his feet, and he says Leif’s name aloud in front of everyone who knew him. I find that is what I want. Here: this was my brother’s axe. It should be used for something.'], options: [{ text: 'It will be.' }] },
+        clans: { services: false, text: ['Yes. In front of everyone, in daylight. That is how it ought to be done, and I would not have thought of it today. Here: this was my brother’s axe. It should be used for something.'], options: [{ text: 'It will be.' }] },
+        free: { services: false, text: ['You ask a great deal. Go on, then. Run. He will look over his shoulder all his life, and I will not. Here: this was my brother’s axe. Take it before I change my mind.'], options: [{ text: 'You did well.' }] }
+      }
+    },
+    mara_post: {
+      id: 'mara_post',
+      speaker: 'Mara',
+      tag: 'Scout',
+      companion: 'mara',
+      start: 'wall',
+      nodes: {
+        wall: {
+          services: false,
+          text: ['Look here, behind the hearth. They cut a line for every week. Fifty-three. They kept the watch for a year after there was anything to watch for.', 'And here are their names, all six. And under them: relieved by nobody, gone home. They went home, captain. They got tired of waiting and went home.'],
+          options: [
+            { text: 'Copy the names. Someone should read them out.', next: 'names' },
+            { text: 'You can stop carrying it now.', next: 'carry' }
+          ]
+        },
+        names: { services: false, text: ['Yes. In Eastwatch, in the old square, where the rolls used to be read. Come with me?'], options: [{ text: 'Lead on.', do: [{ stage: 'sq_mara_post_read', quest: 'sq_mara_post' }, { note: 'Six names, cut behind a hearth. They had gone home.', quest: 'sq_mara_post' }] }] },
+        carry: { services: false, text: ['Almost. There is one thing left to do. In Eastwatch, in the old square, they used to read the rolls aloud. I would like to finish theirs.'], options: [{ text: 'Then we’ll finish it.', do: [{ stage: 'sq_mara_post_read', quest: 'sq_mara_post' }, { note: 'Six names, cut behind a hearth. They had gone home.', quest: 'sq_mara_post' }] }] }
+      }
+    },
+    donna_orsola: {
+      id: 'donna_orsola',
+      speaker: 'Donna Orsola',
+      place: 'vessara',
+      tag: 'Bowyer',
+      gender: 'female',
+      visible: [{ quest: 'sq_iacopo_orsola', stage: 'sq_iacopo_orsola_pay' }, { companion: 'iacopo' }],
+      start: 'door',
+      nodes: {
+        door: {
+          services: false,
+          text: ['So. Captain Lanza, on my step, with his hat in his hands. I sold you sixty crossbows. I can count, you know. I counted who came back.', 'Sixty crowns is still owed, if you came to talk about crowns. Did you?'],
+          options: [
+            { text: 'Tell her what happened, Iacopo.', if: { loyalty: { id: 'iacopo', min: 70 } }, do: [{ set: 'iacopo_orsola', to: 'truth' }, { loyalty: 'iacopo', by: 10 }, { complete: 'sq_iacopo_orsola' }, { give: 'mail_mittens' }], next: 'truth' },
+            { text: 'Let me see the sums. These are old prices. Say thirty.', if: [{ skill: 'trade', gte: 3 }, { gold: 30 }], do: [{ set: 'iacopo_orsola', to: 'bargain' }, { gold: -30 }, { loyalty: 'iacopo', by: 10 }, { complete: 'sq_iacopo_orsola' }, { give: 'mail_mittens' }], next: 'paid' },
+            { text: 'Here are the sixty.', if: { gold: 60 }, do: [{ set: 'iacopo_orsola', to: 'paid' }, { gold: -60 }, { loyalty: 'iacopo', by: 10 }, { complete: 'sq_iacopo_orsola' }, { give: 'mail_mittens' }], next: 'paid' }
+          ]
+        },
+        truth: { services: false, text: ['He tells her. A quarter of an hour, and then you turned them round, she says. My nephew was one of the thirty-one, you foolish man. I have waited all this time to thank you, and you crossed the street.', 'There is no debt. There has not been a debt since he came home. Take these, they were made for a captain. And come in, the pair of you. There is soup.'], options: [{ text: 'Thank you, Donna Orsola.' }] },
+        paid: { services: false, text: ['Struck out. There. Now that we are done with crowns: my nephew was one of the thirty-one, Captain Lanza. He has two girls. You might have asked.', 'Take these, they were made for an officer, and I have no other use for them. Stay for soup. That was never on the bill.'], options: [{ text: 'We’d be glad to.' }] }
+      }
+    },
+    tribune_varro: {
+      id: 'tribune_varro',
+      speaker: 'Tribune Varro',
+      place: 'castra_nova',
+      tag: 'Tribune',
+      visible: [{ quest: 'sq_livia_tribune', stage: 'sq_livia_tribune_face' }, { companion: 'livia' }],
+      start: 'desk',
+      nodes: {
+        desk: {
+          services: false,
+          text: ['A grey officer looks up from a long roll, and then looks again. Corvo. Medic, second cohort. Absent three years.', 'I ought to call the guard. Give me a reason not to.'],
+          options: [
+            { text: 'Let her speak, Tribune.', do: [{ set: 'livia_tribune', to: 'spoke' }, { stage: 'sq_livia_tribune_home', quest: 'sq_livia_tribune' }, { note: 'Livia told Varro why she left. He struck out her name.', quest: 'sq_livia_tribune' }], next: 'spoke' },
+            { text: 'She’s with my company. I vouch for her.', if: { renown: 40 }, do: [{ set: 'livia_tribune', to: 'vouched' }, { stage: 'sq_livia_tribune_home', quest: 'sq_livia_tribune' }, { note: 'Varro took your word, and struck out Livia’s name.', quest: 'sq_livia_tribune' }], next: 'vouched' }
+          ]
+        },
+        spoke: { services: false, text: ['She does not raise her voice. She tells him about the village, the grain, and which men she was told to bandage first. It takes a long time, and he does not interrupt.', 'I signed that order, he says at last. I thought it was about grain. He draws a line through her name and writes beside it, in full: discharged, with honour. Go home, Corvo. Tell your mother the hens are welcome.'], options: [{ text: 'Come, Livia.' }] },
+        vouched: { services: false, text: ['I have heard your name, captain. It is worth something on this road. He draws a line through hers. Discharged.', 'Livia does not move. You signed the order for that village, she says. I wanted you to know someone remembered it. He looks at the roll for some time. So do I, he says. Go home, Corvo.'], options: [{ text: 'Come, Livia.' }] }
       }
     }
   };

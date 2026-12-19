@@ -388,7 +388,7 @@ Warmth and dry humour, never undercutting a loss.
 
 ---
 
-### P13-09 · Companions' conversations and requests (M) — 8.4.0, about 80 lines and 4 small quests
+### P13-09 · Companions' conversations and requests (M) — 8.4.0, about 80 lines and 4 small quests; ✅ Done in 8.4.0
 
 **Outcome.**
 - Each companion's dialogue gains two or three conversations that open with time and loyalty: where they come from, what they want, what they think of you.
@@ -397,6 +397,13 @@ Warmth and dry humour, never undercutting a loss.
 **Tests.** `tests/story.test.js` or a new `tests/companions-story.test.js`: each conversation opens when it should, each request completes and pays once.
 
 **Brief.** Start from `data/dialogue.js` (their trees), `data/quests.js`, `js/retinue.js`.
+
+**Done (2026-12-19).** Each of the four has three conversations (where they come from, what they want, what they think of you) and one request, in their own trees, spoken from the Party screen.
+- **Opening:** the first after 2 days together, the second after 8 (loyalty 60), the third after 18 (loyalty 65), each once and in order; the request after 5 days (loyalty 60) and the first conversation. Mara has no loyalty, so hers open with time alone. Walked away from, a conversation waits. Some lines answer what really happened (the last battle, the company's size, the chest, your name, what you told Mara you fight for).
+- **The requests** follow on from how each joined: Sigrun's *The Man with the Torch* (Hask, who was not at the Steading; a fight at the Broken Tower, then her scene and your word), Iacopo's *Sixty Crossbows* (Donna Orsola in Vessara: pay, bargain, or let him tell the truth at loyalty 70), Livia's *A Name on the Roll* (Tribune Varro at Castra Nova, then home to Tessaro), Mara's *The Ninth Post* (a fight on the Ashgate road, her scene, the names read in Eastwatch). Each pays loyalty (+10; +5 if Hask walks free; Mara's trust instead), a little renown, 40 XP, some standing, and one small item worth 45 crowns or less.
+- **They must be there:** a fight won without them does not count, and its band gathers again. If they leave for good, an open request ends unfinished (a quest's `companion`).
+- **In `js/story.js`:** the condition `together: { id, days }` (from the story flag `<id>_since`), the effect `{ loyalty: id, by }`, an option's `fresh` (the Party screen's button then says "something to say"), and a dialogue's own `gender` for someone not cast. All but `fresh` and `gender` are checked.
+- **Tests:** `tests/companions-story.test.js` (new, 11), `tests/browser/companion-talk.spec.js` (new, desktop and phone).
 
 ---
 
