@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.4.0 (P13-09; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Keep each companion a few weeks, talk to them from the Party screen, and play all four requests | The conversations come at a good pace and sound like them, and you notice there is something new to hear. The requests (the Broken Tower, Vessara, Castra Nova then Tessaro, the Ashgate road then Eastwatch) are each worth the ride, and their endings feel right. |
+
 **For 8.3.0 (P13-08; part of M10, the owner's checks at the end):**
 
 | Run | What to look for |

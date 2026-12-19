@@ -258,6 +258,7 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
     - ✅ (8.1.0) P13-06 The opening's loose ends: a quiet road, the giver feeds the company and no wage falls until the handoff, the opening's roles in the world format
     - ✅ (8.2.0) P13-07 The narrative's small words and the remarks table: six condition and six placeholder words, `data/remarks.js` (one line an event, a rest for each line, one a day for each speaker), the chronicle keeps them
     - ✅ (8.3.0) P13-08 Companions on what happens: 98 new lines in the four companions' voices (battles, the fallen, tolls, caravans, wages, homes, motives, each other), one remark a moment
+    - ✅ (8.4.0) P13-09 Companions' conversations and requests: three conversations each, opening with days together and loyalty, and one request each (two fights, two talks), from a Talk button in the Party screen
   - ✅ (7.6.1) P14-00 Phase 14's baseline: the Stonebridge art lab landed, traced vector records allowed and guarded (D-P14a), the Original look's screenshots and timings
   - ✅ (7.7.0) P14-01 The appearance contract and the art setting: the look kept in the painted look's ids (hair, beard, face, expression, markings), drawn unchanged by today's art; Settings → Art on the device, with one resolver
   - ✅ (7.8.0) P14-02 Painted figures in town: the V02 figure for every townsperson and the hero by Settings → Art; every hair style, beard and headwear in four facings; Maren's coif from data; the same positions, collision and Talk targets in either setting

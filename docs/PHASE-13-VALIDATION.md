@@ -148,3 +148,16 @@ Taken on 2026-12-18 on the P13-08 branch.
 | `npm test` | 1,307 pass |
 | Slow: `campaign-bots`, `origins`, `test-world`, `second-world` | all 6 pass (3 min 44 s) |
 | `npm run lint` | the 2 old warnings, 16 infos |
+
+## P13-09 (8.4.0): companions' conversations and requests
+
+Taken on 2026-12-19 on the P13-09 branch.
+
+| Check | Result |
+|---|---|
+| `companions-story.test.js` (new, 11) | each conversation opens on its day and loyalty, in order, once; each request by every choice completes and pays once, worth no more than a small bandit hunt; a fight without the companion does not count; one who leaves ends their request; days together survive a save; the content checks' errors |
+| `companion-talk.spec.js` (new), desktop and phone | the Talk button, a conversation, a request taken, her scene opening by itself after the fight; Donna Orsola and Tribune Varro in their places; the Sigrun test 24 times in a row |
+| `npm test` | 1,318 pass |
+| Slow: `campaign-bots`, `origins`, `remarks-bots`, `test-world`, `second-world` | all 7 pass (3 min 47 s); the remarks as in P13-08 (136) |
+| Related browser specs, desktop and phone | 113 passed, 5 skipped, 2 failed: `gear.spec.js`, a requirement on the sheet (desktop and phone), which already failed on `main` (P14-T); the full suite was not run |
+| `npm run lint` | the 2 old warnings, 16 infos |

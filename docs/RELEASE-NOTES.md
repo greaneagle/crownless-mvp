@@ -1,3 +1,11 @@
+## v8.4.0 — Companions' conversations and requests (Phase 13, P13-09) · 2026-12-19
+
+### Added
+- Talk to any companion from the Party screen. With days together and loyalty they tell you where they come from, what they want, and what they think of you. The button says when they have something to say.
+- Each companion has one request of their own: The Man with the Torch (Sigrun), Sixty Crossbows (Iacopo), A Name on the Roll (Livia) and The Ninth Post (Mara). They earn loyalty and a small keepsake.
+### Changed
+- A request ends unfinished if its companion leaves for good.
+
 ## v8.3.0 — Companions on what happens (Phase 13, P13-08) · 2026-12-19
 
 ### Added
