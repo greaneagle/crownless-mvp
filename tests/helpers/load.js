@@ -33,6 +33,7 @@ const CONTENT_MODULES = [
   'tournaments',
   'businesses',
   'remarks', // P13-07
+  'noble_voices', // P13-10
   'help',
   'names',
   'styles', // P11-10

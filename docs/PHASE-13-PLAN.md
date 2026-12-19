@@ -407,7 +407,7 @@ Warmth and dry humour, never undercutting a loss.
 
 ---
 
-### P13-10 · Nobles' voices (M) — 8.5.0, about 70 lines
+### P13-10 · Nobles' voices (M) — 8.5.0, about 70 lines; ✅ Done in 8.5.0
 
 **Outcome.** A lord's words follow their motives (`guard`, `glory`, `loyal`, `restless`, `coin`, `land`):
 - a greeting and a farewell;
@@ -417,6 +417,14 @@ Warmth and dry humour, never undercutting a loss.
 **Tests.** Every motive has every kind of line; the reasons are still shown; content checks.
 
 **Brief.** Start from `js/nobles.js` (`motives`, `motiveLine`, the request answers), `data/dialogue.js`.
+
+**Done (2026-12-19).** `data/noble_voices.js` holds 77 lines: eleven kinds for each of the six motives, and for `plain`, a lord with none.
+- **Who says what** (`js/nobles.js` `voice`): a lord of two motives speaks as one or the other, changing each day (no random draw). A ruler never speaks as `loyal`.
+- **Where:** a greeting on the lord's card, with a word on war or peace; a line under the answer to a request (yes, no, a price, later), the reasons shown as before; a farewell in their row when the card closes; a greeting on the road, after their household's challenge. An enemy, or a lord whose opinion is −10 or worse, gets the cold line and no farewell. A captive says nothing. Marriage answers have no line.
+- **Rising and falling:** when a deed of yours moves a lord's opinion a step (hates, ill, hardly knows, well, friend), they say so in the message line and the chronicle keeps it: one lord a day, and not for what carries through kin. The day is in the save (`nobles.spoke`).
+- **Nothing else moves:** no answer, score or opinion changes.
+- **Content checks:** every motive has every kind; unknown motives, kinds and placeholders are refused (only `{name}` is allowed).
+- **Tests:** `tests/nobles.test.js` (6 new), `tests/browser/nobles.spec.js` (the greeting, the answer, the farewell).
 
 ---
 

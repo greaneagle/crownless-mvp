@@ -711,6 +711,12 @@
 
   // ---- Encounters with the player (bands and lair sites share one flow) ----
 
+  /** P13-10: after their household's challenge, the lord speaks: a greeting, or a cold word. */
+  function lordSays(c, pid, hostile) {
+    const said = CL.nobles?.voice(c, pid, hostile || CL.nobles.coldTo(c, pid) ? 'cold' : 'greet');
+    return said ? ` ${CL.realm.titled(pid, c)}: “${said}”` : '';
+  }
+
   /** The open encounter: { kind: 'site'|'party', name, text, troops, hostile, def, party? }. */
   function current(c = CL.campaign) {
     const g = CL.game;
@@ -725,7 +731,7 @@
       const ambushText = p.ambush ? 'Reavers burst from cover and go for the caravan you are escorting. Keep them off the wagon: if it burns, or you lose, the caravan is lost.' : null;
       const lord = p.lordId && c.people?.[p.lordId] ? CL.lords.describe(c, p) : null; // P8-01: who, and what they're doing
       const words = (hostile && t.hostileText ? t.hostileText : t.text).replace('{lord}', lord ? CL.realm.titled(p.lordId, c) : t.name);
-      const text = spec?.text || ambushText || (lord ? `${lord.who}, ${lord.doing}. ${words}` : words);
+      const text = spec?.text || ambushText || (lord ? `${lord.who}, ${lord.doing}. ${words}${lordSays(c, p.lordId, hostile)}` : words);
       const def = battleDef(t, p.troops, map, { share: !p.questTag }); // a story band keeps its waves (P9-B2)
       if (p.ambush) def.objective = 'wagon'; // protect the escort's wagon (P7-11, js/objective.js)
       if (tutorial) def.tutorial = tutorial; // P13-03: its steps, and a loss that takes nothing (D-P13g)

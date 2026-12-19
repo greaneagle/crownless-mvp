@@ -32,6 +32,9 @@ test('Lords: each lord’s lines; Ask… Lord Tancred to ride with you: a price 
   await press(page, tancred.locator('.lordAskBtn'));
   const card = page.locator('#realmScreen .lordAskCard');
   await expect(card.locator('h3')).toHaveText('Ask Lord Tancred Greymantle');
+  // P13-10: he greets you in his own manner (glory or land), and answers in it, beside the reasons.
+  const voice = (kind) => game(page, (CL, k) => CL.nobles.voice(CL.campaign, Object.keys(CL.campaign.people).find((id) => CL.campaign.people[id].key === 'tancred_greymantle'), k), kind);
+  await expect(card.locator(':scope > .lordSays')).toContainText(await voice('greet'));
   await expect(card.locator('[data-ask="siege"]')).toBeDisabled(); // you besiege nothing
   await expect(card.locator('[data-ask="siege"]')).toHaveAttribute('title', 'You are besieging nothing');
   // P12-21: the answer before you ask, with its weightiest reasons; nothing for what you may not ask.
@@ -46,6 +49,7 @@ test('Lords: each lord’s lines; Ask… Lord Tancred to ride with you: a price 
   await expect(answer).toHaveAttribute('data-answer', 'negotiate');
   await expect(answer.locator('b')).toHaveText(/^Lord Tancred Greymantle will, for \d+ crowns\.$/);
   await expect(answer).toContainText('He is sworn to the same crown (+). He owes you nothing. You are close to his lands (+). He is hungry for glory (+). He doesn\'t fear you.');
+  await expect(answer.locator('.lordSays')).toHaveText(`“${await voice('price')}”`);
   const vp = page.viewportSize();
   const box = await card.boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1);
@@ -57,6 +61,8 @@ test('Lords: each lord’s lines; Ask… Lord Tancred to ride with you: a price 
   await expect(card.locator('[data-ask="ride"]')).toBeDisabled(); // his word given
   await press(page, '#lordAskClose');
   await expect(page.locator('#realmScreen .lordAskCard')).toHaveCount(0);
+  await expect(tancred.locator('.lordBye')).toHaveText(`“${await voice('farewell')}”`);
+  await expect(tancred.locator('.lordBye')).toBeInViewport();
 });
 
 test('Lords: a petition from a lord, accepted at the top of the Lords tab', async ({ page }) => {
