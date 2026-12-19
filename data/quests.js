@@ -496,6 +496,84 @@
         { id: 'sq_livia_report', journal: 'Tell Livia in Tessaro the deserters are broken.' }
       ],
       rewards: { renown: 5, xp: 30 }
+    },
+
+    // ---- P13-09: one request from each companion once they ride with you (`companion`: whose it is; it
+    // ends unfinished if they leave for good). Each pays in their loyalty and a small edge, never more
+    // than a contract. Asked for from the Party screen; they must be there to see it done.
+    sq_sigrun_torch: {
+      id: 'sq_sigrun_torch',
+      title: 'The Man with the Torch',
+      giver: 'sigrun',
+      companion: 'sigrun',
+      side: true,
+      summary: 'One raider was not at the Steading when it was avenged: Hask, who set the fire. Sigrun wants to look at him.',
+      stages: [
+        {
+          id: 'sq_sigrun_torch_fight',
+          journal: 'With Sigrun fit and beside you, break Hask’s band at the Broken Tower, in the east.',
+          band: { template: 'highland_raiders', tag: 'sq_sigrun_torch_band', name: 'Hask’s Band', near: 'broken_tower', troops: { reaver: 4, looter: 4 }, camp: true, text: 'A fire in the ruin of a tower. The man who gets up last has an old burn across one hand.' },
+          on: [
+            { event: 'battle', match: { win: true, tag: 'sq_sigrun_torch_band' }, if: { companion: 'sigrun', is: 'fit' }, do: [{ stage: 'sq_sigrun_torch_hask' }, { note: 'Hask’s band is broken, and Hask is taken.' }] },
+            { event: 'battle', match: { win: true, tag: 'sq_sigrun_torch_band' }, do: [{ note: 'Hask slipped away. Sigrun was not there to know him, and his band gathers again.' }] }
+          ]
+        },
+        { id: 'sq_sigrun_torch_hask', journal: 'Speak with Sigrun about Hask.', scene: 'sigrun_torch' }
+      ],
+      rewards: { renown: 5, xp: 40, rep: { hrothmark: 5 } }
+    },
+    sq_iacopo_orsola: {
+      id: 'sq_iacopo_orsola',
+      title: 'Sixty Crossbows',
+      giver: 'iacopo',
+      companion: 'iacopo',
+      side: true,
+      summary: 'Iacopo owes one creditor who never asked for her money. He would rather not knock alone.',
+      stages: [{ id: 'sq_iacopo_orsola_pay', journal: 'Go with Iacopo to Donna Orsola in Vessara. She is owed 60 crowns.' }],
+      rewards: { renown: 3, xp: 40, rep: { vessaro: 5 } }
+    },
+    sq_livia_tribune: {
+      id: 'sq_livia_tribune',
+      title: 'A Name on the Roll',
+      giver: 'livia',
+      companion: 'livia',
+      side: true,
+      summary: 'The legion still lists Livia as a deserter. She wants to tell the officer who keeps the roll why she left.',
+      stages: [
+        { id: 'sq_livia_tribune_face', journal: 'Go with Livia to Tribune Varro at Castra Nova.' },
+        {
+          id: 'sq_livia_tribune_home',
+          journal: 'Bring Livia home to Tessaro, so she can tell her mother.',
+          on: [{ event: 'enter', match: { settlement: 'tessaro' }, if: { companion: 'livia' }, do: [{ note: 'Livia’s mother cried, and then fed everyone.' }, { loyalty: 'livia', by: 10 }, { complete: 'sq_livia_tribune' }, { give: 'smoked_meat' }, { message: 'Livia’s mother feeds the whole company, and sends you off with smoked meat.' }] }]
+        }
+      ],
+      rewards: { renown: 3, xp: 40, rep: { aurelian: 5 } }
+    },
+    sq_mara_post: {
+      id: 'sq_mara_post',
+      title: 'The Ninth Post',
+      giver: 'mara',
+      companion: 'mara',
+      side: true,
+      summary: 'When the empire fell, Mara carried the recall to eight of nine scout posts. She wants to know what became of the ninth.',
+      stages: [
+        {
+          id: 'sq_mara_post_fight',
+          journal: 'With Mara fit and beside you, clear the thieves out of the old scout post between Eastwatch and Ashgate Fort.',
+          band: { template: 'bandits', tag: 'sq_mara_post_band', name: 'Post Thieves', between: ['eastwatch', 'ashgate_fort'], troops: { reaver: 3, looter: 4 }, camp: true, text: 'Four low walls and half a roof, off the road. Washing hangs from the old signal mast.' },
+          on: [
+            { event: 'battle', match: { win: true, tag: 'sq_mara_post_band' }, if: { companion: 'mara', is: 'fit' }, do: [{ stage: 'sq_mara_post_wall' }, { note: 'The thieves are out of the ninth post.' }] },
+            { event: 'battle', match: { win: true, tag: 'sq_mara_post_band' }, do: [{ note: 'The thieves scattered, but only Mara would know what to look for, and they are coming back.' }] }
+          ]
+        },
+        { id: 'sq_mara_post_wall', journal: 'Look around the post with Mara.', scene: 'mara_post' },
+        {
+          id: 'sq_mara_post_read',
+          journal: 'Go with Mara to Eastwatch, and read the names out in the old square.',
+          on: [{ event: 'enter', match: { settlement: 'eastwatch' }, if: [{ companion: 'mara' }, { not: { flag: 'mara_scouting' } }], do: [{ note: 'Mara read six names in the square at Eastwatch. An old man answered to the fourth.' }, { add: 'mara_trust' }, { complete: 'sq_mara_post' }, { give: 'ring_of_roads' }, { message: 'Mara reads six names in the square. An old man answers to the fourth. She gives you her scout’s ring.' }] }]
+        }
+      ],
+      rewards: { renown: 5, xp: 40 }
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

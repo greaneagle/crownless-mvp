@@ -28,6 +28,7 @@
     if (CL.party.headcount(c) + 1 > CL.party.partyCap(c)) return false;
     c.companion = { id, woundedUntil: null, equipment: { ...d.startGear } };
     CL.story.state(c).flags[`${id}_joined`] = true;
+    CL.story.state(c).flags[`${id}_since`] = c.day; // P13-09: what she says opens with time
     CL.diag.log('info', 'Companion joined', { id });
     CL.ui.message(`${d.name} joins your company.`);
     return true;
@@ -40,6 +41,7 @@
     for (const it of Object.values(m.equipment)) if (it) c.inventory[it] = (c.inventory[it] || 0) + 1;
     c.companion = null;
     CL.story.state(c).flags[`${id}_gone`] = reason;
+    CL.story.companionLeft(c, id); // P13-09: her request ends with her
     CL.diag.log('info', 'Companion left', { id, reason });
     return true;
   }

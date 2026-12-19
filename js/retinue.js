@@ -69,6 +69,7 @@
     const d = def(id);
     list(c).push({ id, woundedUntil: null, equipment: { ...d.startGear }, loyalty: d.loyalty?.start ?? 60, unpaid: 0, warned: false, why: null });
     CL.story.state(c).flags[`${id}_joined`] = true;
+    CL.story.state(c).flags[`${id}_since`] = c.day; // P13-09: what they say opens with time
     CL.diag.log('info', 'Companion joined', { id });
     CL.ui.message(`${d.name} joins your company.`);
     return true;
@@ -81,6 +82,7 @@
     if (m.detached) CL.detachments?.loseCaptain(c, m.detached, name(m));
     list(c).splice(list(c).indexOf(m), 1);
     CL.story.state(c).flags[`${id}_gone`] = why;
+    CL.story.companionLeft(c, id); // P13-09: their request ends with them
     CL.diag.log('info', 'Companion left', { id, why });
     CL.ui.message(`${name(m)} has left the company: ${why}.`);
     return true;
@@ -104,6 +106,12 @@
       CL.ui.message(`${name(m)} is unhappy: ${REASONS[reason] || reason}. ${m.loyalty < LEAVE_BELOW + 10 ? 'Much more of this and they will go.' : ''}`.trim());
     }
     if (m.loyalty >= WARN_BELOW + 10) m.warned = false; // back on good terms: a fresh warning before any leaving
+  }
+
+  /** P13-09: the story earns a companion's loyalty (a request answered). @param {Campaign} c */
+  function adjust(c, id, by) {
+    const m = find(c, id);
+    if (m) nudge(c, m, by, '');
   }
 
   /** Something happened that companions care about (one of EVENTS). @param {Campaign} c */
@@ -237,5 +245,5 @@
     }
   }
 
-  CL.retinue = { PAID, UNPAID, WIN, LOSS, WARN_BELOW, LEAVE_BELOW, EVENTS, REASONS, def, list, find, present, fit, name, slots, joinBlocked, join, leave, onEvent, afterBattle, payday, mood, wound, heal, combat, powerOf, power, skillBonus, fighters, sanitize, validate };
+  CL.retinue = { PAID, UNPAID, WIN, LOSS, WARN_BELOW, LEAVE_BELOW, EVENTS, REASONS, def, list, find, present, fit, name, slots, joinBlocked, join, leave, adjust, onEvent, afterBattle, payday, mood, wound, heal, combat, powerOf, power, skillBonus, fighters, sanitize, validate };
 })(typeof window !== 'undefined' ? window : globalThis);

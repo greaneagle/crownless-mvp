@@ -17,6 +17,7 @@
  *    { follower: 'quartermaster' | 'merchant' } (hired; V2-Q)
  *    P13-07: { companion: 'sigrun' } also for the retinue's companions ('fit': with you and not hurt)
  *    { lastBattle: 'won' | 'lost' }  { visited: 'stonebridge' | '@home' }  { loyalty: { id: 'sigrun', min: 60 } }
+ *    { together: { id: 'sigrun', days: 8 } } (P13-09: a companion with you, and for that long since they joined)
  *    { motive: 'glory' } (the lord spoken of: see {lord})  { region: 'id' } (where the company is)
  *
  *  Effects (`do`): a list, applied in order.
@@ -31,6 +32,7 @@
  *    { send: 'mara' } (rides ahead; out of the company until recalled)  { recall: 'mara' }
  *    { ending: 'key', quest: 'q4' } (sets flag ending and shows that quest's ending panel)
  *    { honourVeteran: xp } (the most-travelled soldier born here gains xp and a 'feted' service note; V2-Q)
+ *    { loyalty: 'sigrun', by: 10 } (P13-09: a retinue companion's loyalty grows)
  *    Any effect may carry its own `if` condition and is skipped when it fails.
  *
  *  Stages may also have: begin (effects when the stage starts), deadline (days) with expire
@@ -125,7 +127,7 @@
   const OPEN_GROUND = ['road', 'grass', 'forest', 'hills', 'ford', 'bridge'];
   // P13-01: the buttons a stage's guide may point at (the settlement menu's and the HUD's).
   const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#gearBtn', '#placeJournalBtn', '#primaryBtn', '#secondaryBtn', '#journalBtn', '#partyBtn', '#waitBtn'];
-  const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'motive', 'region'];
+  const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'together', 'motive', 'region'];
   // P13-07: what a remark may answer: the retinue's events (js/retinue.js EVENTS) and the chronicle's moments.
   // P13-08: toll_refused, Reavers wanting a toll sent off (js/parties.js, intimidate).
   const REMARK_EVENTS = ['bandits_beaten', 'kingdom_attacked', 'toll_paid', 'toll_refused', 'caravan_saved', 'paid', 'unpaid', 'battle_won', 'battle_lost', 'soldier_fell', 'place_reached', 'tourney'];
@@ -136,7 +138,7 @@
   // Every placeholder text may use; {lord} only where a lord can be cast (a place, or a remark on reaching one).
   const WORDS = ['name', 'gold', 'renown', 'settlement', 'veteran', 'fallen', 'lastPlace', 'companion', 'lord', 'region'];
   const MAX_VISITED = 400;
-  const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue', 'origin'];
+  const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue', 'origin', 'loyalty'];
 
   const ORIGIN_MOMENTS = ['hideout', 'handoff']; // P13-05: when an origin's edge comes in the rescue
   const camp = () => CL.campaign;
@@ -434,6 +436,11 @@
       const m = CL.retinue?.find(c, cond.loyalty?.id);
       return Boolean(m) && m.loyalty >= (cond.loyalty.min ?? 0);
     }
+    if ('together' in cond) {
+      const { id, days = 0 } = cond.together;
+      const since = s.flags[`${id}_since`];
+      return companionWith(c, id) && typeof since === 'number' && c.day - since >= days;
+    }
     if ('motive' in cond) {
       const pid = lordOf(c);
       return pid != null && pid !== CL.realm?.PLAYER && Boolean(CL.nobles?.motives(c, pid).includes(cond.motive));
@@ -541,6 +548,7 @@
     else if ('note' in e) note(c, e.quest || ctx.quest, format(e.note, c));
     else if ('companion' in e) CL.companion.join(c, e.companion);
     else if ('part' in e) CL.companion.part(c, e.part, e.reason || 'parted');
+    else if ('loyalty' in e) CL.retinue.adjust(c, e.loyalty, e.by); // P13-09: a request answered
     else if ('retinue' in e) CL.retinue.join(c, e.retinue); // a companion of the wider world joins (P7-06)
     else if ('send' in e) {
       CL.detachments?.callBackCompanion(c); // away leading a patrol: called back first (P7-05)
@@ -670,6 +678,17 @@
     CL.diag.log('info', 'Quest skipped', { quest: id });
     apply(q.skip, c, { quest: id, reason: `quest ${id} skipped` });
     return true;
+  }
+
+  /** P13-09: a companion has left for good: a request of theirs still open (a quest's `companion`) ends unfinished. */
+  function companionLeft(c, id) {
+    for (const q of Object.values(CL.content.table('quests') || {})) if (q.companion === id) finish(c, q.id, 'failed');
+  }
+
+  /** P13-09: has the one this dialogue belongs to something new to say (an option marked `fresh`)? */
+  function hasNews(dialogueId, c = camp()) {
+    const t = tree(dialogueId);
+    return Boolean(t?.nodes[startNode(t, c)]?.options?.some((o) => o.fresh && test(o.if, c)));
   }
 
   function note(c, id, text) {
@@ -960,7 +979,7 @@
   function lookOf(t, c = camp()) {
     const p = typeof t.cast === 'string' ? person(t.cast, c) : null;
     const realmP = typeof t.cast === 'string' && !STREET_ROLES.includes(t.cast) && t.cast !== 'recipient' && castOf(c) ? realmPerson(castOf(c), t.cast) : null;
-    return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || 'townsman', companion: t.companion || null, gender: (realmP?.he || p?.he) === 'she' ? 'female' : null };
+    return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || 'townsman', companion: t.companion || null, gender: t.gender || ((realmP?.he || p?.he) === 'she' ? 'female' : null) }; // P13-09: one who is not cast may give their own
   }
 
   // ---- Guidance (P13-01) ----
@@ -1211,6 +1230,7 @@
     if (k === 'lastBattle' && !['won', 'lost'].includes(cond.lastBattle)) err(`${where}: lastBattle is won or lost`);
     if (k === 'visited' && !placeKnown(cond.visited, C)) err(`${where}: unknown settlement ${cond.visited}`);
     if (k === 'loyalty' && !(C.companions?.[cond.loyalty?.id]?.retinue && Number.isFinite(cond.loyalty.min ?? 0))) err(`${where}: loyalty needs a retinue companion's id and a min`);
+    if (k === 'together' && !(C.companions?.[cond.together?.id] && Number.isFinite(cond.together.days ?? 0))) err(`${where}: together needs a companion's id and days`);
     if (k === 'motive' && !MOTIVE_IDS.includes(cond.motive)) err(`${where}: unknown motive ${cond.motive}`);
     if (k === 'region' && !Object.values(C.world_map || {}).some((m) => m.regions?.[cond.region])) err(`${where}: unknown region ${cond.region}`);
   }
@@ -1271,6 +1291,7 @@
       if (k === 'owner' && (!fortKnown(e.owner, C) || !realmKnown(e.to, C))) err(`${where}: bad owner effect`);
       if (['companion', 'part', 'send', 'recall'].includes(k) && !C.companions?.[e[k]]) err(`${where}: unknown companion ${e[k]}`);
       if (k === 'retinue' && !C.companions?.[e.retinue]?.retinue) err(`${where}: unknown retinue companion ${e.retinue}`);
+      if (k === 'loyalty' && !(C.companions?.[e.loyalty]?.retinue && e.by > 0)) err(`${where}: loyalty needs a retinue companion and by, above 0`);
       if (k === 'ending' && !C.quests?.[e.quest || questId]?.endings?.[e.ending]) err(`${where}: unknown ending ${e.ending}`);
       if (k === 'honourVeteran' && !Number.isFinite(e.honourVeteran)) err(`${where}: honourVeteran needs a number`);
       if (k === 'origin' && !ORIGIN_MOMENTS.includes(e.origin)) err(`${where}: origin effect is ${ORIGIN_MOMENTS.join(' or ')}`);
@@ -1397,6 +1418,7 @@
         continue;
       }
       if (!C.dialogue?.[q.giver]) err(`${w}: no dialogue for giver ${q.giver}`);
+      if (q.companion != null && !C.companions?.[q.companion]) err(`${w}: unknown companion ${q.companion}`); // P13-09: whose request it is
       checkEffects(q.skip, C, `${w} skip`, err, id);
       checkEffects(q.skipKeeps, C, `${w} skipKeeps`, err, id);
       const ids = new Set();
@@ -1534,6 +1556,8 @@
     remind,
     holdAt,
     remark,
+    companionLeft,
+    hasNews,
     withScope,
     REMARK_EVENTS,
     WORDS,
