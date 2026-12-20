@@ -67,6 +67,9 @@
   L('sigrun_unpaid', 'sigrun', 'unpaid', 'I do not need much, captain. But I do need it.');
   L('sigrun_unpaid2', 'sigrun', 'unpaid', 'A late wage again. I am still here. Do not make me think about why.', { cooldown: 10 });
   L('sigrun_attacked', 'sigrun', 'kingdom_attacked', 'Soldiers of a crown. I hope you know why we fought them, because I am not sure I do.');
+  L('sigrun_tourney', 'sigrun', 'tourney', 'You won. I shouted your name until my throat went. Do not tell anyone.', { match: { result: 'champion' } });
+  L('sigrun_tourney2', 'sigrun', 'tourney', 'Second. In the clans we carve only the winner\u2019s name. I will remember yours anyway.', { match: { result: 'final' } });
+  L('sigrun_tourney3', 'sigrun', 'tourney', 'You lost. Good. Now you know what to mend. I counted three things.', { match: { result: 'out' }, cooldown: 30 });
 
   // ---- Iacopo Lanza: dry; a captain of the League who counts coin ----
   L('iacopo_paid', 'iacopo', 'paid', 'Paid to the day. You would be surprised how rare that is, captain.', { cooldown: 21 });
@@ -96,6 +99,7 @@
   L('iacopo_attacked', 'iacopo', 'kingdom_attacked', 'A crown remembers who drew on its men. I hope the price of that was in the plan.');
   L('iacopo_tourney', 'iacopo', 'tourney', 'Champion! I put a little on you. A little more than a little.', { match: { result: 'champion' } });
   L('iacopo_tourney2', 'iacopo', 'tourney', 'Out in the lists. I bet on the other fellow, captain. Do not ask me why I am cheerful.', { match: { result: 'out' }, cooldown: 30 });
+  L('iacopo_tourney3', 'iacopo', 'tourney', 'Second place pays, captain. First place pays, and then everyone wants a drink.', { match: { result: 'final' } });
 
   // ---- Livia Corvo: kind and plain; a medic who minds the roads ----
   L('livia_caravan', 'livia', 'caravan_saved', 'Those carters will get home tonight. That is what a company is for.');
@@ -120,6 +124,9 @@
   L('livia_attacked2', 'livia', 'kingdom_attacked', 'I left the legion for doing this to people. Do not make me leave you for it.', { cooldown: 14 });
   L('livia_unpaid', 'livia', 'unpaid', 'I can wait for my wage. Can the soldiers? Some of them send it home.');
   L('livia_paid', 'livia', 'paid', 'My wage goes to a herb-woman in Tessaro. Good medicine is dear.', { cooldown: 28 });
+  L('livia_tourney', 'livia', 'tourney', 'You won, and you still have all your fingers. I am very pleased on both counts.', { match: { result: 'champion' } });
+  L('livia_tourney2', 'livia', 'tourney', 'You came so far. Sit down, drink some water, and let me look at that hand.', { match: { result: 'final' } });
+  L('livia_tourney3', 'livia', 'tourney', 'Nothing broken that I can see, except perhaps your mood. That mends too.', { match: { result: 'out' }, cooldown: 30 });
 
   // ---- Mara: quiet and watchful; a scout of the old empire ----
   L('mara_won', 'mara', 'battle_won', 'Clean work. The old legions fought no better.');
@@ -137,6 +144,9 @@
   L('mara_caravan', 'mara', 'caravan_saved', 'The road from here was quiet all the way. I made sure of it.');
   L('mara_bandits', 'mara', 'bandits_beaten', 'In the old days the legions kept these roads. Now somebody has to.');
   L('mara_unpaid', 'mara', 'unpaid', 'I have gone hungry for worse captains. I would rather not for a good one.');
+  L('mara_tourney', 'mara', 'tourney', 'The old champions had their names cut in stone. Yours will be sung in taverns. It lasts about as long.', { match: { result: 'champion' } });
+  L('mara_tourney2', 'mara', 'tourney', 'The winner had been watching you all day. Next time, watch them.', { match: { result: 'final' } });
+  L('mara_tourney3', 'mara', 'tourney', 'It was over quickly. Good scouts have bad days too.', { match: { result: 'out' }, cooldown: 30 });
 
   // ---- Between companions, when two ride together ----
   L('sigrun_on_iacopo', 'sigrun', 'battle_won', 'Iacopo hid behind the wagon again. Says it is the best spot for a crossbow. I say it is the best spot for Iacopo.', { when: { companion: 'iacopo', is: 'fit' }, cooldown: 14 });

@@ -507,3 +507,108 @@ test('P12-22: the archery contest’s score to beat grows with your level', () =
   const high = T.boutFighter(c, b, 2, 1).score;
   assert.ok(high > low && high <= Math.round(low * (1 + T.rules().field.score)) + 1, `${low} → ${high}`);
 });
+
+// ---- P13-13: the people of the lists ----
+
+/** The words shown on the result screen of the last bout, as "Name: text". */
+const said = (CL) => CL.game.result.duel.words.map((w) => `${w.name}: ${w.text}`);
+
+test('P13-13: a tournament won: your rival’s word before and after, a lord in the stands, a companion; each once', () => {
+  const { CL, c, T } = lists();
+  const S = T.rules().scenes;
+  assert.equal(CL.retinue.join(c, 'livia'), true);
+  c.tourney.rival = { name: 'Osbert Pike', culture: 'valedorn', skill: 1.5, from: 'stonebridge', beatYou: 1, beaten: 0 };
+  c.tourney.open[0].fighters[6] = { name: 'Osbert Pike', culture: 'valedorn', skill: 1.5, rival: true };
+  for (let i = 3; i < 6; i++) c.tourney.open[0].fighters[i].skill = 1e-9; // test setup: he reaches the final
+  T.enter(c, 'stonebridge');
+  bout(CL, c, true);
+  assert.deepEqual(plain(said(CL)), [], 'a stranger beaten early says nothing, and nobody else does yet');
+  assert.equal(T.view(c, 'stonebridge').lines.some((l) => l.includes('“')), false);
+  bout(CL, c, true);
+  const before = T.view(c, 'stonebridge').lines.filter((l) => l.includes('“'));
+  assert.deepEqual(plain(before), [`Osbert Pike: “${S.rival.ahead[1]}”`], 'on the board, before the bout: he is ahead');
+  assert.deepEqual(plain(T.view(c, 'stonebridge').lines.filter((l) => l.includes('“'))), plain(before), 'the same however often the board is drawn');
+  bout(CL, c, true);
+  const words = CL.game.result.duel.words;
+  assert.equal(words.length, 3, said(CL).join(' | '));
+  assert.deepEqual(plain(words[0]), { name: 'Osbert Pike', text: S.rival.bested[1] });
+  assert.match(words[1].name, /^(King|Lady|Lord) .+, from the stands$/);
+  assert.ok(Object.values(S.stands).some((m) => m.champion === words[1].text));
+  assert.equal(words[2].text, CL.content.table('remarks').livia_tourney.text);
+  for (const w of words) assert.equal(CL.game.result.html.split(w.text.slice(0, 20)).length, 2, 'once on the result screen');
+  // Words only: the prize and the record are as they were.
+  assert.equal(c.tourney.rival.beaten, 1);
+  assert.equal(c.chronicle.filter((e) => e.kind === 'remark').length, 1, 'the companion’s word is in the chronicle, as any remark');
+});
+
+test('P13-13: a rival made, and met again: the lines turn; giving up brings no speeches; no lord, no word', () => {
+  const { CL, c, T } = lists();
+  const S = T.rules().scenes;
+  T.enter(c, 'stonebridge');
+  const foe = T.state(c).bracket.fighters[0].name;
+  bout(CL, c, false);
+  assert.deepEqual(plain(CL.game.result.duel.words[0]), { name: foe, text: S.rival.sworn_beats[0] });
+  assert.ok(Object.values(S.stands).some((m) => m.out === CL.game.result.duel.words[1].text));
+  const kinds = [[1, 0, 'ahead'], [0, 2, 'behind'], [2, 2, 'level']];
+  for (const [beatYou, beaten, k] of kinds) {
+    Object.assign(c.tourney.rival, { beatYou, beaten });
+    assert.ok(S.rival[k].includes(T.rivalBefore(c, foe).text), k);
+  }
+  const at = (n) => {
+    Object.assign(c.tourney.rival, { beatYou: n, beaten: 0 });
+    return T.rivalBefore(c, foe).text;
+  };
+  assert.notEqual(at(1), at(2), 'another line the next time');
+  // A finalist beaten, with no rival yet.
+  const f = lists();
+  f.T.enter(f.c, 'stonebridge');
+  for (let i = 0; i < 3; i++) bout(f.CL, f.c, true);
+  assert.equal(f.CL.game.result.duel.words[0].text, S.rival.sworn_bested[0]);
+  assert.equal(f.CL.game.result.duel.words[0].name, f.c.tourney.rival.name);
+  // Giving up: the plain facts.
+  const w = lists();
+  w.T.enter(w.c, 'stonebridge');
+  assert.doesNotMatch(w.T.withdraw(w.c).text, /“/);
+  // A free port has no lords; a town whose lords are captive or far away has none watching either.
+  const m = lists('merrow');
+  assert.equal(m.T.lordInStands(m.c, 'merrow', 4), null);
+  for (const p of Object.values(f.c.people)) if (p.realm === 'valedorn') p.status = 'captive';
+  assert.equal(f.T.standsSay(f.c, 'stonebridge', 4, 'champion'), null);
+});
+
+test('P13-13: the lord watching is there: free, of the town’s realm, the ruler at home or riding close by', () => {
+  const { CL, c, T } = lists('stonebridge', { party: true });
+  CL.lords.ensure(c, c.day, true);
+  const here = new Set();
+  for (let d = 0; d < 200; d++) here.add(T.lordInStands(c, 'stonebridge', d));
+  const names = [...here].map((p) => c.people[p].name).sort();
+  assert.deepEqual(names, ['Alys Ardane', 'Godric Ardane']);
+  const s = CL.content.table('settlements').stonebridge;
+  const hamon = Object.keys(c.people).find((p) => c.people[p].key === 'hamon_greymantle');
+  Object.assign(CL.lords.partyOf(c, hamon), { x: s.mapX + 5, y: s.mapY });
+  for (let d = 0; d < 200; d++) here.add(T.lordInStands(c, 'stonebridge', d));
+  assert.ok(here.has(hamon), 'riding by, he stops to watch');
+  assert.equal(T.lordInStands(c, 'stonebridge', 4), T.lordInStands(c, 'stonebridge', 4), 'the same lord all day');
+});
+
+test('P13-13: every line is there and its own; the content checks say what is missing', () => {
+  const { CL, c, T } = lists();
+  const S = T.rules().scenes;
+  const all = [...Object.values(S.rival).flat(), ...Object.values(S.stands).flatMap((m) => Object.values(m)).filter((x) => typeof x === 'string')];
+  assert.equal(all.length, 35);
+  assert.equal(new Set(all).size, all.length, 'no line twice');
+  const R = Object.values(CL.content.table('remarks')).filter((r) => r.on === 'tourney');
+  for (const who of ['sigrun', 'iacopo', 'livia', 'mara']) for (const result of T.RESULTS) assert.equal(R.filter((r) => r.who === who && r.match.result === result).length, 1, `${who} ${result}`);
+  // A word on reaching the town an hour ago doesn't silence the one about the lists (no time passes in them).
+  assert.equal(CL.retinue.join(c, 'livia'), true);
+  c.story.remarks.at = c.day;
+  assert.equal(CL.story.remark(c, 'battle_won'), null);
+  assert.equal(CL.story.remark(c, 'tourney', { place: 'stonebridge', result: 'final' }).id, 'livia_tourney2');
+  S.rival.level = [];
+  S.rival.gossip = ['Hm.'];
+  S.rival.ahead = ['Well, {name}.'];
+  delete S.stands.coin.final;
+  S.stands.envy = {};
+  const errs = Array.from(CL.content.validate()).join('\n');
+  for (const re of [/rival: no level line/, /rival: unknown kind gossip/, /rival ahead: no placeholders/, /stands coin final: needs words/, /stands: unknown motive envy/]) assert.match(errs, re);
+});

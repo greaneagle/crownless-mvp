@@ -28,6 +28,9 @@
  * won by scoring more than that round's entrant, whose score is rolled from their skill). The rules,
  * kit, eligibility, prizes and fee are announced before you pay; a format you can't enter is refused
  * before the fee. A town's prize falls with each earlier win in that town and format.
+ * P13-13: the people of the lists (data/tournaments.js `scenes`): your rival speaks before and after a bout
+ * with you, a lord of the town's realm in the stands when your tournament ends, and a companion through
+ * the remarks. Words on the board and the result screen: nothing in the rules or the save.
  * State: c.tourney = { hosts, open, bracket, rival } (saved, schema v17; P11-19: `format` on hosts, open
  * tournaments and the bracket, and each host's wins by format in `won`). */
 (function (root) {
@@ -279,6 +282,47 @@
     return { ok: true };
   }
 
+  // ---- P13-13: the people of the lists ----
+
+  const STANDS_REACH = 12; // map units: a lord riding this near the town is in the stands
+
+  const speech = (w) => `${w.name}: “${w.text}”`;
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+  /** A rival's line of this kind, in turn by how often you have met, or null. @param {Campaign} c @param {string} name @param {string} kind */
+  function rivalSays(c, name, kind) {
+    const lines = rules().scenes?.rival?.[kind];
+    if (!lines?.length) return null;
+    const r = state(c).rival;
+    return { name, text: lines[((r?.beatYou || 0) + (r?.beaten || 0)) % lines.length] };
+  }
+  /** Your rival's word before a bout with them, by who is ahead between you. @param {Campaign} c @param {string} name */
+  function rivalBefore(c, name) {
+    const r = state(c).rival;
+    const d = (r?.beatYou || 0) - (r?.beaten || 0);
+    return rivalSays(c, name, d > 0 ? 'ahead' : d < 0 ? 'behind' : 'level');
+  }
+  /** The lord in the stands: one of the realm's that holds the town, free and there (a ruler in their hall, or a lord riding close by), or null. */
+  function lordInStands(c, sid, day) {
+    const s = settlement(sid);
+    const realm = ownerOf(c, sid);
+    const there = Object.keys(c.people || {}).filter((pid) => {
+      const p = c.people[pid];
+      if (p.realm !== realm || p.status !== 'free') return false;
+      if (CL.realm.rules(pid, c)) return CL.realm.capitalOf(realm, c) === sid;
+      const at = CL.lords.partyOf(c, pid);
+      return Boolean(at) && Math.hypot(at.x - s.mapX, at.y - s.mapY) <= STANDS_REACH;
+    });
+    return there[Math.floor(roll(c, day, rules().hosts.indexOf(sid) * 101 + 88) * there.length)] || null;
+  }
+  /** What they say of your showing, by their motive, or null. @param {Campaign} c @param {string} sid @param {number} day @param {string} result */
+  function standsSay(c, sid, day, result) {
+    const T = rules().scenes?.stands;
+    const pid = T && lordInStands(c, sid, day);
+    const text = pid && (T[CL.nobles.voiceOf(c, pid)] || T.plain)?.[result];
+    return text ? { name: `${CL.realm.titled(pid, c)}, from the stands`, text } : null;
+  }
+
   // ---- The bracket ----
 
   /** A slot's fighter: 0 is the hero, 1–7 the others. */
@@ -424,20 +468,33 @@
     const g = CL.game;
     const k = g.contest;
     const scored = k ? `You scored ${k.score} (${k.hits} hits); ${boutFighter(c, state(c).bracket).name} scored ${k.against}. ` : '';
-    const text = scored + decide(c, win);
+    /** @type {{ name: string, text: string }[]} */
+    const words = []; // P13-13: who says what of it
+    const text = scored + decide(c, win, words);
     g.contest = null;
-    g.result = { win, duel: { text }, html: `<p>${text}</p>` };
+    const said = words.map((w) => `<p class="listsWord">${escapeHtml(speech(w))}</p>`).join('');
+    if (words.length) g.messageUntil = 0; // a companion's word is on this screen: not behind it too
+    g.result = { win, duel: { text, words }, html: `<p>${text}</p>${said}` };
     CL.save.write();
     CL.ui.changeMode('result');
     return g.result;
   }
 
-  /** Record the bout's result in the bracket; returns what happened, in words. */
-  function decide(c, win) {
+  /**
+   * Record the bout's result in the bracket; returns what happened, in words. P13-13: `words` (a bout fought
+   * to its end, not one given up) gathers what people say of it.
+   * @param {Campaign} c @param {boolean} win @param {{ name: string, text: string }[] | null} [words]
+   */
+  function decide(c, win, words = null) {
     const t = state(c);
     const b = t.bracket;
     if (!b?.bout) return 'The bout is over.';
     const o = boutFighter(c, b);
+    const mine = t.rival?.name === o.name; // P13-13: your rival, or someone about to be
+    const had = Boolean(t.rival);
+    const rivalWord = win ? (mine ? 'bested' : b.round === 2 && !had ? 'sworn_bested' : null) : mine ? 'beats' : 'sworn_beats';
+    const word = words && rivalWord ? rivalSays(c, o.name, rivalWord) : null;
+    if (word) words?.push(word);
     b.bout = null;
     settleRound(c, b, win);
     const lines = [];
@@ -450,7 +507,7 @@
       // P11-19: why, in words: the style they fought with (a contest: the score said it already).
       const how = o.style ? CL.content.table('fighting_styles')[o.style]?.words : null;
       lines.unshift(`${o.name} beats you in the ${o.round}.${how ? ` Their style: ${how}.` : ''}`);
-      lines.push(finish(c, b.round === 2 ? 'final' : 'out', o));
+      lines.push(finish(c, b.round === 2 ? 'final' : 'out', o, words));
     }
     // P12-23: XP for a round won, by the round and the field's strength at your level; the title on top
     // (after the prizes, so they are the level you entered at).
@@ -458,7 +515,7 @@
     const xp = win ? ((X.round?.[b.round] || 0) + (b.round === 2 ? X.champion || 0 : 0)) * field(c, formatOf(b.format)).hp : 0;
     if (win && b.round === 2) {
       lines.unshift(`You beat ${o.name} in the final!`);
-      lines.push(finish(c, 'champion', o));
+      lines.push(finish(c, 'champion', o, words));
     } else if (win) {
       lines.unshift(`You beat ${o.name} in the ${o.round}.`);
       b.round += 1;
@@ -472,7 +529,7 @@
   }
 
   /** The bracket is over for you: prizes or losses, the rival, the chronicle and the news. */
-  function finish(c, result, foe) {
+  function finish(c, result, foe, words = null) {
     const t = state(c);
     const b = t.bracket;
     const sid = b.host;
@@ -505,7 +562,10 @@
       text += ` ${foe.name} is your rival now.`;
     }
     CL.chronicle.add(c, { day: c.day, kind: 'tourney', place: sid, result, foe: short(foe.name), round: b.round, format: formatOf(b.format).id });
-    CL.story?.remark(c, 'tourney', { place: sid, result }); // P13-07
+    const lord = words && standsSay(c, sid, b.start, result); // P13-13
+    if (lord) words.push(lord);
+    const friend = CL.story?.remark(c, 'tourney', { place: sid, result }); // P13-07
+    if (friend && words) words.push({ name: friend.name, text: friend.text });
     const hero = c.character?.name || 'A wanderer';
     const news = { champion: `${hero} won the tournament at ${hostName(sid)}, beating ${foe.name} in the final.`, final: `${foe.name} won the tournament at ${hostName(sid)}, beating ${hero} in the final.`, out: `The tournament at ${hostName(sid)} is over; ${hero} went out early.` }[result];
     CL.news.record(c, 'tourney_end', { place: sid, text: news });
@@ -551,12 +611,13 @@
         .slice(1)
         .map((list, r) => `${roundsOf(F)[r].name}: ${list.includes(0) ? 'you won' : 'others went on'}`)
         .join(' · ');
+      const before = o.rival ? rivalBefore(c, o.name) : null; // P13-13
       const next = F.bouts === 'targets' ? `Next: the ${o.round}: beat ${o.name}'s score.` : `Next: the ${o.round} against ${o.name}${o.rival ? ', your rival' : ''}.`;
       return {
         kind: 'bracket',
         format: F.id,
         title: `${F.name} at ${hostName(sid)} · the ${o.round}`,
-        lines: [`${next}${done ? ` ${done}.` : ''}`, kitLine(c, F)],
+        lines: [`${next}${done ? ` ${done}.` : ''}`, ...(before ? [speech(before)] : []), kitLine(c, F)],
         fight: `Fight the ${o.round}`,
       };
     }
@@ -652,6 +713,7 @@
     for (const r of R.rounds || []) if (!C.troops?.[r.troop]) err(`tournaments: unknown troop ${r.troop}`);
     for (const k of ['every', 'openDays', 'cooldown']) if (!(num(R[k]) && R[k] > 0)) err(`tournaments: needs a positive ${k}`);
     if (!(R.repeat?.factor > 0 && R.repeat.factor < 1 && R.repeat.floor > 0 && R.repeat.floor <= 1)) err('tournaments: repeat factor and floor must be between 0 and 1');
+    checkScenes(R.scenes, C, err); // P13-13
     // P11-19: the formats and the traditions.
     const F = R.formats || {};
     for (const [id, f] of Object.entries(F)) {
@@ -681,6 +743,21 @@
         if (!(num(w) && w >= 0)) err(`tournaments: ${sid}'s weight for ${id}`);
       }
     }
+  }
+
+  // P13-13: the people of the lists: every kind of line there, in plain words (no placeholders).
+  const RIVAL_WORDS = ['ahead', 'behind', 'level', 'beats', 'bested', 'sworn_beats', 'sworn_bested'];
+  function checkScenes(S, C, err) {
+    if (!S) return; // a world may have none
+    const plain = (x, at) => (typeof x === 'string' && x ? /[{}]/.test(x) && err(`${at}: no placeholders here`) : err(`${at}: needs words`));
+    for (const k of Object.keys(S.rival || {})) if (!RIVAL_WORDS.includes(k)) err(`tournaments: rival: unknown kind ${k}`);
+    for (const k of RIVAL_WORDS) {
+      if (!S.rival?.[k]?.length) err(`tournaments: rival: no ${k} line`);
+      else for (const x of S.rival[k]) plain(x, `tournaments: rival ${k}`);
+    }
+    const motives = Object.keys(C.noble_voices || {});
+    for (const m of Object.keys(S.stands || {})) if (!motives.includes(m)) err(`tournaments: stands: unknown motive ${m}`);
+    for (const m of motives) for (const r of RESULTS) plain(S.stands?.[m]?.[r], `tournaments: stands ${m} ${r}`);
   }
 
   /** A chronicle entry in words (js/chronicle.js). */
@@ -716,6 +793,9 @@
     settle,
     view,
     chronicleText,
+    rivalBefore,
+    lordInStands,
+    standsSay,
     sanitize,
     migrate,
     validate,

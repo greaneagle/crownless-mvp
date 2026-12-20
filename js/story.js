@@ -835,13 +835,14 @@
    * facts and conditions hold: one that names the event's facts (`match`: a homecoming) before a general
    * one (P13-08), then the one said longest ago (never said first; then the table's order). Only
    * `only` speaks when given (a companion's own pay). `on` may list events of one moment. At most one
-   * remark a moment (REMARK_GAP). Returns { id, who, name, text } or null.
+   * remark a moment (REMARK_GAP; a tournament's end is its own). Returns { id, who, name, text } or null.
    */
   function remark(c, on, payload = {}, only = null) {
     if (!c?.story || !Array.isArray(c.roster)) return null;
     const r = remarkState(c);
-    if (r.at != null && c.day >= r.at && c.day - r.at < REMARK_GAP) return null;
     const ons = [on].flat();
+    // P13-13: a tournament is a moment of its own (its bouts take no time on the clock: a word on reaching the town would silence it).
+    if (!ons.includes('tourney') && r.at != null && c.day >= r.at && c.day - r.at < REMARK_GAP) return null;
     const today = Math.floor(c.day);
     let best = null;
     for (const x of Object.values(CL.content.table('remarks') || {})) {

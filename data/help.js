@@ -266,7 +266,7 @@
         'The board says the rules before you pay: the kit, who may enter, the prizes and the fee. If you can’t enter, it says why and takes nothing.',
         'The standard lists, heavy weapons and the mounted lists lend you their kit. Your own gear stays in your pack. In own-arms duels you fight in your own arms and armour.',
         'The archery contest needs your own bow or crossbow. Shoot from behind the mark for 30 seconds. A far target scores more. Each round you must beat the other archer’s score.',
-        'Each opponent has a style: one rushes, one hides behind a shield, one waits for your miss. Your rival keeps their style in every kind of tournament.',
+        'Each opponent has a style: one rushes, one hides behind a shield, one waits for your miss. Your rival keeps their style in every kind of tournament, and has a word for you before and after. A lord may be watching from the stands, and will say what they thought.',
         'Each win in a town is worth less the next time there, in the same kind of tournament. Another town, or another kind, pays in full.',
         'The field is drawn to your level: as you grow, so do the fighters you meet and the scores to beat, up to level 50. The prizes grow with your level too, to five times a beginner’s at level 99.'
       ]

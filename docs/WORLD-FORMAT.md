@@ -68,7 +68,7 @@ The official world has these (`js/content.js` `TABLES`, plus `forge`, `realm_pal
 | `companions` | Mara and the retinue: `look` (the art kit's vocabulary, `docs/ART-STYLE.md`), `hp`, `weaponFactor`, `skills`, `gearSlots`, `startGear`, wages and loyalty |
 | `news` | News kinds: `priority`, `lines` (and by ending) |
 | `world_events` | Happenings in places: where, how often, choices and outcomes |
-| `tournaments` | Hosts, rounds, fees and prizes |
+| `tournaments` | Hosts, rounds, fees and prizes; `scenes` (P13-13, may be left out): `rival` (`ahead`, `behind`, `level`, `beats`, `bested`, `sworn_beats`, `sworn_bested`: a list of lines each) and `stands` (each motive of `noble_voices`: `champion`, `final`, `out`). Plain words, no placeholders |
 | `training` | Specialist unlocks and instructors. An unlock holds `id` and may grant `skills { id: 1 }` up to the skill cap. An instructor holds `id`, `master` (name), `title` (lesson name), `place`, optional `alsoAt` (other town ids), `role` (a town role), `words`, `teaches` (unique unlock ids), `fee`, optional `needs { renown?, req?: { str?, agi?, skills? } }`, and `steps`. |
 | `practice` | Yard-wide rules for a whole world. `retrain` is the price in crowns, `sparring` lists fighting style ids, `targets` gives three `[x, y]` marks in the lists, and `names` labels the bout, range and course. |
 | `businesses` | The mill: price, input, output, managers, rules |

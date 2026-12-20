@@ -22,7 +22,15 @@
  *                shoot, and each round's `score` to beat, rolled from that entrant's skill); `words` the
  *                rules in one sentence (said before the fee); `injuries` 'none' (wounds end with the bout)
  *   traditions   each host's formats, weighted (the schedule rolls one when it announces a tournament)
- *   grounds      the hosts whose lists take horses (a mounted format elsewhere is a data error) */
+ *   grounds      the hosts whose lists take horses (a mounted format elsewhere is a data error)
+ * P13-13: the people of the lists. Words only: nothing here changes a bout, a prize or an opinion. A line
+ * has no placeholders, and fits every format (a duel on foot, on horse, or the archery contest).
+ *   scenes.rival   your rival's lines, said in turn. Before a bout with them: `ahead` (they have beaten you
+ *                  more often), `behind` (you have beaten them more often), `level`. After it: `beats`
+ *                  (they won), `bested` (you won). `sworn_beats` and `sworn_bested`: the same, from a
+ *                  fighter who becomes your rival by it
+ *   scenes.stands  a lord in the stands, by motive as data/noble_voices.js, when your tournament ends:
+ *                  `champion`, `final` (lost the final), `out` (lost before it) */
 (function (root) {
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
   var C = root.CROWNLESS_CONTENT;
@@ -123,7 +131,76 @@
         merrow: { own_arms: 2, lists: 1 },
         gullhaven: { own_arms: 2, lists: 1 }
       },
-      grounds: { horse: ['stonebridge'] }
+      grounds: { horse: ['stonebridge'] },
+      scenes: {
+        rival: {
+          ahead: [
+            'I told them the last time was no luck. Do help me prove it.',
+            'I have beaten you before. I remember it fondly. Do you?'
+          ],
+          behind: [
+            'You beat me in front of my mother. She is here again today, and she has brought friends.',
+            'I have thought of nothing but you since the last time. My family has remarked on it.'
+          ],
+          level: [
+            'As many to you as to me. Let us settle it where people can see.',
+            'We are level, you and I. I have not slept well on it.'
+          ],
+          beats: [
+            'That is how it goes between us. Come back soon. I mean it.',
+            'Do not look so grim. You made me work for it, and I hate work.'
+          ],
+          bested: [
+            'Well done. I will say it once, and quietly.',
+            'Fine. Take the day. I will take the next one.'
+          ],
+          sworn_beats: [
+            'Remember my name. I mean to remember yours.',
+            'You are better than they told me. I will look for you in the draw.'
+          ],
+          sworn_bested: [
+            'I came here to win, and you were in the way. I will not forget it.',
+            'Enjoy the cheering. You will see me again, and I will be ready.'
+          ]
+        },
+        stands: {
+          guard: {
+            champion: 'You kept your head to the very end. I would give you a gate to hold.',
+            final: 'You watched everything but the last one. Watch that one too.',
+            out: 'Out early. Well, nothing is on fire and nobody is hurt. I call that a quiet day.'
+          },
+          glory: {
+            champion: 'Did you hear that crowd? I would give a village for that noise. Not one of mine, but a village.',
+            final: 'The final! I forgot to breathe. Come back and finish it.',
+            out: 'You went out early, but you went out boldly. I could not look away.'
+          },
+          loyal: {
+            champion: 'An honest win, by the rules, with everyone watching. That is how it should be done.',
+            final: 'You lost the final with good grace. I noticed, and so did others.',
+            out: 'There is no dishonour in an early loss. You kept the rules, and that counts with me.'
+          },
+          restless: {
+            champion: 'Champion, and nobody bought it for you. I like that more than I should say from this bench.',
+            final: 'Second place. They will pat your shoulder and forget you. I would be furious.',
+            out: 'The draw was against you. It usually is, for people like us.'
+          },
+          coin: {
+            champion: 'You won, and I had money on you. We should do this more often.',
+            final: 'The finalist\u2019s purse is a respectable purse. Quieter, and nobody asks you for a loan.',
+            out: 'The fee gone, and nothing back. I felt that one from up here.'
+          },
+          land: {
+            champion: 'All that ground is yours for the day, every foot of it. A good feeling, is it not?',
+            final: 'You gave up the last yard, and the last yard is the one that counts.',
+            out: 'You did not hold your ground for long. Ground is all there is, you know.'
+          },
+          plain: {
+            champion: 'Well done. Every child in this town will be fighting with sticks until winter.',
+            final: 'The final is further than I ever got. Be pleased with it.',
+            out: 'A short day for you. The pies by the gate are good, at least.'
+          }
+        }
+      }
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
