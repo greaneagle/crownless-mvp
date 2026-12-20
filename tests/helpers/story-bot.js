@@ -115,7 +115,8 @@ function makeStoryBot(CL, rnd, { winChance = 0.85, reloadChance = 0.04, until = 
   function people() {
     const out = [];
     for (const sid of Object.keys(CL.content.table('settlements'))) {
-      const here = [...CL.town.streetPeople(sid), ...CL.story.peopleAt(sid)];
+      // P13-12: the short adventures' people (`adv_…`) have nothing else to say: the bot leaves them alone.
+      const here = [...CL.town.streetPeople(sid), ...CL.story.peopleAt(sid).filter((t) => !t.id.startsWith('adv_'))];
       for (const t of here) if (!out.some((o) => o.id === t.id)) out.push({ id: t.id, at: sid });
     }
     if (CL.companion.has(c())) out.push({ id: c().companion.id, at: null }); // she rides with you

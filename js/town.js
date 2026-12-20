@@ -197,8 +197,11 @@
       const conv = CL.story.talk(n.dialogue);
       g().talk = { npc: n, conv, line: conv.text };
     } else {
-      const rumour = n.action === 'tavern' ? CL.training.townRumour(CL.campaign, CL.campaign.world.location) : '';
-      const said = rumour || n.lines[(n.lineIndex || 0) % n.lines.length];
+      // P13-12: a word of an adventure ({ if, text }) comes first on a visit, while there is one to take.
+      const lead = n.lineIndex ? null : n.lines.find((l) => typeof l === 'object' && CL.story.test(l.if));
+      const rumour = !lead && n.action === 'tavern' ? CL.training.townRumour(CL.campaign, CL.campaign.world.location) : '';
+      const plain = n.lines.filter((l) => typeof l === 'string');
+      const said = lead?.text || rumour || plain[(n.lineIndex || 0) % plain.length];
       const line = n.lineIndex ? said : `${greeting(n)} ${said}`.trim(); // P13-11: a greeting first, once a visit
       n.lineIndex = (n.lineIndex || 0) + 1;
       g().talk = { npc: n, line };

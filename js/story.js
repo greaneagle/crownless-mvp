@@ -97,7 +97,7 @@
  *                            map place ('@hideout'). Shown when the stage begins and after a refused action.
  *   hold: { place, until?, text }   Leave (and the streets' gate) is refused there, with `text` and the
  *                            card again, until the condition `until` holds.
- *   mark: '@role'            the settlement, site or hideout is marked on the map, in the Journal and in
+ *   mark: '@role' | id       the settlement, site or hideout is marked on the map, in the Journal and in
  *                            Where you stand.
  *   route: { to, from?, slack?, text? }   P13-02: a ride that strays from the way to `to` (from `from`,
  *                            else @start) is stopped once, with `text` and the card; the next tap goes on.
@@ -1282,6 +1282,21 @@
       }
   }
 
+  /** P13-12: a townsperson's { if, text } lines, and always a plain one to fall back on. */
+  function checkTownLines(C, err) {
+    for (const h of Object.values(C.town_hubs || {})) {
+      for (const n of h.npcs || []) {
+        const w = `town_hub ${h.id}: ${n.id}`;
+        if (n.lines?.length && !n.lines.some((l) => typeof l === 'string')) err(`${w} needs a plain line`);
+        for (const l of n.lines || []) {
+          if (typeof l === 'string') continue;
+          if (typeof l?.text !== 'string' || !l.text || !l.if) err(`${w}: a line is words, or { if, text }`);
+          else checkCond(l.if, C, w, err);
+        }
+      }
+    }
+  }
+
   function checkEffects(list, C, where, err, questId) {
     if (list == null) return;
     if (!Array.isArray(list)) return err(`${where}: effects must be a list`);
@@ -1355,7 +1370,7 @@
       if (typeof st.hold.text !== 'string' || !st.hold.text) err(`${where}: hold needs text`);
       checkCond(st.hold.until, C, `${where} hold`, err);
     }
-    if (st.mark != null && !(isRole(st.mark) && mapSpot(st.mark))) err(`${where}: mark needs a place role, not ${st.mark}`);
+    if (st.mark != null && !mapSpot(st.mark)) err(`${where}: mark needs a known place, not ${st.mark}`);
     const rt = st.route;
     if (rt) {
       if (!(isRole(rt.to) && mapSpot(rt.to))) err(`${where}: route needs a place role to ride to, not ${rt.to}`);
@@ -1394,6 +1409,7 @@
     checkOpening(C, err);
     checkRemarks(C, err); // P13-07
     checkVoices(C, err); // P13-10
+    checkTownLines(C, err); // P13-12
     // P13-05: an origin's effects at the start, the hideout and the handoff.
     for (const o of Object.values(C.origins || {})) for (const k of ['begin', ...ORIGIN_MOMENTS]) checkEffects(o[k], C, `origin ${o.id} ${k}`, err);
     for (const [id, t] of Object.entries(C.dialogue || {})) {

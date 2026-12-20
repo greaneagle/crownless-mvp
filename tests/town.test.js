@@ -66,7 +66,7 @@ test('talking: in range, Space/TALK opens the person; each opens the right optio
   assert.equal(CL.town.interact(), true);
   assert.equal(CL.game.mode, 'talk');
   assert.equal(CL.game.talk.npc.action, 'tavern');
-  assert.equal(CL.game.talk.line, 'Well met at the ford. A bed, a bowl and a fire. Sit, rest your feet.');
+  assert.match(CL.game.talk.line, /^Well met at the ford\. Old Osric in Oakford/, 'a greeting, then a word of something to do (P13-12)');
   CL.ui.changeMode('town');
   CL.town.interact();
   assert.match(CL.game.talk.line, /Eastwatch road/, 'next line next time');
