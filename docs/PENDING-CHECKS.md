@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.7.0 (P13-12; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Play two or three of the adventures, each in another kingdom, beginning with the innkeeper in the capital's streets | the innkeeper's word is enough to find it, the Journal always says where to go, the two small fights are fair for a young company, and the stories are worth the ride. |
+
 **For 8.6.0 (P13-11; part of M10, the owner's checks at the end):**
 
 | Run | What to look for |

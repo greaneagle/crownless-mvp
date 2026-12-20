@@ -1,3 +1,12 @@
+## v8.7.0 — Short adventures (Phase 13, P13-12) · 2026-12-20
+
+### Added
+- Six short adventures, one in each kingdom, each beginning with someone in a village: an old soldier's table, a farmer who is dead on paper, a stolen winter store, a seller of winds, a voice under a cliff, and a letter lost in salt for twenty years.
+- In the streets of each capital, the innkeeper tells you who needs help. You can say no, change your mind, or give an adventure up.
+
+### Fixed
+- In a conversation, only what is said stands in quotes; what people do is told plainly.
+
 ## v8.6.0 — Regional lore and town voices (Phase 13, P13-11) · 2026-12-20
 
 ### Added

@@ -188,3 +188,18 @@ Taken on 2026-12-19 on the P13-11 branch.
 | Slow: `campaign-bots`, `remarks-bots`, `second-world`, `test-world`, `happenings-bots` | all 7 pass (3 min 43 s); the companions' remarks as before (136) |
 | Related browser specs, desktop and phone | 117 passed, 1 skipped (lore, layout, settlement, town, hero portrait, world map, training, opening, realm); the full suite was not run |
 | `npm run lint` | the 2 old warnings, 16 infos |
+
+## P13-12 (8.7.0): short adventures
+
+Taken on 2026-12-20 on the P13-12 branch.
+
+| Check | Result |
+|---|---|
+| `adventures.test.js` (new, 8) | each adventure walked to its end three ways, every line shown, paid once; refused and asked again; given up with no loss; hidden during the opening; the innkeeper's word until it is taken; speech marked apart from telling, every quote closed; the content checks' errors |
+| `adventures.spec.js` (new), desktop and phone | *Someone Answers* from Harrowgate to its end, and *The Late Gaius Pollo* given up |
+| `npm test` | 1,337 pass |
+| Slow: `campaign-bots`, `remarks-bots`, `second-world`, `test-world`, `happenings-bots` | all 7 pass (3 min 40 s), run before the last change to the quote marks |
+| The story bot against 8.6.0 | the same on six seeds of up to 90 steps (same days, same last 40 moves): the main story's play does not change |
+| `gate-d-campaigns` | not run: about 41 minutes, needs the owner's yes; P13-V runs it |
+| Related browser specs, desktop and phone | 119 passed, 1 skipped (adventures, lore, settlement, layout, world map, companion talk, retinue, opening, remarks, training, happenings); the full suite was not run |
+| `npm run lint` | the 2 old warnings, 16 infos |
