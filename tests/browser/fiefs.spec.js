@@ -32,7 +32,7 @@ test('Fiefs: a grant of Fernley comes as a message; Accept makes it yours, and t
   await onScreen(page, '#grant_decline');
   await press(page, '#grant_accept');
   await waitMode(page, 'map');
-  await expect(page.locator('#message')).toHaveText('You are granted Fernley.');
+  await expect(page.locator('#message')).toHaveText(/^You are granted Fernley\.( .+: “.+”)?$/); // P13-10: a lord passed over may have a word
   expect(await game(page, (CL) => CL.realm.holderOf('fernley', CL.campaign))).toBe('player');
   // The Fief tab: Journal → The Realms → Fief.
   await press(page, '#journalBtn');

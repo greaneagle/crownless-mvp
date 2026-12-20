@@ -51,7 +51,8 @@ function ruleSetup(CL, c) {
 
 /** One campaign in one style: play half, save, reload from storage, play the rest. */
 // P9-08: `world` plays another official world (data/worlds/*.js), as `--world <id>` does.
-function run(seed, style, days, { world, tweak } = {}) {
+// P13-V: `setup` changes the new campaign before it is played (scripts/voices.js: the companions join).
+function run(seed, style, days, { world, tweak, setup } = {}) {
   const storage = memoryStorage();
   const messages = [];
   const xp = {}; // P12-T: XP by source, over both halves
@@ -74,6 +75,7 @@ function run(seed, style, days, { world, tweak } = {}) {
       c.nextPartyId = 1;
       CL.parties.ensure(c, true);
       if (style === 'ruler') ruleSetup(CL, c);
+      setup?.(CL, c);
     }
     return CL;
   };

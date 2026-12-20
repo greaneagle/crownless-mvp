@@ -498,7 +498,7 @@ Warmth and dry humour, never undercutting a loss.
 
 ---
 
-### P13-V · The voices' validation (M) — 8.9.0, milestone M10
+### P13-V · The voices' validation (M) — 8.9.0, milestone M10; ✅ Done in 8.9.0 (M10 pending)
 
 **Outcome.**
 - Content checks over every new line: each word known, each placeholder cast.
@@ -507,3 +507,14 @@ Warmth and dry humour, never undercutting a loss.
 - **M10, the owner's play** of a long campaign with companions, written in `docs/PENDING-CHECKS.md`.
 
 **Tests.** The slow suites above; the full browser suite.
+
+**Done (2026-12-20), M10 pending.** The results are in `docs/PHASE-13-VALIDATION.md` ("P13-V (8.9.0)").
+
+- **Every line read:** 861 lines, each word known and cast, speech marks closed, no voice repeating another (`tests/voices.test.js`).
+- **180 days in each of the eight career styles** (`scripts/voices.js`, one seed): no speaker twice on a day, no line twice in a week, nothing unfilled. 8 to 11 remarks a week with all four companions, 1.7 for a merchant who never fights. The voices take 6 to 9 KB of a save of 143 to 218 KB.
+- **Changed:** twelve lines rested 3 or 5 days (on a fallen soldier, a missed wage, a toll); now 7 like the rest, as this task asks.
+- **Story:** `gate-d-campaigns` and `origins` pass.
+- **Found, left open for the owner:**
+  - Remarks fill the chronicle: 30 to 49 of its 80 entries after 180 days, in place of everyday lines (battles, recruits). Milestones are safe.
+  - A merchant who never fights hears only 6 different lines in 180 days, and "A roof and a hot meal. I could weep." 18 times: it is the only general line for reaching a place.
+- **M10, the owner's play,** is written in `docs/PENDING-CHECKS.md` at merge (the change note).

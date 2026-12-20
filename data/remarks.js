@@ -14,7 +14,7 @@
  *   when      optional story conditions (js/story.js), as in dialogue
  *   text      the words; placeholders as in dialogue ({veteran}, {fallen}, {lastPlace}, {companion},
  *             {lord}, {region}, {name} …)
- *   cooldown  days before this line can be said again
+ *   cooldown  days before this line can be said again: 7 or more (P13-V: no line twice in a week)
  * P13-08's voices: Sigrun is blunt and keeps count of raiders; Iacopo is dry and counts coin; Livia is
  * kind and plain, a medic who minds the roads and the people on them; Mara is quiet and watchful, and
  * remembers the empire. Warmth and dry humour, never against a loss. */
@@ -37,10 +37,10 @@
   L('soldier_won3', 'soldier', 'battle_won', '{veteran} says that was the cleanest fight in a month. High praise, from them.', { when: { soldiers: 3 } });
   L('soldier_lost', 'soldier', 'battle_lost', 'We live to fight again, captain. That is something.');
   L('soldier_lost2', 'soldier', 'battle_lost', 'We got our wounded out. That counts for more than the field.');
-  L('soldier_fell', 'soldier', 'soldier_fell', '{fallen} stood with us to the end. I will drink to them tonight.', { cooldown: 3 });
-  L('soldier_fell2', 'soldier', 'soldier_fell', 'We buried {fallen} where the ground was soft. They would have liked the view.', { cooldown: 3 });
+  L('soldier_fell', 'soldier', 'soldier_fell', '{fallen} stood with us to the end. I will drink to them tonight.');
+  L('soldier_fell2', 'soldier', 'soldier_fell', 'We buried {fallen} where the ground was soft. They would have liked the view.');
   L('soldier_paid', 'soldier', 'paid', 'Coin on time again. The lads noticed, captain.', { cooldown: 28 });
-  L('soldier_unpaid', 'soldier', 'unpaid', 'No pay this week. The talk round the fire is getting sharp.', { cooldown: 5 });
+  L('soldier_unpaid', 'soldier', 'unpaid', 'No pay this week. The talk round the fire is getting sharp.');
   L('soldier_town', 'soldier', 'place_reached', 'A roof and a hot meal. I could weep.', { cooldown: 10 });
 
   // ---- Sigrun Ashfoot: blunt; raiders burned her steading ----
@@ -54,12 +54,12 @@
   L('sigrun_lost', 'sigrun', 'battle_lost', 'We lost. We learn. Next time I scout the ground first.');
   L('sigrun_lost2', 'sigrun', 'battle_lost', 'Get the wounded on the carts. Talk later.');
   L('sigrun_lost3', 'sigrun', 'battle_lost', 'There is no shame in living through a bad day. Only in not learning from it.');
-  L('sigrun_fell', 'sigrun', 'soldier_fell', '{fallen} did not step back. In the clans we would sing for them. I will, tonight.', { cooldown: 5 });
-  L('sigrun_fell2', 'sigrun', 'soldier_fell', 'I will carve a mark for {fallen} on my bow. It has room for more than I would like.', { cooldown: 5 });
+  L('sigrun_fell', 'sigrun', 'soldier_fell', '{fallen} did not step back. In the clans we would sing for them. I will, tonight.');
+  L('sigrun_fell2', 'sigrun', 'soldier_fell', 'I will carve a mark for {fallen} on my bow. It has room for more than I would like.');
   L('sigrun_home', 'sigrun', 'place_reached', 'Hrothgard. Smell that? Pine smoke and fish. Home.', { match: { place: 'hrothgard' }, cooldown: 20 });
   L('sigrun_home2', 'sigrun', 'place_reached', 'My cousins will want to wrestle you, {name}. Let them win. It saves a lot of trouble.', { match: { place: 'hrothgard' }, cooldown: 30 });
   L('sigrun_toll', 'sigrun', 'toll_paid', 'You paid them. Now they will buy more spears and do it to the next carter.');
-  L('sigrun_toll2', 'sigrun', 'toll_paid', 'I will not pretend I liked that, captain.', { cooldown: 5 });
+  L('sigrun_toll2', 'sigrun', 'toll_paid', 'I will not pretend I liked that, captain.');
   L('sigrun_refused', 'sigrun', 'toll_refused', 'Hah. Did you see their faces? That is the right price for a raider.');
   L('sigrun_refused2', 'sigrun', 'toll_refused', 'They wanted coin and got a look at our steel instead. Better.');
   L('sigrun_caravan', 'sigrun', 'caravan_saved', 'The carters can keep their thanks. The raiders who missed them are what I count.');
@@ -85,8 +85,8 @@
   L('iacopo_lost', 'iacopo', 'battle_lost', 'Well. Even the best crossbow misses on a wet day.');
   L('iacopo_lost2', 'iacopo', 'battle_lost', 'I have seen worse routs. I led one, once. We came back from it.');
   L('iacopo_lost3', 'iacopo', 'battle_lost', 'We are alive and we can be paid. That is most of what matters.');
-  L('iacopo_fell', 'iacopo', 'soldier_fell', '{fallen} kept the line when it mattered. I will see their share goes to their kin.', { cooldown: 5 });
-  L('iacopo_fell2', 'iacopo', 'soldier_fell', 'No jokes tonight. {fallen} was a good soldier.', { cooldown: 5 });
+  L('iacopo_fell', 'iacopo', 'soldier_fell', '{fallen} kept the line when it mattered. I will see their share goes to their kin.');
+  L('iacopo_fell2', 'iacopo', 'soldier_fell', 'No jokes tonight. {fallen} was a good soldier.');
   L('iacopo_home', 'iacopo', 'place_reached', 'Vessara. Keep your purse close and your hood up. I owe money on three of these streets.', { match: { place: 'vessara' }, cooldown: 20 });
   L('iacopo_home2', 'iacopo', 'place_reached', 'Home. Every bell here rings for a debt. Mostly mine.', { match: { place: 'vessara' }, cooldown: 30 });
   L('iacopo_toll', 'iacopo', 'toll_paid', 'A toll is just a price. I have paid worse ones to bankers.');
@@ -113,8 +113,8 @@
   L('livia_lost', 'livia', 'battle_lost', 'Everyone who can walk, help someone who cannot. We go together.');
   L('livia_lost2', 'livia', 'battle_lost', 'We will mend. People do. Give them a few days and a fire.');
   L('livia_lost3', 'livia', 'battle_lost', 'It was a hard day. You were not wrong to fight, captain. Only unlucky.');
-  L('livia_fell', 'livia', 'soldier_fell', 'I could not save {fallen}. I tried. I want you to know I tried.', { cooldown: 5 });
-  L('livia_fell2', 'livia', 'soldier_fell', '{fallen} asked me to tell their family they were not afraid. I will write tonight.', { cooldown: 5 });
+  L('livia_fell', 'livia', 'soldier_fell', 'I could not save {fallen}. I tried. I want you to know I tried.');
+  L('livia_fell2', 'livia', 'soldier_fell', '{fallen} asked me to tell their family they were not afraid. I will write tonight.');
   L('livia_home', 'livia', 'place_reached', 'Tessaro. I was born two streets from that well. Nothing here has changed, and everything has.', { match: { place: 'tessaro' }, cooldown: 20 });
   L('livia_home2', 'livia', 'place_reached', 'My mother still lives here. Please do not mention the legion if we meet her.', { match: { place: 'tessaro' }, cooldown: 30 });
   L('livia_toll', 'livia', 'toll_paid', 'Better coin than blood. I have stitched up enough proud men who would not pay.');
@@ -134,8 +134,8 @@
   L('mara_won3', 'mara', 'battle_won', 'You read the ground well, {name}. Somebody taught you, or you are lucky. Either will do.');
   L('mara_lost', 'mara', 'battle_lost', 'We pull back, we watch, we come again. That is how the old wars were won.');
   L('mara_lost2', 'mara', 'battle_lost', 'I should have seen them sooner. Next time I will.');
-  L('mara_fell', 'mara', 'soldier_fell', '{fallen} held the line. The legions had a word for that. I will say it for them tonight.', { cooldown: 5 });
-  L('mara_fell2', 'mara', 'soldier_fell', 'I will remember {fallen}. Somebody should, and I am good at remembering.', { cooldown: 5 });
+  L('mara_fell', 'mara', 'soldier_fell', '{fallen} held the line. The legions had a word for that. I will say it for them tonight.');
+  L('mara_fell2', 'mara', 'soldier_fell', 'I will remember {fallen}. Somebody should, and I am good at remembering.');
   L('mara_empire', 'mara', 'place_reached', 'The empire built that wall. You can tell: it is still standing.', { match: { place: EMPIRE }, cooldown: 14 });
   L('mara_empire2', 'mara', 'place_reached', 'I carried dispatches through here when the eagles still flew. It was louder then, and poorer, and prouder.', { match: { place: EMPIRE }, cooldown: 14 });
   L('mara_empire3', 'mara', 'place_reached', 'Do not call it a remnant in their hearing. They still call it the empire.', { match: { place: EMPIRE }, cooldown: 14 });
