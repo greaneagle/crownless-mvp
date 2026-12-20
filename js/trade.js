@@ -124,12 +124,16 @@
     if ((hold[good] || 0) < qty) return { ok: false, reason: 'You have none to sell' };
     const q = quote(c, sid, good, qty, 'sell');
     CL.accounts.earn(c, q.total, `${by ? `${by}: ` : 'market: '}sold ${qty} ${good}`, account);
+    /** @type {string | null} */
+    let word = null; // P13-14: what a remark may answer: a tenth or more over what the goods cost you, or less than they cost
     // P12-23: your own sale's realised profit over what the goods cost you (goods you got for nothing
     // cost nothing): XP by its square root; nothing for a loss.
     if (hold === c.cargo) {
       if (!c.cargoPaid) c.cargoPaid = {};
       const paid = c.cargoPaid;
       const profit = q.total - (paid[good] || 0) * qty;
+      const cost = q.total - profit;
+      if (cost > 0) word = profit >= cost * 0.1 ? 'sold_gain' : profit < 0 ? 'sold_loss' : null;
       if (hold[good] === qty) delete paid[good];
       if (profit > 0) CL.character.award('trade', CL.character.XP_RULES().trade.perRoot * Math.sqrt(profit), c);
     }
@@ -141,7 +145,8 @@
       CL.audio?.play('coin');
       CL.story.emit('trade', { settlement: sid, good, side: 'sell', qty }, c);
     }
-    return { ok: true, total: q.total };
+    const said = word && !by ? CL.story.remark(c, word) : null;
+    return { ok: true, total: q.total, said };
   }
 
   /** Gear and loot from the pack. Quest items are protected (GDD §9); equipped gear is not in the pack. */

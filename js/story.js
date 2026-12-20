@@ -130,10 +130,13 @@
   const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'together', 'motive', 'region'];
   // P13-07: what a remark may answer: the retinue's events (js/retinue.js EVENTS) and the chronicle's moments.
   // P13-08: toll_refused, Reavers wanting a toll sent off (js/parties.js, intimidate).
-  const REMARK_EVENTS = ['bandits_beaten', 'kingdom_attacked', 'toll_paid', 'toll_refused', 'caravan_saved', 'paid', 'unpaid', 'battle_won', 'battle_lost', 'soldier_fell', 'place_reached', 'tourney'];
+  const REMARK_EVENTS = ['bandits_beaten', 'kingdom_attacked', 'toll_paid', 'toll_refused', 'caravan_saved', 'paid', 'unpaid', 'battle_won', 'battle_lost', 'soldier_fell', 'place_reached', 'tourney', 'sold_gain', 'sold_loss', 'road_quiet'];
   const REMARK_MATCH = { place_reached: ['place'], tourney: ['place', 'result'], battle_won: ['kind'], battle_lost: ['kind'] };
   const REMARK_COOLDOWN = 7; // days, unless a line says
   const REMARK_GAP = 1 / 24; // P13-08: one remark a moment: none within an hour of the last (a battle's fallen, win and foe are one moment)
+  // P13-14: your own sale at a market (js/trade.js), and a new day on the road when nobody has spoken for QUIET_DAYS.
+  const SALES = ['sold_gain', 'sold_loss'];
+  const QUIET_DAYS = 3;
   const MOTIVE_IDS = ['guard', 'glory', 'loyal', 'restless', 'coin', 'land']; // js/nobles.js MOTIVES
   // Every placeholder text may use; {lord} only where a lord can be cast (a place, or a remark on reaching one).
   const WORDS = ['name', 'gold', 'renown', 'settlement', 'veteran', 'fallen', 'lastPlace', 'companion', 'lord', 'region'];
@@ -833,26 +836,33 @@
    * Something happened (one of REMARK_EVENTS, with its facts): at most one remark is said. Of the lines
    * that answer it, whose speaker is with you and fit and hasn't spoken today, off their rest and whose
    * facts and conditions hold: one that names the event's facts (`match`: a homecoming) before a general
-   * one (P13-08), then the one said longest ago (never said first; then the table's order). Only
+   * one (P13-08), then the one said longest ago (never said first: of those, the speaker silent longest; then the table's order). Only
    * `only` speaks when given (a companion's own pay). `on` may list events of one moment. At most one
-   * remark a moment (REMARK_GAP; a tournament's end is its own). Returns { id, who, name, text } or null.
+   * remark a moment (REMARK_GAP; a tournament's end is its own, and so is a market visit's selling). Returns { id, who, name, text } or null.
    */
   function remark(c, on, payload = {}, only = null) {
     if (!c?.story || !Array.isArray(c.roster)) return null;
     const r = remarkState(c);
     const ons = [on].flat();
     // P13-13: a tournament is a moment of its own (its bouts take no time on the clock: a word on reaching the town would silence it).
-    if (!ons.includes('tourney') && r.at != null && c.day >= r.at && c.day - r.at < REMARK_GAP) return null;
+    // P13-14: so is selling (a town's clock stands still too), but one word a visit, however many sales.
+    const table = CL.content.table('remarks') || {};
+    const just = (day) => day != null && c.day >= day && c.day - day < REMARK_GAP;
+    if (SALES.includes(ons[0])) {
+      if (Object.keys(r.said).some((id) => SALES.includes(table[id]?.on) && just(r.said[id]))) return null;
+    } else if (!ons.includes('tourney') && just(r.at)) return null;
     const today = Math.floor(c.day);
+    // The line said longest ago; between two never said, the speaker who has been silent longest (P13-14).
+    const sooner = (x, last, b) => (last == null && b.last == null ? (r.by[x.who] ?? -1) < (r.by[b.x.who] ?? -1) : (last ?? -Infinity) < (b.last ?? -Infinity));
     let best = null;
-    for (const x of Object.values(CL.content.table('remarks') || {})) {
+    for (const x of Object.values(table)) {
       if (!ons.includes(x.on) || (only && x.who !== only) || r.by[x.who] === today) continue;
       const last = r.said[x.id];
       if (last != null && c.day - last < (x.cooldown ?? REMARK_COOLDOWN)) continue;
       const sp = speakerFor(c, x.who);
       if (!sp || !matches(x.match, payload, c) || !withScope({ speaker: x.who }, () => test(x.when, c))) continue;
       const sharp = x.match ? 1 : 0;
-      if (!best || sharp > best.sharp || (sharp === best.sharp && (last ?? -Infinity) < (best.last ?? -Infinity))) best = { x, sp, last, sharp };
+      if (!best || sharp > best.sharp || (sharp === best.sharp && sooner(x, last, best))) best = { x, sp, last, sharp };
     }
     if (!best) return null;
     const { x, sp } = best;
@@ -863,6 +873,12 @@
     utter(c, { who: x.who, name: sp.name, text });
     CL.diag.log('info', 'Remark', { id: x.id, on: x.on, who: x.who, text });
     return { id: x.id, who: x.who, name: sp.name, text };
+  }
+
+  /** P13-14: a new day on the road, and nobody has said a word for QUIET_DAYS: someone may (from advanceDays). @param {Campaign} c @param {number} from */
+  function roadDay(c, from) {
+    if (!c?.story || Math.floor(from) === Math.floor(c.day) || c.world?.location || CL.game?.mode !== 'map') return null;
+    return c.day - (remarkState(c).at ?? 0) < QUIET_DAYS ? null : remark(c, 'road_quiet');
   }
 
   /** Someone says something: the message line with their name, and the chronicle keeps it (P13-07; a lord too, P13-10). */
@@ -1592,6 +1608,7 @@
     remind,
     holdAt,
     remark,
+    roadDay, // P13-14
     companionLeft,
     hasNews,
     withScope,

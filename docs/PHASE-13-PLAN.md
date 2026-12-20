@@ -518,3 +518,20 @@ Warmth and dry humour, never undercutting a loss.
   - Remarks fill the chronicle: 30 to 49 of its 80 entries after 180 days, in place of everyday lines (battles, recruits). Milestones are safe.
   - A merchant who never fights hears only 6 different lines in 180 days, and "A roof and a hot meal. I could weep." 18 times: it is the only general line for reaching a place.
 - **M10, the owner's play,** is written in `docs/PENDING-CHECKS.md` at merge (the change note).
+
+---
+
+### P13-14 · Voices of trade, and a quieter chronicle (S) — after P13-V, from its two findings; ✅ Done
+
+**Outcome.** Remarks no longer push what happened out of the chronicle, and a trading life has voices of its own. The owner's word, 2026-12-20 ("fix the voices"), before the M10 play.
+
+**Done (2026-12-20).** 39 new lines. No price, rule or timing changes.
+
+- **The chronicle** keeps the newest 15 remarks (lords' words among them) of its 80 entries, and the Journal's 15 latest lines hold at most five. Nothing that happened makes way for a remark.
+- **Selling** (19 lines): your own sale at a market, a tenth or more over what the goods cost you, or under it. One word a visit, also after a word on arriving, since a town's clock stands still. It shows in the market itself, which covers the message line. Goods that cost nothing, and the hired merchant's and the mill's sales, bring none.
+- **The quiet road** (16 lines): a new day on the road when nobody has spoken for three days. A fighting company seldom hears them (0 to 3 in 180 days).
+- **Reaching a place:** four more general lines for a soldier, and all five rest 28 days.
+- **Who speaks:** between lines never said, the speaker who has been silent longest goes first; it was always the soldier, by the table's order.
+- **Measured:** a merchant who trades, 180 days, hears about 6 remarks a week and 37 to 42 different lines (1.7 and 6 before). Without companions: 2.8 a week, 12 lines. Other careers stay at about 11 a week.
+- **`scripts/voices.js` corrected:** its merchant got 8,000 crowns for wages and then hardly traded, so P13-V's merchant row showed a life without trade. It gets 500 now; the script also counts remarks by event.
+- **Tests:** `tests/story.test.js` (3 new), `tests/chronicle.test.js` (1 new), `tests/browser/remarks.spec.js` (1 new, desktop and phone).

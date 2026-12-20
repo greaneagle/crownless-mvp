@@ -23,6 +23,9 @@
  * first (recruits, promotions, battles, practice, events). So the save stays bounded (CHRONICLE_MAX) and
  * the Journal can list the milestones however long the campaign.
  *
+ * P13-14: what people say (`remark`) is kept beside the history, never in its place: the newest REMARKS_KEEP,
+ * and the Journal's latest lines are at most a third remarks.
+ *
  * The roll of honour (c.honour, saved) remembers soldiers who left the company: who they were, where
  * they came from, how long they served and their record, and how they left (fell, deserted, retired).
  * It keeps the newest HONOUR_MAX in full; older ones are only counted (`earlier`), so a long campaign
@@ -41,6 +44,7 @@
   const NAMES_MAX = 6; // names kept on one entry
   const MILESTONES_MAX = 5; // P12-20: lines about the company's people on a result screen
   const MILESTONES_KEEP = 40; // P12-22: the campaign's milestones kept in the chronicle (of CHRONICLE_MAX)
+  const REMARKS_KEEP = 15; // P13-14: remarks kept in the chronicle (of CHRONICLE_MAX)
   const KINDS = ['founded', 'begun', 'recruited', 'promoted', 'battle', 'deserted', 'retired', 'quest', 'happening', 'tourney', 'practice', 'business', 'holding', 'allegiance', 'remark'];
   const HOW = ['fell', 'deserted', 'retired'];
 
@@ -62,8 +66,9 @@
     trim(c.chronicle);
     return e;
   }
-  /** Bring a chronicle within its bounds (P12-22): routine lines fold before milestones. @param {ChronicleEntry[]} list */
+  /** Bring a chronicle within its bounds (P12-22): routine lines fold before milestones; old remarks go (P13-14). @param {ChronicleEntry[]} list */
   function trim(list) {
+    while (list.filter((x) => x.kind === 'remark').length > REMARKS_KEEP) list.splice(list.findIndex((x) => x.kind === 'remark'), 1);
     const oldest = (milestone) => list.findIndex((x, i) => i > 0 && isMilestone(x) === milestone);
     while (list.filter((x, i) => i > 0 && isMilestone(x)).length > MILESTONES_KEEP) list.splice(oldest(true), 1);
     while (list.length > CHRONICLE_MAX) {
@@ -246,7 +251,14 @@
   }
 
   /** Newest first, at most `n`. @param {Campaign} c */
-  const recent = (c, n = 15) => (c.chronicle || []).slice(-n).reverse();
+  function recent(c, n = 15) {
+    let words = Math.floor(n / 3); // P13-14: remarks don't crowd out what happened
+    return (c.chronicle || [])
+      .slice()
+      .reverse()
+      .filter((e) => e.kind !== 'remark' || words-- > 0)
+      .slice(0, n);
+  }
 
   /** One line about a soldier on the roll: how they left, and their service. @param {HonourEntry} h */
   function honourText(h) {
@@ -381,6 +393,7 @@
       }
       s.chronicle.push(out);
     }
+    trim(s.chronicle);
     if (!s.chronicle.length) s.chronicle = blank();
     s.honour = blankHonour();
     const h = d?.honour;
@@ -410,5 +423,5 @@
   /** Save migration 6 → 7 (pure): an empty roll of honour, and a chronicle that begins now. @param {Record<string, any>} d */
   const migrate = (d) => ({ ...d, version: 7, chronicle: [{ day: Number.isFinite(d.day) && d.day >= 0 ? d.day : 0, kind: 'begun' }], honour: blankHonour() });
 
-  CL.chronicle = { CHRONICLE_MAX, HONOUR_MAX, NOTABLE_KILLS, MILESTONES_MAX, MILESTONES_KEEP, isMilestone, milestoneList, trim, snapshot, milestones, KINDS, HOW, blank, blankHonour, add, honour, quest, text, recent, honourText, standouts, sanitize, migrate };
+  CL.chronicle = { CHRONICLE_MAX, HONOUR_MAX, NOTABLE_KILLS, MILESTONES_MAX, MILESTONES_KEEP, REMARKS_KEEP, isMilestone, milestoneList, trim, snapshot, milestones, KINDS, HOW, blank, blankHonour, add, honour, quest, text, recent, honourText, standouts, sanitize, migrate };
 })(typeof window !== 'undefined' ? window : globalThis);

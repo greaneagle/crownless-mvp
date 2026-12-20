@@ -2011,10 +2011,11 @@
     const r = fn();
     if (r.ok) CL.save.write();
     else message(r.reason);
-    renderTrade();
+    renderTrade(r.said);
   }
 
-  function renderTrade() {
+  /** @param {{ name: string, text: string } | null} [said] a remark on the sale just made (P13-14): the panel covers the message line */
+  function renderTrade(said = null) {
     const c = CL.campaign;
     const T = CL.trade;
     const sid = c.world.location;
@@ -2024,8 +2025,8 @@
     $('#tradeHeader').textContent =
       `${c.gold} crowns · Cargo ${weight}/${cap} weight${slow ? ` (travel ${slow}% slower)` : ''}`;
     const talk = CL.news.marketTalk(c, sid);
-    $('#tradeTalk').textContent = talk ? `Market talk: ${talk}` : '';
-    $('#tradeTalk').classList.toggle('hidden', !talk);
+    $('#tradeTalk').textContent = [said ? `${said.name}: “${said.text}”` : '', talk ? `Market talk: ${talk}` : ''].filter(Boolean).join(' ');
+    $('#tradeTalk').classList.toggle('hidden', !talk && !said);
 
     const btn = (label, disabled, onClick) => {
       const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, disabled });

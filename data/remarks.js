@@ -7,7 +7,9 @@
  *   who       a companion id (data/companions.js), or 'soldier' (the longest-serving fit soldier)
  *   on        bandits_beaten, kingdom_attacked, toll_paid, toll_refused, caravan_saved, paid, unpaid
  *             (the retinue's events; toll_refused: Reavers wanting a toll sent off), battle_won,
- *             battle_lost, soldier_fell, place_reached, tourney
+ *             battle_lost, soldier_fell, place_reached, tourney, sold_gain, sold_loss (your own sale at a
+ *             market, a tenth or more over what the goods cost you, or under it: one word a visit),
+ *             road_quiet (a new day on the road, and nobody has spoken for three days)
  *   match     optional: the event's own facts. place_reached { place } (one place or a list),
  *             tourney { place, result: champion | final | out }, battle_won and battle_lost
  *             { kind: bandit | patrol | lord … }. A place may be a story role ('@home').
@@ -41,7 +43,11 @@
   L('soldier_fell2', 'soldier', 'soldier_fell', 'We buried {fallen} where the ground was soft. They would have liked the view.');
   L('soldier_paid', 'soldier', 'paid', 'Coin on time again. The lads noticed, captain.', { cooldown: 28 });
   L('soldier_unpaid', 'soldier', 'unpaid', 'No pay this week. The talk round the fire is getting sharp.');
-  L('soldier_town', 'soldier', 'place_reached', 'A roof and a hot meal. I could weep.', { cooldown: 10 });
+  L('soldier_town', 'soldier', 'place_reached', 'A roof and a hot meal. I could weep.', { cooldown: 28 });
+  L('soldier_town2', 'soldier', 'place_reached', 'Walls, a well and somebody else\u2019s cooking. That is all I ask of a place.', { cooldown: 28 });
+  L('soldier_town3', 'soldier', 'place_reached', 'New faces, same mud. Still, it is good to set the pack down.', { cooldown: 28 });
+  L('soldier_town4', 'soldier', 'place_reached', 'I hear the ale here is honest. I mean to find out, captain.', { cooldown: 28 });
+  L('soldier_town5', 'soldier', 'place_reached', 'They looked us over at the gate. We must look like trouble. I liked it.', { cooldown: 28 });
 
   // ---- Sigrun Ashfoot: blunt; raiders burned her steading ----
   L('sigrun_bandits', 'sigrun', 'bandits_beaten', 'One band fewer on the roads. Good. There are always more.');
@@ -157,6 +163,43 @@
   L('iacopo_on_mara', 'iacopo', 'battle_won', 'Mara saw them coming an hour before I did. Very unsettling. Very useful.', { when: { companion: 'mara', is: 'fit' }, cooldown: 14 });
   L('sigrun_on_livia', 'sigrun', 'soldier_fell', 'Livia did all she could for {fallen}. Tell her so. She will not believe it from me.', { when: { companion: 'livia', is: 'fit' }, cooldown: 10 });
   L('mara_on_sigrun', 'mara', 'toll_refused', 'Sigrun was ready to charge them. I think she is disappointed they ran.', { when: { companion: 'sigrun', is: 'fit' }, cooldown: 14 });
+
+  // ---- Trade and the quiet road (P13-14): a sale of your own, and days when nothing happens ----
+  L('soldier_sold', 'soldier', 'sold_gain', 'We guard a cart and the cart pays us. Best war I was ever in.', { cooldown: 28 });
+  L('soldier_sold2', 'soldier', 'sold_gain', 'Heavier going in than coming out, and the purse the other way round. Good.', { cooldown: 28 });
+  L('soldier_sold3', 'soldier', 'sold_gain', 'If this keeps up, captain, they will call us merchants. I have been called worse.', { cooldown: 28 });
+  L('soldier_loss', 'soldier', 'sold_loss', 'All that way to sell it for less. I will not tell the others if you do not.', { cooldown: 28 });
+  L('soldier_road', 'soldier', 'road_quiet', 'Days now, and not one blade drawn. I could learn to like this.', { cooldown: 28 });
+  L('soldier_road2', 'soldier', 'road_quiet', 'My boots have seen more of this realm than its lords have.', { cooldown: 28 });
+  L('soldier_road3', 'soldier', 'road_quiet', '{veteran} has started on the same three stories again. Please, captain, find us a town.', { cooldown: 28 });
+  L('soldier_road4', 'soldier', 'road_quiet', 'Quiet road. I keep waiting for the bad part, and it keeps not coming.', { cooldown: 28 });
+  L('iacopo_sold', 'iacopo', 'sold_gain', 'Bought low, sold high. Wars are fought for less, and usually by people who cannot count.', { cooldown: 28 });
+  L('iacopo_sold2', 'iacopo', 'sold_gain', 'That is a proper margin. My old paymaster would have wept, and then taxed it.', { cooldown: 28 });
+  L('iacopo_sold3', 'iacopo', 'sold_gain', 'You have the knack, captain. Never tell a buyer what you paid. Never tell me, either.', { cooldown: 28 });
+  L('iacopo_sold4', 'iacopo', 'sold_gain', 'A good sale is like a good shot. You wait, you breathe, and you do not look pleased.', { cooldown: 28 });
+  L('iacopo_loss', 'iacopo', 'sold_loss', 'We sold at a loss. I am told it builds character. I have never seen it build anything else.', { cooldown: 28 });
+  L('iacopo_loss2', 'iacopo', 'sold_loss', 'Next time we ask the price before we load the cart. I say this with love.', { cooldown: 28 });
+  L('iacopo_road', 'iacopo', 'road_quiet', 'No raiders, no tolls, no heroics. At last, a road run like a business.', { cooldown: 28 });
+  L('iacopo_road2', 'iacopo', 'road_quiet', 'I have been counting milestones. We owe the cobbler more than we owe anyone.', { cooldown: 28 });
+  L('iacopo_road3', 'iacopo', 'road_quiet', 'In Vessara they say a quiet road is only a debt not yet called in. Cheerful people.', { cooldown: 28 });
+  L('livia_sold', 'livia', 'sold_gain', 'Somebody here needed that more than the last town did. That is the part of trade I like.', { cooldown: 28 });
+  L('livia_sold2', 'livia', 'sold_gain', 'A fair sale, and nobody hurt. I wish all our days paid like this one.', { cooldown: 28 });
+  L('livia_loss', 'livia', 'sold_loss', 'So we lost a little coin. Somebody got a bargain today. Let them have it.', { cooldown: 28 });
+  L('livia_road', 'livia', 'road_quiet', 'I have not opened my satchel in days. Let us keep it that way.', { cooldown: 28 });
+  L('livia_road2', 'livia', 'road_quiet', 'There is feverfew along this verge. Give me a moment, {name}. It costs nothing but the stooping.', { cooldown: 28 });
+  L('livia_road3', 'livia', 'road_quiet', 'People wave at us now. They used to hide the children. It is a small thing, but I count it.', { cooldown: 28 });
+  L('sigrun_sold', 'sigrun', 'sold_gain', 'More coin than we came with, and no one had to bleed for it. Strange. Not bad.', { cooldown: 28 });
+  L('sigrun_sold2', 'sigrun', 'sold_gain', 'In the clans we trade fish for iron. You would do well there. You have the face for it.', { cooldown: 28 });
+  L('sigrun_loss', 'sigrun', 'sold_loss', 'A bad trade. A bad hunt is worse. We still have supper.', { cooldown: 28 });
+  L('sigrun_road', 'sigrun', 'road_quiet', 'Too quiet. Either the raiders have learned, or they are watching someone richer.', { cooldown: 28 });
+  L('sigrun_road2', 'sigrun', 'road_quiet', 'I slept through the night. The whole night. Do not tell Hrothgard I have gone soft.', { cooldown: 28 });
+  L('sigrun_road3', 'sigrun', 'road_quiet', 'Good walking. My grandmother said a road tells you things if you do not talk over it.', { cooldown: 28 });
+  L('mara_sold', 'mara', 'sold_gain', 'The old empire ran on wagons, not eagles. You understand that better than some emperors did.', { cooldown: 28 });
+  L('mara_sold2', 'mara', 'sold_gain', 'You sold well. Two people in that market were counting your coins. I was counting them.', { cooldown: 28 });
+  L('mara_loss', 'mara', 'sold_loss', 'The price was better elsewhere. I will ask on the road next time. People tell scouts things.', { cooldown: 28 });
+  L('mara_road', 'mara', 'road_quiet', 'No tracks but ours and the carters\u2019. This is what the roads were built for.', { cooldown: 28 });
+  L('mara_road2', 'mara', 'road_quiet', 'I look at the treeline every hour. Nothing. I will look again in an hour.', { cooldown: 28 });
+  L('mara_road3', 'mara', 'road_quiet', 'I used to ride this fast with bad news. It is pleasant to carry none.', { cooldown: 28 });
 
   C.remarks = R;
 })(typeof window !== 'undefined' ? window : globalThis);

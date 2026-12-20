@@ -10,7 +10,7 @@ const COMPANIONS = ['mara', 'sigrun', 'iacopo', 'livia'];
 
 /** Play one style and measure its voices. @param {string} style @param {number} days @param {number} seed */
 function measure(style, days, seed = 1) {
-  const said = []; // remarks: { id, who, day, text }
+  const said = []; // remarks: { id, on, who, day, text }
   const lords = []; // a lord's word on a deed of yours: the day
   let news = 0;
   let turns = 0; // news that ended with a local turn of phrase
@@ -23,7 +23,7 @@ function measure(style, days, seed = 1) {
       const local = Object.values(game.content.table('lore')).flatMap((l) => Object.values(l.turns));
       const log = game.diag.log;
       game.diag.log = (lvl, msg, d) => {
-        if (msg === 'Remark') said.push({ id: d.id, who: d.who, text: d.text, day: game.campaign.day });
+        if (msg === 'Remark') said.push({ id: d.id, on: String(d.on), who: d.who, text: d.text, day: game.campaign.day });
         if (msg === 'Regional news') {
           news++;
           if (local.some((t) => d.text.includes(t))) turns++;
@@ -37,7 +37,7 @@ function measure(style, days, seed = 1) {
       };
     },
     setup(game, c) {
-      c.gold += 8000; // wages for four companions as well as the company
+      c.gold += style === 'merchant' ? 500 : 8000; // wages for four companions as well as the company (P13-14: a rich merchant bot hardly trades)
       game.companion.join(c, 'mara');
       for (const id of COMPANIONS.slice(1)) game.retinue.join(c, id);
     },
@@ -45,6 +45,8 @@ function measure(style, days, seed = 1) {
   const c = CL.campaign;
   const by = {};
   for (const x of said) by[x.who] = (by[x.who] || 0) + 1;
+  const events = {};
+  for (const x of said) events[x.on] = (events[x.on] || 0) + 1;
   const daily = {};
   let twiceADay = 0;
   let twiceAWeek = 0;
@@ -73,6 +75,7 @@ function measure(style, days, seed = 1) {
     aWeek: Math.round((70 * said.length) / c.day) / 10,
     busiestDay: Math.max(0, ...Object.values(perDay)),
     by,
+    events,
     lines: Object.keys(last).length,
     mostSaid: `${most[0]} ×${most[1]}`,
     twiceADay,

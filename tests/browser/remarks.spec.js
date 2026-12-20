@@ -39,3 +39,27 @@ test('Remarks: a message said just after a remark (the toll paid) shows with it,
   });
   await expect(page.locator('#message')).toHaveText('You pay 20 crowns. The Road Reavers let you pass. Sigrun Ashfoot: “You paid them. Now they will buy more spears and do it to the next carter.”');
 });
+
+test('Remarks: a word on a good sale shows in the market, where the message line is covered (P13-14)', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  // Test setup: Iacopo with the company in Stonebridge, with a load bought cheaply elsewhere.
+  await game(page, (CL) => {
+    const c = CL.campaign;
+    const s = CL.content.get('settlements', 'stonebridge');
+    Object.assign(c.world, { x: s.mapX, y: s.mapY, location: 'stonebridge' });
+    CL.retinue.join(c, 'iacopo');
+    c.roster.length = 0;
+    const good = CL.trade.goods()[0].id;
+    c.cargo = { [good]: 4 };
+    c.cargoPaid = { [good]: 1 };
+    CL.ui.changeMode('trade');
+  });
+  await page.locator('#tradeGoods button:enabled', { hasText: 'Sell 1' }).first().click();
+  const talk = page.locator('#tradeTalk');
+  await expect(talk).toContainText('Iacopo Lanza: “Bought low, sold high.');
+  await talk.scrollIntoViewIfNeeded();
+  const box = await talk.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width + 1);
+  await page.screenshot({ path: `test-results/sale-${page.viewportSize().width}.png` });
+});
