@@ -1,3 +1,11 @@
+## v8.9.0 — The voices' validation (Phase 13, P13-V) · 2026-12-20
+
+### Changed
+- No companion or soldier repeats a line within a week. A few lines, on a fallen soldier or a missed wage, could come back after three or five days.
+
+### Under the hood
+- Every line of Phase 13 is checked by a test, and `scripts/voices.js` measures who speaks, how often, and what it takes of the save.
+
 ## v8.8.0 — Tournament scenes (Phase 13, P13-13) · 2026-12-20
 
 ### Added

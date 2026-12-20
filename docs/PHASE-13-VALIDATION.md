@@ -216,3 +216,31 @@ Taken on 2026-12-20 on the P13-13 branch.
 | Slow: `campaign-bots`, `remarks-bots`, `second-world`, `test-world`, `happenings-bots` | all 7 pass (3 min 40 s); the companions' remarks as before (136) |
 | Related browser specs, desktop and phone | 117 passed, 6 skipped, 1 failed (tourney, remarks, companion talk, lore, layout, settlement, training, nobles, archery, mounted, text size, retinue): `archery.spec.js:63`, out of arrows, desktop, known from P14-T, passed when run alone. The full suite was not run |
 | `npm run lint` | the 2 old warnings, 16 infos |
+
+## P13-V (8.9.0): the voices' validation
+
+Taken on 2026-12-20 on the P13-V branch; the story runs on `main` at 8.8.0 (the branch changes only how long twelve remarks rest).
+
+| Check | Result |
+|---|---|
+| `voices.test.js` (new, 3) | 861 lines: remarks 115, nobles 77, lore 64, the lists 35, talks 419, quests 47, towns 104; all known, cast and closed |
+| `gate-d-campaigns` (42 campaigns) and `origins` (5 × 6) | all 3 pass: every ending, stage and branch reached; 74 min, with other runs beside it (about 41 alone) |
+| Slow: `voices-bots` (new, 8 styles × 20 days), `remarks-bots`, `campaign-bots`, `second-world`, `test-world`, `happenings-bots` | all 15 pass (7 min 10 s) |
+| `npm test` | 1,344 pass |
+| Full browser suite (12.5 min) | 465 passed, 13 skipped, 6 failed. Gear ×2 and surgeon (phone) are the known ones. The battle benchmark (phone) passed alone. Fiefs ×2 was an old expectation: since P13-10 a lord passed over has a word after the grant's message; the test was updated and passes |
+| `npm run lint` | the 2 old warnings, 16 infos |
+
+180 days in each career style, seed 1, all four companions from the first day (`node scripts/voices.js`):
+
+| Style | Remarks | A week | Busiest day | Different lines | Save, KB | Voices, KB | Remarks in the chronicle (of 80) |
+|---|---|---|---|---|---|---|---|
+| hands-off | 279 | 10.8 | 4 | 53 | 176 | 7.6 | 38 |
+| presets | 210 | 8.2 | 3 | 40 | 194 | 7.9 | 43 |
+| expert | 273 | 10.6 | 4 | 54 | 218 | 9.0 | 49 |
+| landed | 221 | 8.6 | 3 | 40 | 205 | 7.3 | 41 |
+| ruler | 271 | 10.5 | 4 | 46 | 186 | 6.0 | 30 |
+| merchant | 43 | 1.7 | 2 | 6 | 143 | 6.5 | 43 (of 48) |
+| fighter | 246 | 9.6 | 3 | 53 | 203 | 7.4 | 39 |
+| noble | 280 | 10.9 | 4 | 57 | 213 | 7.8 | 39 |
+
+In every style: no speaker twice on a day, no line twice in a week, no word unfilled, never stuck, the save resumed. A lord spoke of the player's deeds at most once in a run. 16 to 25 of 90 news lines ended with a local turn of phrase.
