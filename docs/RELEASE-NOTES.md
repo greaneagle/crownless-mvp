@@ -1,3 +1,11 @@
+## v8.10.0 — Voices of trade, and a quieter chronicle (Phase 13, P13-14) · 2026-12-20
+
+### Added
+- Your companions and soldiers have something to say when you sell goods well or badly, on long quiet roads, and on reaching a town: 39 new lines.
+
+### Changed
+- The company chronicle keeps only the newest 15 remarks, so it tells what happened. The Journal's latest lines show at most five.
+
 ## v8.9.0 — The voices' validation (Phase 13, P13-V) · 2026-12-20
 
 ### Changed

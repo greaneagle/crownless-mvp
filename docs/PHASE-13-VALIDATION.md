@@ -244,3 +244,28 @@ Taken on 2026-12-20 on the P13-V branch; the story runs on `main` at 8.8.0 (the 
 | noble | 280 | 10.9 | 4 | 57 | 213 | 7.8 | 39 |
 
 In every style: no speaker twice on a day, no line twice in a week, no word unfilled, never stuck, the save resumed. A lord spoke of the player's deeds at most once in a run. 16 to 25 of 90 news lines ended with a local turn of phrase.
+
+## P13-14 (8.10.0): voices of trade, and a quieter chronicle
+
+Taken on 2026-12-20 on the P13-14 branch.
+
+| Check | Result |
+|---|---|
+| `npm test` | 1,348 pass |
+| Slow: `voices-bots` (8 styles × 20 days), `remarks-bots` | all 9 pass |
+| Browser: remarks, business, tourney (desktop and phone) | 20 pass |
+| `npm run lint` | the 2 old warnings, 16 infos |
+
+180 days, seed 1. The merchant with four companions, by the crowns given at the start:
+
+| Career | Own sales | Remarks a week | Different lines | Said most |
+|---|---|---|---|---|
+| merchant, +0 | 130 | 5.7 | 41 | 8 times |
+| merchant, +500 | 118 | 5.9 | 37 | 9 times |
+| merchant, +1,500 | 88 | 5.7 | 42 | 8 times |
+| merchant, no companions | 124 | 2.8 | 12 | 7 times |
+| expert | | 11.2 | 61 | 12 times |
+| hands-off | | 11.4 | 57 | 12 times |
+| noble | | 11.5 | 62 | 12 times |
+
+The chronicle held 15 remarks in each of the last three (38 to 49 before), and the voices took 4.3 to 4.4 KB of the save (7.6 to 9.0 before). `gate-d-campaigns` and the full browser suite were not run again: only remarks and the chronicle's list change.

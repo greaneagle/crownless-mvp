@@ -9,11 +9,17 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.10.0 (P13-14; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Buy goods in one market and sell them in another, with a companion along, then ride for some days without a fight | the word on a sale shows in the market and is easy to read; the new lines sound like the people who say them; they come often enough and not too often; the Journal's chronicle tells what happened, with a few remarks among it. |
+
 **For 8.9.0 (P13-V; M10, the owner's checks at the end):**
 
 | Run | What to look for |
 |---|---|
-| Play a long campaign with two or more companions, on desktop and partly on the phone | the voices feel like people and not a feed; they speak often enough and not too often; nothing grows stale; the chronicle still tells the company's story beside the remarks; a trading life is not too quiet. The lists below for 8.1.0 to 8.8.0 can be done in the same play. |
+| Play a long campaign with two or more companions, on desktop and partly on the phone | the voices feel like people and not a feed; they speak often enough and not too often; nothing grows stale; the chronicle still tells the company's story beside the remarks; a trading life is not too quiet. The lists for 8.1.0 to 8.8.0 and 8.10.0 can be done in the same play. |
 
 **For 8.8.0 (P13-13; part of M10, the owner's checks at the end):**
 
