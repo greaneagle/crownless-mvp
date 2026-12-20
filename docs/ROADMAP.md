@@ -262,6 +262,7 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
     - ✅ (8.5.0) P13-10 Nobles' voices: 77 lines by motive: greetings, farewells, answers to requests beside the reasons, war and peace, and rising or falling in their eyes
     - ✅ (8.6.0) P13-11 Regional lore and town voices: eight lands with a history, customs and a saying on the Journal's Lore page, regional greetings in the walkable towns, and local turns of phrase in the news
     - ✅ (8.7.0) P13-12 Short adventures: six authored errands, one in each kingdom, of three or four stages, found through a villager or the capital's innkeeper
+    - ✅ (8.8.0) P13-13 Tournament scenes: your rival's words before and after a bout, a lord in the stands, and a companion's word on the result screen
   - ✅ (7.6.1) P14-00 Phase 14's baseline: the Stonebridge art lab landed, traced vector records allowed and guarded (D-P14a), the Original look's screenshots and timings
   - ✅ (7.7.0) P14-01 The appearance contract and the art setting: the look kept in the painted look's ids (hair, beard, face, expression, markings), drawn unchanged by today's art; Settings → Art on the device, with one resolver
   - ✅ (7.8.0) P14-02 Painted figures in town: the V02 figure for every townsperson and the hero by Settings → Art; every hair style, beard and headwear in four facings; Maren's coif from data; the same positions, collision and Talk targets in either setting

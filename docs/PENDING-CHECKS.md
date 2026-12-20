@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.8.0 (P13-13; part of M10, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Enter two or three tournaments with a companion along, until you meet your rival | the rival's words before and after suit how things stand between you, the lord in the stands sounds like themself, and the result screen reads well on the phone. |
+
 **For 8.7.0 (P13-12; part of M10, the owner's checks at the end):**
 
 | Run | What to look for |

@@ -203,3 +203,16 @@ Taken on 2026-12-20 on the P13-12 branch.
 | `gate-d-campaigns` | not run: about 41 minutes, needs the owner's yes; P13-V runs it |
 | Related browser specs, desktop and phone | 119 passed, 1 skipped (adventures, lore, settlement, layout, world map, companion talk, retinue, opening, remarks, training, happenings); the full suite was not run |
 | `npm run lint` | the 2 old warnings, 16 infos |
+
+## P13-13 (8.8.0): tournament scenes
+
+Taken on 2026-12-20 on the P13-13 branch.
+
+| Check | Result |
+|---|---|
+| `tourney.test.js` (4 new) | a tournament played to its end: rival, lord and companion, each once; a rival made and met again, the lines in turn; no speech when you give up; the lord is really there; every line there and its own; the content checks' errors |
+| `tourney.spec.js` (1 new), desktop and phone | the rival's word on the board; rival, lord and companion on the result screen |
+| `npm test` | 1,341 pass |
+| Slow: `campaign-bots`, `remarks-bots`, `second-world`, `test-world`, `happenings-bots` | all 7 pass (3 min 40 s); the companions' remarks as before (136) |
+| Related browser specs, desktop and phone | 117 passed, 6 skipped, 1 failed (tourney, remarks, companion talk, lore, layout, settlement, training, nobles, archery, mounted, text size, retinue): `archery.spec.js:63`, out of arrows, desktop, known from P14-T, passed when run alone. The full suite was not run |
+| `npm run lint` | the 2 old warnings, 16 infos |

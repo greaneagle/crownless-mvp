@@ -1,3 +1,10 @@
+## v8.8.0 — Tournament scenes (Phase 13, P13-13) · 2026-12-20
+
+### Added
+- Your tournament rival has a word for you before and after a bout, and so does anyone who becomes your rival.
+- When your tournament ends, a lord in the stands says what they thought of it, if one is in town.
+- Sigrun, Iacopo, Livia and Mara each have something to say whether you win, lose the final or go out early. It now shows on the result screen.
+
 ## v8.7.0 — Short adventures (Phase 13, P13-12) · 2026-12-20
 
 ### Added
