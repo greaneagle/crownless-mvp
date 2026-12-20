@@ -252,3 +252,22 @@ test('P12-22: milestones are kept for the campaign; routine lines fold first; th
   assert.equal(Ch.text(back.chronicle.at(-1)), 'Fell in the semi-final of the tournament at Harrowgate to Hal.');
   assert.equal(Ch.milestoneList(back).length, Ch.milestoneList(c).length);
 });
+
+test('P13-14: remarks stay beside the history: the newest few kept, at most a third of the latest lines', () => {
+  const { CL, c } = company();
+  const Ch = CL.chronicle;
+  for (let i = 0; i < 40; i++) {
+    Ch.add(c, { day: i, kind: 'deserted', id: i, name: `N${i}` });
+    for (let k = 0; k < 2; k++) Ch.add(c, { day: i, kind: 'remark', who: 'soldier', name: 'Wat', text: `Word ${i}.${k}` });
+  }
+  const said = () => c.chronicle.filter((e) => e.kind === 'remark');
+  assert.equal(said().length, Ch.REMARKS_KEEP);
+  assert.equal(said().at(-1).text, 'Word 39.1', 'the newest stay');
+  assert.equal(c.chronicle.filter((e) => e.kind === 'deserted').length, 40, 'nothing that happened made way');
+  const latest = Ch.recent(c, 15);
+  assert.equal(latest.length, 15);
+  assert.equal(latest.filter((e) => e.kind === 'remark').length, 5);
+  assert.equal(latest[0].text, 'Word 39.1', 'newest first');
+  const back = CL.save.sanitize(plain(c));
+  assert.equal(back.chronicle.filter((e) => e.kind === 'remark').length, Ch.REMARKS_KEEP);
+});

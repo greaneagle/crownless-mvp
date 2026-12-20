@@ -973,3 +973,58 @@ test('P13-07: the content checks know every word, placeholder and event', () => 
   ]) assert.ok(errors.some((e) => want.test(e)), `${want} in ${errors.join(' | ')}`);
   assert.ok(!errors.some((e) => /r_lord_ok/.test(e)), errors.join(' | '));
 });
+
+test('P13-14: a word on your own sale: a gain or a loss, one a visit, after the word on arriving', () => {
+  const { CL, c } = wordsGame();
+  const S = CL.story;
+  CL.retinue.join(c, 'iacopo');
+  const on = (id) => CL.content.table('remarks')[id]?.on;
+  const ids = () => Object.keys(c.story.remarks.said);
+  S.emit('enter', { settlement: 'stonebridge' }, c);
+  assert.equal(ids().length, 1, 'a word on arriving');
+  const good = CL.trade.goods()[0].id;
+  // Test setup: goods that cost a crown each sell at a gain; then goods that cost a fortune.
+  c.cargo = { [good]: 6 };
+  c.cargoPaid = { [good]: 1 };
+  const r = CL.trade.sell(c, 'stonebridge', good, 2);
+  assert.equal(r.ok, true);
+  assert.equal(on(r.said.id), 'sold_gain');
+  assert.equal(CL.trade.sell(c, 'stonebridge', good, 2).said, null, 'one word a visit, however many sales');
+  c.day += 1;
+  c.cargoPaid = { [good]: 900 };
+  assert.equal(on(CL.trade.sell(c, 'stonebridge', good, 1).said.id), 'sold_loss');
+  c.day += 1;
+  c.cargoPaid = {};
+  assert.equal(CL.trade.sell(c, 'stonebridge', good, 1).said, null, 'goods that cost nothing are no trade');
+  c.cargo = {};
+  const stock = { [good]: 2 };
+  assert.equal(CL.trade.sell(c, 'stonebridge', good, 1, { hold: stock, by: 'Merchant' }).said, null, 'nor is the hired merchant’s sale');
+});
+
+test('P13-14: a quiet road: someone speaks on a new day, only after three days of silence', () => {
+  const { CL, c } = wordsGame();
+  const S = CL.story;
+  CL.game.mode = 'map';
+  c.world.location = null;
+  c.story.remarks = { said: {}, by: {}, at: 10 };
+  c.day = 12.1;
+  assert.equal(S.roadDay(c, 11.9), null, 'two days of silence');
+  c.day = 13.4;
+  assert.equal(S.roadDay(c, 13.2), null, 'the same day');
+  c.day = 14.1;
+  c.world.location = 'stonebridge';
+  assert.equal(S.roadDay(c, 13.9), null, 'not in a town');
+  c.world.location = null;
+  const r = S.roadDay(c, 13.9);
+  assert.equal(CL.content.table('remarks')[r.id].on, 'road_quiet');
+  c.day = 15.1;
+  assert.equal(S.roadDay(c, 14.9), null, 'silence starts again');
+});
+
+test('P13-14: between lines never said, the speaker silent longest goes first', () => {
+  const { CL, c } = wordsGame();
+  CL.retinue.join(c, 'sigrun');
+  CL.retinue.join(c, 'iacopo');
+  c.story.remarks = { said: {}, by: { soldier: 8, sigrun: 5, iacopo: 7 }, at: 8 };
+  assert.equal(CL.story.remark(c, 'battle_won').who, 'sigrun');
+});

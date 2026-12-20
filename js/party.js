@@ -432,6 +432,7 @@
     CL.claims?.tick(camp); // a claim on land your liege's crown holds becomes a grant offered to you (P8-08)
     CL.training?.tick(camp);
     CL.news.tick(camp); // a regional news line every couple of days
+    CL.story.roadDay(camp, from); // P13-14: a word on a quiet road
     return healed;
   }
 
