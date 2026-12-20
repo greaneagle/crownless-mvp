@@ -8,6 +8,8 @@
  *   nodes    id → { text, cycle?, services?, options: [{ text, if?, do?, next?, quest? }] }
  *            text: a string, or a list of strings / { if, text }; all matching entries are joined
  *            (with cycle: one per visit, rotating). An option without `next` ends the talk.
+ *            The panel puts the words in quotes; a node that tells as well as speaks writes its own “…”
+ *            round every spoken part (P13-12).
  *            services: false hides the speaker's shop/recruit/tavern menu on that node. */
 (function (root) {
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
@@ -1154,7 +1156,7 @@
             { text: 'Here are the sixty.', if: { gold: 60 }, do: [{ set: 'iacopo_orsola', to: 'paid' }, { gold: -60 }, { loyalty: 'iacopo', by: 10 }, { complete: 'sq_iacopo_orsola' }, { give: 'mail_mittens' }], next: 'paid' }
           ]
         },
-        truth: { services: false, text: ['He tells her. A quarter of an hour, and then you turned them round, she says. My nephew was one of the thirty-one, you foolish man. I have waited all this time to thank you, and you crossed the street.', 'There is no debt. There has not been a debt since he came home. Take these, they were made for a captain. And come in, the pair of you. There is soup.'], options: [{ text: 'Thank you, Donna Orsola.' }] },
+        truth: { services: false, text: ['He tells her. “A quarter of an hour, and then you turned them round,” she says. “My nephew was one of the thirty-one, you foolish man. I have waited all this time to thank you, and you crossed the street.', 'There is no debt. There has not been a debt since he came home. Take these, they were made for a captain. And come in, the pair of you. There is soup.”'], options: [{ text: 'Thank you, Donna Orsola.' }] },
         paid: { services: false, text: ['Struck out. There. Now that we are done with crowns: my nephew was one of the thirty-one, Captain Lanza. He has two girls. You might have asked.', 'Take these, they were made for an officer, and I have no other use for them. Stay for soup. That was never on the bill.'], options: [{ text: 'We’d be glad to.' }] }
       }
     },
@@ -1168,14 +1170,374 @@
       nodes: {
         desk: {
           services: false,
-          text: ['A grey officer looks up from a long roll, and then looks again. Corvo. Medic, second cohort. Absent three years.', 'I ought to call the guard. Give me a reason not to.'],
+          text: ['A grey officer looks up from a long roll, and then looks again. “Corvo. Medic, second cohort. Absent three years.', 'I ought to call the guard. Give me a reason not to.”'],
           options: [
             { text: 'Let her speak, Tribune.', do: [{ set: 'livia_tribune', to: 'spoke' }, { stage: 'sq_livia_tribune_home', quest: 'sq_livia_tribune' }, { note: 'Livia told Varro why she left. He struck out her name.', quest: 'sq_livia_tribune' }], next: 'spoke' },
             { text: 'She’s with my company. I vouch for her.', if: { renown: 40 }, do: [{ set: 'livia_tribune', to: 'vouched' }, { stage: 'sq_livia_tribune_home', quest: 'sq_livia_tribune' }, { note: 'Varro took your word, and struck out Livia’s name.', quest: 'sq_livia_tribune' }], next: 'vouched' }
           ]
         },
-        spoke: { services: false, text: ['She does not raise her voice. She tells him about the village, the grain, and which men she was told to bandage first. It takes a long time, and he does not interrupt.', 'I signed that order, he says at last. I thought it was about grain. He draws a line through her name and writes beside it, in full: discharged, with honour. Go home, Corvo. Tell your mother the hens are welcome.'], options: [{ text: 'Come, Livia.' }] },
-        vouched: { services: false, text: ['I have heard your name, captain. It is worth something on this road. He draws a line through hers. Discharged.', 'Livia does not move. You signed the order for that village, she says. I wanted you to know someone remembered it. He looks at the roll for some time. So do I, he says. Go home, Corvo.'], options: [{ text: 'Come, Livia.' }] }
+        spoke: { services: false, text: ['She does not raise her voice. She tells him about the village, the grain, and which men she was told to bandage first. It takes a long time, and he does not interrupt.', '“I signed that order,” he says at last. “I thought it was about grain.” He draws a line through her name and writes beside it, in full: discharged, with honour. “Go home, Corvo. Tell your mother the hens are welcome.”'], options: [{ text: 'Come, Livia.' }] },
+        vouched: { services: false, text: ['“I have heard your name, captain. It is worth something on this road.” He draws a line through hers. “Discharged.”', 'Livia does not move. “You signed the order for that village,” she says. “I wanted you to know someone remembered it.” He looks at the roll for some time. “So do I,” he says. “Go home, Corvo.”'], options: [{ text: 'Come, Livia.' }] }
+      }
+    },
+
+    // ---- P13-12: six short adventures, one in each kingdom (data/quests.js `sq_cups` to `sq_letter`). Each
+    // begins with someone in a village (`adv_…`), whom the capital's innkeeper speaks of (data/town_hubs.js);
+    // each can be refused, asked for again, or given up (`left`). None appears during the opening.
+
+    // Valedorn: a veteran asks for help.
+    adv_osric: {
+      id: 'adv_osric',
+      speaker: 'Old Osric',
+      place: 'oakford',
+      tag: 'Old soldier',
+      visible: { not: { quest: 'q0', is: 'active' } },
+      start: [{ if: { quest: 'sq_cups', stage: 'sq_cups_home' }, node: 'home' }, { if: { quest: 'sq_cups', is: 'active' }, node: 'waiting' }, { if: { quest: 'sq_cups', is: 'done' }, node: 'after' }, { if: { quest: 'sq_cups', is: 'failed' }, node: 'left' }, 'sq_cups_offer'],
+      nodes: {
+        sq_cups_offer: {
+          services: false,
+          text: ['Sit. No, not there, that one is Wat’s. Twelve of us held the ford in the old king’s war. Each harvest we met and drank to it: twelve cups, then nine, then five. Last year I drank alone, and I did not care for it.', 'Two are still living. Perrin in Ashby, who does not answer. Dame Edith in Fernley, who has never forgiven him. My leg will not carry me that far. Would you ask them to come?'],
+          options: [{ text: 'I’ll ask them.', do: [{ start: 'sq_cups' }] }, { text: 'I’ve no time for old wars.' }]
+        },
+        waiting: { services: false, text: ['Twelve cups, washed and set. There is no hurry. Well. There is a little.'], options: [{ text: 'I’ll see to it.' }, { text: 'I can’t see this through.', do: [{ fail: 'sq_cups' }], next: 'left' }] },
+        left: { services: false, text: ['You told me to my face. That is more than Perrin did. Go well.'], options: [{ text: 'Good health, Osric.' }] },
+        home: {
+          services: false,
+          text: ['They were here before you. Perrin told it himself, standing up, with his hat off. I said we knew. I said we had known since that same night, and nobody could think how to tell him.', 'Edith threw the bread at him. Then she sat down beside him and asked for it back. Here, this cup is yours. It was Wat’s. He would have moved up for you.'],
+          options: [{ text: 'To the twelve.', do: [{ complete: 'sq_cups' }], next: 'after' }]
+        },
+        after: { services: false, text: ['Three cups next harvest. Four, if your road comes this way.'], options: [{ text: 'Keep one for me.' }] }
+      }
+    },
+    adv_perrin: {
+      id: 'adv_perrin',
+      speaker: 'Perrin Smith',
+      place: 'ashby',
+      tag: 'Smith',
+      visible: { quest: 'sq_cups', stage: 'sq_cups_perrin' },
+      start: 'door',
+      nodes: {
+        door: {
+          services: false,
+          text: ['Osric sent you. Did he say twelve of us held the ford? It was eleven. I ran. I was nineteen, and I ran until dark, and in the morning they had won.', 'Nobody has ever said a word to me about it. Thirty years. I would almost rather they had.'],
+          options: [
+            { text: 'Then say it yourself. Go and tell them.', next: 'tell' },
+            { text: 'He still sets a cup for you.', next: 'cup' }
+          ]
+        },
+        tell: { services: false, text: ['Stand up and say it. God help me. Yes. Tell Edith first, so she has time to find something to throw.'], options: [{ text: 'I’ll tell her.', do: [{ stage: 'sq_cups_edith', quest: 'sq_cups' }, { note: 'Perrin ran from the ford. He will come and say so.', quest: 'sq_cups' }] }] },
+        cup: { services: false, text: ['“Still? Every year?” He goes to wash his hands, and he is a long time about it. “Tell Edith I am coming,” he says. “She ought to be warned.”'], options: [{ text: 'I’ll tell her.', do: [{ stage: 'sq_cups_edith', quest: 'sq_cups' }, { note: 'Osric sets a cup for Perrin every year. Perrin will come.', quest: 'sq_cups' }] }] }
+      }
+    },
+    adv_edith: {
+      id: 'adv_edith',
+      speaker: 'Dame Edith',
+      place: 'fernley',
+      tag: 'Old knight',
+      gender: 'female',
+      visible: { quest: 'sq_cups', stage: 'sq_cups_edith' },
+      start: 'gate',
+      nodes: {
+        gate: {
+          services: false,
+          text: ['Perrin is coming? To Oakford? I have had a speech ready for that man for thirty years.'],
+          options: [{ text: 'How does it go?', next: 'speech' }, { text: 'He was nineteen.', next: 'nineteen' }]
+        },
+        speech: { services: false, text: ['It goes: you ran, and Wat took your place in the line, and Wat died in it. It is a good speech. I have never got to the end of it. Tell Osric three cups.'], options: [{ text: 'Three cups.', do: [{ stage: 'sq_cups_home', quest: 'sq_cups' }, { note: 'Edith will come too. She is bringing a speech.', quest: 'sq_cups' }] }] },
+        nineteen: { services: false, text: ['So was I. So was Wat, who took his place in the line and died in it. I have been angry since I was nineteen, and I am tired of being the only one still at that ford. Tell Osric three cups.'], options: [{ text: 'Three cups.', do: [{ stage: 'sq_cups_home', quest: 'sq_cups' }, { note: 'Edith will come too. She is tired of being angry.', quest: 'sq_cups' }] }] }
+      }
+    },
+
+    // Aurelian: an absurd bit of bureaucracy.
+    adv_gaius: {
+      id: 'adv_gaius',
+      speaker: 'Gaius Pollo',
+      place: 'redfield',
+      tag: 'Farmer, deceased',
+      visible: { not: { quest: 'q0', is: 'active' } },
+      start: [{ if: { quest: 'sq_pollo', stage: 'sq_pollo_home' }, node: 'home' }, { if: { quest: 'sq_pollo', is: 'active' }, node: 'waiting' }, { if: { quest: 'sq_pollo', is: 'done' }, node: 'after' }, { if: { quest: 'sq_pollo', is: 'failed' }, node: 'left' }, 'sq_pollo_offer'],
+      nodes: {
+        sq_pollo_offer: {
+          services: false,
+          text: ['You can see me? Good. That is more than the province can. The roll says I died last spring. I wrote to say I had not, and they wrote back that the dead may not petition.', 'They still want my taxes. Would you go to the record hall in Calvinum and tell them I am alive? They might believe a stranger.'],
+          options: [{ text: 'I’ll vouch for you.', do: [{ start: 'sq_pollo' }] }, { text: 'My condolences.' }]
+        },
+        waiting: { services: false, text: ['Still dead, I am afraid. The goat does not mind. The neighbours have started speaking well of me, which is worse.'], options: [{ text: 'Bear up.' }, { text: 'I can’t see this through.', do: [{ fail: 'sq_pollo' }], next: 'left' }] },
+        left: { services: false, text: ['No, no. I understand. One should not get mixed up with the dead.'], options: [{ text: 'Rest in peace, Gaius.' }] },
+        home: {
+          services: false,
+          text: ['Signed! Let me see. Death reported by… oh. Oh, she never. And I wrote to the province about it. For a year.', 'Now then. If I send this in, I am alive, and I owe tax. If I do not, I am a free man, and a dead one.'],
+          options: [
+            { text: 'Be alive. Then go and eat your soup.', do: [{ set: 'pollo', to: 'alive' }, { complete: 'sq_pollo' }], next: 'alive' },
+            { text: 'Stay dead. Go and eat your soup anyway.', do: [{ set: 'pollo', to: 'dead' }, { complete: 'sq_pollo' }], next: 'dead' }
+          ]
+        },
+        alive: { services: false, text: ['You are right. A man should be alive for soup. Here, for your trouble. Take it now: tomorrow I am a taxpayer.'], options: [{ text: 'Long life, Gaius.' }] },
+        dead: { services: false, text: ['A dead man, walking to Tessaro for soup. Do you know, I feel ten years younger. Here, for your trouble. I was never here.'], options: [{ text: 'Who was?' }] },
+        after: { services: false, text: [{ if: { flag: 'pollo', is: 'alive' }, text: 'Alive, with a certificate! It has my name spelled wrong. We have decided to leave it.' }, { if: { flag: 'pollo', is: 'dead' }, text: 'A letter came from the province. It offers me its sympathy, and a discount.' }], options: [{ text: 'Give Marcia my best.' }] }
+      }
+    },
+    adv_sabina: {
+      id: 'adv_sabina',
+      speaker: 'Clerk Sabina',
+      place: 'calvinum',
+      tag: 'Clerk of the rolls',
+      role: 'official',
+      gender: 'female',
+      visible: { quest: 'sq_pollo', stage: 'sq_pollo_hall' },
+      start: 'desk',
+      nodes: {
+        desk: {
+          services: false,
+          text: ['Pollo, Gaius. Deceased. And you say he is not. I see. Does he have a certificate?'],
+          options: [{ text: 'A certificate of being alive?', next: 'form' }, { text: 'If he’s dead, he can’t owe tax.', next: 'tax' }]
+        },
+        form: { services: false, text: ['It is the same form as for a death, with a line through it. Only the person who reported the death may draw the line. That was the widow: Marcia Pollo, now of Tessaro.', 'Here it is. Four pages. The third is blank on purpose. Please do not write on it. People do.'], options: [{ text: 'I’ll find the widow.', do: [{ stage: 'sq_pollo_widow', quest: 'sq_pollo' }, { note: 'A death is only corrected by whoever reported it: Marcia Pollo, the widow.', quest: 'sq_pollo' }] }] },
+        tax: { services: false, text: ['She puts down her pen. “Please do not say that in this building. There are eleven hundred dead men paying in this district, and we are building a bridge with it.', 'Take this form to the widow, Marcia Pollo, in Tessaro. She reported him, so she may correct him. And you and I never spoke.”'], options: [{ text: 'I was never here.', do: [{ stage: 'sq_pollo_widow', quest: 'sq_pollo' }, { note: 'The clerk would like it settled quietly. The widow, Marcia Pollo, must sign.', quest: 'sq_pollo' }] }] }
+      }
+    },
+    adv_marcia: {
+      id: 'adv_marcia',
+      speaker: 'Marcia Pollo',
+      place: 'tessaro',
+      tag: 'Widow, in a way',
+      gender: 'female',
+      visible: { quest: 'sq_pollo', stage: 'sq_pollo_widow' },
+      start: 'kitchen',
+      nodes: {
+        kitchen: {
+          services: false,
+          text: ['Alive? Of course he is alive. We quarrelled, I came to my sister’s, and I reported him dead so that he would come and argue about it. He never could leave a wrong form alone.', 'And he wrote to the province. He wrote to the province, and not to me.'],
+          options: [{ text: 'He doesn’t know it was you.', next: 'reads' }, { text: 'Sign it, and come home.', next: 'sign' }]
+        },
+        reads: { services: false, text: ['No. He has never read past the first line of anything. There: signed. And under it, see, I have written that the soup is at noon. Let us find out if he reads that far.'], options: [{ text: 'I’ll see that he does.', do: [{ stage: 'sq_pollo_home', quest: 'sq_pollo' }, { note: 'Marcia signed. The soup is at noon.', quest: 'sq_pollo' }] }] },
+        sign: { services: false, text: ['I will sign it. I will not come home with you. He can ask me himself, in person, alive. Tell him the soup is at noon, and that I make enough for two. I always have.'], options: [{ text: 'I’ll tell him.', do: [{ stage: 'sq_pollo_home', quest: 'sq_pollo' }, { note: 'Marcia signed. She makes enough soup for two.', quest: 'sq_pollo' }] }] }
+      }
+    },
+
+    // Hrothmark: a village emergency.
+    adv_yrsa: {
+      id: 'adv_yrsa',
+      speaker: 'Yrsa',
+      place: 'eldmoor',
+      tag: 'Headwoman',
+      gender: 'female',
+      visible: { not: { quest: 'q0', is: 'active' } },
+      start: [{ if: { quest: 'sq_store', stage: 'sq_store_home' }, node: 'home' }, { if: { quest: 'sq_store', is: 'active' }, node: 'waiting' }, { if: { quest: 'sq_store', is: 'done' }, node: 'after' }, { if: { quest: 'sq_store', is: 'failed' }, node: 'left' }, 'sq_store_offer'],
+      nodes: {
+        sq_store_offer: {
+          services: false,
+          text: ['They came in the last storm and emptied the store. Thirty sacks. We are sixty here, and I can count. So can the children, which is worse.', 'They went toward Ulfstead with sledges, and sledges leave a track. Will you go after them?'],
+          options: [{ text: 'I’ll bring it back.', do: [{ start: 'sq_store' }] }, { text: 'I can’t help you.' }]
+        },
+        waiting: { services: false, text: ['We are on one bowl a day. The old ones say they are not hungry. They all say it at the same time.'], options: [{ text: 'Hold on.' }, { text: 'I can’t see this through.', do: [{ fail: 'sq_store' }], next: 'left' }] },
+        left: { services: false, text: ['Then I will ask Hrothgard, and wait, and count again. At least you said so.'], options: [{ text: 'Warm hands to you.' }] },
+        home: {
+          services: false,
+          text: [
+            { if: { flag: 'store', is: 'all' }, text: 'Thirty sacks. We will see the spring. And you saw the others, then. The ones who knocked.' },
+            { if: { flag: 'store', is: 'ten' }, text: 'Twenty sacks, and ten for the ones who knocked. It will be thin, but we will see the spring.' },
+            { if: { flag: 'store', is: 'bring' }, text: 'There are eleven strange children in my hall, eating my porridge, and the man who robbed me is mending my roof.' },
+            'No door in the Mark may be barred in a storm. I know the law. I heard them knocking, and I counted our sacks, and I barred it.',
+            { if: { flag: 'store', is: 'all' }, text: 'I will take them six sacks myself. I want them to see my face.' },
+            { if: { flag: 'store', is: 'ten' }, text: 'You kept the law for me, stranger. I will not need telling twice.' },
+            { if: { flag: 'store', is: 'bring' }, text: 'One fire is warmer than two. I have said it all my life without listening.' }
+          ],
+          options: [{ text: 'Keep the fire lit.', do: [{ complete: 'sq_store' }], next: 'after' }]
+        },
+        after: { services: false, text: ['There is no bar on that door now. We burned it. It was good dry oak.'], options: [{ text: 'Warm hands to you, Yrsa.' }] }
+      }
+    },
+    adv_asgeir: {
+      id: 'adv_asgeir',
+      speaker: 'Asgeir',
+      tag: 'Raider',
+      start: 'sledges',
+      nodes: {
+        sledges: {
+          services: false,
+          text: ['The last man standing throws down his axe. Behind the sledges there are women, and children, eleven of them, eating raw grain out of their hands.', '“Our steading burned,” he says. “We knocked at Eldmoor first. They barred the door. It was blowing so hard that we had to find the door by feel.”'],
+          options: [
+            { text: 'The grain goes back. All of it.', next: 'all' },
+            { text: 'Keep ten sacks. The rest goes back.', next: 'ten' },
+            { text: 'Load up. You’re all coming to Eldmoor.', next: 'bring' }
+          ]
+        },
+        all: { services: false, text: ['He nods. He does not argue. “May the little ones finish,” he asks, “what is in their hands?”'], options: [{ text: 'Let them finish.', do: [{ set: 'store', to: 'all' }, { stage: 'sq_store_home', quest: 'sq_store' }, { note: 'The whole store goes back. The raiders had knocked at Eldmoor first.', quest: 'sq_store' }] }] },
+        ten: { services: false, text: ['“Ten,” he says. He says it again, to be sure of it. Then he helps you load the rest.'], options: [{ text: 'Find a roof before the next storm.', do: [{ set: 'store', to: 'ten' }, { stage: 'sq_store_home', quest: 'sq_store' }, { note: 'Ten sacks stayed with the raiders. They had knocked at Eldmoor first.', quest: 'sq_store' }] }] },
+        bring: { services: false, text: ['“To Eldmoor? They will not open.” He looks at you, and at the children. Then he takes the rope of the first sledge and puts it over his own shoulder.'], options: [{ text: 'They’ll open.', do: [{ set: 'store', to: 'bring' }, { stage: 'sq_store_home', quest: 'sq_store' }, { note: 'The raiders and their children are pulling the sledges back to Eldmoor.', quest: 'sq_store' }] }] }
+      }
+    },
+
+    // The Vessaro League: an odd merchant.
+    adv_fabrizio: {
+      id: 'adv_fabrizio',
+      speaker: 'Fabrizio Quill',
+      place: 'marenna',
+      tag: 'Seller of winds',
+      role: 'merchant',
+      visible: { not: { quest: 'q0', is: 'active' } },
+      start: [{ if: { quest: 'sq_wind', stage: 'sq_wind_back' }, node: 'back' }, { if: { quest: 'sq_wind', stage: 'sq_wind_dinner' }, node: 'hat' }, { if: { quest: 'sq_wind', is: 'active' }, node: 'waiting' }, { if: { quest: 'sq_wind', is: 'done' }, node: 'after' }, { if: { quest: 'sq_wind', is: 'failed' }, node: 'left' }, 'sq_wind_offer'],
+      nodes: {
+        sq_wind_offer: {
+          services: false,
+          text: ['Winds! Fresh winds, stopped with wax! A breeze for the washing, a gale for the brave. You are smiling. They all smile, until they are becalmed.', 'I have an order for Pellio: one jar of fair wind, for Nerina at the net sheds. Five crowns, paid. Will you carry it? Do not open it. If it rattles, that is the wind.'],
+          options: [{ text: 'I’ll carry your wind.', do: [{ start: 'sq_wind' }] }, { text: 'I’ve wind enough.' }]
+        },
+        waiting: { services: false, text: ['Is it delivered? It must be this month’s. She has one every month. She is a very good customer.'], options: [{ text: 'It’s on its way.' }, { text: 'I can’t see this through.', do: [{ fail: 'sq_wind' }], next: 'left' }] },
+        left: { services: false, text: ['No hard feelings. The wind goes where it likes, and so do its carriers.'], options: [{ text: 'Fair wind, Fabrizio.' }] },
+        back: {
+          services: false,
+          text: ['“Stale? My wind?” He breaks the wax. Inside is a piece of paper. It says: “You may stop paying for my nets now. Dinner is at sundown. Bring the jar, I need it for pickles.”', 'He reads it three times. “She knew,” he says. “How long has she known?”'],
+          options: [{ text: 'Since the first jar, I think.', next: 'since' }, { text: 'Ask her at dinner.', next: 'ask' }]
+        },
+        since: { services: false, text: ['And she paid me, every month. Five crowns. I wrote them down as income. Ride with me, will you? Alone, I would turn back at the first milestone.'], options: [{ text: 'Get your hat.', do: [{ stage: 'sq_wind_dinner', quest: 'sq_wind' }] }] },
+        ask: { services: false, text: ['At dinner. With my hat in my hands, and nothing to sell. Ride with me, will you? Alone, I would turn back at the first milestone.'], options: [{ text: 'Get your hat.', do: [{ stage: 'sq_wind_dinner', quest: 'sq_wind' }] }] },
+        hat: { services: false, text: ['I have the hat. I have the jar. I am almost certain that I have the legs. After you, captain.'], options: [{ text: 'To Pellio.' }, { text: 'Go on without me.', do: [{ fail: 'sq_wind' }], next: 'left' }] },
+        after: { services: false, text: ['I have left the wind trade. It is pickles now. They are dreadful. She has bought every jar.'], options: [{ text: 'A very good customer.' }] }
+      }
+    },
+    adv_nerina: {
+      id: 'adv_nerina',
+      speaker: 'Nerina',
+      place: 'pellio',
+      tag: 'Net-maker',
+      gender: 'female',
+      visible: { quest: 'sq_wind', stage: 'sq_wind_jar' },
+      start: 'sheds',
+      nodes: {
+        sheds: {
+          services: false,
+          text: ['Ah, my wind. He has sent me one a month since his brother did not come home. I was married to the brother. I pay five crowns a jar, and there are always ten inside.', 'He thinks I believe it is the wind that rattles.'],
+          options: [{ text: 'Why not tell him you know?', next: 'why' }, { text: 'I heard it rattle too. Strong wind.', next: 'strong' }]
+        },
+        why: { services: false, text: ['Because then it is charity, and I would have to say no. This way he is only a bad merchant and I am only a foolish customer. But the nets pay now. Take him this jar, and say the last wind was stale.'], options: [{ text: 'Stale. I’ll tell him.', do: [{ stage: 'sq_wind_back', quest: 'sq_wind' }, { note: 'There is money in Fabrizio’s jars. Nerina has always known.', quest: 'sq_wind' }] }] },
+        strong: { services: false, text: ['She laughs until she has to sit down. “You will do,” she says. “The nets pay now, so it is time somebody stopped this. Take him this jar, and say the last wind was stale.”'], options: [{ text: 'Stale. I’ll tell him.', do: [{ stage: 'sq_wind_back', quest: 'sq_wind' }, { note: 'There is money in Fabrizio’s jars. Nerina has always known.', quest: 'sq_wind' }] }] }
+      }
+    },
+
+    // Ostrand: a local mystery.
+    adv_ketil: {
+      id: 'adv_ketil',
+      speaker: 'Ketil',
+      place: 'thornby',
+      tag: 'Fisher',
+      visible: { not: { quest: 'q0', is: 'active' } },
+      start: [{ if: { quest: 'sq_answer', stage: 'sq_answer_home' }, node: 'home' }, { if: { quest: 'sq_answer', is: 'active' }, node: 'waiting' }, { if: { quest: 'sq_answer', is: 'done' }, node: 'after' }, { if: { quest: 'sq_answer', is: 'failed' }, node: 'left' }, 'sq_answer_offer'],
+      nodes: {
+        sq_answer_offer: {
+          services: false,
+          text: ['We call the names of the drowned from the cliff, at midwinter. I call mine every night. Arn. He was my son. It is foolish, and nobody here has ever said so.', 'Nine nights ago, somebody answered. From below, in the dark. I do not dare go and look. Would you?'],
+          options: [{ text: 'I’ll find out who it is.', do: [{ start: 'sq_answer' }] }, { text: 'Let it be, old man.' }]
+        },
+        waiting: { services: false, text: ['It answered again last night. I said good night to it. I did not know what else to do.'], options: [{ text: 'I’ll find out.' }, { text: 'I can’t see this through.', do: [{ fail: 'sq_answer' }], next: 'left' }] },
+        left: { services: false, text: ['Perhaps you are right. Perhaps it is better to have an answer, and not ask whose.'], options: [{ text: 'Good night, Ketil.' }] },
+        home: {
+          services: false,
+          text: ['He looks past you, at the boy, for a long time. “You are not him,” he says. “No,” says Eskil. “I am sorry.”', '“You answered every night? Even in the rain?” Ketil is already taking off his coat.'],
+          options: [{ text: 'He thought somebody ought to.', next: 'somebody' }, { text: 'He has no one to go home to.', next: 'bed' }]
+        },
+        somebody: { services: false, text: ['“So did I,” says Ketil. He puts the coat round the boy. “Come in, the pair of you. There is fish. There is always too much fish.”'], options: [{ text: 'We’d be glad to.', do: [{ complete: 'sq_answer' }] }] },
+        bed: { services: false, text: ['“There is a bed,” says Ketil. “It has been made up for six years. It may as well be slept in.” He puts the coat round the boy, and does up the buttons.'], options: [{ text: 'Good night to you both.', do: [{ complete: 'sq_answer' }] }] },
+        after: { services: false, text: ['I still call him, most nights. Eskil stands with me. After the name we wait a moment, and then one of us says: supper.'], options: [{ text: 'Well met, Ketil.' }] }
+      }
+    },
+    adv_runa: {
+      id: 'adv_runa',
+      speaker: 'Runa',
+      place: 'thornby',
+      tag: 'Net-mender',
+      gender: 'female',
+      visible: { quest: 'sq_answer', stage: 'sq_answer_ask' },
+      start: 'nets',
+      nodes: {
+        nets: {
+          services: false,
+          text: ['So he told you. We have all heard it. It answers every name, not only Arn’s. I tried my aunt’s, and my aunt never answered anyone in her life.', 'And the dead do not cook. Three nights now I have smelled mutton on the north wind, from False Light Cove.'],
+          options: [
+            { text: 'Then it’s somebody living.', do: [{ stage: 'sq_answer_cove', quest: 'sq_answer' }, { note: 'The voice answers to any name, and there is mutton cooking at False Light Cove.', quest: 'sq_answer' }] },
+            { text: 'Wreckers, with a new kind of lamp.', do: [{ stage: 'sq_answer_cove', quest: 'sq_answer' }, { note: 'Wreckers used to lure ships with lights. A voice would do as well.', quest: 'sq_answer' }] }
+          ]
+        }
+      }
+    },
+    adv_eskil: {
+      id: 'adv_eskil',
+      speaker: 'Eskil',
+      tag: 'Ship’s boy',
+      start: 'ring',
+      nodes: {
+        ring: {
+          services: false,
+          text: ['A boy of fourteen or so, roped to a mooring ring, hoarse as a crow. “I am not Arn,” he says at once. “I am Eskil. They took me off a salt boat. They said if I answered the names, somebody would come down to look.', 'Nobody came. I went on anyway. He sounded so sorry. I thought somebody ought to answer.”'],
+          options: [{ text: 'Come up. He should meet you.', next: 'meet' }, { text: 'You can go home now, Eskil.', next: 'go' }]
+        },
+        meet: { services: false, text: ['The one who calls Arn? I know his voice better than my own. Will he be angry that it was only me?'], options: [{ text: 'No. He won’t.', do: [{ stage: 'sq_answer_home', quest: 'sq_answer' }, { note: 'The voice was Eskil, a ship’s boy. He answered because somebody ought to.', quest: 'sq_answer' }] }] },
+        go: { services: false, text: ['“There was only the boat,” he says. He rubs his wrists. “Could I see him first? The one who calls Arn? I would like to know what he looks like.”'], options: [{ text: 'Come on, then.', do: [{ stage: 'sq_answer_home', quest: 'sq_answer' }, { note: 'The voice was Eskil, a ship’s boy. He would like to see who was calling.', quest: 'sq_answer' }] }] }
+      }
+    },
+
+    // The Saltreach League: a lost letter.
+    adv_pia: {
+      id: 'adv_pia',
+      speaker: 'Pia the Packer',
+      place: 'marlow',
+      tag: 'Salt packer',
+      gender: 'female',
+      visible: { not: { quest: 'q0', is: 'active' } },
+      start: [{ if: { quest: 'sq_letter', is: 'active' }, node: 'waiting' }, { if: { quest: 'sq_letter', is: 'done' }, node: 'after' }, { if: { quest: 'sq_letter', is: 'failed' }, node: 'left' }, 'sq_letter_offer'],
+      nodes: {
+        sq_letter_offer: {
+          services: false,
+          text: ['I broke open an old barrel, twenty years in the cellar, and under the salt there was a letter. Dry as the day it was sealed. Salt keeps everything.', 'It says: Lena, the blue door, Tidewell. I would take it myself, but the pans do not wait. Somebody was waiting for this once. Would you?'],
+          options: [{ text: 'I’ll find the blue door.', do: [{ start: 'sq_letter' }] }, { text: 'It’s twenty years too late.' }]
+        },
+        waiting: { services: false, text: ['Did you find her? I keep thinking of it, under all that salt. I have started looking in every barrel.'], options: [{ text: 'Not done yet.' }, { text: 'I can’t see this through.', do: [{ fail: 'sq_letter' }], next: 'left' }] },
+        left: { services: false, text: ['Leave it with me. It has waited twenty years. It can wait until the next honest face.'], options: [{ text: 'Sun on your pans, Pia.' }] },
+        after: { services: false, text: ['Eighteen of them! And the one in my barrel. I have told everybody. I have told some people twice.'], options: [{ text: 'It’s worth telling twice.' }] }
+      }
+    },
+    adv_lena: {
+      id: 'adv_lena',
+      speaker: 'Lena',
+      place: 'tidewell',
+      tag: 'Panner',
+      gender: 'female',
+      visible: { any: [{ quest: 'sq_letter', stage: 'sq_letter_door' }, { quest: 'sq_letter', stage: 'sq_letter_box' }] },
+      start: [{ if: { quest: 'sq_letter', stage: 'sq_letter_box' }, node: 'box' }, 'door'],
+      nodes: {
+        door: {
+          services: false,
+          text: ['“The door? It has been green for years.” She looks at the letter, and she does not take it. “That is Bram’s hand. He went to Pennick for work and never wrote. I was so angry that I painted the door.”'],
+          options: [{ text: 'Read it to her.', next: 'read' }, { text: 'Some letters are best left shut.', next: 'shut' }]
+        },
+        shut: { services: false, text: ['Twenty years ago I would have said so too. My eyes are no good for small writing now. Read it. Please.'], options: [{ text: 'Read it to her.', next: 'read' }] },
+        read: { services: false, text: ['“Lena,” it says. “There is work here, and a house with a window on the sea. Come at the salt fair. If you do not come I will understand, and I will ask again next year. Bram.”', 'She is quiet for some time. “Find out if he did,” she says. “Find out if he asked again.”'], options: [{ text: 'I’ll go to Pennick.', do: [{ stage: 'sq_letter_pennick', quest: 'sq_letter' }, { note: 'Bram asked Lena to come to Pennick. She never knew.', quest: 'sq_letter' }] }] },
+        box: {
+          services: false,
+          text: ['“Eighteen,” she says. She counts them with her thumb, and then she counts them again. “Tell me about him.”'],
+          options: [{ text: 'He asked again. Every year.', next: 'again' }, { text: 'He had a daughter, and he laughed a lot.', next: 'laughed' }]
+        },
+        again: { services: false, text: ['“And I was across the bay, being angry.” She laughs, and then it is not quite laughing. “Here, take this. I put it by for the fare to Pennick, the first year. Now sit, and read me the next one.”'], options: [{ text: 'Dear Lena…', do: [{ complete: 'sq_letter' }] }] },
+        laughed: { services: false, text: ['Good. I am glad. I had that too, you know. Here, take this. I put it by for the fare to Pennick, the first year. I think I will go and see that window. But sit a while first, and read me the next one.'], options: [{ text: 'Dear Lena…', do: [{ complete: 'sq_letter' }] }] }
+      }
+    },
+    adv_nella: {
+      id: 'adv_nella',
+      speaker: 'Nella',
+      place: 'pennick',
+      tag: 'Carter',
+      gender: 'female',
+      visible: { quest: 'sq_letter', stage: 'sq_letter_pennick' },
+      start: 'step',
+      nodes: {
+        step: {
+          services: false,
+          text: ['“Bram was my father. He died two winters ago, in his chair, by the window. Did you say Lena? With the blue door? Wait.”', 'She comes back with a box. “He wrote one every salt fair. Eighteen. He never sent them. He said she had not answered the first, and it would be rude to press.”'],
+          options: [{ text: 'She never got the first.', next: 'never' }, { text: 'Was he happy?', next: 'happy' }]
+        },
+        never: { services: false, text: ['“Oh,” she says, and sits down on the step. “Oh, the two of them.” She holds out the box. “Take it to her. I always wondered who she was.”'], options: [{ text: 'I’ll take it to her.', do: [{ stage: 'sq_letter_box', quest: 'sq_letter' }, { note: 'Bram wrote every salt fair, and sent none of them. His daughter gave you the box.', quest: 'sq_letter' }] }] },
+        happy: { services: false, text: ['He was. He had us, and he laughed a lot. One evening a year he was quiet, and we let him be. Take her the box. She ought to know what he was like.'], options: [{ text: 'I’ll take it to her.', do: [{ stage: 'sq_letter_box', quest: 'sq_letter' }, { note: 'Bram was happy, and quiet one evening a year. His daughter gave you the box.', quest: 'sq_letter' }] }] }
       }
     }
   };

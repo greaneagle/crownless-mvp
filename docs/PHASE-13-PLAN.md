@@ -449,13 +449,33 @@ Warmth and dry humour, never undercutting a loss.
 
 ---
 
-### P13-12 · Short adventures (M–L) — 8.7.0, six adventures, about 90 lines
+### P13-12 · Short adventures (M–L) — 8.7.0, six adventures, about 90 lines; ✅ Done in 8.7.0
 
 **Outcome.** One authored adventure in each kingdom, each three or four stages with the existing interpreter, found through a townsperson or a world event: a lost letter, an odd merchant, a village emergency, a veteran asking for help, a local mystery, and an absurd bit of bureaucracy. Each can be refused or left; none blocks the main story.
 
 **Tests.** Each adventure walked through by the story bot; `gate-d` stays green.
 
 **Brief.** Start from `data/quests.js` (`sq_wagon` as the pattern), `data/dialogue.js`, `js/story.js`.
+
+**Done (2026-12-20).** Six adventures, 101 lines (the plan said about 90), on the existing interpreter with no new words in it. Their people are the dialogues `adv_…`, in villages.
+
+| Adventure | Where it begins | What it is |
+|---|---|---|
+| *Twelve Cups* (Valedorn) | Old Osric, Oakford | A veteran wants his last two comrades at his table; one of them ran. Ashby, Fernley, home |
+| *The Late Gaius Pollo* (Aurelian) | Gaius Pollo, Redfield | A man is dead by the province's roll, and is still taxed. Calvinum, Tessaro, home; he may stay dead |
+| *The Winter Store* (Hrothmark) | Yrsa, Eldmoor | Raiders took the winter grain; a small fight, then you decide about the grain |
+| *A Jar of Fair Wind* (the Vessaro League) | Fabrizio Quill, Marenna | A seller of winds has one faithful customer. Pellio, back, and Pellio for dinner |
+| *Someone Answers* (Ostrand) | Ketil, Thornby | A voice answers the names of the drowned; a small fight at False Light Cove |
+| *Salt Keeps Everything* (the Saltreach League) | Pia the Packer, Marlow | A letter twenty years in a barrel. Tidewell, Pennick, Tidewell |
+
+- **Found** in the village's Talk to list, or from the innkeeper in the streets of the kingdom's capital, who speaks of it first on a visit until you take it. None shows while the opening runs.
+- **Refused or left:** a refusal can be taken back later; once taken, the giver lets you give it up, with no loss of standing, and it is then over. Nothing in the main story refers to them.
+- **Pay:** at most 40 crowns, 6 renown, 40 XP and 8 standing.
+- **Choices** change what people say, not the pay.
+- **Small additions:** a townsperson's line may be `{ if, text }` (`js/town.js`), a stage's `mark` may name a place or site by id (it had to be a role), both checked; the help says innkeepers know who needs help.
+- **Speech and telling:** the talk panel put every line in quotes, also where a line tells what someone does. A node may now mark its own speech (`js/ui.js`); the adventures do, and Donna Orsola's and Tribune Varro's talks (P13-09) and the freed driver's read right with it.
+- **The story bot** leaves the adventures' people alone, so Gate D still measures the main story. `gate-d-campaigns` itself (about 41 minutes) was not run: it needs the owner's yes, and P13-V runs it.
+- **Tests:** `tests/adventures.test.js` (new, 8), `tests/browser/adventures.spec.js` (new, desktop and phone); the errand, town and content-check tests and two helpers updated.
 
 ---
 

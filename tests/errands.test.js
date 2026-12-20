@@ -34,10 +34,13 @@ function say(CL, who, ...picks) {
 const status = (CL, c, id) => CL.story.questStatus(c, id);
 const stage = (CL, c, id) => CL.story.state(c).quests[id]?.stage;
 
+// P13-12's short adventures, walked through in tests/adventures.test.js.
+const ADVENTURES = ['sq_cups', 'sq_pollo', 'sq_store', 'sq_wind', 'sq_answer', 'sq_letter'];
+
 test('every errand is optional (side: true), offered by someone you know, and can be turned down', () => {
   const { CL } = loadGame();
   const errands = Object.values(CL.content.table('quests')).filter((q) => q.side);
-  assert.deepEqual(errands.map((q) => q.id).sort(), ['sq_border', 'sq_homecoming', 'sq_iacopo', 'sq_iacopo_orsola', 'sq_larders', 'sq_lights', 'sq_livia', 'sq_livia_tribune', 'sq_mara_post', 'sq_pass', 'sq_planned', 'sq_sigrun', 'sq_sigrun_torch', 'sq_timber', 'sq_venture', 'sq_wagon']);
+  assert.deepEqual(errands.map((q) => q.id).filter((id) => !ADVENTURES.includes(id)).sort(), ['sq_border', 'sq_homecoming', 'sq_iacopo', 'sq_iacopo_orsola', 'sq_larders', 'sq_lights', 'sq_livia', 'sq_livia_tribune', 'sq_mara_post', 'sq_pass', 'sq_planned', 'sq_sigrun', 'sq_sigrun_torch', 'sq_timber', 'sq_venture', 'sq_wagon']);
   for (const q of errands) {
     const t = CL.content.table('dialogue')[q.giver];
     const offer = Object.entries(t.nodes).find(([id, n]) => id.startsWith('sq_') && (n.options || []).some((o) => (o.do || []).some((e) => e.start === q.id)));

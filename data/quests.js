@@ -574,6 +574,111 @@
         }
       ],
       rewards: { renown: 5, xp: 40 }
+    },
+
+    // ---- P13-12: six short adventures, one in each kingdom. Each begins with someone in a village (their
+    // dialogue, `adv_…`), can be refused or given up, and pays no more than a contract. Two have a small fight.
+
+    // Valedorn: a veteran asks for help.
+    sq_cups: {
+      id: 'sq_cups',
+      title: 'Twelve Cups',
+      giver: 'adv_osric',
+      side: true,
+      summary: 'Old Osric of Oakford wants the last of his company at his table again. One of them has not answered in thirty years.',
+      stages: [
+        { id: 'sq_cups_perrin', journal: 'Ask Perrin Smith in Ashby, in the far west, to come to Osric’s table.', mark: 'ashby' },
+        { id: 'sq_cups_edith', journal: 'Tell Dame Edith in Fernley that Perrin is coming.', mark: 'fernley' },
+        { id: 'sq_cups_home', journal: 'Go back to Old Osric in Oakford.', mark: 'oakford' }
+      ],
+      rewards: { renown: 5, xp: 40, rep: { valedorn: 8 } }
+    },
+    // Aurelian: an absurd bit of bureaucracy.
+    sq_pollo: {
+      id: 'sq_pollo',
+      title: 'The Late Gaius Pollo',
+      giver: 'adv_gaius',
+      side: true,
+      summary: 'Gaius Pollo of Redfield is dead, by the province’s roll. He would like it corrected.',
+      stages: [
+        { id: 'sq_pollo_hall', journal: 'Tell the record hall in Calvinum that Gaius Pollo is alive.', mark: 'calvinum' },
+        { id: 'sq_pollo_widow', journal: 'Take the form to the widow, Marcia Pollo, in Tessaro.', mark: 'tessaro' },
+        { id: 'sq_pollo_home', journal: 'Take the signed form to Gaius Pollo in Redfield.', mark: 'redfield' }
+      ],
+      rewards: { gold: 30, renown: 3, xp: 40, rep: { aurelian: 8 } }
+    },
+    // Hrothmark: a village emergency.
+    sq_store: {
+      id: 'sq_store',
+      title: 'The Winter Store',
+      giver: 'adv_yrsa',
+      side: true,
+      summary: 'Raiders took all of Eldmoor’s winter grain in a storm. Sixty people are waiting for it.',
+      stages: [
+        {
+          id: 'sq_store_track',
+          journal: 'Follow the sledge track from Eldmoor toward Ulfstead Hold, and win back the grain.',
+          band: { template: 'highland_raiders', tag: 'sq_store_raiders', name: 'Sledge Raiders', between: ['eldmoor', 'ulfstead_hold'], along: 0.4, troops: { reaver: 3, looter: 3 }, camp: true, text: 'Sledges drawn up in a ring, with a little smoke behind them. The men who come out to meet you are thin, and they mean it.' },
+          on: [{ event: 'battle', match: { win: true, tag: 'sq_store_raiders' }, do: [{ stage: 'sq_store_sledges' }, { note: 'The sledge raiders are beaten.' }] }]
+        },
+        { id: 'sq_store_sledges', journal: 'Decide what becomes of the grain.', scene: 'adv_asgeir' },
+        { id: 'sq_store_home', journal: 'Go back to Yrsa in Eldmoor.', mark: 'eldmoor' }
+      ],
+      rewards: { gold: 40, renown: 6, xp: 40, rep: { hrothmark: 8 } }
+    },
+    // The Vessaro League: an odd merchant.
+    sq_wind: {
+      id: 'sq_wind',
+      title: 'A Jar of Fair Wind',
+      giver: 'adv_fabrizio',
+      side: true,
+      summary: 'Fabrizio Quill of Marenna sells wind by the jar. He has one regular customer.',
+      stages: [
+        { id: 'sq_wind_jar', journal: 'Take the jar of fair wind to Nerina in Pellio. Do not open it.', mark: 'pellio' },
+        { id: 'sq_wind_back', journal: 'Take Nerina’s jar to Fabrizio in Marenna. The last wind was stale.', mark: 'marenna' },
+        {
+          id: 'sq_wind_dinner',
+          journal: 'Ride with Fabrizio to Pellio. He is expected for dinner.',
+          mark: 'pellio',
+          on: [{ event: 'enter', match: { settlement: 'pellio' }, do: [{ note: 'Fabrizio turned back twice, and arrived in time for dinner.' }, { complete: 'sq_wind' }, { food: 6 }, { message: 'Fabrizio turns back twice on the way. Then the door opens, and there is a place laid for you as well. You leave with a sack of leftovers.' }] }]
+        }
+      ],
+      rewards: { gold: 25, renown: 4, xp: 40, rep: { vessaro: 8 } }
+    },
+    // Ostrand: a local mystery.
+    sq_answer: {
+      id: 'sq_answer',
+      title: 'Someone Answers',
+      giver: 'adv_ketil',
+      side: true,
+      summary: 'Ketil of Thornby calls his drowned son’s name from the cliff every night. Now somebody answers.',
+      stages: [
+        { id: 'sq_answer_ask', journal: 'Ask Runa the net-mender in Thornby what she has heard.', mark: 'thornby' },
+        {
+          id: 'sq_answer_cove',
+          journal: 'Find the voice at False Light Cove, up the coast from Thornby.',
+          mark: 'false_light_cove',
+          band: { template: 'coast_wreckers', tag: 'sq_answer_wreckers', name: 'Cove Wreckers', near: 'false_light_cove', troops: { reaver: 2, looter: 4 }, camp: true, text: 'Nets hung over the mouth of a cave, and mutton on a spit. From somewhere behind the fire a hoarse voice calls: here, I am here.' },
+          on: [{ event: 'battle', match: { win: true, tag: 'sq_answer_wreckers' }, do: [{ stage: 'sq_answer_voice' }, { note: 'The wreckers at the cove are beaten. Somebody is still in the cave.' }] }]
+        },
+        { id: 'sq_answer_voice', journal: 'See who was answering.', scene: 'adv_eskil' },
+        { id: 'sq_answer_home', journal: 'Take Eskil to Ketil in Thornby.', mark: 'thornby' }
+      ],
+      rewards: { gold: 40, renown: 6, xp: 40, rep: { ostrand: 8 } }
+    },
+    // The Saltreach League: a lost letter.
+    sq_letter: {
+      id: 'sq_letter',
+      title: 'Salt Keeps Everything',
+      giver: 'adv_pia',
+      side: true,
+      summary: 'A letter lay twenty years in a barrel of salt. It is for Lena, at the blue door in Tidewell.',
+      stages: [
+        { id: 'sq_letter_door', journal: 'Take the letter to Lena, at the blue door in Tidewell, on the far southern coast.', mark: 'tidewell' },
+        { id: 'sq_letter_pennick', journal: 'Find out in Pennick if Bram ever asked again.', mark: 'pennick' },
+        { id: 'sq_letter_box', journal: 'Take Bram’s box of letters to Lena in Tidewell.', mark: 'tidewell' }
+      ],
+      rewards: { gold: 25, renown: 4, xp: 40, rep: { saltreach: 8 } }
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -477,14 +477,14 @@ test('P13-01: content checks name a bad guide point, hold, mark or volunteers', 
     title: 'Bad',
     giver: 'story_elder',
     stages: [
-      { id: 'a', journal: 'x', guide: { text: 'Tap it.', point: '#nowhere' }, hold: { place: '@moon', text: '' }, mark: 'oakford', volunteers: { troop: 'dragon', n: 0, fee: 'free' } },
+      { id: 'a', journal: 'x', guide: { text: 'Tap it.', point: '#nowhere' }, hold: { place: '@moon', text: '' }, mark: 'atlantis', volunteers: { troop: 'dragon', n: 0, fee: 'free' } },
       { id: 'b', journal: 'x', guide: { text: 'Talk.', point: '@dragon' }, mark: '@giver' },
       { id: 'c', journal: 'x', guide: { text: 'Fine.', point: '@hideout' }, mark: '@hideout', hold: { place: '@start', text: 'Stay.', until: { soldiers: 3 } }, volunteers: { troop: '@crown', n: 3, fee: 'giver' } },
     ],
   };
   const errors = [];
   CL.story.validate(C, (e) => errors.push(e));
-  for (const want of [/bad\.a: guide points at unknown #nowhere/, /bad\.a: hold needs a known place, not @moon/, /bad\.a: hold needs text/, /bad\.a: mark needs a place role, not oakford/, /bad\.a: volunteers need a troop/, /bad\.a: volunteers need a number/, /bad\.a: volunteers' fee/, /bad\.b: guide points at unknown @dragon/, /bad\.b: mark needs a place role, not @giver/]) {
+  for (const want of [/bad\.a: guide points at unknown #nowhere/, /bad\.a: hold needs a known place, not @moon/, /bad\.a: hold needs text/, /bad\.a: mark needs a known place, not atlantis/, /bad\.a: volunteers need a troop/, /bad\.a: volunteers need a number/, /bad\.a: volunteers' fee/, /bad\.b: guide points at unknown @dragon/, /bad\.b: mark needs a known place, not @giver/]) {
     assert.ok(
       errors.some((e) => want.test(e)),
       `${want} in ${errors.join(' | ')}`,

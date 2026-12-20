@@ -12,7 +12,8 @@
  *                  are in the town, so the story can cast them (CL.town.cast). Every hub has an
  *                  innkeeper, a merchant, a recruiter and an elder or official.
  *   npcs[].lines:  what they say (one is picked each time you talk; the first on a visit after a greeting in
- *                  their land's way, data/lore.js, P13-11)
+ *                  their land's way, data/lore.js, P13-11). One written { if, text } is a word of something
+ *                  to do (P13-12): while its condition holds, it is what they say first on a visit
  *   npcs[].tag:    short title shown under their feet
  *   npcs[].visible: optional story condition for appearing at all (js/story.js vocabulary)
  *   npcs[].short:  the name the story calls them by ('Maren'), for those it casts (P10-04)
@@ -111,6 +112,7 @@
           y: 228,
           action: 'tavern',
           lines: [
+            { if: { quest: 'sq_cups', is: 'unstarted' }, text: 'Old Osric in Oakford has twelve cups on his table and nobody to fill them. If you pass, knock. He will not ask.' }, // P13-12
             'A bed, a bowl and a fire. Sit, rest your feet.',
             'Merchants say the Eastwatch road is thick with reavers this season.',
             'The notice by my door has paid work, if your sword wants feeding.',
@@ -208,6 +210,7 @@
           y: 305,
           action: 'tavern',
           lines: [
+            { if: { quest: 'sq_pollo', is: 'unstarted' }, text: 'There is a farmer in Redfield who died last spring. He was in here yesterday, complaining about it.' }, // P13-12
             'Nine miles from the old milestone, and the wine is older still.',
             'Legion men drink here. Mind your tongue about the emperor.',
             'A bed upstairs, a bath out back. Both cost the same.',
@@ -309,6 +312,7 @@
           y: 315,
           action: 'tavern',
           lines: [
+            { if: { quest: 'sq_store', is: 'unstarted' }, text: 'Eldmoor’s winter store was emptied in the storm. Every sack. Somebody with a sword should go up there.' }, // P13-12
             'Mead, mutton and a seat by the fire. Snow off your boots first.',
             'The skalds sing of the old jarls here every winter night.',
             'When the passes close, every sword in Hrothgard drinks at my tables.',
@@ -409,6 +413,7 @@
           y: 235,
           action: 'tavern',
           lines: [
+            { if: { quest: 'sq_wind', is: 'unstarted' }, text: 'There is a man in Marenna who sells wind by the jar. He has a regular customer. I cannot say which of them worries me more.' }, // P13-12
             'The lamp in my window brings the boats home. And their thirsty crews.',
             'Wine from the hills, fish from the bay. Sit where you can see the sea.',
             'The League pays its captains well, and they spend it here.',
@@ -730,6 +735,7 @@
           y: 445,
           action: 'tavern',
           lines: [
+            { if: { quest: 'sq_answer', is: 'unstarted' }, text: 'They call their dead from the cliff at Thornby. This month, folk say, something called back.' }, // P13-12
             'Shut the door, the wind comes off the sea like a blade. Soup is hot.',
             'The king’s men say Saltreach will pay for the last raid. They always say that.',
             'You can hear the waves from every bed. Some guests even sleep.',
@@ -835,6 +841,7 @@
           y: 198,
           action: 'tavern',
           lines: [
+            { if: { quest: 'sq_letter', is: 'unstarted' }, text: 'Pia in Marlow found a letter in a barrel of salt, twenty years old and never opened. She is asking who rides to Tidewell.' }, // P13-12
             'Everything here tastes of salt, even the wine. You get used to it.',
             'The panners drink at dusk. Sit near the door if you dislike singing.',
             'The League sends its pikemen through every month. They empty my cellar.',

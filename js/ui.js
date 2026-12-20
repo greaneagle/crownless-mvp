@@ -75,7 +75,7 @@
     if (mode === 'talk') {
       const t = g.talk;
       // P10-08 (reference 05): the speaker's own name, and what they are beneath it.
-      return { title: t.npc.name, sub: t.npc.tag || null, text: `“${t.line}”`, button: null };
+      return { title: t.npc.name, sub: t.npc.tag || null, text: t.conv && t.line.includes('“') ? t.line : `“${t.line}”`, button: null }; // P13-12: a line that is part telling marks its own speech
     }
     if (mode === 'journal') {
       return { title: 'JOURNAL', text: '', button: 'Back' };

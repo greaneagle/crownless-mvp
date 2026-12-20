@@ -92,6 +92,10 @@ function oldMarch(content) {
   C.dialogue = Object.fromEntries(Object.entries(C.dialogue).filter(([, t]) => !t.place || t.place[0] === '@' || settlements[t.place])); // '@role': the story's cast (P10-04)
   C.dialogue = Object.fromEntries(Object.entries(C.dialogue).filter(([, t]) => !t.companion || !C.companions[t.companion]?.home || settlements[C.companions[t.companion].home])); // P13-09: a missing companion's scenes
   C.quests = Object.fromEntries(Object.entries(C.quests).filter(([, q]) => C.dialogue[q.giver]));
+  // P13-12: the short adventures ride all over the realm: none here, nor their people, nor the word of them.
+  C.quests = Object.fromEntries(Object.entries(C.quests).filter(([, q]) => !q.giver.startsWith('adv_')));
+  C.dialogue = Object.fromEntries(Object.entries(C.dialogue).filter(([id]) => !id.startsWith('adv_')));
+  for (const h of Object.values(C.town_hubs)) for (const n of h.npcs) if (n.lines) n.lines = n.lines.filter((l) => typeof l === 'string');
   C.companions = Object.fromEntries(Object.entries(C.companions).filter(([, m]) => !m.home || settlements[m.home])); // P7-06: the wider world's companions
   C.remarks = Object.fromEntries(Object.entries(C.remarks || {}).filter(([, r]) => (r.who === 'soldier' || C.companions[r.who]) && (!r.when?.companion || C.companions[r.when.companion]) && [r.match?.place ?? []].flat().every((p) => settlements[p]))); // P13-07: and their words (P13-08: about places here)
   return C;
