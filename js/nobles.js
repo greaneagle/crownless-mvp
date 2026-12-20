@@ -1355,6 +1355,7 @@
     VOICE_KINDS,
     voice,
     coldTo,
+    voiceOf, // P13-13: a lord in the stands
     greeting,
     farewell,
     entry,

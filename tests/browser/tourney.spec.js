@@ -138,3 +138,38 @@ test('P11-19: the archery contest: no bow, no entry and no fee; with one, shoot 
   await waitMode(page, 'result');
   await expect(page.locator('#result')).toContainText(/^You scored \d+ \(\d+ hits\); .+ scored \d+\./);
 });
+
+test('P13-13: the people of the lists: your rival on the board, then rival, lord and companion on the result screen', async ({ page }) => {
+  const card = await openFormat(page, 'stonebridge', 'lists');
+  // Test setup: Livia with the company, and a final against your rival, who is ahead.
+  await game(page, (CL) => {
+    const c = CL.campaign;
+    CL.retinue.join(c, 'livia');
+    const o = CL.tourney.openAt(c, 'stonebridge');
+    c.tourney.rival = { name: 'Osbert Pike', culture: 'valedorn', skill: 1, from: 'stonebridge', beatYou: 1, beaten: 0 };
+    o.fighters[6] = { name: 'Osbert Pike', culture: 'valedorn', skill: 1.5, rival: true };
+    for (let i = 3; i < 6; i++) o.fighters[i].skill = 1e-9;
+  });
+  await press(page, '#tourneyEnter');
+  for (let i = 0; i < 3; i++) {
+    if (i === 2) {
+      await card.scrollIntoViewIfNeeded();
+      await expect(card).toContainText('Osbert Pike, your rival');
+      await expect(card).toContainText('Osbert Pike: “I have beaten you before. I remember it fondly. Do you?”');
+    }
+    await press(page, '#tourneyFight');
+    await waitMode(page, 'battle');
+    await game(page, (CL) => CL.debugTools.endBattleNow(true)); // test setup: the bout won
+    await waitMode(page, 'result');
+    await expect(page.locator('#result .listsWord')).toHaveCount(i === 2 ? 3 : 0);
+    if (i === 2) {
+      const words = page.locator('#result .listsWord');
+      await expect(words.nth(0)).toHaveText('Osbert Pike: “Fine. Take the day. I will take the next one.”');
+      await expect(words.nth(1)).toHaveText(/^(King|Lord|Lady) .+, from the stands: “.+”$/);
+      await expect(words.nth(2)).toHaveText(/^Livia Corvo: “You won, and you still have all your fingers\..+”$/);
+      await expect(page.locator('#message')).toHaveText(''); // said once: not behind the screen too
+    }
+    await press(page, '#primaryBtn');
+    await waitMode(page, 'settlement');
+  }
+});

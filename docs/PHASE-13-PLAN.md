@@ -479,13 +479,22 @@ Warmth and dry humour, never undercutting a loss.
 
 ---
 
-### P13-13 · Tournament scenes (S–M) — 8.8.0, about 40 lines
+### P13-13 · Tournament scenes (S–M) — 8.8.0, about 40 lines; ✅ Done in 8.8.0
 
 **Outcome.** Named rivals with a line before and after a bout; a lord in the stands who remarks on your showing; a word from a companion if one rides with you. Through the remarks table and the tournament's own text.
 
 **Tests.** A tournament played by the bot: the lines come, once each.
 
 **Brief.** Start from `js/tourney.js`, `data/tournaments.js`, `data/remarks.js`.
+
+**Done (2026-12-20).** 45 new lines, in the tournament's own text (`scenes` in `data/tournaments.js`) and the remarks table. Words only: no bout, prize, opinion or saved state changes.
+
+- **Your rival** (14 lines) speaks on the tournament's board before a bout with you, by who is ahead between you, and on the result screen after it. A fighter who becomes your rival by beating you, or by losing the final to you, speaks too. The lines take turns from meeting to meeting.
+- **A lord in the stands** (21 lines) remarks on your showing when your tournament ends: one line by motive (P13-10's) for the champion, the beaten finalist, and an earlier loss. It is a lord who is really there: free, of the realm that holds the town, and its ruler at home or a lord riding within 12 map units. The free ports (Merrow, Gullhaven) have no lords, so nobody speaks there.
+- **A companion** (10 lines, beside Iacopo's two): Sigrun, Iacopo, Livia and Mara each have a word for all three results. It shows on the result screen too, since the panel covered the message line.
+- **One rule of the remarks changed:** a tournament's end is a moment of its own. Bouts take no time on the clock, so a word said on reaching the town would have silenced the one about the lists. One remark a day for each speaker still holds.
+- **Giving up** (Withdraw, or a page reloaded in the middle of a bout) brings no speech from the rival or the stands.
+- **Tests:** `tests/tourney.test.js` (4 new), `tests/browser/tourney.spec.js` (1 new, desktop and phone), the remarks test updated.
 
 ---
 

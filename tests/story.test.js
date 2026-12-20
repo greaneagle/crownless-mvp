@@ -933,11 +933,12 @@ test('P13-07: remarks answer the retinue, battles, a fallen soldier and tourname
   // A tournament's result reaches the remarks with its facts.
   const R = CL.content.table('remarks');
   R.t_champ = { id: 't_champ', who: 'iacopo', on: 'tourney', match: { result: 'champion', place: 'eastwatch' }, text: 'Champion! Drinks are on you.' };
+  c.day = 13;
+  assert.equal(S.remark(c, 'tourney', { place: 'stonebridge', result: 'final' }, 'iacopo').id, 'iacopo_tourney3'); // P13-13
   c.day = 14;
-  assert.equal(S.remark(c, 'tourney', { place: 'stonebridge', result: 'final' }), null);
-  assert.equal(S.remark(c, 'tourney', { place: 'eastwatch', result: 'champion' }).id, 'iacopo_tourney', 'his own line first, in table order');
+  assert.equal(S.remark(c, 'tourney', { place: 'eastwatch', result: 'champion' }, 'iacopo').id, 'iacopo_tourney', 'his own line first, in table order');
   c.day = 15;
-  assert.equal(S.remark(c, 'tourney', { place: 'eastwatch', result: 'champion' }).id, 't_champ');
+  assert.equal(S.remark(c, 'tourney', { place: 'eastwatch', result: 'champion' }, 'iacopo').id, 't_champ');
   // Every retinue event is one a remark may answer.
   for (const e of CL.retinue.EVENTS) assert.ok(S.REMARK_EVENTS.includes(e), e);
 });
