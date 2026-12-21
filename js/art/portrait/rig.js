@@ -94,8 +94,8 @@
     long: [-14, -13, -5, 20], heart: [13, -17, -17, 2], broad: [17, 27, 18, -6], chiseled: [11, -5, 9, 7],
   };
   const EXPRESSION = {
-    easy: [0, -3, 0], warm: [-5, -34, 3], gentle: [-3, -19, 1], curious: [-9, -3, -5], thoughtful: [-4, 9, 2],
-    focused: [6, 5, 4], grim: [8, 15, 7], wary: [-6, 9, 1], sneer: [8, 7, 4], scowl: [13, 27, 6],
+    easy: [0, -3, 0], warm: [-5, -54, 3], gentle: [-3, -29, 1], curious: [-9, -3, -5], thoughtful: [-4, 9, 2],
+    focused: [6, 5, 4], grim: [8, 15, 7], wary: [-6, 9, 1], sneer: [8, 7, 4], scowl: [13, 36, 6],
   };
   const LIP_STYLE = { stubble: 'full', moustache: 'standalone', short: 'full', full: 'full', goatee: 'goatee', forked: 'full' };
   const TEXTILE = ['hood', 'coif', 'kerchief', 'cap', 'brim', 'furhat'];
@@ -108,11 +108,6 @@
 
   // ---- Colour: the study's paint carried onto the look's skin, eyes, hair and cloth ----
 
-  function palette(target, anchor, strength) {
-    const a = channels(anchor);
-    const scale = channels(target || anchor).map((v, i) => ((v + 35) / (a[i] + 35)) ** strength);
-    return (hex) => hexOf(channels(hex).map((v, i) => v * scale[i]));
-  }
   function complexion(target, midtone) {
     const input = channels(midtone);
     const output = channels(HEX.test(target) ? target : '#e2b48c');
@@ -145,7 +140,7 @@
     };
   }
   function clothPalette(color) {
-    if (!color || color === '#a8743e') return (p) => p;
+    if (!color) return (p) => p;
     const target = channels(color);
     const highlight = 0.42 + (0.37 * (target[0] + target[1] + target[2])) / 765;
     return (pigment) => {
@@ -218,7 +213,7 @@
     ctx.clip();
   }
   /** A record's paint in one palette (and the irises in the eyes' colour, when it has any). */
-  function study(ctx, a, shade, eyes, irisList, sx, sy, shadeIris = null, whole = false) {
+  function study(ctx, a, shade, eyes, irisList, sx, sy, whole = false) {
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.fillStyle = shade('#8d5132');
@@ -226,10 +221,10 @@
     ctx.clip(a.silhouette, 'evenodd');
     layers(ctx, a.base, whole ? paintTones(shade, 12) : shade, 1.75);
     detail(ctx, a, shade, 1.03, whole ? 0.55 : 1);
-    if (eyes && (shadeIris || eyes !== '#5a6e48') && irisList) {
+    if (eyes && irisList) {
       ctx.save();
       irisClip(ctx, irisList, sx, sy);
-      const iris = shadeIris || palette(eyes, '#5a6e48', 0.98);
+      const iris = irisPalette(eyes);
       layers(ctx, a.base, iris, 1.7);
       layers(ctx, a.detail, iris, 1);
       ctx.restore();
@@ -244,7 +239,7 @@
     const [x, y, w, h] = src.placement;
     const c = canvasOf(src.width, src.height);
     const g = c.getContext('2d');
-    study(g, a, shade, eyes, src.irises, 1, 1, irisPalette(eyes));
+    study(g, a, shade, eyes, src.irises, 1, 1);
     if (a.mask) {
       // The soft mask on its own canvas (only the blurred shadow lands on it), then kept where it is.
       const m = canvasOf(src.width, src.height);
@@ -269,7 +264,7 @@
       for (const group of DRAWN) part(ctx, group, p.features[group], shade, eyes);
       return;
     }
-    study(ctx, art('faces', p.study), shade, eyes, info.eyes, src.width / info.guideWidth, src.height / 760, null, true);
+    study(ctx, art('faces', p.study), shade, eyes, info.eyes, src.width / info.guideWidth, src.height / 760, true);
   }
   function faceBase(p, skin, eyes) {
     const key = `${p.study}|${skin}|${eyes}`;
@@ -449,22 +444,17 @@
 
   const STUBBLE_JAW = 'M170 500 C182 532 186 566 206 590 Q244 624 267 650 Q274 695 320 708 Q354 728 396 707 Q446 686 451 649 Q485 613 507 590 C529 565 527 531 541 504 C549 592 538 672 515 717 Q475 784 412 799 Q356 824 302 802 Q237 783 198 721 C173 680 161 599 170 500Z';
   const STUBBLE_LIP = 'M237 649 Q263 607 300 594 Q330 585 354 600 Q381 585 416 595 Q448 609 472 649 Q449 644 428 631 Q391 616 354 628 Q317 615 282 631 Q258 644 237 649Z';
-  /** A beard's colour: pale ones a shade darker, so they read against the skin (as the figure's). */
-  function beardColor(F) {
-    const [r, g] = channels(F.beard);
-    return r * 0.3 + g * 0.7 > 155 ? tone(F.beard, -0.13) : F.beard;
-  }
   const beardPieces = (style) => (style === 'clean' || style === 'stubble' ? [] : style === 'moustache' ? [`lip-${LIP_STYLE.moustache}`] : [style, `lip-${LIP_STYLE[style]}`]);
   function stubble(ctx, L, F, standalone = false) {
     const random = G.rng((L.seed || 219) + 677);
     const skin = L.skin || '#e2b48c';
-    const strand = H().ramp(beardColor(F));
-    const dark = tone(skin, -0.48);
+    const color = G.fig.beardColor(F, skin);
+    const strand = H().ramp(color);
     const shadow = ctx.createLinearGradient(360, 505, 360, 802);
-    shadow.addColorStop(0, `${dark}00`);
-    shadow.addColorStop(0.33, `${dark}49`);
-    shadow.addColorStop(0.7, `${dark}66`);
-    shadow.addColorStop(1, `${dark}7a`);
+    shadow.addColorStop(0, `${color}00`);
+    shadow.addColorStop(0.32, `${color}68`);
+    shadow.addColorStop(0.68, `${color}b0`);
+    shadow.addColorStop(1, `${color}df`);
     const patch = (commands, [x0, y0, x1, y1], count, underpaint) => {
       const mask = path(commands);
       ctx.save();
@@ -480,18 +470,22 @@
         const slant = (354 - x) * 0.012;
         strokes[i % 3] += `M${x.toFixed(1)} ${y.toFixed(1)}q${slant.toFixed(1)} ${(length * 0.45).toFixed(1)} ${(slant + width).toFixed(1)} ${length.toFixed(1)}l${(-width - 0.5).toFixed(1)} -.8Z`;
       }
-      const pigments = [strand(0.34), strand(0.17), strand(0.8)];
+      const alpha = ctx.globalAlpha;
+      const pigments = [strand(0.52), strand(0.35), strand(0.73)];
       for (let i = 0; i < 3; i++) {
         ctx.fillStyle = pigments[i];
-        ctx.globalAlpha = i === 2 ? 0.35 : 0.72;
+        ctx.globalAlpha = alpha * (i === 2 ? 0.32 : 0.68);
         ctx.fill(new root.Path2D(strokes[i])); // seeded per look; not worth keeping
       }
       ctx.restore();
     };
     ctx.save();
-    if (!standalone) ctx.globalCompositeOperation = 'source-atop';
+    if (!standalone) {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.globalAlpha *= G.fig.STUBBLE_OPACITY;
+    }
     patch(STUBBLE_JAW, [163, 518, 545, 810], 1820, shadow);
-    patch(STUBBLE_LIP, [236, 585, 473, 655], 350, `${dark}35`);
+    patch(STUBBLE_LIP, [236, 585, 473, 655], 350, `${color}98`);
     ctx.restore();
   }
 
@@ -546,8 +540,7 @@
     if (worn && ring === 'veil-circlet') ring = 'circlet'; // under a helmet or a hat, only the band shows
     const wear = worn || ring;
     if (!wear) return null;
-    const dye = wear === 'hood' ? L.hoodColor || L.cloak : wear === 'cap' ? L.capColor : L.hatColor;
-    const color = TEXTILE.includes(wear) && HEX.test(dye || '') ? dye : null;
+    const color = TEXTILE.includes(wear) ? G.v02.gearColor(L, wear) : null;
     return { wear, color, plume: L.plume || '#9b4635', ring: ring && wear !== ring ? ring : null };
   }
   /** The ears go behind a coif's or a kerchief's side panels, whatever the face; under a veil only their tops (they poked out where the veil is tight). */
@@ -972,7 +965,7 @@
 
   function beardLayer(ctx, L, F, style, standalone = false) {
     if (style === 'stubble') stubble(ctx, L, F, standalone);
-    else for (const id of beardPieces(style)) hairStudy(ctx, 'beard', id, beardColor(F), `beard:${id}`);
+    else for (const id of beardPieces(style)) hairStudy(ctx, 'beard', id, G.fig.beardColor(F), `beard:${id}`);
   }
 
   function fitPortraitBeard(ctx, L, F, style, from, to) {
@@ -981,7 +974,10 @@
     beardLayer(layer.getContext('2d'), L, F, style, true);
     G.attachments.drawAttachmentMesh(fitted.getContext('2d'), layer, from, G.attachments.attachmentWarp(from, to), [112, 219, 355, 491, 600], [460, 560, 610, 690, 744, 838, 912]);
     ctx.save();
-    if (style === 'stubble') ctx.globalCompositeOperation = 'source-atop';
+    if (style === 'stubble') {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.globalAlpha *= G.fig.STUBBLE_OPACITY;
+    }
     ctx.drawImage(fitted, 0, 0);
     ctx.restore();
   }
@@ -998,7 +994,7 @@
     const F = G.fig.features(L);
     const drawn = p.mode === 'drawn';
     const layout = drawn ? G.drawnFace.layout(L, p.D) : null;
-    const base = drawn ? null : faceBase(p, L.skin || '#e2b48c', L.eyes || '#5a6e48');
+    const base = drawn ? null : faceBase(p, L.skin || '#e2b48c', F.eyes);
     const adjust = drawn ? null : offsets(p.D, p.role, p);
     const fit = opts.fit !== false;
     const scalp = scalpLandmarks(p, layout, adjust);

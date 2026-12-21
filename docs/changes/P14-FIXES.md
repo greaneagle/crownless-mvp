@@ -26,8 +26,16 @@ When adding an accessory, add its catalogue ID and its source landmarks together
 
 For V02 sprite art, design new hair and gear on the oval scalp for the corresponding view. Use the same path for a wrap's opening and hair clip when they share an edge. In the Debug inspector, **Attachment fit** switches between landmarks and fixed placement on both previews. **Attachment guides** shows the beard, hair, or headwear markers.
 
+## Character identity
+
+- Painted and modular portraits use the same seeded eye colour as the sprite and the code-drawn portrait. The iris palette retains the chosen hue through the painted light and shadow.
+- Sprite and portrait cloth use the same gear dye, including the default linen for Maren's coif. Ottmar keeps his red cap and Hilde keeps her uncovered bun.
+- The sprite and portrait use the same beard pigment and contrast adjustment for stubble. The portrait uses coloured strands, and applies its stubble opacity after fitting so overlapping mesh tiles keep an even tone. Painted smiles and scowls lift or lower the mouth corners more clearly.
+- A named company soldier in a painted battle uses the face and colours from their roster portrait. Generic enemies and troops without a roster portrait keep their seeded looks. The Original figures setting still uses its existing battle looks.
+
 ## Verification
 
+- The character identity pass compared Ottmar, Maren, Hilde and fair, black, silver and brown hero examples at gameplay and dialogue sizes across the three portrait modes. Nineteen focused Node tests and lint passed. All 28 browser portrait checks passed across the parallel run and the isolated rerun of the 40-soldier list. The full Node run logged 1,024 passes with no reported failures before the 20-minute limit. A complete `npm test` run remains pending.
 - The sprite fitting follow-up passed 16 inspector and town browser checks on desktop Chromium and the landscape phone project. The cover test compares fixed and fitted placement for each piece, draws every hairstyle in every facing, and checks that braids show under a kettle helm while closed helms and the backs of wraps hide them. The 13 focused Node tests passed, including exact seating and non-folding checks for the sprite scalp.
 - All 1,351 Node cases passed across two runs. The workspace restarted after 1,022 passes, and the remaining 329 cases passed afterward. Lint and type checking also passed.
 - `tests/art-attachments.test.js` checks the production accessory catalogue, exact alignment at the five anchors and positive mapped mesh area across all face shapes.

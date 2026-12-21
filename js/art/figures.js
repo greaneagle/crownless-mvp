@@ -234,6 +234,23 @@
     return F;
   }
 
+  const luma = (hex) => {
+    const n = Number.parseInt(hex.slice(1), 16);
+    return 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255);
+  };
+  /** Shared beard pigment. Stubble needs enough contrast to survive the smaller gameplay scale. */
+  function beardColor(F, skin = null) {
+    const color = luma(F.beard) > 155 ? tone(F.beard, -0.13) : F.beard;
+    if (!skin) return color;
+    const light = luma(color);
+    const face = luma(skin);
+    const contrast = 72;
+    if (Math.abs(face - light) >= contrast) return color;
+    if (light > face && face <= 255 - contrast) return tone(color, (face + contrast - light) / (255 - light));
+    return tone(color, -Math.min(0.65, (light - Math.max(0, face - contrast)) / Math.max(1, light)));
+  }
+  const STUBBLE_OPACITY = 0.52;
+
   /**
    * P14-01 (D-P14e): any figure's look in the appearance contract's ids (`CL.character`'s hair style,
    * beard style, face of shape, eyes, nose, mouth and expression, markings). The hero's are the ones chosen
@@ -1612,5 +1629,5 @@
     };
   }
 
-  G.fig = { K, KY, INK, trace, mapPath, weaponTip, weaponArm, shieldPos, SKINS, HAIRS, EYES, BODY, CLOAKS, ROLE_LOOKS, SHOOTS, figure, horse, fallen, bust, features, contractOf, faceOf, num, defaultLook, troopLook, companionLook, heroLook, heroFrom, itemLook, dress, townLook, weapon, bow, crossbow };
+  G.fig = { K, KY, INK, trace, mapPath, weaponTip, weaponArm, shieldPos, SKINS, HAIRS, EYES, BODY, CLOAKS, ROLE_LOOKS, SHOOTS, figure, horse, fallen, bust, features, beardColor, STUBBLE_OPACITY, contractOf, faceOf, num, defaultLook, troopLook, companionLook, heroLook, heroFrom, itemLook, dress, townLook, weapon, bow, crossbow };
 })(typeof window !== 'undefined' ? window : globalThis);

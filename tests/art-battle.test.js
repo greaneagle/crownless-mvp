@@ -74,6 +74,30 @@ test('a battle draws in the kit; the drawing never changes a unit; standing sold
   assert.ok(live.calls.drawImage <= 1 && live.calls.fill > 10, 'drawn part by part');
 });
 
+test('a painted battle keeps the company portraits on identifiable soldiers', () => {
+  const { CL } = game();
+  const c = CL.campaign;
+  for (const id of ['levy', 'hunter', 'footman', 'shieldmaiden']) CL.save.addSoldier(c, id);
+  CL.combat.startBattle('captains_trial');
+  const G = CL.gfx;
+  const soldiers = CL.game.allies.filter((u) => u.soldierId != null);
+  assert.ok(soldiers.length >= 4);
+  for (const u of soldiers) {
+    const member = c.roster.find((s) => s.id === u.soldierId);
+    const field = G.battle.lookOf(u);
+    const portrait = G.ui.soldierLook(member, G.battle.sides(CL.game).allySide);
+    assert.deepEqual(G.fig.contractOf(field), G.fig.contractOf(portrait));
+    for (const key of ['skin', 'hair', 'helmet', 'hat']) assert.equal(field[key], portrait[key], key);
+    assert.deepEqual(G.fig.features(field), G.fig.features(portrait));
+  }
+  const u = soldiers[0];
+  const painted = G.battle.lookOf(u);
+  CL.settings.set('artFigures', 'original');
+  assert.notEqual(G.battle.lookOf(u).key, painted.key);
+  CL.settings.set('artFigures', 'painted');
+  assert.equal(G.battle.lookOf(u).key, painted.key);
+});
+
 test('each side in its colours; the hero, companions, lords and tournament fighters by their own looks', () => {
   const { CL } = game();
   CL.companion.join(CL.campaign, 'mara');

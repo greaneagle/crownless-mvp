@@ -52,7 +52,8 @@
 
   function state(g) {
     if (!battle || battle.g !== g || battle.id !== g.battleId || battle.map !== g.battleMap) {
-      battle = { g, id: g.battleId, map: g.battleMap, looks: new WeakMap(), track: new WeakMap(), dust: [], last: performance.now(), ...sides(g) };
+      const roster = new Map((CL.campaign?.roster || []).map((s) => [s.id, s]));
+      battle = { g, id: g.battleId, map: g.battleMap, looks: new WeakMap(), roster, track: new WeakMap(), dust: [], last: performance.now(), ...sides(g) };
     }
     return battle;
   }
@@ -76,7 +77,9 @@
    * switch rebuilds the look the next frame). Everyone else's gear is fixed for the battle (a soldier's
    * look is their troop's), so theirs is ''.
    */
-  const sigOf = (B, u) => (u.role === 'hero' ? `${B.g.loadout?.which || 'primary'}|${CL.character?.lookSig?.(CL.campaign?.character?.look) ?? ''}` : ''); // P12-07: and the look
+  const sigOf = (B, u, soldier) => (u.role === 'hero'
+    ? `${B.g.loadout?.which || 'primary'}|${CL.character?.lookSig?.(CL.campaign?.character?.look) ?? ''}`
+    : soldier ? 'roster' : ''); // P12-07: and the look
 
   /**
    * P14-03: who a unit is to the painted figure (G.v02.ROLES): the hero; a lord in person as a sergeant
@@ -92,7 +95,9 @@
 
   /** A unit's look: the hero, a companion, a lord in person, a tournament fighter, or a soldier of a side. */
   function lookOf(B, u) {
-    const sig = sigOf(B, u);
+    const member = u.team === 'ally' ? B.roster.get(u.soldierId) : null;
+    const soldier = member?.portrait && G.art.style().figures === 'painted' ? member : null;
+    const sig = sigOf(B, u, soldier);
     let L = B.looks.get(u);
     if (L && L.sigKey === sig) return L;
     const side = u.team === 'ally' ? B.allySide : B.enemySide;
@@ -101,7 +106,7 @@
     if (u.role === 'hero') L = G.fig.heroFrom(c?.character, B.g.loadout?.kit || c?.equipment || {}, { which: B.g.loadout?.which || 'primary', campaign: c || null });
     else if (u.companion && CL.content.table('companions')[u.companion]) L = G.fig.companionLook(u.companion, side, companionGear(u));
     else {
-      L = G.fig.troopLook(u.troop, side, ((u.soldierId ?? u.id) % 4) + 1);
+      L = soldier ? G.ui.soldierLook(soldier, side) : G.fig.troopLook(u.troop, side, ((u.soldierId ?? u.id) % 4) + 1);
       if (u.named) Object.assign(L, { helmet: L.helmet === 'great' ? 'great' : 'plumed', plume: PAL.gold, cloak: G.realm(side).color, cloakTrim: PAL.gold, lord: true });
       if (u.duelist) {
         // P11-04: a tournament fighter in the format's kit (the loaner kit), in colours of their own.
@@ -113,7 +118,7 @@
       }
     }
     // P11-04: the key carries the kit's signature, so a look in other gear is baked apart.
-    L.key = `${u.role === 'hero' ? 'hero' : u.companion || u.troop}|${typeof L.realm === 'object' ? L.realm.color : L.realm}|${L.seed}${L.lord ? `|lord${u.house || ''}` : ''}${L.sig ? `|${L.sig}` : ''}`;
+    L.key = `${u.role === 'hero' ? 'hero' : u.companion || u.troop}|${typeof L.realm === 'object' ? L.realm.color : L.realm}|${L.seed}${soldier ? '|roster' : ''}${L.lord ? `|lord${u.house || ''}` : ''}${L.sig ? `|${L.sig}` : ''}`;
     L.sigKey = sig;
     L.paintedRole = paintedRole(u, L);
     B.looks.set(u, L);

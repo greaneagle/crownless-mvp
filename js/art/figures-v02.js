@@ -318,7 +318,7 @@
       else mark(ctx, side ? 'M9.6 -77.1 Q10.5 -77.7 11.1 -77.24' : 'M-.55 -79.6 Q-.06 -78.3 .85 -77.65 Q.15 -76.9 -.8 -77.15', shade, 0.78);
       mark(ctx, side ? 'M10.5 -78.65 l.84 -.22' : 'M-1.1 -78.9 l-.28 .76', tone(skin, 0.17), 0.6);
       if (F.old) mark(ctx, side ? 'M1.9 -79.8 l2 .6 M-.2 -76 l1.6 1' : 'M-10 -78 l2 .85 M7.2 -78 l2 -.75 M-8 -73 l1.5 1', tone(skin, -0.29), 0.8);
-      fitBeard(ctx, F, D, side, H.mouth, outline, P);
+      fitBeard(ctx, F, D, side, H.mouth, outline, P, skin);
       mouth(ctx, L, D, side, H.mouth, P, skin);
     }
     const fit = scalpFit(P.spriteScalpFit === false ? 'oval' : D.shape, side);
@@ -618,13 +618,6 @@
   /** The beard styles drawn (every contract id; 'clean' draws none). */
   const BEARD_STYLES = ['clean', ...Object.keys(LIP_STYLE)];
 
-  /** Pale beards a shade darker, so they read against the skin. */
-  function beardColor(F) {
-    const c = F.beard;
-    const r = Number.parseInt(c.slice(1, 3), 16);
-    const g = Number.parseInt(c.slice(3, 5), 16);
-    return r * 0.3 + g * 0.7 > 155 ? tone(c, -0.13) : c;
-  }
   function beardMask(ctx, a) {
     const [x, y, w, h] = a.at;
     ctx.save();
@@ -634,10 +627,9 @@
     ctx.fill('evenodd');
     ctx.restore();
   }
-  function beard(ctx, F, style, side, mouthY, outline, opaque = false) {
+  function beard(ctx, color, style, side, mouthY, outline, opaque = false) {
     if (!LIP_STYLE[style]) return; // clean
     const stubble = style === 'stubble';
-    const color = beardColor(F);
     const masks = G.v02Sprites?.beard || {};
     ctx.save();
     if (stubble && outline) {
@@ -649,7 +641,7 @@
       ctx.scale(0.056, 0.048);
       ctx.translate(-354, -644);
     }
-    if (stubble && !opaque) ctx.globalAlpha *= 0.28;
+    if (stubble && !opaque) ctx.globalAlpha *= G.fig.STUBBLE_OPACITY;
     ctx.fillStyle = side ? linear(ctx, -7, -79, 9, -59, [[0, tone(color, 0.11)], [0.47, color], [1, tone(color, -0.19)]]) : linear(ctx, 238, 569, 456, 837, [[0, tone(color, 0.11)], [0.47, color], [1, tone(color, -0.19)]]);
     if (side) {
       if (BEARD_PROFILE[style]) {
@@ -704,18 +696,19 @@
   // ---- Headwear (16 pieces), fitted to the front, the profile and the back ----
 
   const beardBakes = new Map();
-  function fitBeard(ctx, F, D, side, mouthY, outline, P) {
+  function fitBeard(ctx, F, D, side, mouthY, outline, P, skin) {
     const style = D.beardStyle;
     if (!LIP_STYLE[style]) return;
+    const color = G.fig.beardColor(F, style === 'stubble' ? skin : null);
     const fit = P.spriteBeardFit !== false && Boolean(root.document?.createElement);
     let targets;
     if (fit) {
-      const key = [style, F.beard, D.shape, D.expression, D.lipShape.width, D.lipShape.fullness, side].join('|');
+      const key = [style, color, D.shape, D.expression, D.lipShape.width, D.lipShape.fullness, side].join('|');
       let baked = beardBakes.get(key);
       if (!baked) {
         targets = spriteBeardTargets(D.shape, D.expression, D.lipShape, side, mouthY);
         const source = G.attachments.spriteBeardAnchors(style, side, mouthY);
-        baked = G.attachments.bakeSpriteAttachment(source, targets, (ink) => beard(ink, F, style, side, mouthY, null, true));
+        baked = G.attachments.bakeSpriteAttachment(source, targets, (ink) => beard(ink, color, style, side, mouthY, null, true));
         if (beardBakes.size >= 96) beardBakes.delete(beardBakes.keys().next().value);
         beardBakes.set(key, baked);
       }
@@ -723,11 +716,11 @@
       if (style === 'stubble') {
         trace(ctx, outline);
         ctx.clip();
-        ctx.globalAlpha *= 0.28;
+        ctx.globalAlpha *= G.fig.STUBBLE_OPACITY;
       }
       ctx.drawImage(baked.image, baked.x, baked.y, baked.width, baked.height);
       ctx.restore();
-    } else beard(ctx, F, style, side, mouthY, outline);
+    } else beard(ctx, color, style, side, mouthY, outline);
     if (!P.showBeardAnchors) return;
     targets ||= spriteBeardTargets(D.shape, D.expression, D.lipShape, side, mouthY);
     for (const [x, y] of targets) {
@@ -927,5 +920,5 @@
     ctx.restore();
   }
 
-  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, scalpFit, pigment, coatCut, costume, gearOf, ringOf };
+  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, scalpFit, pigment, coatCut, costume, gearOf, ringOf, gearColor };
 })(typeof window !== 'undefined' ? window : globalThis);

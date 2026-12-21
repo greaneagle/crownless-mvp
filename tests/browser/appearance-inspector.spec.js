@@ -169,3 +169,54 @@ test('V02 fits hair and every head covering and preserves only exposed locks', a
   });
   expect(result).toEqual([]);
 });
+
+test('menu portraits use the sprite eye colour and keep pale stubble visible', async ({ page }) => {
+  await open(page);
+  const result = await game(page, async (CL) => {
+    const G = CL.gfx;
+    const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const portrait = (L, faces) => new Promise((resolve, reject) => {
+      const cv = canvas(72, 72);
+      const ctx = cv.getContext('2d');
+      function draw() {
+        const status = G.portrait.paint(ctx, 72, 72, L, { faces, context: 'dialogue', onSettle: draw });
+        if (status === 'ready') resolve(ctx.getImageData(0, 0, 72, 72).data);
+        if (status === 'error') reject(new Error(`portrait failed in ${faces}`));
+      }
+      draw();
+    });
+    const sprite = (L) => {
+      const ctx = canvas(42, 58).getContext('2d');
+      G.ui.figure(ctx, 42, 58, L, { face: 'down', reduced: true, art: 'v02' });
+      return ctx.getImageData(0, 0, 42, 58).data;
+    };
+    const changed = (a, b) => {
+      let n = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        if (a[i + 3] < 180 || b[i + 3] < 180) continue;
+        if (Math.max(...[0, 1, 2].map((c) => Math.abs(a[i + c] - b[i + c]))) > 8) n++;
+      }
+      return n;
+    };
+    const npc = CL.town.peopleOf('stonebridge').find((n) => n.id === 'innkeeper');
+    const look = G.ui.speakerLook(npc, CL.campaign, 'stonebridge');
+    const explicit = { ...look, eyes: G.fig.features(look).eyes };
+    const style = {
+      skin: '#edc6a9', hair: '#d9b36a', beard: '#d9b36a', seed: 1,
+      contract: { hairStyle: 'fringe', beardStyle: 'clean', face: { shape: 'long', eyes: 'hooded', nose: 'button', mouth: 'wide', expression: 'scowl' } },
+    };
+    const stubble = { ...style, contract: { ...style.contract, beardStyle: 'stubble' } };
+    const counts = { sprite: changed(sprite(style), sprite(stubble)) };
+    const failures = [];
+    for (const faces of ['studies', 'modular', 'drawn']) {
+      const implicit = await portrait(look, faces);
+      const chosen = await portrait(explicit, faces);
+      if (implicit.some((value, i) => value !== chosen[i])) failures.push(faces);
+      counts[faces] = changed(await portrait(style, faces), await portrait(stubble, faces));
+    }
+    return { failures, counts };
+  });
+  expect(result.failures).toEqual([]);
+  expect(result.counts.sprite).toBeGreaterThan(3);
+  for (const variant of ['studies', 'modular', 'drawn']) expect(result.counts[variant]).toBeGreaterThan(30);
+});

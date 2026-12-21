@@ -40,6 +40,24 @@ test('a speaker takes the painted role of their street role; companions and lord
   for (const r of ['innkeeper', 'elder', 'merchant', 'sergeant', 'local', 'guard']) assert.ok(CL.gfx.v02.ROLES.includes(r), r);
 });
 
+test('the Stonebridge cast carries its street identity and cloth colours into dialogue', () => {
+  const { CL } = loadGame();
+  const G = CL.gfx;
+  const town = 'stonebridge';
+  const realm = CL.realm.owner(town, CL.campaign);
+  const folk = CL.town.peopleOf(town);
+  for (const [id, wear] of [['merchant', 'cap'], ['elder', 'coif'], ['innkeeper', null]]) {
+    const person = folk.find((n) => n.id === id);
+    const sprite = G.town.paintedLook(person, realm);
+    const portrait = G.ui.speakerLook(person, CL.campaign, town);
+    assert.deepEqual(G.fig.contractOf(portrait), G.fig.contractOf(sprite));
+    assert.deepEqual(G.fig.features(portrait), G.fig.features(sprite));
+    const gear = G.portrait.covering(portrait);
+    assert.equal(gear?.wear || null, wear);
+    if (wear) assert.equal(gear.color, G.v02.gearColor(sprite, wear));
+  }
+});
+
 test('a list of 20 soldiers shows 20 different painted faces', () => {
   const { CL } = loadGame({ party: true });
   const c = CL.campaign;
