@@ -257,3 +257,29 @@ Codex's own record of its runs on the branch:
 - The game-wide follow-up ran all 1,350 Node cases. The single failing assertion was the stylesheet ordering guard. Moving the inspector rules above the final Weathered block fixed it, and all three assertions in `tests/ui-look.test.js` passed on rerun. The four-minute browser run passed 77 cases before reaching its time limit. The full browser suite still needs a complete run.
 - The inspector and hero portrait specs passed in dedicated Chromium runs on desktop and landscape phone (eight cases). The focused asset, portrait, attachment and battle tests passed (23 cases). The render-only tests passed for the field battle, siege, tournament bout and town routes. Biome reported the existing warning and informational diagnostics. TypeScript reported no errors. Compared fixed and fitted cap portraits with long braids in the production renderer.
 - The broader 490-case Playwright run hit the 45-second per-test timeout in several cases, including allegiance, adventures, archery and a parallel run of the inspector. It was stopped after those failures. The graphics run also hit the existing tournament fixture gate for Riding 7. The first full Node run had started before updating the old battle assertion to distinguish one fitted beard stamp from a baked body; the updated battle test passed in the focused rerun. A clean full Node and browser run remain to be recorded. Use the repository Chromium with `CROWNLESS_TEST_PORT=8133 npm run test:browser` for the full browser check. The focused run is `npx playwright test appearance-inspector.spec.js art.spec.js portrait.spec.js portraits.spec.js hero-portrait.spec.js`. The branch awaits wider validation before integration into `main`.
+
+## UX-PIXEL (8.12.0): Pixel Keep Fine
+
+Codex built the branch (`codex/ux-pixel-keep-fine`, ending `0f2ca62`) on 8.11.0, from the approved menu lab. It replaces P14-12's weathered menus (D-P14b) with one navy and gold look; the Places setting now chooses only the scenery. It ships one font, Pixelify Sans, from the game's own folder under the SIL Open Font License (`fonts/`); no image is added and nothing loads from another site.
+
+Claude integrated it on 2026-12-21:
+
+| Check | Result |
+|---|---|
+| `npm test` (branch) | 1,352 pass (one weathered-only style test removed with the weathered menus) |
+| `npm run lint` | the 2 old warnings, 16 infos; no type errors |
+| The full browser suite (branch, before the fix) | 477 passed, 13 skipped, 8 failed (12.7 min) |
+
+Of the eight, four fail on `main` too (archery's out of arrows on desktop, gear's requirement on both, the surgeon on the phone). Text size small and the 150% zoom (desktop) failed under load and passed alone; text size large failed once alone and passed on the next run. Two were the branch's own and passed on 8.11.0:
+- On a phone, tapping your company beside a town opened the town screen and the same tap then pressed a contact button under the finger (the recruiter's conversation). Fixed on the branch (7991c4a): a finger's tap that opens a screen from the map drops the click that follows it.
+- The surgeon test (desktop) wanted the town's Accounts button on screen without scrolling; the new town screen puts services lower down, so the test now scrolls them into view as `layout.spec.js` does.
+
+After the fix: surgeon, map-camera, text-size and settlement (desktop and phone) 76 passed, 8 skipped; layout and world map 36 passed.
+
+Codex's own record of its runs on the branch:
+
+- The targeted town flow passes in desktop Chromium and simulated landscape phones at 812×375 and 667×375. It covers the live streets, preserved position, local dialogue, the provisions shortcut, Company, the tournament shortcut, and a settlement without streets.
+- The shared style test passes on desktop and phone across Art settings. It covers the title, Settings, Help, creator, town, trade, contracts, accounts, Journal, saves, party, dialogue, map, battle orders and results.
+- The 667×375 phone run passes the encounter-to-battle flow. Larger text passes the key-screen checks at 667×375, 740×360, 844×390 and 915×412.
+- All 1,352 Node tests and lint passed.
+- The full browser run was stopped before completion. The separate layout and settlement run passed 69 tests, skipped six and reported seven map-message visibility failures. The map-message failure and the out-of-arrows message failure both reproduced on unmodified main in this environment.

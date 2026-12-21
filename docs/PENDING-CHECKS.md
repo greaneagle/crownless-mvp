@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.12.0 (UX-PIXEL; the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Play through a town, an encounter, a conversation and a battle on desktop and on a landscape phone | the Pixel Keep Fine menus read well at every text size; the town screen's priority is the right one; Walk the streets brings you back where you stood; Attack or Leave leads in an encounter as it should; replies and services are easy to tell apart. |
+
 **For 8.11.0 (P14-FIXES; part of M9, the owner's checks at the end):**
 
 | Run | What to look for |

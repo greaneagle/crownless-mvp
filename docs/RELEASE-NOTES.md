@@ -1,3 +1,12 @@
+## v8.12.0 — Pixel Keep Fine (UX-PIXEL) · 2026-12-21
+
+### Changed
+- The game uses Pixel Keep Fine across its menus and HUD. Major titles and short navigation labels use Pixelify Sans. Dialogue, actions, and character information use system text.
+- The Art settings still choose the figures and scenery. Both scenery options use the same menus.
+- Towns put Walk the streets and one current priority on the left, with local contacts and Leave town on the right. Company, hero, journal and services are further down the same screen. Places without walkable streets keep their settlement menu.
+- The town priority uses the campaign’s story objective, contract payout, provisions or tournament. Contact buttons open the game’s existing conversations. Resuming the streets keeps the player’s position.
+- Encounters emphasize Attack against hostile parties and Leave when the party is friendly. Dialogue separates replies from services when both are available.
+
 ## v8.11.0 — Graphics fixes (Phase 14, P14-FIXES) · 2026-12-21
 
 ### Changed
