@@ -660,3 +660,22 @@ input[type="checkbox"]{accent-color:var(--gold)}
 :where(:root[data-ui="weathered"]) .lookFace,:where(:root[data-ui="weathered"]) .lookBody{background:var(--well)}
 :where(:root[data-ui="weathered"]) .xpBar{background:var(--well)}
 :where(:root[data-ui="weathered"]) .helpTopic,:where(:root[data-ui="weathered"]) .helpKeys th,:where(:root[data-ui="weathered"]) .helpKeys td{border-color:#46432f}
+
+/* P14-FIXES: the debug-only appearance preview sits above a conversation. */
+.appearanceInspector {
+  width: min(840px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: clamp(10px, 2vw, 22px);
+  box-sizing: border-box;
+  border: 1px solid #aa9366;
+  border-radius: 8px;
+  color: #f0e2c7;
+  background: #17283a;
+}
+.appearanceInspector::backdrop { background: #07101bbb; }
+.appearanceInspectorHead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.appearanceInspectorHead h2 { margin: 0; }
+.appearanceTools { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem .85rem; margin-block: .6rem; }
+.appearanceTools label { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
+.appearanceTools select { max-width: 100%; }

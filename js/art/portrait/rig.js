@@ -180,6 +180,23 @@
     }
   }
 
+  /** Group nearby values into paint tones while retaining the selected hue. */
+  function paintTones(shade, step) {
+    return (color) => {
+      const rgb = channels(shade(color));
+      const value = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+      const shift = Math.round(value / step) * step - value;
+      return hexOf(rgb.map((channel) => channel + shift));
+    };
+  }
+
+  function detail(ctx, a, shade, width, opacity) {
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    layers(ctx, a.detail, shade, width);
+    ctx.restore();
+  }
+
   // ---- The face: a study in the look's skin and eyes, fitted to the shared bands (cached, BASE_FACES) ----
 
   const BASE_FACES = 16;
@@ -201,14 +218,14 @@
     ctx.clip();
   }
   /** A record's paint in one palette (and the irises in the eyes' colour, when it has any). */
-  function study(ctx, a, shade, eyes, irisList, sx, sy, shadeIris = null) {
+  function study(ctx, a, shade, eyes, irisList, sx, sy, shadeIris = null, whole = false) {
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.fillStyle = shade('#8d5132');
     ctx.fill(a.silhouette, 'evenodd');
     ctx.clip(a.silhouette, 'evenodd');
-    layers(ctx, a.base, shade, 1.75);
-    layers(ctx, a.detail, shade, 1.03);
+    layers(ctx, a.base, whole ? paintTones(shade, 12) : shade, 1.75);
+    detail(ctx, a, shade, 1.03, whole ? 0.55 : 1);
     if (eyes && (shadeIris || eyes !== '#5a6e48') && irisList) {
       ctx.save();
       irisClip(ctx, irisList, sx, sy);
@@ -252,7 +269,7 @@
       for (const group of DRAWN) part(ctx, group, p.features[group], shade, eyes);
       return;
     }
-    study(ctx, art('faces', p.study), shade, eyes, info.eyes, src.width / info.guideWidth, src.height / 760);
+    study(ctx, art('faces', p.study), shade, eyes, info.eyes, src.width / info.guideWidth, src.height / 760, null, true);
   }
   function faceBase(p, skin, eyes) {
     const key = `${p.study}|${skin}|${eyes}`;
@@ -350,32 +367,6 @@
     const [jawX, jawY] = a.jaw ? jawAt(x, y, a.jaw) : [0, 0];
     return [355 + (x - 355) * (sides + (a.noseShape.width - 1) * bridge * 1.1) + a.noseShape.curve * 12 * bridge + eyeX + lipsX + jawX, y + jawY + (y - 427) * (a.width[3] - 1) + eyebrow * brow + (a.noseShape.length - 1) * 76 * noseTip + eyeY + lipsY];
   }
-  function triangle(ctx, source, a, b, c, A, B, C, overlap) {
-    const dx = b[0] - a[0];
-    const dy = c[1] - a[1];
-    if (!dx || !dy) return;
-    const d = (B[0] - A[0]) / dx;
-    const e = (B[1] - A[1]) / dx;
-    const f = (C[0] - A[0] - (c[0] - a[0]) * d) / dy;
-    const g = (C[1] - A[1] - (c[0] - a[0]) * e) / dy;
-    ctx.save();
-    const cx = (A[0] + B[0] + C[0]) / 3;
-    const cy = (A[1] + B[1] + C[1]) / 3;
-    ctx.beginPath();
-    for (const [i, p] of [A, B, C].entries()) {
-      // A small overlap (about half a device pixel, whatever the scale) hides the seams between triangles.
-      const k = overlap / Math.max(1, Math.hypot(p[0] - cx, p[1] - cy));
-      const x = p[0] + (p[0] - cx) * k;
-      const y = p[1] + (p[1] - cy) * k;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.clip();
-    ctx.transform(d, e, f, g, A[0] - a[0] * d - a[1] * f, A[1] - a[0] * e - a[1] * g);
-    ctx.drawImage(source, 0, 0);
-    ctx.restore();
-  }
   const MESH_X = [0, 95, 162, 207, 242, 263, 285, 311, 333, 355, 378, 401, 425, 447, 468, 503, 548, 620, 712];
   const MESH_Y = [0, 130, 248, 336, 366, 386, 401, 415, 425, 437, 453, 480, 516, 550, 578, 601, 622, 637, 645, 654, 675, 701, 748, 790, 860, 912];
   function warp(ctx, source, a) {
@@ -416,8 +407,8 @@
         const Q = field(...q, a);
         const S = field(...s, a);
         const T = field(...t, a);
-        triangle(ctx, source, p, q, s, P, Q, S, overlap);
-        triangle(ctx, source, s, t, q, S, T, Q, overlap);
+        G.attachments.triangle(ctx, source, p, q, s, P, Q, S, overlap);
+        G.attachments.triangle(ctx, source, s, t, q, S, T, Q, overlap);
       }
     }
   }
@@ -436,8 +427,8 @@
     ctx.fillStyle = shade('#542c20');
     ctx.fill(a.silhouette, 'evenodd');
     ctx.clip(a.silhouette, 'evenodd');
-    layers(ctx, a.base, shade, 1.65);
-    layers(ctx, a.detail, shade, 1);
+    layers(ctx, a.base, paintTones(shade, group === 'beard' ? 12 : 9), 1.65);
+    detail(ctx, a, shade, 1, group === 'beard' ? 0.45 : 0.67);
     ctx.restore();
   }
 
@@ -452,7 +443,7 @@
     ctx.fill(a.silhouette, 'evenodd');
     ctx.clip(a.silhouette, 'evenodd');
     layers(ctx, a.base, shade, 1.9);
-    layers(ctx, a.detail, shade, 1.1);
+    detail(ctx, a, shade, 1.1, 0.72);
     ctx.restore();
   }
 
@@ -464,7 +455,7 @@
     return r * 0.3 + g * 0.7 > 155 ? tone(F.beard, -0.13) : F.beard;
   }
   const beardPieces = (style) => (style === 'clean' || style === 'stubble' ? [] : style === 'moustache' ? [`lip-${LIP_STYLE.moustache}`] : [style, `lip-${LIP_STYLE[style]}`]);
-  function stubble(ctx, L, F) {
+  function stubble(ctx, L, F, standalone = false) {
     const random = G.rng((L.seed || 219) + 677);
     const skin = L.skin || '#e2b48c';
     const strand = H().ramp(beardColor(F));
@@ -498,7 +489,7 @@
       ctx.restore();
     };
     ctx.save();
-    ctx.globalCompositeOperation = 'source-atop';
+    if (!standalone) ctx.globalCompositeOperation = 'source-atop';
     patch(STUBBLE_JAW, [163, 518, 545, 810], 1820, shadow);
     patch(STUBBLE_LIP, [236, 585, 473, 655], 350, `${dark}35`);
     ctx.restore();
@@ -591,8 +582,8 @@
       ctx.fillStyle = shade(src.baseColor);
       ctx.fill(a.silhouette, 'evenodd');
       ctx.clip(a.silhouette, 'evenodd');
-      layers(ctx, a.base, shade, 1.3);
-      layers(ctx, a.detail, shade, 0.85);
+      layers(ctx, a.base, paintTones(shade, TEXTILE.includes(wear) ? 13 : 10), 1.3);
+      detail(ctx, a, shade, 0.85, TEXTILE.includes(wear) ? 0.48 : 0.62);
       ctx.restore();
     };
     if (src.bands) {
@@ -630,27 +621,369 @@
     return out;
   }
   /** Whole studies (the default) or the modular head ('modular', the P14-09 pilot): opts.faces, else G.portrait.faces. */
-  const modularOf = (opts) => (opts.faces || G.portrait.faces) === 'modular' && V().has('heads', 'oval');
+  const faceMode = (opts) => {
+    const mode = opts.faces || G.portrait.faces;
+    if (mode === 'drawn') return 'drawn';
+    return mode === 'modular' && V().has('heads', 'oval') ? 'modular' : 'studies';
+  };
 
   /** The records a look's portrait needs, and what it will draw. */
   function plan(L, opts = {}) {
     const D = G.v02.design(L);
     const role = G.v02.ROLES.includes(opts.role) ? opts.role : L.lookChosen ? 'hero' : 'local';
     const cover = covering(L, opts.headwear);
-    const modular = modularOf(opts) ? features(L, role) : null;
+    const mode = faceMode(opts);
+    const modular = mode === 'modular' ? features(L, role) : null;
     const head = modular ? headOf(baseOf(L, role), D.shape) : null;
     const study = modular ? [head, ...PARTS.map((g) => modular.features[g])].join('+') : studyOf(L, D, role);
     const style = D.hairStyle;
-    const hair = (!cover || cover.wear === 'crown' || cover.wear === 'circlet') && style !== 'bald';
+    const hair = style !== 'bald' && cover?.wear !== 'great';
     const beard = D.beardStyle;
-    const parts = [...(modular ? [['heads', head], ...PARTS.map((g) => [g, modular.features[g]])] : [['faces', study]]), ...beardPieces(beard).map((id) => ['beard', id])];
+    const faceParts = modular ? [['heads', head], ...PARTS.map((g) => [g, modular.features[g]])] : mode === 'drawn' ? [] : [['faces', study]];
+    const parts = [...faceParts, ...beardPieces(beard).map((id) => ['beard', id])];
     const record = hair && V().has('hair', style);
     if (record) parts.push(['hair', style]);
     if (hair && style === 'short') parts.push(['reference', 'hero']);
     if (cover) parts.push(['gear', cover.wear]);
     if (cover?.ring) parts.push(['gear', cover.ring]);
     const markingList = G.fig.contractOf(L).markings || [];
-    return { D, role, cover, study, head, features: modular?.features, exact: modular?.exact, style, hair, record, beard, parts, markings: markingList };
+    return { D, role, cover, study, head, mode, features: modular?.features, exact: modular?.exact, style, hair, record, beard, parts, markings: markingList };
+  }
+
+  const paintedBeardTargets = {
+    man: [
+      [174, 530],
+      [537, 530],
+      [267, 643],
+      [453, 643],
+      [355, 786],
+    ],
+    roundMan: [
+      [157, 541],
+      [553, 541],
+      [272, 648],
+      [441, 648],
+      [355, 799],
+    ],
+    taperedMan: [
+      [186, 535],
+      [524, 535],
+      [275, 644],
+      [437, 644],
+      [355, 787],
+    ],
+    squareMan: [
+      [154, 541],
+      [558, 541],
+      [262, 648],
+      [453, 648],
+      [356, 802],
+    ],
+    longMan: [
+      [192, 538],
+      [520, 538],
+      [268, 647],
+      [442, 647],
+      [356, 806],
+    ],
+    woman: [
+      [165, 531],
+      [545, 531],
+      [268, 644],
+      [448, 644],
+      [355, 787],
+    ],
+    elder: [
+      [162, 532],
+      [550, 532],
+      [266, 645],
+      [446, 645],
+      [357, 787],
+    ],
+    scout: [
+      [190, 531],
+      [521, 531],
+      [269, 645],
+      [440, 645],
+      [352, 788],
+    ],
+    veteran: [
+      [143, 542],
+      [567, 542],
+      [266, 645],
+      [449, 645],
+      [355, 802],
+    ],
+  };
+
+  function beardTargets(p, layout) {
+    if (!layout) return paintedBeardTargets[p.head ? { oval: 'woman', square: 'squareMan', man: 'man', 'old-woman': 'elder', 'old-man': 'veteran' }[p.head] : p.study];
+    const { cheekWidth, chin, mouthWidth, corner, rightCorner } = layout;
+    const cheekRoot = cheekWidth - 19;
+    return [
+      [355 - cheekRoot, 519],
+      [355 + cheekRoot, 519],
+      [355 - mouthWidth, corner],
+      [355 + mouthWidth, rightCorner],
+      [355, chin + 5],
+    ];
+  }
+
+  function scalpLandmarks(p, layout, adjustment) {
+    if (layout) {
+      const { temple } = layout;
+      return [
+        [355, 85],
+        [355 - temple * 0.83, 239],
+        [355 + temple * 0.85, 239],
+        [355 - temple, 380],
+        [355 + temple, 380],
+      ];
+    }
+    const [upperLeft, upperRight, left, right] =
+      G.attachments.paintedScalps[p.head ? { oval: 'woman', square: 'squareMan', man: 'man', 'old-woman': 'elder', 'old-man': 'veteran' }[p.head] : p.study];
+    return [
+      [355, 97],
+      [upperLeft, 235],
+      [upperRight, 235],
+      [left, 380],
+      [right, 380],
+    ].map((point) => field(...point, adjustment));
+  }
+
+  const accessoryPadding = 120;
+  const accessoryResolution = 0.65;
+  const accessoryCache = new Map();
+  function accessoryLayer(key, paint) {
+    let layer = accessoryCache.get(key);
+    if (!layer) {
+      layer = canvasOf((PLANE.width + 2 * accessoryPadding) * accessoryResolution, (PLANE.height + 2 * accessoryPadding) * accessoryResolution);
+      const ink = layer.getContext('2d');
+      ink.scale(accessoryResolution, accessoryResolution);
+      ink.translate(accessoryPadding, accessoryPadding);
+      paint(ink);
+      if (accessoryCache.size >= 10) accessoryCache.delete(accessoryCache.keys().next().value);
+      accessoryCache.set(key, layer);
+    }
+    return layer;
+  }
+
+  function paintHeadAttachment(ctx, attachment, key, paint) {
+    if (!attachment?.transform) {
+      paint(ctx);
+      return;
+    }
+    G.attachments.drawAttachmentMesh(
+      ctx,
+      accessoryLayer(key, paint),
+      attachment.from,
+      attachment.transform,
+      [-105, 355, 817],
+      [-95, 325, 530, 735, 990],
+      accessoryPadding,
+      accessoryResolution,
+    );
+  }
+
+  // Hair is under the opaque covering. These masks tuck away the volume above
+  // the band and keep hair inside the opening of close-fitting wraps.
+  const openBands = {
+    cap: [408, 356],
+    brim: [352, 295],
+    furhat: [399, 350],
+    kettle: [350, 283],
+    nasal: [387, 314],
+    spangen: [393, 326],
+    sallet: [425, 337],
+    plumed: [386, 320],
+    crest: [386, 320],
+  };
+  const wrapOpenings = {
+    hood: [
+      [174, 419],
+      [203, 309],
+      [244, 243],
+      [355, 216],
+      [470, 247],
+      [515, 306],
+      [539, 425],
+      [518, 568],
+      [449, 665],
+      [355, 717],
+      [262, 665],
+      [193, 565],
+    ],
+    coif: [
+      [165, 424],
+      [196, 335],
+      [259, 268],
+      [355, 253],
+      [454, 273],
+      [514, 339],
+      [546, 428],
+      [525, 565],
+      [464, 648],
+      [355, 716],
+      [253, 648],
+      [188, 565],
+    ],
+    kerchief: [
+      [181, 414],
+      [208, 341],
+      [274, 287],
+      [355, 273],
+      [451, 287],
+      [504, 334],
+      [535, 411],
+      [519, 545],
+      [468, 632],
+      [355, 691],
+      [251, 639],
+      [193, 548],
+    ],
+    bascinet: [
+      [199, 416],
+      [232, 347],
+      [355, 328],
+      [480, 350],
+      [515, 414],
+      [495, 541],
+      [431, 599],
+      [355, 624],
+      [274, 596],
+      [217, 539],
+    ],
+    'veil-circlet': [
+      [167, 420],
+      [192, 321],
+      [250, 270],
+      [355, 244],
+      [458, 272],
+      [514, 324],
+      [544, 420],
+      [505, 565],
+      [355, 699],
+      [211, 565],
+    ],
+    great: [
+      [227, 409],
+      [483, 409],
+      [483, 450],
+      [227, 450],
+    ],
+  };
+
+  function clipUnderCover(ctx, wear, attachment) {
+    if (!wear || wear === 'crown' || wear === 'circlet') return;
+    const band = openBands[wear];
+    const border = band
+      ? [
+          [-105, band[0]],
+          [137, band[0]],
+          [240, band[1] + 10],
+          [355, band[1]],
+          [472, band[1] + 10],
+          [579, band[0]],
+          [817, band[0]],
+          [817, 990],
+          [-105, 990],
+        ]
+      : wrapOpenings[wear];
+    if (!border) return;
+    ctx.beginPath();
+    border.forEach(([x, y], i) => {
+      // The visible ends below an open band follow the hair, rather than the helmet.
+      const point = attachment?.transform && y < 900 ? attachment.transform(x, y) : [x, y];
+      if (i === 0) ctx.moveTo(...point);
+      else ctx.lineTo(...point);
+    });
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  function showAttachmentAnchors(ctx, from, to, adjustment, fitted) {
+    const locate = (point) => (adjustment ? field(...point, adjustment) : point);
+    ctx.save();
+    for (let i = 0; i < to.length; i++) {
+      const [x, y] = locate(to[i]);
+      ctx.beginPath();
+      if (!fitted) {
+        const [u, v] = locate(from[i]);
+        ctx.moveTo(u, v);
+        ctx.lineTo(x, y);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#e2d5a4';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(u, v, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#73bdd2';
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffdb75';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#352920';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  const scalpEnvelopes = new Map();
+  function clipScalpUnderCover(ctx, cover, attachment) {
+    const wear = cover?.wear;
+    if (!wear || wear === 'crown' || wear === 'circlet') return;
+    let envelope = scalpEnvelopes.get(wear);
+    if (!envelope) {
+      const layer = accessoryLayer(`envelope|${wear}`, (ink) => headwear(ink, { wear, color: null, plume: '#9b4635' }));
+      const ink = layer.getContext('2d');
+      if (!ink.getImageData) return;
+      const { width, height } = layer;
+      const { data } = ink.getImageData(0, 0, width, height);
+      const left = [],
+        right = [];
+      const limit = openBands[wear]?.[0] || 412;
+      for (let row = 0; row < height; row += 3) {
+        const y = row / accessoryResolution - accessoryPadding;
+        if (y >= limit) break;
+        let l = 0,
+          r = width - 1;
+        while (l <= r && data[(row * width + l) * 4 + 3] < 160) l++;
+        if (l > r) continue;
+        while (r > l && data[(row * width + r) * 4 + 3] < 160) r--;
+        left.push([l / accessoryResolution - accessoryPadding, y]);
+        right.push([r / accessoryResolution - accessoryPadding, y]);
+      }
+      if (!left.length) return;
+      const hem = left.at(-1)[1];
+      envelope = [...left, [-110, hem], [-110, 946], [822, 946], [822, hem], ...right.reverse()];
+      scalpEnvelopes.set(wear, envelope);
+    }
+    ctx.beginPath();
+    for (const [i, point] of envelope.entries()) {
+      const p = attachment?.transform && point[1] < 900 ? attachment.transform(...point) : point;
+      if (i === 0) ctx.moveTo(...p);
+      else ctx.lineTo(...p);
+    }
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  function beardLayer(ctx, L, F, style, standalone = false) {
+    if (style === 'stubble') stubble(ctx, L, F, standalone);
+    else for (const id of beardPieces(style)) hairStudy(ctx, 'beard', id, beardColor(F), `beard:${id}`);
+  }
+
+  function fitPortraitBeard(ctx, L, F, style, from, to) {
+    const layer = canvasOf(712, 912);
+    const fitted = canvasOf(712, 912);
+    beardLayer(layer.getContext('2d'), L, F, style, true);
+    G.attachments.drawAttachmentMesh(fitted.getContext('2d'), layer, from, G.attachments.attachmentWarp(from, to), [112, 219, 355, 491, 600], [460, 560, 610, 690, 744, 838, 912]);
+    ctx.save();
+    if (style === 'stubble') ctx.globalCompositeOperation = 'source-atop';
+    ctx.drawImage(fitted, 0, 0);
+    ctx.restore();
   }
 
   const FRAME = { menu: [0.93, 0.94], dialogue: [0.98, 0.98], list: [1.25, 1.25] };
@@ -663,41 +996,81 @@
     lastState = state;
     if (state !== 'ready') return state;
     const F = G.fig.features(L);
-    const base = faceBase(p, L.skin || '#e2b48c', L.eyes || '#5a6e48');
+    const drawn = p.mode === 'drawn';
+    const layout = drawn ? G.drawnFace.layout(L, p.D) : null;
+    const base = drawn ? null : faceBase(p, L.skin || '#e2b48c', L.eyes || '#5a6e48');
+    const adjust = drawn ? null : offsets(p.D, p.role, p);
+    const fit = opts.fit !== false;
+    const scalp = scalpLandmarks(p, layout, adjust);
+    const A = G.attachments;
+    const hairFit = p.hair ? A.headAttachment(A.hairSeating[p.style] || A.hairSeating.short, scalp, fit) : null;
+    const gearFit = p.cover ? A.headAttachment(A.coverSeating[p.cover.wear], scalp, fit) : null;
+    const beardFrom = A.beardAnchors[p.beard];
+    const beardTo = beardFrom ? beardTargets(p, layout) : null;
     const hairRec = p.record ? V().get('hair', p.style) : null;
     const [gx, gy, gw, gh] = p.cover ? V().get('gear', p.cover.wear).placement : [0, 42, 712, 0];
-    const [hl, ht, hr, hb] = hairRec?.frame || [0, p.hair && p.style === 'bun' ? -22 : p.hair && p.style === 'short' ? -4 : 42, 712, 890];
+    const hairVolume = p.hair && (!p.cover || ['crown', 'circlet'].includes(p.cover.wear));
+    const [hl, ht, hr, hb] = (hairVolume && hairRec?.frame) || [
+      0, hairVolume && p.style === 'bun' ? -22 : hairVolume && p.style === 'short' ? -4 : 42,
+      712, p.cover && openBands[p.cover.wear] ? Math.max(890, hairRec?.frame?.[3] || 0) : 890,
+    ];
+    const hanging = hairRec && (hairVolume || openBands[p.cover?.wear]);
+    const hairBottom = hanging && hairFit.transform
+      ? Math.max(hb, ...[hl, 355, hr].map((x) => hairFit.transform(x, hb)[1]))
+      : hb;
     const left = Math.min(gx, hl);
     const top = Math.min(gy, ht);
     const width = Math.max(gx + gw, hr) - left;
-    const height = Math.max(gy + gh, hb) - top;
+    const height = Math.max(gy + gh, hairBottom, p.beard === 'forked' ? 912 : 0) - top;
     const [fw, fh] = FRAME[opts.context] || FRAME.menu;
     const scale = Math.min((w * fw) / width, (h * fh) / height);
     const shift = opts.context === 'list' ? h * 0.08 : 0; // the face close: its middle in the middle
-    const adjust = offsets(p.D, p.role, p);
     const color = L.hair || '#a8743e';
     ctx.save();
     ctx.translate((w - width * scale) * 0.5 - left * scale, (h - height * scale) * 0.5 - top * scale + shift);
     ctx.scale(scale, scale);
-    if (p.hair && !hairRec && p.style !== 'short') H().behind(ctx, p.style, color);
+    if (p.hair && !hairRec && ['long', 'waves', 'bun', 'tied'].includes(p.style)) {
+      ctx.save();
+      clipUnderCover(ctx, p.cover?.wear, gearFit);
+      paintHeadAttachment(ctx, hairFit, `hair-back|${p.style}|${color}`, (ink) => H().behind(ink, p.style, color));
+      ctx.restore();
+    }
     ctx.save();
+    clipScalpUnderCover(ctx, p.cover, gearFit);
     clipCoveredEars(ctx, p.cover);
-    if (p.beard !== 'clean' || p.markings.length) {
+    if (drawn || beardFrom || p.markings.length) {
       const face = canvasOf(PLANE.width, PLANE.height);
       const c = face.getContext('2d');
-      c.drawImage(base, 0, 0);
+      if (drawn) G.drawnFace.paint(c, L, F, p.D, p.role === 'elder' || F.old, layout);
+      else c.drawImage(base, 0, 0);
       markings(c, L, p.markings);
-      if (p.beard === 'stubble') stubble(c, L, F);
-      else for (const id of beardPieces(p.beard)) hairStudy(c, 'beard', id, beardColor(F), `beard:${id}`);
-      warp(ctx, face, adjust);
+      if (fit && beardFrom) fitPortraitBeard(c, L, F, p.beard, beardFrom, beardTo);
+      else if (beardFrom) beardLayer(c, L, F, p.beard);
+      if (drawn) ctx.drawImage(face, 0, 0);
+      else warp(ctx, face, adjust);
     } else warp(ctx, base, adjust);
     ctx.restore();
     if (p.hair) {
-      if (hairRec) hairStudy(ctx, 'hair', p.style, color, p.style);
-      else if (p.style === 'short') shortHair(ctx, color);
-      else H().foreground(ctx, p.style, color);
+      ctx.save();
+      clipUnderCover(ctx, p.cover?.wear, gearFit);
+      paintHeadAttachment(ctx, hairFit, `hair-front|${p.style}|${color}`, (ink) => {
+        if (hairRec) hairStudy(ink, 'hair', p.style, color, p.style);
+        else if (p.style === 'short') shortHair(ink, color);
+        else H().foreground(ink, p.style, color);
+      });
+      ctx.restore();
     }
-    if (p.cover) headwear(ctx, p.cover);
+    if (p.cover) {
+      const { wear, color: dye, plume, ring } = p.cover;
+      paintHeadAttachment(ctx, gearFit, `cover|${wear}|${dye}|${plume}`, (ink) => headwear(ink, { wear, color: dye, plume }));
+      if (ring) {
+        const ringFit = A.headAttachment(A.coverSeating[ring], scalp, fit);
+        paintHeadAttachment(ctx, ringFit, `cover|${ring}|gold`, (ink) => headwear(ink, { wear: ring, color: null }));
+      }
+    }
+    if (opts.guides === 'beard' && beardFrom) showAttachmentAnchors(ctx, beardFrom, beardTo, adjust, fit);
+    const guide = opts.guides === 'hair' ? hairFit : opts.guides === 'headwear' ? gearFit : null;
+    if (guide) showAttachmentAnchors(ctx, guide.from, guide.to, null, fit);
     ctx.restore();
     return 'ready';
   }
@@ -709,7 +1082,7 @@
   let finalBytes = 0;
   const DPR = () => Math.min(3, Math.max(1, Math.ceil(root.devicePixelRatio || 1)));
   const lookKey = (L) => JSON.stringify(L, (k, v) => (k === 'realm' && v && typeof v === 'object' ? v.color : v));
-  const keyOf = (L, size, opts, k) => `${lookKey(L)}|${opts.context || 'menu'}|${opts.headwear || 'worn'}|${opts.role || ''}|${modularOf(opts) ? 'modular' : 'studies'}|${size}|${k}`;
+  const keyOf = (L, size, opts, k) => `${lookKey(L)}|${opts.context || 'menu'}|${opts.headwear || 'worn'}|${opts.role || ''}|${faceMode(opts)}|${opts.fit !== false}|${opts.guides || ''}|${size}|${k}`;
 
   /** A finished portrait (`size` CSS px square at the screen's scale, on the realm's backdrop), or null while loading or failed. */
   function canvas(L, size = 96, opts = {}) {
@@ -782,6 +1155,8 @@
     finals.clear();
     finalBytes = 0;
     bases.clear();
+    accessoryCache.clear();
+    scalpEnvelopes.clear();
   }
 
   G.portrait = { PLANE, STUDIES: Object.keys(STUDY), HEADS: Object.keys(HEADS), BASES: ['oval', 'man', 'old-woman', 'old-man'], PARTS, FINAL_BYTES, BASE_FACES, faces: 'studies', plan, features, covering, paint, canvas, url, draw, last, status, clear };

@@ -19,10 +19,10 @@ test('a ruler wears the crown, every other lord a circlet, a lady sometimes over
     else assert.ok(L.crown === 'circlet' || (L.female && L.crown === 'veil-circlet'), `${pid}: ${L.crown}`);
     const ring = rules ? 'crown' : L.crown;
     rings[ring]++;
-    // Bare-headed in a list or a conversation, the ring stays; a veil hides the hair.
+    // The bare option keeps the ring. A veil composites over the hair inside its opening.
     const p = CL.gfx.portrait.plan(L, { headwear: 'bare' });
     assert.equal(p.cover?.wear, ring, `${pid}: the portrait wears the ${ring}`);
-    if (ring === 'veil-circlet') assert.equal(p.hair, false, `${pid}: no hair under the veil`);
+    if (ring === 'veil-circlet') assert.equal(p.hair, CL.gfx.v02.design(L).hairStyle !== 'bald', `${pid}: hair under the veil`);
   }
   assert.ok(rings.crown > 0 && rings.circlet > 0 && rings['veil-circlet'] > 0, JSON.stringify(rings));
 });

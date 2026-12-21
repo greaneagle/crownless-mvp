@@ -121,18 +121,20 @@ test('a portrait plan reads the contract and the headwear policy; a covering onl
   assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'forked', hairStyle: 'bald' }) }, { role: 'hero' }), ['faces/man', 'beard/forked', 'beard/lip-full']);
   assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'moustache', hairStyle: 'bald' }) }, { role: 'hero' }), ['faces/man', 'beard/lip-standalone']);
   assert.deepEqual(parts({ seed: 1, contract: contract({ beardStyle: 'stubble', hairStyle: 'waves' }) }, { role: 'hero' }), ['faces/man', 'hair/waves']);
-  // Headwear: worn by default, hiding the hair; 'bare' shows it; a crown stays either way.
+  // Open headwear seats over the hair. A closed great helm can skip the unseen hair record.
   const helmed = { seed: 1, helmet: 'kettle', contract: contract({ hairStyle: 'long' }) };
-  assert.deepEqual(parts(helmed, { role: 'guard' }), ['faces/man', 'gear/kettle']);
+  assert.deepEqual(parts(helmed, { role: 'guard' }), ['faces/man', 'hair/long', 'gear/kettle']);
+  assert.deepEqual(parts({ ...helmed, helmet: 'great' }, { role: 'guard' }), ['faces/man', 'gear/great']);
   assert.deepEqual(parts(helmed, { role: 'guard', headwear: 'bare' }), ['faces/man', 'hair/long']);
   assert.deepEqual(parts({ ...helmed, crown: true }, { headwear: 'bare' }), ['faces/man', 'hair/long', 'gear/crown']);
-  assert.deepEqual(parts({ ...helmed, crown: true }), ['faces/man', 'gear/kettle', 'gear/crown']);
+  assert.deepEqual(parts({ ...helmed, crown: true }), ['faces/man', 'hair/long', 'gear/kettle', 'gear/crown']);
   // P14-09: a lord's circlet is worn the same way, and shows the hair.
-  assert.deepEqual(parts({ ...helmed, crown: 'circlet' }), ['faces/man', 'gear/kettle', 'gear/circlet']);
+  assert.deepEqual(parts({ ...helmed, crown: 'circlet' }), ['faces/man', 'hair/long', 'gear/kettle', 'gear/circlet']);
   assert.deepEqual(parts({ ...helmed, helmet: undefined, crown: 'circlet' }), ['faces/man', 'hair/long', 'gear/circlet']);
   // A lady's veil and circlet covers the hair; under a helmet or a hat only its band shows.
-  assert.deepEqual(parts({ ...helmed, helmet: undefined, crown: 'veil-circlet' }), ['faces/man', 'gear/veil-circlet']);
-  assert.deepEqual(parts({ ...helmed, crown: 'veil-circlet' }), ['faces/man', 'gear/kettle', 'gear/circlet']);
+  assert.deepEqual(parts({ ...helmed, helmet: undefined, crown: 'veil-circlet' }), ['faces/man', 'hair/long', 'gear/veil-circlet']);
+  assert.deepEqual(parts({ ...helmed, crown: 'veil-circlet' }), ['faces/man', 'hair/long', 'gear/kettle', 'gear/circlet']);
+  assert.deepEqual(parts(helmed, { faces: 'drawn' }), ['hair/long', 'gear/kettle']);
   assert.equal(CL.gfx.v02.ringOf({ crown: 'veil-circlet' }), 'veil-circlet');
   // The painted double braid.
   assert.deepEqual(parts({ seed: 1, contract: contract({ hairStyle: 'double-braid' }) }, { role: 'hero' }), ['faces/man', 'hair/double-braid']);

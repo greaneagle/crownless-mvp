@@ -1174,6 +1174,7 @@
   }
 
   function bind() {
+    CL.ui.bindArtDebug();
     document.querySelector('#cheatBtn').onclick = () => toggle();
     document.querySelector('#closeCheats').onclick = () => toggle(false);
     for (const b of document.querySelectorAll('[data-cheat]')) b.onclick = () => run(b);

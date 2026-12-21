@@ -199,6 +199,36 @@
     return d;
   }
 
+  // Front: the two cheek roots and chin. One profile serves both side views
+  // through the existing left-facing mirror transform.
+  const spriteJawLandmarks = {
+    round: [11.7, -78.2, -65.8, -9.8, -78.3, 4.1, -66.1],
+    oval: [10.8, -78.5, -65.4, -9.1, -78.5, 4.9, -65.9],
+    tapered: [10.4, -78.0, -65.6, -9.3, -78.5, 4.5, -65.8],
+    square: [11.8, -78.2, -65.6, -10.0, -78.5, 5.9, -66.6],
+    long: [9.8, -78.7, -64.2, -9.0, -78.7, 3.8, -64.9],
+    heart: [10.7, -78.1, -65.9, -9.6, -78.3, 4.2, -66.1],
+    broad: [12.0, -78.4, -65.2, -10.2, -78.3, 5.1, -65.2],
+    chiseled: [11.2, -78.6, -65.4, -9.7, -78.6, 4.9, -65.4],
+  };
+  const spriteMouthCorners = new Map();
+  function spriteBeardTargets(shape, expression, lip, side, mouth) {
+    const [cheek, cheekY, chinY, ear, earY, chinX, profileY] = spriteJawLandmarks[shape];
+    if (side)
+      return [
+        [ear, earY],
+        [7.8, mouth],
+        [chinX, profileY],
+      ];
+    let ends = spriteMouthCorners.get(expression);
+    if (!ends) {
+      const numbers = MOUTHS[expression].match(/-?\d*\.?\d+/g).map(Number);
+      ends = [numbers.slice(0, 2), numbers.slice(-2)];
+      spriteMouthCorners.set(expression, ends);
+    }
+    const corners = ends.map(([x, y], i) => [0.12 + x * lip.width + (i === 0 ? -0.67 : 0.67), mouth + y * lip.fullness]);
+    return [[-cheek, cheekY], [cheek, cheekY], ...corners, [0, chinY]];
+  }
   // ---- The head ----
 
   /** The head in a facing, in v0.7 units (the head's centre at (0, -78)); hair, beard and headwear with it. */
@@ -240,12 +270,23 @@
       else mark(ctx, side ? 'M9.6 -77.1 Q10.5 -77.7 11.1 -77.24' : 'M-.55 -79.6 Q-.06 -78.3 .85 -77.65 Q.15 -76.9 -.8 -77.15', shade, 0.78);
       mark(ctx, side ? 'M10.5 -78.65 l.84 -.22' : 'M-1.1 -78.9 l-.28 .76', tone(skin, 0.17), 0.6);
       if (F.old) mark(ctx, side ? 'M1.9 -79.8 l2 .6 M-.2 -76 l1.6 1' : 'M-10 -78 l2 .85 M7.2 -78 l2 -.75 M-8 -73 l1.5 1', tone(skin, -0.29), 0.8);
-      beard(ctx, F, D.beardStyle, side, H.mouth, outline);
+      fitBeard(ctx, F, D, side, H.mouth, outline, P);
       mouth(ctx, L, D, side, H.mouth, P, skin);
     }
     const wear = gearOf(L);
+    const cover = wear || (L.crown === 'veil-circlet' ? L.crown : null);
+    if (!cover) hair(ctx, L, D.hairStyle, side, back);
+    else if (['long', 'waves', 'braid', 'double-braid', 'half-up', 'tied'].includes(D.hairStyle) && cover !== 'great') {
+      const wrap = ['hood', 'coif', 'kerchief', 'bascinet', 'veil-circlet'].includes(cover);
+      if (!wrap || !back) {
+        ctx.save();
+        trace(ctx, wrap ? 'M-10 -89 Q0 -94 10 -89 L9 -76 H-9Z' : 'M-32 -81 Q0 -86 32 -81 V-48 H-32Z');
+        ctx.clip();
+        hair(ctx, L, D.hairStyle, side, back);
+        ctx.restore();
+      }
+    }
     if (wear) headgear(ctx, L, side, back, wear);
-    else if (L.crown !== 'veil-circlet') hair(ctx, L, D.hairStyle, side, back); // the veil covers the hair
     if (L.crown) headgear(ctx, L, side, back, ringOf(L));
     ctx.restore();
   }
@@ -553,13 +594,13 @@
     ctx.fill('evenodd');
     ctx.restore();
   }
-  function beard(ctx, F, style, side, mouthY, outline) {
+  function beard(ctx, F, style, side, mouthY, outline, opaque = false) {
     if (!LIP_STYLE[style]) return; // clean
     const stubble = style === 'stubble';
     const color = beardColor(F);
     const masks = G.v02Sprites?.beard || {};
     ctx.save();
-    if (stubble) {
+    if (stubble && outline) {
       trace(ctx, outline);
       ctx.clip();
     }
@@ -568,7 +609,7 @@
       ctx.scale(0.056, 0.048);
       ctx.translate(-354, -644);
     }
-    ctx.globalAlpha *= stubble ? 0.28 : 1;
+    if (stubble && !opaque) ctx.globalAlpha *= 0.28;
     ctx.fillStyle = side ? linear(ctx, -7, -79, 9, -59, [[0, tone(color, 0.11)], [0.47, color], [1, tone(color, -0.19)]]) : linear(ctx, 238, 569, 456, 837, [[0, tone(color, 0.11)], [0.47, color], [1, tone(color, -0.19)]]);
     if (side) {
       if (BEARD_PROFILE[style]) {
@@ -621,6 +662,39 @@
   }
 
   // ---- Headwear (16 pieces), fitted to the front, the profile and the back ----
+
+  const beardBakes = new Map();
+  function fitBeard(ctx, F, D, side, mouthY, outline, P) {
+    const style = D.beardStyle;
+    if (!LIP_STYLE[style]) return;
+    const fit = P.spriteBeardFit !== false && Boolean(root.document?.createElement);
+    let targets;
+    if (fit) {
+      const key = [style, F.beard, D.shape, D.expression, D.lipShape.width, D.lipShape.fullness, side].join('|');
+      let baked = beardBakes.get(key);
+      if (!baked) {
+        targets = spriteBeardTargets(D.shape, D.expression, D.lipShape, side, mouthY);
+        const source = G.attachments.spriteBeardAnchors(style, side, mouthY);
+        baked = G.attachments.bakeSpriteAttachment(source, targets, (ink) => beard(ink, F, style, side, mouthY, null, true));
+        if (beardBakes.size >= 96) beardBakes.delete(beardBakes.keys().next().value);
+        beardBakes.set(key, baked);
+      }
+      ctx.save();
+      if (style === 'stubble') {
+        trace(ctx, outline);
+        ctx.clip();
+        ctx.globalAlpha *= 0.28;
+      }
+      ctx.drawImage(baked.image, baked.x, baked.y, baked.width, baked.height);
+      ctx.restore();
+    } else beard(ctx, F, style, side, mouthY, outline);
+    if (!P.showBeardAnchors) return;
+    targets ||= spriteBeardTargets(D.shape, D.expression, D.lipShape, side, mouthY);
+    for (const [x, y] of targets) {
+      G.ellipse(ctx, x, y, 0.44, 0.44);
+      G.fill(ctx, '#ffdb75');
+    }
+  }
 
   const GEAR = {
     kettle: 'helmet', nasal: 'helmet', spangen: 'helmet', sallet: 'helmet', bascinet: 'helmet', great: 'helmet', plumed: 'helmet', crest: 'helmet',

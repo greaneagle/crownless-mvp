@@ -7362,3 +7362,11 @@ The rest:
 Re-measured on 6.27.0 (2026-12-13), after P12-24 to P12-27: the lone hero's parity is mended (65 against 54), the in-person bots no longer stall (573–576 won, 5–7 lost in Prototype G), and the careful pilot loses one fight in week 1 in half its starts. One merchant seed ends broke because of a weak spot in the bot: two tries did not mend it, so it stays open.
 
 Next: the night run (asked), the owner's M7, then 7.0.0 at merge. The night run (2026-12-09/10): seed 3's 30 years held every invariant, seed 1's realm still runs away; Prototype G and the early game hold; `battle-parity` fails alone on the siege assault (0% against 35) and the big close battle (5% against 77), not this branch's code; the full list is in the change note.
+
+---
+
+### P14-FIXES · Phase 14 graphics fixes
+
+**Brief.** Bring the accepted Stonebridge demo improvements into the current engine. Use the existing appearance contract, vector loader and Classic Tempera V02 draw paths. Keep the Stonebridge appearance inspector behind Debug and keep its changes in the preview.
+
+**Done.** Painted, modular painted and code-drawn portrait modes are available for comparison. Portrait hair, beards and headwear use fitted attachment points. V02 sprite beards fit the front and sides. Gear masks keep exposed hair and cover the scalp cleanly. The debug inspect action opens an isolated copy of the Stonebridge speaker's look. See [Phase 14 fixes](changes/P14-FIXES.md) for implementation and verification.

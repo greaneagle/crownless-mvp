@@ -70,7 +70,8 @@ test('a battle draws in the kit; the drawing never changes a unit; standing sold
   e.swing = { t: 0.2, hit: [] };
   const live = fakeCtx();
   CL.gfx.battle.unit(live, e, 1, 1.33, false);
-  assert.ok(live.calls.drawImage === 0 && live.calls.fill > 10, 'drawn part by part');
+  // The head may stamp its small fitted beard layer. The body and pose still draw live.
+  assert.ok(live.calls.drawImage <= 1 && live.calls.fill > 10, 'drawn part by part');
 });
 
 test('each side in its colours; the hero, companions, lords and tournament fighters by their own looks', () => {
