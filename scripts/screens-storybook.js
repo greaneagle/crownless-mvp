@@ -67,6 +67,11 @@ const SCENES = {
 for (const id of ['vessara', 'merrow', 'gullhaven', 'harrowgate', 'calder']) SCENES[`${id}-day`] = new Function('CL', `town(CL, '${id}', 13)`);
 for (const id of ['stonebridge', 'eastwatch', 'hrothgard', 'vessara', 'merrow', 'gullhaven', 'harrowgate', 'calder']) SCENES[`${id}-night`] = new Function('CL', `town(CL, '${id}', 23)`);
 for (const id of ['grass_field', 'forest_clearing', 'forest_wilds', 'river_ford', 'hill_slopes', 'tourney_lists', 'greywall_courtyard']) SCENES[`field-${id}`] = new Function('CL', `fieldOn(CL, '${id}')`);
+// P15-00: the large fields at 150 too (each grows with the battle size), and open country, for Phase 15's baseline.
+SCENES['field-open_country'] = new Function('CL', "fieldOn(CL, 'open_country')");
+for (const id of ['forest_wilds', 'open_country', 'river_ford', 'hill_slopes']) SCENES[`field-${id}-150`] = new Function('CL', `fieldOn(CL, '${id}', 150)`);
+// …and each whole, as the battle's overview (MAP) shows it.
+for (const id of ['forest_wilds', 'open_country', 'river_ford', 'hill_slopes']) SCENES[`field-${id}-overview`] = new Function('CL', `fieldOn(CL, '${id}'); CL.game.overview = true;`);
 
 // P14-00: the rest of the Phase 14 baseline. A village has no scene of its own: its menu sits over the map.
 Object.assign(SCENES, {
@@ -99,11 +104,11 @@ function mapAt(CL, z) {
   CL.ui.changeMode('map');
   CL.mapView.setZoom(z === 'fit' ? CL.mapView.fitZoom() : z);
 }
-function fieldOn(CL, id) {
+function fieldOn(CL, id, size = 40) {
   const m = CL.content.get('battle_maps', id);
-  CL.combat.setActiveCap(40);
-  const def = CL.debugTools.benchDef(40, { reserve: 0 });
-  CL.combat.startBattle({ ...def, mapDef: m.generate ? CL.arena.build(m, 40) : m });
+  CL.combat.setActiveCap(size);
+  const def = CL.debugTools.benchDef(size, { reserve: 0 });
+  CL.combat.startBattle({ ...def, mapDef: m.generate ? CL.arena.build(m, size) : m });
   CL.game.godMode = true;
   for (const grp of ['infantry', 'archer', 'cavalry']) CL.game.orders[grp] = 'charge';
 }

@@ -41,7 +41,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-00 · Baseline (S) — patch
+### P15-00 · Baseline (S) — patch; ✅ Done
 
 **Outcome.**
 - Screenshots of today's fields: each kind at 40 and 150, Small, a siege, both Places settings. Kept locally, listed in `docs/PHASE-15-VALIDATION.md`.
@@ -50,6 +50,13 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 - A count of fights by ground over a campaign bot's year: how often each kind of land, and how often near a fort, town or village.
 
 **Brief.** Start from `scripts/bench-browser.js`, `scripts/screens-storybook.js`, `scripts/parity.js`, `tests/helpers/campaign-bot.js`. Run `npm test`, lint.
+
+**Done (2026-12-21; the numbers in `docs/PHASE-15-VALIDATION.md`).**
+- **Screenshots:** 64, both Places settings, desktop and phone: each large field at 40 and 150 and whole (the MAP overview), the Small fields, the courtyard and a siege. Kept locally in `docs/graphics-demo/p15/`. The field is the P10-G2 kit in both settings.
+- **Timings:** the P14-00 battle command, and a new field surface in `scripts/bench-browser.js` (`--surfaces field-<map>@<size>`) that also draws the same view with only the hero on it. The field's own cost today: about 2 ms a frame on the phone 4×, 0.4 ms on desktop, for every kind and size.
+- **Parity on each field:** `scripts/parity.js` gained `--map <field>`. At 10 seeds the large fields agree with open country except the hills (veterans 60% against 90% odds) and the Small field (the lone hero 20% against 54%).
+- **Where fights happen:** a new `scripts/field-sites.js`. Over four bots' year, 55% of fights are at camps and lairs, 45% against parties on the map. Of the parties' fights, 89% stand on open land all round and 2.5% within 3 map units of a settlement.
+- **Found for later tasks:** Small fields run at 14 fps on the phone 4× at 40 (everyone in view); the fort courtyard is also a one-screen field; sites are half the fights and stand in fixed places; the bots only roam the Border March.
 
 ---
 
