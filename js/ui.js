@@ -708,32 +708,36 @@
     return img;
   }
 
-  /** P10-G5: who you are talking to, as a portrait beside their name (a companion, a lord, a townsperson). */
-  function talkPortrait(n) {
-    let img = $('#talkPortrait');
-    if (!img) {
-      img = Object.assign(document.createElement('img'), { id: 'talkPortrait', className: 'portrait', alt: '' });
-      $('#overlayTitle').before(img);
-    }
-    const tree = CL.content.table('dialogue')[n.dialogue || n.id];
+  function talkAppearance(n) {
+    const dialogue = n.dialogue || n.id;
+    const tree = CL.content.table('dialogue')[dialogue];
     const cast = !n.role && !n.companion && tree ? CL.story.lookOf(tree) : {};
-    // P14-10: a line your town's own elder, recruiter, innkeeper or merchant speaks shows them in their role (portrait only).
     const street = !n.role && ['elder', 'recruiter', 'innkeeper', 'merchant'].includes(tree?.cast) && cast.role === 'townsman' ? tree.cast : null;
-    const stonebridge = CL.campaign?.world?.location === 'stonebridge';
-    const person = stonebridge ? CL.town.peopleOf('stonebridge').find((entry) => entry.id === n.id || entry.dialogue === (n.dialogue || n.id)) : null;
+    const location = CL.campaign?.world?.location;
+    const person = location && dialogue ? CL.town.peopleOf(location).find((entry) => entry.id === n.id || entry.dialogue === dialogue) : null;
     const who = {
       ...cast, ...person, ...n, id: person?.id || n.id,
       role: n.role || person?.role || street || cast.role,
       companion: n.companion || person?.companion || cast.companion,
       gender: n.gender || person?.gender || cast.gender,
     };
-    const role = CL.gfx.ui.speakerRole(who);
-    const L = CL.gfx.ui.speakerLook(who, CL.campaign) ||
-      (stonebridge ? CL.gfx.ui.speakerLook({ ...who, role: 'townsman' }, CL.campaign) : null);
+    const look = CL.gfx.ui.speakerLook(who, CL.campaign) ||
+      (location === 'stonebridge' || inspectCharacters ? CL.gfx.ui.speakerLook({ ...who, role: 'townsman' }, CL.campaign) : null);
+    return { look, role: CL.gfx.ui.speakerRole(who) };
+  }
+
+  /** P10-G5: who you are talking to, as a portrait beside their name. */
+  function talkPortrait(n) {
+    let img = $('#talkPortrait');
+    if (!img) {
+      img = Object.assign(document.createElement('img'), { id: 'talkPortrait', className: 'portrait', alt: '' });
+      $('#overlayTitle').before(img);
+    }
+    const { look: L, role } = talkAppearance(n);
     img.classList.toggle('hidden', !L);
     if (L) {
       faceImg(img, L, 72, { role, headwear: 'worn', context: 'dialogue' });
-      if (stonebridge && inspectDialogueAppearance) {
+      if (inspectCharacters) {
         $('#talkOptions').prepend(el('button', { type: 'button', textContent: 'Inspect appearance', onclick: () => openAppearanceInspector(n.name, L, role) }));
       }
     }
@@ -2403,7 +2407,7 @@
       !inspection && el('label', { className: 'lookGear' }, gearBox, ' Show my gear'),
       el('div', { className: 'row lookButtons' },
         Object.assign(el('button', { type: 'button', id: `${idPrefix}lookRandom`, textContent: 'Randomise', title: 'A look at random (only the look)' }), { onclick: () => onChange(C.randomLook(gender)) }),
-        Object.assign(el('button', { type: 'button', id: `${idPrefix}lookReset`, textContent: 'Reset', title: inspection ? 'Back to the speaker’s appearance' : 'Back to the default look' }), { onclick: () => onChange(inspection?.baseline || C.defaultLook(gender)) }),
+        Object.assign(el('button', { type: 'button', id: `${idPrefix}lookReset`, textContent: 'Reset', title: inspection ? 'Back to the character’s appearance' : 'Back to the default look' }), { onclick: () => onChange(inspection?.baseline || C.defaultLook(gender)) }),
       ),
     );
     const fields = el('div', { className: 'lookFields' },
@@ -2426,13 +2430,85 @@
     ['modular', 'Modular painted'],
     ['drawn', 'Code-drawn'],
   ];
-  let inspectDialogueAppearance = false;
+  let inspectCharacters = false;
 
   function artSelect(label, choices, value, change) {
     const select = el('select', { ariaLabel: label }, ...choices.map(([id, name]) => el('option', { value: id, textContent: name })));
     select.value = value;
     select.onchange = () => change(select.value);
     return el('label', {}, label, ' ', select);
+  }
+
+  function appearanceDialog(title) {
+    const dialog = el('dialog', { className: 'appearanceInspector' });
+    dialog.setAttribute('aria-labelledby', title.id);
+    dialog.append(el('div', { className: 'appearanceInspectorHead' }, title,
+      el('button', { type: 'button', textContent: 'Close', onclick: () => dialog.close() })));
+    // Keep game shortcuts from handling keys pressed in the preview, including Tab and Escape.
+    dialog.addEventListener('keydown', (event) => event.stopPropagation());
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    return dialog;
+  }
+
+  function openAppearanceDirectory() {
+    const entries = CL.debugTools.appearanceEntries();
+    if (CL.game.mode === 'talk' && CL.game.talk?.npc) {
+      const npc = CL.game.talk.npc;
+      const { look, role } = talkAppearance(npc);
+      if (look) entries.unshift({ name: npc.name, group: 'Current conversation', detail: 'Current speaker', look: () => look, role });
+    }
+    const battle = entries.some((entry) => entry.group === 'Current battle');
+    const groups = [...new Set(entries.map((entry) => entry.group))];
+    const search = el('input', { type: 'search', placeholder: 'Name, role or town' });
+    const results = el('ul', { className: 'appearanceResults' });
+    const status = el('p', { role: 'status' });
+    const more = el('button', { type: 'button', textContent: 'Show more' });
+    const dialog = appearanceDialog(el('h2', { id: 'appearanceDirectoryTitle', textContent: 'Browse characters' }));
+    let category = battle ? 'Current battle' : '';
+    const batch = 40;
+    let limit = batch;
+
+    function render() {
+      const query = search.value.trim().toLocaleLowerCase();
+      const matches = entries.filter(({ name, group, detail }) => (
+        (!category || group === category) && `${name} ${group} ${detail}`.toLocaleLowerCase().includes(query)
+      ));
+      status.textContent = matches.length ? `${Math.min(matches.length, limit)} of ${matches.length} characters`
+        : entries.length ? 'No matching characters.' : 'Start or load a campaign to browse characters.';
+      more.classList.toggle('hidden', matches.length <= limit);
+      results.replaceChildren(...matches.slice(0, limit).map((entry) => (
+        el('li', {}, el('button', { type: 'button', onclick: () => {
+          const look = entry.look();
+          openAppearanceInspector(entry.name, look, entry.role || look.paintedRole);
+        } }, el('strong', { textContent: entry.name }), el('small', { textContent: entry.detail || entry.group })))
+      )));
+    }
+    function filter() {
+      limit = batch;
+      render();
+    }
+    search.oninput = filter;
+    more.onclick = () => {
+      limit += batch;
+      render();
+      results.children[limit - batch]?.querySelector('button').focus();
+    };
+    dialog.append(
+      el('div', { className: 'appearanceTools' },
+        el('label', {}, 'Find a character', search),
+        artSelect('Group', [['', 'All characters'], ...groups.map((group) => [group, group])], category, (value) => {
+          category = value;
+          filter();
+        })),
+      status, results, more,
+    );
+    render();
+    dialog.showModal();
+    if (battle && !CL.game.paused) {
+      setPaused(true, 'character inspection');
+      dialog.addEventListener('close', () => setPaused(false, 'character inspection'), { once: true });
+    }
   }
 
   function openAppearanceInspector(name, original, role) {
@@ -2444,8 +2520,7 @@
     const inspection = { original, baseline, role, ...initial };
     let look = baseline;
     const title = el('h2', { id: 'inspectAppearanceTitle', textContent: name });
-    const dialog = el('dialog', { className: 'appearanceInspector' });
-    dialog.setAttribute('aria-labelledby', title.id);
+    const dialog = appearanceDialog(title);
     const controls = el('div', { className: 'appearanceTools' });
     const editor = el('div');
     const originalWear = G.portrait.covering(original)?.wear || 'none';
@@ -2501,13 +2576,10 @@
       );
     }
     dialog.append(
-      el('div', { className: 'appearanceInspectorHead' }, title, el('button', { type: 'button', textContent: 'Close', onclick: () => dialog.close() })),
       el('p', { textContent: 'Appearance preview. Changes are temporary.' }),
       controls,
       editor,
     );
-    dialog.addEventListener('close', () => dialog.remove(), { once: true });
-    document.body.append(dialog);
     renderControls();
     render();
     dialog.showModal();
@@ -3978,13 +4050,16 @@
   }
 
   function bindArtDebug() {
-    const inspect = el('input', { type: 'checkbox', checked: inspectDialogueAppearance });
+    const inspect = el('input', { type: 'checkbox', checked: inspectCharacters });
+    const browse = el('button', { type: 'button', textContent: 'Browse characters', disabled: !inspectCharacters, onclick: openAppearanceDirectory });
     inspect.onchange = () => {
-      inspectDialogueAppearance = inspect.checked;
+      inspectCharacters = inspect.checked;
+      browse.disabled = !inspectCharacters;
       if (CL.game.mode === 'talk') renderTalk();
     };
     $('#cheatPanel h2').after(el('div', { id: 'debugAppearanceControls', className: 'appearanceTools' },
-      el('label', {}, inspect, ' Inspect Stonebridge speakers'),
+      el('label', {}, inspect, ' Inspect characters'),
+      browse,
       artSelect('Menu portraits', PORTRAIT_STYLES, CL.gfx.portrait.faces, (faces) => {
         CL.gfx.portrait.faces = faces;
         if (CL.game.mode === 'talk') renderTalk();

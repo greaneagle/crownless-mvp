@@ -1133,6 +1133,82 @@
     CL.ui.message(`Debug: ${btn.textContent}`);
   }
 
+  /** Appearance sources for the debug browser. Resolve the look only when a character is selected. */
+  function appearanceEntries() {
+    const campaign = c();
+    if (!campaign?.character) return [];
+    const g = CL.game;
+    const G = CL.gfx;
+    const entries = [];
+    const add = (name, group, detail, look, role = 'local') => entries.push({ name, group, detail, look, role });
+    const towns = CL.content.table('settlements');
+    const townName = (sid) => towns[sid]?.name || '';
+    const troopName = (id) => CL.content.troop(id)?.name || id;
+    const side = CL.allegiance.sworn(campaign) || CL.allegiance.serves(campaign) || 'player';
+    const companions = CL.content.table('companions');
+    const soldiers = new Map((campaign.roster || []).map((s) => [s.id, s]));
+
+    add(campaign.character.name, 'Company', 'Player character', () => G.ui.heroLook(campaign.character, campaign.equipment, {
+      which: CL.gear.bestLoadout(campaign), campaign,
+    }), 'hero');
+    for (const [id, companion] of Object.entries(companions)) {
+      const member = campaign.companion?.id === id ? campaign.companion : campaign.retinue?.find((m) => m.id === id);
+      add(companion.name, 'Companions', member ? 'Recruited' : 'Available character', () => G.fig.companionLook(id, side, member?.equipment));
+    }
+    const addSoldier = (s, detail) => add(s.name || troopName(s.troop), 'Company', detail, () => G.ui.soldierLook(s, side), 'guard');
+    for (const s of soldiers.values()) addSoldier(s, troopName(s.troop));
+    for (const d of campaign.detachments || []) {
+      if (d.status === 'back') continue;
+      for (const s of d.soldiers) {
+        addSoldier(s, `${troopName(s.troop)} · Away on detachment`);
+        soldiers.set(s.id, s);
+      }
+    }
+    for (const [id, person] of Object.entries(campaign.people || {})) {
+      if (id === CL.realm.PLAYER) continue;
+      add(CL.realm.titled(id, campaign), 'Nobles', CL.realm.faction(person.realm, campaign)?.name || '', () => G.ui.lordLook(campaign, id));
+    }
+
+    const dialogues = new Set();
+    const instructors = new Set();
+    const addSpeaker = (npc, group, sid) => {
+      const detail = [townName(sid), npc.tag || npc.role].filter(Boolean).join(' · ');
+      add(npc.name, group, detail, () => (
+        G.ui.speakerLook(npc, campaign, sid) || G.ui.speakerLook({ ...npc, role: 'townsman' }, campaign, sid)
+      ), G.ui.speakerRole(npc));
+    };
+    for (const hub of Object.values(CL.content.table('town_hubs'))) {
+      for (const npc of CL.town.peopleOf(hub.settlement)) {
+        if (npc.dialogue) dialogues.add(npc.dialogue);
+        if (npc.companion) continue;
+        if (npc.action === 'training') {
+          if (instructors.has(npc.id)) continue;
+          instructors.add(npc.id);
+        }
+        addSpeaker(npc, npc.action === 'training' ? 'Instructors' : 'Townspeople', hub.settlement);
+      }
+    }
+    for (const m of CL.training.instructors()) {
+      if (!instructors.has(m.id)) addSpeaker(CL.training.npc(m), 'Instructors', m.place);
+    }
+    for (const tree of Object.values(CL.content.table('dialogue'))) {
+      if (dialogues.has(tree.id) || tree.companion) continue;
+      const sid = CL.story.resolve(tree.place, campaign);
+      const person = CL.story.person(tree.cast, campaign);
+      if (person?.npc) continue; // a townsperson already represented above
+      addSpeaker({ id: tree.id, name: CL.story.speakerOf(tree, campaign), ...CL.story.lookOf(tree, campaign) }, 'Story speakers', sid);
+    }
+    if (g.mode === 'battle') {
+      for (const u of [g.hero, ...g.allies, ...g.enemies].filter(Boolean)) {
+        const name = u === g.hero ? campaign.character.name
+          : u.named || u.duelist || companions[u.companion]?.name || soldiers.get(u.soldierId)?.name
+            || `${troopName(u.troop)} #${u.id}`;
+        add(name, 'Current battle', u.team === 'ally' ? 'Ally' : 'Enemy', () => G.battle.lookOf(u), null);
+      }
+    }
+    return entries;
+  }
+
   /** The Art gallery's files, in order (not loaded in normal play; the art kit it draws with, js/art/,
    * is part of the game). */
   const GALLERY_FILES = ['gallery', 'viewer'];
@@ -1216,6 +1292,7 @@
     cameraTest,
     fordTest,
     mapTest,
+    appearanceEntries,
     openGallery,
     wipeSave,
     toggle,

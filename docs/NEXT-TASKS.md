@@ -7367,6 +7367,6 @@ Next: the night run (asked), the owner's M7, then 7.0.0 at merge. The night run 
 
 ### P14-FIXES · Phase 14 graphics fixes
 
-**Brief.** Bring the accepted Stonebridge demo improvements into the current engine. Use the existing appearance contract, vector loader and Classic Tempera V02 draw paths. Keep the Stonebridge appearance inspector behind Debug and keep its changes in the preview.
+**Brief.** Bring the accepted Stonebridge demo improvements into the current engine. Use the existing appearance contract, vector loader and Classic Tempera V02 draw paths. Make character inspection game-wide behind Debug and keep its changes in the preview.
 
-**Done.** Painted, modular painted and code-drawn portrait modes are available for comparison. Portrait hair, beards and headwear use fitted attachment points. V02 sprite beards fit the front and sides. Gear masks keep exposed hair and cover the scalp cleanly. The debug inspect action opens an isolated copy of the Stonebridge speaker's look. See [Phase 14 fixes](changes/P14-FIXES.md) for implementation and verification.
+**Done.** Painted, modular painted and code-drawn portrait modes are available for comparison. Portrait hair, beards and headwear use fitted attachment points. V02 sprite beards fit the front and sides. Gear masks keep exposed hair and cover the scalp cleanly. The game-wide Debug browser and dialogue shortcut open temporary, editable looks. See [Phase 14 fixes](changes/P14-FIXES.md) for implementation and verification.

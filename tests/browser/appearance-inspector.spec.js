@@ -1,6 +1,6 @@
 const { test, expect, open, newGame, game, press, waitMode } = require('./helpers');
 
-test('debug inspector previews the speaker and discards all appearance edits', async ({ page }) => {
+test('debug inspector previews speakers in any town and discards all appearance edits', async ({ page }) => {
   await open(page);
   await newGame(page);
   const speak = () =>
@@ -13,9 +13,10 @@ test('debug inspector previews the speaker and discards all appearance edits', a
   await waitMode(page, 'talk');
   await expect(page.getByRole('button', { name: 'Inspect appearance' })).toHaveCount(0);
   await game(page, (CL) => CL.debugTools.toggle(true));
-  await page.getByRole('checkbox', { name: 'Inspect Stonebridge speakers' }).check();
+  await expect(page.getByRole('button', { name: 'Browse characters' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Inspect characters' }).check();
   await press(page, '#closeCheats');
-  const before = await game(page, (CL) => ({ hero: CL.campaign.character, npc: CL.game.talk.npc, gold: CL.campaign.gold }));
+  const before = await game(page, (CL) => ({ hero: CL.campaign.character, npc: CL.game.talk.npc, gold: CL.campaign.gold, saved: localStorage.getItem(CL.SAVEKEY) }));
   await press(page, page.getByRole('button', { name: 'Inspect appearance' }));
   const editor = page.getByRole('dialog', { name: before.npc.name });
   await expect(editor).toBeVisible();
@@ -28,10 +29,75 @@ test('debug inspector previews the speaker and discards all appearance edits', a
   await expect(editor.locator('#inspect-heroPreview')).toHaveAttribute('data-portrait', 'v02');
   await press(page, editor.getByRole('button', { name: 'Close' }));
   await waitMode(page, 'talk');
-  const after = await game(page, (CL) => ({ hero: CL.campaign.character, npc: CL.game.talk.npc, gold: CL.campaign.gold }));
+  const after = await game(page, (CL) => ({ hero: CL.campaign.character, npc: CL.game.talk.npc, gold: CL.campaign.gold, saved: localStorage.getItem(CL.SAVEKEY) }));
   expect(after).toEqual(before);
   await press(page, page.getByRole('button', { name: 'Inspect appearance' }));
   await expect(editor.getByRole('combobox', { name: 'Headwear' })).toHaveValue('worn');
+  await page.keyboard.press('Escape');
+  await expect(editor).toHaveCount(0);
+  const visitor = await game(page, (CL) => {
+    const hub = Object.values(CL.content.table('town_hubs')).find((h) => h.settlement !== 'stonebridge' && h.npcs.some((n) => n.role === 'merchant'));
+    const npc = CL.town.peopleOf(hub.settlement).find((n) => n.role === 'merchant');
+    CL.campaign.world.location = hub.settlement;
+    CL.game.talk = { npc, line: npc.lines[0] };
+    CL.ui.changeMode('talk');
+    return npc.name;
+  });
+  await press(page, page.getByRole('button', { name: 'Inspect appearance' }));
+  await expect(page.getByRole('dialog', { name: visitor })).toBeVisible();
+  await press(page, page.getByRole('dialog', { name: visitor }).getByRole('button', { name: 'Close' }));
+  await game(page, (CL) => CL.debugTools.toggle(true));
+  await page.getByRole('checkbox', { name: 'Inspect characters' }).uncheck();
+  await press(page, '#closeCheats');
+  await expect(page.getByRole('button', { name: 'Inspect appearance' })).toHaveCount(0);
+});
+
+test('debug character browser finds remote townspeople, companions, nobles and battle units', async ({ page }) => {
+  await open(page, { storage: { crownless_dev: '1' } });
+  await newGame(page);
+  const { town, name, groups } = await game(page, (CL) => {
+    const hub = Object.values(CL.content.table('town_hubs')).find((h) => h.settlement !== CL.campaign.world.location && h.npcs.length);
+    const before = JSON.stringify(CL.campaign);
+    const entries = CL.debugTools.appearanceEntries();
+    for (const entry of entries) entry.look();
+    if (JSON.stringify(CL.campaign) !== before) throw new Error('Browsing appearances changed the campaign');
+    return { town: CL.content.get('settlements', hub.settlement).name, name: hub.npcs[0].name, groups: [...new Set(entries.map((entry) => entry.group))] };
+  });
+  expect(groups).toEqual(expect.arrayContaining(['Company', 'Townspeople', 'Nobles', 'Story speakers', 'Instructors', 'Companions']));
+  await press(page, '#cheatBtn');
+  await page.getByRole('checkbox', { name: 'Inspect characters' }).check();
+  await press(page, page.getByRole('button', { name: 'Browse characters' }));
+  const browser = page.getByRole('dialog', { name: 'Browse characters' });
+  const search = browser.getByRole('searchbox', { name: 'Find a character' });
+  await browser.getByRole('combobox', { name: 'Group' }).selectOption('Townspeople');
+  await search.fill(town);
+  await press(page, browser.getByRole('button').filter({ hasText: name }).first());
+  const editor = page.getByRole('dialog', { name, exact: true });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByRole('button', { name: /apply|save/i })).toHaveCount(0);
+  await press(page, editor.getByRole('button', { name: 'Randomise' }));
+  await press(page, editor.getByRole('button', { name: 'Close' }));
+  await expect(search).toHaveValue(town);
+  await press(page, browser.getByRole('button', { name: 'Close' }));
+  await press(page, '#closeCheats');
+
+  const enemy = await game(page, (CL) => {
+    CL.debugTools.stressBattle(20);
+    return CL.debugTools.appearanceEntries().find((entry) => entry.group === 'Current battle' && entry.detail === 'Enemy').name;
+  });
+  await waitMode(page, 'battle');
+  await press(page, '#cheatBtn');
+  await press(page, page.getByRole('button', { name: 'Browse characters' }));
+  expect(await game(page, (CL) => CL.game.paused)).toBe(true);
+  await expect(browser.getByRole('combobox', { name: 'Group' })).toHaveValue('Current battle');
+  await search.fill(enemy);
+  await press(page, browser.getByRole('button').filter({ hasText: enemy }).first());
+  const fighter = page.getByRole('dialog', { name: enemy, exact: true });
+  await expect(fighter.locator('#inspect-heroPreview')).toHaveAttribute('data-portrait', 'v02');
+  await press(page, fighter.getByRole('button', { name: 'Close' }));
+  await press(page, browser.getByRole('button', { name: 'Close' }));
+  await expect.poll(() => game(page, (CL) => CL.game.paused)).toBe(false);
+  await waitMode(page, 'battle');
 });
 
 test('the code-drawn portrait changes individual features and skips painted face records', async ({ page }) => {
