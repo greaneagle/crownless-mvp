@@ -2393,7 +2393,10 @@
       const k = portraitScale();
       livePortrait(face, 120, 120, k, (ctx, onSettle) => CL.gfx.portrait.draw(ctx, 0, 0, 120, L, { role, faces, fit, guides, onSettle }));
       livePortrait(body, 80, 120, k, (ctx) => {
-        CL.gfx.ui.figure(ctx, 80, 120, L, { face: facing, reduced: true, art: 'v02', role, spriteBeardFit: fit, showBeardAnchors: guides === 'beard' });
+        CL.gfx.ui.figure(ctx, 80, 120, L, {
+          face: facing, reduced: true, art: 'v02', role, spriteBeardFit: fit, spriteScalpFit: fit,
+          showBeardAnchors: guides === 'beard', showHairAnchors: guides === 'hair', showHeadwearAnchors: guides === 'headwear',
+        });
         return 'v02';
       });
     } else {

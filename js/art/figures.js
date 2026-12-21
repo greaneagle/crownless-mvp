@@ -115,13 +115,21 @@
   }
   function trace(ctx, d) {
     ctx.beginPath();
-    for (const o of parse(d)) {
+    for (const o of typeof d === 'string' ? parse(d) : d) {
       if (o[0] === 'M') ctx.moveTo(o[1], o[2]);
       else if (o[0] === 'L') ctx.lineTo(o[1], o[2]);
       else if (o[0] === 'Q') ctx.quadraticCurveTo(o[1], o[2], o[3], o[4]);
       else if (o[0] === 'C') ctx.bezierCurveTo(o[1], o[2], o[3], o[4], o[5], o[6]);
       else ctx.closePath();
     }
+  }
+  /** Map the control points of an authored path before drawing it. */
+  function mapPath(d, point) {
+    return parse(d).map(([command, ...coords]) => {
+      const mapped = [command];
+      for (let i = 0; i < coords.length; i += 2) mapped.push(...point(coords[i], coords[i + 1]));
+      return mapped;
+    });
   }
   /** Fill a path and outline it in the people's ink (`w` 0: no outline). */
   function sh(ctx, d, color, w = LINE, ink = INK) {
@@ -1604,5 +1612,5 @@
     };
   }
 
-  G.fig = { K, KY, INK, trace, weaponTip, weaponArm, shieldPos, SKINS, HAIRS, EYES, BODY, CLOAKS, ROLE_LOOKS, SHOOTS, figure, horse, fallen, bust, features, contractOf, faceOf, num, defaultLook, troopLook, companionLook, heroLook, heroFrom, itemLook, dress, townLook, weapon, bow, crossbow };
+  G.fig = { K, KY, INK, trace, mapPath, weaponTip, weaponArm, shieldPos, SKINS, HAIRS, EYES, BODY, CLOAKS, ROLE_LOOKS, SHOOTS, figure, horse, fallen, bust, features, contractOf, faceOf, num, defaultLook, troopLook, companionLook, heroLook, heroFrom, itemLook, dress, townLook, weapon, bow, crossbow };
 })(typeof window !== 'undefined' ? window : globalThis);

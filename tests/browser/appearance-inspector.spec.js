@@ -122,3 +122,50 @@ test('the code-drawn portrait changes individual features and skips painted face
   expect(new Set(snapshot).size).toBe(snapshot.length);
   expect(faceRequests).toEqual([]);
 });
+
+test('V02 fits hair and every head covering and preserves only exposed locks', async ({ page }) => {
+  await open(page);
+  const result = await game(page, (CL) => {
+    const G = CL.gfx;
+    const canvas = Object.assign(document.createElement('canvas'), { width: 120, height: 144 });
+    const ctx = canvas.getContext('2d');
+    const view = (face, shape, hairStyle, wear, fit) => {
+      const crown = ['crown', 'circlet', 'veil-circlet'].includes(wear);
+      const L = {
+        skin: '#d8a580', hair: '#c18e50', seed: 1,
+        helmet: crown ? null : wear, crown: crown ? wear : null,
+        contract: { hairStyle, beardStyle: 'clean', face: { shape } },
+      };
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.translate(60, 238);
+      ctx.scale(face === 'left' ? -2 : 2, 2);
+      G.v02.head(ctx, L, G.fig.features(L), face, { reduced: true, spriteScalpFit: fit });
+      ctx.restore();
+      return canvas.toDataURL();
+    };
+    const failures = [];
+    for (const face of ['down', 'right', 'left', 'up']) {
+      const bare = view(face, 'long', 'bald', null, true);
+      for (const style of G.v02.HAIR_STYLES.filter((id) => id !== 'bald')) {
+        if (view(face, 'long', style, null, true) === bare) failures.push(`hair missing for ${face}/${style}`);
+      }
+      for (const wear of [null, ...G.v02.GEAR]) {
+        const style = wear ? 'bald' : 'double-braid';
+        if (view(face, 'long', style, wear, true) === view(face, 'long', style, wear, false))
+          failures.push(`fit unchanged for ${face}/${wear}`);
+      }
+      if (view(face, 'broad', 'double-braid', 'kettle', true) === view(face, 'broad', 'bald', 'kettle', true))
+        failures.push(`kettle hid the braids in ${face}`);
+      if (view(face, 'broad', 'double-braid', 'great', true) !== view(face, 'broad', 'bald', 'great', true))
+        failures.push(`closed helm leaked hair in ${face}`);
+    }
+    const rear = 'up';
+    for (const wear of ['hood', 'coif', 'kerchief', 'veil-circlet']) {
+      if (view(rear, 'broad', 'waves', wear, true) !== view(rear, 'broad', 'bald', wear, true))
+        failures.push(`wrap leaked hair behind ${wear}`);
+    }
+    return failures;
+  });
+  expect(result).toEqual([]);
+});

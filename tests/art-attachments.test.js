@@ -44,3 +44,26 @@ test('all head attachments reach their marks without folding the sampled mesh', 
     }
   }
 });
+
+test('sprite scalp fitting seats the crown and both temples without folding any view', () => {
+  const { CL } = loadGame();
+  const { v02 } = CL.gfx;
+  for (const shape of v02.FACE_SHAPES) {
+    for (const side of [false, true]) {
+      const { from, to, point } = v02.scalpFit(shape, side);
+      assert.equal(from.length, 5);
+      for (const [i, anchor] of from.entries()) {
+        const [x, y] = point(...anchor);
+        assert.ok(Math.hypot(x - to[i][0], y - to[i][1]) < 1e-6, `${shape} landmark ${i}`);
+      }
+      for (let y = -118; y <= -50; y += 3)
+        for (let x = -26; x <= 26; x += 3) {
+          const p = point(x, y);
+          const r = point(x + 1, y);
+          const d = point(x, y + 1);
+          const area = (r[0] - p[0]) * (d[1] - p[1]) - (r[1] - p[1]) * (d[0] - p[0]);
+          assert.ok(area > 0, `${shape} / ${side ? 'profile' : 'front/back'} at ${x},${y}`);
+        }
+    }
+  }
+});

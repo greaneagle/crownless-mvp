@@ -229,6 +229,54 @@
     const corners = ends.map(([x, y], i) => [0.12 + x * lip.width + (i === 0 ? -0.67 : 0.67), mouth + y * lip.fullness]);
     return [[-cheek, cheekY], [cheek, cheekY], ...corners, [0, chinY]];
   }
+
+  // Crown, upper sides and temples on the authored head outlines. Front and back
+  // use the same skull. The side view is drawn once and mirrored by the figure.
+  const SCALP = {
+    oval:     [[0, -98, -9.4, 9.5, -12, 12.2], [0, -98.8, -9.8, 8.6, -11.8, 10.4]],
+    round:    [[0, -97, -9.6, 9.8, -12.8, 13], [0, -98, -10.2, 8.1, -12.4, 10.2]],
+    tapered:  [[-0.8, -99, -10.3, 10.2, -12.2, 12.4], [0.6, -99, -10.6, 8.4, -12, 10]],
+    square:   [[0, -97.5, -10, 10.6, -12.5, 12.4], [-1, -99, -10.4, 10.4, -12.6, 10.6]],
+    long:     [[0, -99, -9.4, 9.5, -10.9, 10.9], [0, -99.6, -9.4, 9.1, -11, 10.3]],
+    heart:    [[0, -99, -10.8, 11.1, -13.1, 13.3], [0, -99.7, -10.5, 9.9, -12.9, 10.5]],
+    broad:    [[0.8, -99, -10.7, 11, -13, 13.2], [0, -99.6, -10.8, 9.9, -12.7, 10.7]],
+    chiseled: [[0.8, -99.6, -10.3, 10.4, -12.3, 12.5], [0, -99.6, -10.1, 9.5, -11.9, 10.4]],
+  };
+  const scalpFits = new Map();
+  function scalpFit(shape, side) {
+    const key = `${shape}|${side}`;
+    if (scalpFits.has(key)) return scalpFits.get(key);
+    const marks = (id) => {
+      const [x, y, left, right, templeL, templeR] = SCALP[id][side ? 1 : 0];
+      const templeY = HEADS[id].brow - 0.6;
+      return [[x, y], [left, -93], [right, -93], [templeL, templeY], [templeR, templeY]];
+    };
+    const from = marks('oval');
+    const to = marks(shape);
+    const warp = G.attachments.attachmentWarp(from, to);
+    const point = (x, y) => {
+      // Keep plumes and hanging locks from growing with the face. The fit is
+      // exact between the crown and temple marks, then eases out below them.
+      const seatedY = Math.max(-103, Math.min(-81, y));
+      const [u, v] = warp(x, seatedY);
+      const weight = Math.max(0, Math.min(1, (-y - 57) / 24));
+      const ease = weight * weight * (3 - 2 * weight);
+      return [x + (u - x) * ease, y + (v - seatedY) * ease];
+    };
+    const cache = new Map();
+    const fit = {
+      from, to, point,
+      path(d, source = '', convert = null) {
+        if (shape === 'oval' && !convert) return d;
+        if (!cache.has(source)) cache.set(source, new Map());
+        const paths = cache.get(source);
+        if (!paths.has(d)) paths.set(d, G.fig.mapPath(d, convert ? (x, y) => point(...convert(x, y)) : point));
+        return paths.get(d);
+      },
+    };
+    scalpFits.set(key, fit);
+    return fit;
+  }
   // ---- The head ----
 
   /** The head in a facing, in v0.7 units (the head's centre at (0, -78)); hair, beard and headwear with it. */
@@ -273,21 +321,16 @@
       fitBeard(ctx, F, D, side, H.mouth, outline, P);
       mouth(ctx, L, D, side, H.mouth, P, skin);
     }
+    const fit = scalpFit(P.spriteScalpFit === false ? 'oval' : D.shape, side);
     const wear = gearOf(L);
-    const cover = wear || (L.crown === 'veil-circlet' ? L.crown : null);
-    if (!cover) hair(ctx, L, D.hairStyle, side, back);
-    else if (['long', 'waves', 'braid', 'double-braid', 'half-up', 'tied'].includes(D.hairStyle) && cover !== 'great') {
-      const wrap = ['hood', 'coif', 'kerchief', 'bascinet', 'veil-circlet'].includes(cover);
-      if (!wrap || !back) {
-        ctx.save();
-        trace(ctx, wrap ? 'M-10 -89 Q0 -94 10 -89 L9 -76 H-9Z' : 'M-32 -81 Q0 -86 32 -81 V-48 H-32Z');
-        ctx.clip();
-        hair(ctx, L, D.hairStyle, side, back);
-        ctx.restore();
-      }
+    const ring = L.crown ? ringOf(L) : null;
+    const cover = wear || (ring === 'veil-circlet' ? ring : null);
+    hairUnderCover(ctx, L, D.hairStyle, side, back, cover, fit);
+    if (wear) headgear(ctx, L, side, back, wear, fit);
+    if (ring) headgear(ctx, L, side, back, wear && ring === 'veil-circlet' ? 'circlet' : ring, fit);
+    if ((P.showHairAnchors && D.hairStyle !== 'bald') || (P.showHeadwearAnchors && (wear || ring))) {
+      for (const [x, y] of fit.to) stud(ctx, x, y, 0.65, '#ffdb75');
     }
-    if (wear) headgear(ctx, L, side, back, wear);
-    if (L.crown) headgear(ctx, L, side, back, ringOf(L));
     ctx.restore();
   }
 
@@ -496,54 +539,51 @@
   ];
 
   /** The front hair from its record's silhouette (the portrait plane, scaled onto the head). */
-  function frontHair(ctx, style, color) {
+  function frontHair(ctx, style, color, fit) {
     const art = G.v02Sprites?.hair?.[style];
     if (!art || (!FRONT_MARKS[style] && style !== 'braided-crown')) return false;
-    const [x, y, w, h] = art.at;
-    const sx = w / art.w;
-    const sy = h / art.h;
+    const [x, y, width, height] = art.at;
+    const toHead = (u, v) => [(u - 356) * 0.052, (v - 425) * 0.054 - 81.4];
+    const silhouette = fit.path(art.d, `${style}: silhouette`, (u, v) => toHead(x + u * width / art.w, y + v * height / art.h));
+    const [x0, y0] = fit.point(...toHead(177, 70));
+    const [x1, y1] = fit.point(...toHead(565, 580));
     ctx.save();
-    ctx.translate(0, -81.4);
-    ctx.scale(0.052, 0.054);
-    ctx.translate(-356, -425);
-    const paint = linear(ctx, 177, 70, 565, 580, [[0, tone(color, 0.18)], [0.45, color], [1, tone(color, -0.2)]]);
-    ctx.translate(x, y);
-    ctx.scale(sx, sy);
-    trace(ctx, art.d);
-    ctx.fillStyle = paint;
+    trace(ctx, silhouette);
+    ctx.fillStyle = linear(ctx, x0, y0, x1, y1, [[0, tone(color, 0.18)], [0.45, color], [1, tone(color, -0.2)]]);
     ctx.fill('evenodd');
     ctx.lineJoin = 'round';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 19 / Math.max(sx, sy);
+    ctx.lineWidth = 1;
     ctx.stroke();
     ctx.clip('evenodd');
-    ctx.scale(1 / sx, 1 / sy);
-    ctx.translate(-x, -y);
     if (style === 'braided-crown') {
       CROWN_WEAVE.forEach((locks, row) => {
-        shape(ctx, locks, tone(color, row % 2 ? 0.11 : 0.04), 0);
-        mark(ctx, locks, tone(color, -0.27), 8);
+        const path = fit.path(locks, 'hair marks', toHead);
+        shape(ctx, path, tone(color, row % 2 ? 0.11 : 0.04), 0);
+        mark(ctx, path, tone(color, -0.27), 0.42);
       });
     } else {
-      mark(ctx, FRONT_MARKS[style], tone(color, -0.22), 18);
-      ctx.translate(-3, -4);
-      mark(ctx, FRONT_MARKS[style], tone(color, 0.26), 8);
+      const marks = FRONT_MARKS[style];
+      mark(ctx, fit.path(marks, 'hair marks', toHead), tone(color, -0.22), 0.95);
+      mark(ctx, fit.path(marks, 'hair highlights', (u, v) => toHead(u - 3, v - 4)), tone(color, 0.26), 0.42);
     }
     ctx.restore();
     return true;
   }
 
-  function hair(ctx, L, style, side, back) {
+  function hair(ctx, L, style, side, back, fit) {
     const color = L.hair || G.fig.HAIRS[0];
-    if (!side && !back && frontHair(ctx, style, color)) return;
+    if (!side && !back && frontHair(ctx, style, color, fit)) return;
     const cut = HAIR[style];
     if (!cut) return; // bald
     const view = side ? 'side' : back ? 'back' : 'front';
     const gleam = tone(color, 0.25);
-    const paint = linear(ctx, -8, -101, 9, -62, [[0, tone(color, 0.16)], [0.38, color], [1, tone(color, -0.18)]]);
+    const [x0, y0] = fit.point(-8, -101);
+    const [x1, y1] = fit.point(9, -62);
+    const paint = linear(ctx, x0, y0, x1, y1, [[0, tone(color, 0.16)], [0.38, color], [1, tone(color, -0.18)]]);
     const section = ([outline, strokes], width) => {
-      shape(ctx, outline, paint, width);
-      mark(ctx, strokes, gleam, 1.05);
+      shape(ctx, fit.path(outline), paint, width);
+      mark(ctx, fit.path(strokes), gleam, 1.05);
     };
     const tail = cut.tails?.[view];
     if (tail && view === 'side') section(tail, 1.2);
@@ -704,18 +744,20 @@
     pointed: ['M-14 -83 Q-14 -94 0 -105 Q13 -94 14 -83 Q0 -86 -14 -83Z', 'M-15 -83 Q-14 -97 -3 -105 Q11 -98 15 -83Z', 'M-15 -81 Q-13 -97 0 -105 Q13 -97 15 -81 Q0 -77 -15 -81Z'],
     rounded: ['M-15 -83 Q-15 -101 0 -103 Q14 -103 15 -83 Q0 -86 -15 -83Z', 'M-16 -84 Q-16 -101 -2 -103 Q11 -103 14 -85Z', 'M-15 -79 Q-17 -101 0 -103 Q16 -101 15 -79 Q0 -75 -15 -79Z'],
     tall: ['M-15 -80 Q-16 -97 0 -108 Q16 -97 15 -80 L12 -76 L10 -84 Q0 -87 -10 -84 L-12 -76Z', 'M-17 -74 Q-16 -98 -5 -108 Q8 -102 15 -88 L12 -83 L5 -85 Q-1 -84 -2 -73Z', 'M-16 -75 Q-15 -98 0 -108 Q15 -98 16 -75 Q0 -71 -16 -75Z'],
-    visor: ['M-17 -79 Q-16 -102 0 -103 Q16 -102 17 -79 L14 -72 11 -77 Q0 -80 -11 -77 L-14 -72Z', 'M-23 -75 Q-17 -83 -16 -91 Q-11 -105 1 -103 Q13 -100 16 -89 L16 -79 L7 -75Z', 'M-17 -74 Q-17 -102 0 -103 Q17 -102 17 -74 Q0 -70 -17 -74Z'],
+    visor: ['M-17 -79 Q-16 -102 0 -103 Q16 -102 17 -79 L14 -72 11 -82 Q0 -89 -11 -82 L-14 -72Z', 'M-23 -75 Q-17 -83 -16 -91 Q-11 -105 1 -103 Q13 -100 16 -89 L16 -84 Q5 -87 1 -83 L-3 -75Z', 'M-17 -74 Q-17 -102 0 -103 Q17 -102 17 -74 Q0 -70 -17 -74Z'],
     bucket: ['M-16 -66 L-16 -94 Q-16 -102 0 -104 Q16 -102 16 -94 L16 -66 Q0 -62 -16 -66Z M-11 -84 H11 V-81 H-11Z', 'M-17 -66 L-17 -97 Q-12 -104 -1 -104 Q12 -104 16 -98 L17 -67 Q0 -62 -17 -66Z M5 -85 H18 V-82 H5Z', 'M-16 -66 L-16 -95 Q-14 -104 0 -103 Q14 -104 16 -95 L16 -66 Q0 -62 -16 -66Z'],
   };
   const BANDS = {
-    wide: ['M-22 -84 Q0 -91 22 -84 L19 -79 Q0 -83 -19 -79Z', 'M-24 -84 Q0 -90 23 -83 L21 -79 -23 -79Z', 'M-22 -82 Q0 -88 22 -82 L19 -77 Q0 -74 -19 -77Z'],
-    thin: ['M-15 -85 Q0 -89 15 -85 L14 -81 Q0 -85 -14 -81Z', 'M-16 -85 Q-1 -89 16 -84 L15 -80 Q0 -83 -15 -81Z', 'M-15 -82 Q0 -80 15 -82 L14 -77 Q0 -74 -14 -77Z'],
-    straw: ['M-24 -83 Q0 -90 24 -83 L21 -79 Q0 -82 -21 -79Z', 'M-24 -83 Q0 -90 24 -82 L21 -78 Q0 -81 -22 -79Z', 'M-23 -81 Q0 -88 23 -81 L21 -77 Q0 -74 -21 -77Z'],
+    wide: ['M-22 -87 Q0 -94 22 -87 L19 -82 Q0 -86 -19 -82Z', 'M-24 -87 Q0 -93 23 -86 L21 -83 -23 -82Z', 'M-22 -82 Q0 -88 22 -82 L19 -77 Q0 -74 -19 -77Z'],
+    thin: ['M-15 -86 Q0 -90 15 -86 L14 -82 Q0 -86 -14 -82Z', 'M-16 -86 Q-1 -90 16 -85 L15 -82 Q0 -84 -15 -82Z', 'M-15 -82 Q0 -80 15 -82 L14 -77 Q0 -74 -14 -77Z'],
+    straw: ['M-24 -86 Q0 -93 24 -86 L21 -82 Q0 -85 -21 -82Z', 'M-24 -86 Q0 -93 24 -85 L21 -82 Q0 -84 -22 -82Z', 'M-23 -81 Q0 -88 23 -81 L21 -77 Q0 -74 -21 -77Z'],
     fur: ['M-16 -90 Q0 -96 16 -90 L17 -82 14 -80 9 -82 5 -80 0 -82 -5 -80 -10 -82 -15 -80 -17 -83Z', 'M-18 -90 Q-3 -94 15 -89 L16 -82 10 -81 5 -83 0 -81 -6 -82 -12 -80 -18 -83Z', 'M-17 -90 Q0 -94 17 -90 L16 -81 10 -79 5 -81 0 -79 -6 -81 -12 -79 -17 -82Z'],
   };
+  const HOOD_OPENING = ['M-11 -75 Q-12 -89 0 -94 Q12 -89 11 -75 Q9 -65 0 -62 Q-9 -65 -11 -75Z', 'M-5 -81 Q-1 -93 9 -91 L16 -84 L16 -73 Q7 -65 1 -67 Q-5 -71 -5 -81Z'];
+  const COIF_OPENING = ['M-12 -78 Q-12 -91 0 -93 Q12 -91 12 -78 L8 -67 0 -64 -8 -67Z', 'M-6 -82 Q0 -94 9 -91 L15 -86 L15 -75 L5 -66 Q-3 -70 -6 -82Z'];
   const CLOTH = {
-    hood: ['M-19 -58 Q-23 -77 -16 -91 Q-11 -102 0 -104 Q17 -100 19 -85 L19 -58 Q0 -48 -19 -58Z M-11 -75 Q-12 -89 0 -94 Q12 -89 11 -75 Q9 -65 0 -62 Q-9 -65 -11 -75Z', 'M-23 -59 Q-21 -81 -13 -95 Q-2 -107 11 -96 L15 -86 L15 -70 L6 -61 Q-1 -51 -23 -59Z M-5 -81 Q-1 -93 9 -91 L16 -84 L16 -73 Q7 -65 1 -67 Q-5 -71 -5 -81Z', 'M-20 -58 Q-22 -80 -14 -93 Q-8 -103 0 -104 Q14 -102 20 -83 L20 -58 Q0 -50 -20 -58Z'],
-    coif: ['M-16 -77 Q-17 -97 0 -101 Q17 -97 16 -77 L11 -66 0 -61 -11 -66Z M-12 -78 Q-12 -91 0 -93 Q12 -91 12 -78 L8 -67 0 -64 -8 -67Z', 'M-17 -77 Q-16 -96 -4 -101 Q10 -101 14 -87 L14 -72 L3 -62 -11 -67Z M-6 -82 Q0 -94 9 -91 L15 -86 L15 -75 L5 -66 Q-3 -70 -6 -82Z', 'M-17 -76 Q-17 -98 0 -101 Q17 -98 17 -76 L10 -67 0 -62 -10 -67Z'],
+    hood: [`M-19 -58 Q-23 -77 -16 -91 Q-11 -102 0 -104 Q17 -100 19 -85 L19 -58 Q0 -48 -19 -58Z ${HOOD_OPENING[0]}`, `M-23 -59 Q-21 -81 -13 -95 Q-2 -107 11 -96 L15 -86 L15 -70 L6 -61 Q-1 -51 -23 -59Z ${HOOD_OPENING[1]}`, 'M-20 -58 Q-22 -80 -14 -93 Q-8 -103 0 -104 Q14 -102 20 -83 L20 -58 Q0 -50 -20 -58Z'],
+    coif: [`M-16 -77 Q-17 -97 0 -101 Q17 -97 16 -77 L11 -66 0 -61 -11 -66Z ${COIF_OPENING[0]}`, `M-17 -77 Q-16 -96 -4 -101 Q10 -101 14 -87 L14 -72 L3 -62 -11 -67Z ${COIF_OPENING[1]}`, 'M-17 -76 Q-17 -98 0 -101 Q17 -98 17 -76 L10 -67 0 -62 -10 -67Z'],
     kerchief: ['M-15 -74 Q-20 -95 -3 -102 Q13 -102 17 -90 L17 -76 22 -68 17 -66 12 -72 10 -84 Q0 -89 -11 -84 L-13 -73Z', 'M-19 -73 Q-22 -91 -9 -101 Q6 -103 14 -89 Q7 -86 -1 -85 L-7 -74 -13 -70 -15 -64Z', 'M-16 -76 Q-20 -96 0 -102 Q18 -97 17 -76 L4 -70 9 -61 3 -60 -1 -67 -5 -63 -8 -67 -4 -72Z'],
   };
   const TRIM = {
@@ -734,6 +776,34 @@
     'M-17 -77 Q-16 -96 -4 -101 Q10 -101 13 -90 L12 -88 Q0 -89 -4 -82 L-6 -70 Q-8 -62 -4 -57 L-21 -56 Q-20 -66 -17 -77Z',
     'M-17 -76 Q-17 -98 0 -101 Q17 -98 17 -76 L20 -56 Q0 -52 -20 -56Z',
   ];
+  // Clip away the hair hidden by a lining before painting the opaque gear.
+  // Open brims leave lower locks and braids visible. Cloth wraps expose only
+  // the part of the hair that reaches into their front or profile opening.
+  const WRAP_HAIR = {
+    hood: HOOD_OPENING,
+    coif: COIF_OPENING,
+    kerchief: ['M-11 -84 Q0 -89 10 -84 L11 -77 H-11Z', 'M-3 -85 Q7 -88 14 -89 L16 -77 H-3Z'],
+    'veil-circlet': ['M-12.6 -78 Q-12 -89 0 -90 Q12 -89 12.6 -78 L11 -73 H-11Z', 'M-4 -82 Q0 -89 12 -88 L16 -77 H-5Z'],
+    bascinet: ['M-10 -84 Q0 -87 10 -84 L9 -76 H-9Z', 'M-2 -83 Q5 -87 15 -88 L15 -75 H-2Z'],
+  };
+  const DEEP_BRIM = ['M-28 -81 Q0 -85 28 -81 V-48 H-28Z', 'M-28 -80 Q-5 -84 28 -82 V-48 H-28Z', 'M-28 -80 Q0 -77 28 -80 V-48 H-28Z'];
+  const OPEN_BRIM = ['M-28 -84 Q0 -88 28 -84 V-48 H-28Z', 'M-28 -83 Q0 -86 28 -85 V-48 H-28Z', 'M-28 -81 Q0 -78 28 -81 V-48 H-28Z'];
+  function hairUnderCover(ctx, L, style, side, back, cover, fit) {
+    if (style === 'bald' || cover === 'great') return;
+    if (!cover) {
+      hair(ctx, L, style, side, back, fit);
+      return;
+    }
+    const index = side ? 1 : back ? 2 : 0;
+    const wrap = WRAP_HAIR[cover];
+    const opening = wrap ? wrap[index] : (['furhat', 'sallet'].includes(cover) ? DEEP_BRIM : OPEN_BRIM)[index];
+    if (!opening) return;
+    ctx.save();
+    trace(ctx, fit.path(opening));
+    ctx.clip();
+    hair(ctx, L, style, side, back, fit);
+    ctx.restore();
+  }
   const CLOTH_COLOR = { cap: '#8c573f', brim: '#ab8754', furhat: '#765941', hood: '#76604b', coif: '#d3c4a4', kerchief: '#98714f' };
   const METAL = '#8d9d9b';
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -754,22 +824,24 @@
     const chosen = dye || (wear !== 'coif' && wear !== 'brim' && wear !== 'furhat' && L.tunic);
     return typeof chosen === 'string' && HEX.test(chosen) ? chosen : base;
   }
-  function headgear(ctx, L, side, back, wear) {
+  function headgear(ctx, L, side, back, wear, fit) {
     const index = side ? 1 : back ? 2 : 0;
     const color = gearColor(L, wear);
     const pointed = wear === 'nasal' || wear === 'plumed' || wear === 'crest';
     const dome = pointed ? 'pointed' : wear === 'bascinet' ? 'tall' : wear === 'sallet' ? 'visor' : wear === 'great' ? 'bucket' : 'rounded';
     const cloth = Boolean(CLOTH_COLOR[wear]);
+    const [x0, y0] = fit.point(-11, -104);
+    const [x1, y1] = fit.point(12, -70);
     const paint = (d, tint, width = 1.15) => {
       if (!d) return;
-      trace(ctx, d);
-      ctx.fillStyle = linear(ctx, -11, -104, 12, -70, [[0, tone(tint, 0.34)], [0.42, tint], [1, tone(tint, -0.32)]]);
+      trace(ctx, fit.path(d));
+      ctx.fillStyle = linear(ctx, x0, y0, x1, y1, [[0, tone(tint, 0.34)], [0.42, tint], [1, tone(tint, -0.32)]]);
       ctx.fill('evenodd');
       ctx.strokeStyle = tone(tint, -0.56);
       ctx.lineWidth = width;
       ctx.stroke();
     };
-    const seam = (d, tint, width) => mark(ctx, d, tint, width);
+    const seam = (d, tint, width) => mark(ctx, fit.path(d), tint, width);
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -794,7 +866,8 @@
         seam(index === 1 ? 'M-3 -102 Q-6 -94 -5 -84' : 'M0 -102 V-85', '#ae9154', 2.2);
         paint(TRIM.cheeks[index], tone(color, -0.13), 0.8);
       }
-      if (wear !== 'great' && wear !== 'bascinet') {
+      if (wear === 'sallet') seam(side ? 'M-14 -88 Q-5 -91 11 -89' : 'M-13 -87 Q0 -93 13 -87', tone(color, -0.36), 0.9);
+      else if (wear !== 'great' && wear !== 'bascinet') {
         const band = wear === 'kettle' ? 'wide' : wear === 'brim' ? 'straw' : wear === 'furhat' ? 'fur' : 'thin';
         paint(BANDS[band][index], tone(color, cloth ? -0.12 : 0.12), 0.9);
       }
@@ -854,5 +927,5 @@
     ctx.restore();
   }
 
-  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, pigment, coatCut, costume, gearOf, ringOf };
+  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, scalpFit, pigment, coatCut, costume, gearOf, ringOf };
 })(typeof window !== 'undefined' ? window : globalThis);
