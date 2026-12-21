@@ -678,7 +678,11 @@
    * Settings → Art says Painted (CL.gfx.ui.portraitFor). `lazy` (lists) waits until the row is seen.
    * `data-portrait` says what it shows: 'painted', 'loading', 'error' or 'bust' (a test hook).
    */
+  const faceTickets = new WeakMap();
   function faceImg(img, L, size, { lazy = false, ...opts } = {}) {
+    const ticket = {};
+    faceTickets.set(img, ticket);
+    const current = () => faceTickets.get(img) === ticket;
     const put = (r) => {
       if (img.getAttribute('src') !== r.src) img.src = r.src;
       img.dataset.portrait = r.state;
@@ -688,7 +692,7 @@
         CL.gfx.ui.portraitFor(L, size, {
           ...opts,
           onSettle: () => {
-            if (img.isConnected) queueFace(() => img.isConnected && paint());
+            if (img.isConnected && current()) queueFace(() => img.isConnected && current() && paint());
           },
         }),
       );
@@ -698,28 +702,46 @@
     }
     put(CL.gfx.ui.portraitFor(L, size, { ...opts, paint: false })); // the bust until the row is seen
     if (CL.gfx.art.style().figures === 'painted') {
-      img._paintFace = paint;
+      img._paintFace = () => current() && paint();
       faceSight.observe(img);
     }
     return img;
   }
 
-  /** P10-G5: who you are talking to, as a portrait beside their name (a companion, a lord, a townsperson). */
+  function talkAppearance(n) {
+    const dialogue = n.dialogue || n.id;
+    const tree = CL.content.table('dialogue')[dialogue];
+    const cast = !n.role && !n.companion && tree ? CL.story.lookOf(tree) : {};
+    const street = !n.role && ['elder', 'recruiter', 'innkeeper', 'merchant'].includes(tree?.cast) && cast.role === 'townsman' ? tree.cast : null;
+    const location = CL.campaign?.world?.location;
+    const person = location && dialogue ? CL.town.peopleOf(location).find((entry) => entry.id === n.id || entry.dialogue === dialogue) : null;
+    const who = {
+      ...cast, ...person, ...n, id: person?.id || n.id,
+      role: n.role || person?.role || street || cast.role,
+      companion: n.companion || person?.companion || cast.companion,
+      gender: n.gender || person?.gender || cast.gender,
+    };
+    const look = CL.gfx.ui.speakerLook(who, CL.campaign) ||
+      (location === 'stonebridge' || inspectCharacters ? CL.gfx.ui.speakerLook({ ...who, role: 'townsman' }, CL.campaign) : null);
+    return { look, role: CL.gfx.ui.speakerRole(who) };
+  }
+
+  /** P10-G5: who you are talking to, as a portrait beside their name. */
   function talkPortrait(n) {
     let img = $('#talkPortrait');
     if (!img) {
       img = Object.assign(document.createElement('img'), { id: 'talkPortrait', className: 'portrait', alt: '' });
       $('#overlayTitle').before(img);
     }
-    const tree = CL.content.table('dialogue')[n.dialogue || n.id];
-    const cast = !n.role && !n.companion && tree ? CL.story.lookOf(tree) : {};
-    // P14-10: a line your town's own elder, recruiter, innkeeper or merchant speaks shows them in their role (portrait only).
-    const street = !n.role && ['elder', 'recruiter', 'innkeeper', 'merchant'].includes(tree?.cast) && cast.role === 'townsman' ? tree.cast : null;
-    const who = { ...cast, ...n, role: n.role || street || cast.role, companion: n.companion || cast.companion, gender: n.gender || cast.gender };
-    const L = CL.gfx.ui.speakerLook(who, CL.campaign);
+    const { look: L, role } = talkAppearance(n);
     img.classList.toggle('hidden', !L);
-    if (L) faceImg(img, L, 72, { role: CL.gfx.ui.speakerRole(who), headwear: 'bare', context: 'dialogue' }); // P14-10: painted, as the hero across
-    // P14-07: and the hero across from them, bare-headed as they are.
+    if (L) {
+      faceImg(img, L, 72, { role, headwear: 'worn', context: 'dialogue' });
+      if (inspectCharacters) {
+        $('#talkOptions').prepend(el('button', { type: 'button', textContent: 'Inspect appearance', onclick: () => openAppearanceInspector(n.name, L, role) }));
+      }
+    }
+    // The hero across from the speaker keeps the existing bare-headed framing.
     $('#talkHero')?.remove();
     if (CL.campaign?.character) {
       const hero = heroPortraitCanvas(CL.campaign, 96, { headwear: 'bare', context: 'dialogue' });
@@ -2273,7 +2295,7 @@
    * each colour row ends in Custom (any #rrggbb). Every change calls `onChange(look)`; the gear toggle
    * `onChange(look, { gear })`. The cloak's row keeps the id #cloakChoices in the creator.
    */
-  function lookEditor({ look, gender, gear, kit, campaign, name, onChange, idPrefix = '' }) {
+  function lookEditor({ look, gender, gear, kit, campaign, name, onChange, idPrefix = '', inspection = null }) {
     const C = CL.character;
     const A = CL.content.table('appearance');
     const L0 = C.sanitizeLook(look, gender);
@@ -2359,16 +2381,36 @@
     face.setAttribute('aria-hidden', 'true');
     const body = el('canvas', { className: 'lookBody', id: `${idPrefix}heroPreview` });
     body.setAttribute('aria-hidden', 'true');
-    const L = CL.gfx.fig.heroFrom({ name: name?.(), gender, look: L0 }, gear ? kit : {}, { campaign });
-    drawLook(face, body, L, gear);
+    if (inspection) {
+      const { original, baseline, role, wear, facing, faces, fit, guides } = inspection;
+      const L = { ...original, ...C.originalOf(L0), contract: L0, skin: L0.skin, hair: L0.hair, eyes: L0.eyes, beard: L0.beard };
+      if (L0.cloak !== baseline.cloak) L.cloak = L0.cloak;
+      if (wear !== 'worn') {
+        L.helmet = wear === 'none' || ['crown', 'circlet', 'veil-circlet'].includes(wear) ? null : wear;
+        L.hat = null;
+        L.crown = ['crown', 'circlet', 'veil-circlet'].includes(wear) ? wear : null;
+      }
+      const k = portraitScale();
+      livePortrait(face, 120, 120, k, (ctx, onSettle) => CL.gfx.portrait.draw(ctx, 0, 0, 120, L, { role, faces, fit, guides, onSettle }));
+      livePortrait(body, 80, 120, k, (ctx) => {
+        CL.gfx.ui.figure(ctx, 80, 120, L, {
+          face: facing, reduced: true, art: 'v02', role, spriteBeardFit: fit, spriteScalpFit: fit,
+          showBeardAnchors: guides === 'beard', showHairAnchors: guides === 'hair', showHeadwearAnchors: guides === 'headwear',
+        });
+        return 'v02';
+      });
+    } else {
+      const L = CL.gfx.fig.heroFrom({ name: name?.(), gender, look: L0 }, gear ? kit : {}, { campaign });
+      drawLook(face, body, L, gear);
+    }
     const gearBox = el('input', { type: 'checkbox', checked: Boolean(gear), id: `${idPrefix}lookGear` });
     gearBox.onchange = () => onChange(L0, { gear: gearBox.checked });
     const preview = el('div', { className: 'lookPreview' },
       el('div', { className: 'lookPics' }, face, body),
-      el('label', { className: 'lookGear' }, gearBox, ' Show my gear'),
+      !inspection && el('label', { className: 'lookGear' }, gearBox, ' Show my gear'),
       el('div', { className: 'row lookButtons' },
         Object.assign(el('button', { type: 'button', id: `${idPrefix}lookRandom`, textContent: 'Randomise', title: 'A look at random (only the look)' }), { onclick: () => onChange(C.randomLook(gender)) }),
-        Object.assign(el('button', { type: 'button', id: `${idPrefix}lookReset`, textContent: 'Reset', title: 'Back to the default look' }), { onclick: () => onChange(C.defaultLook(gender)) }),
+        Object.assign(el('button', { type: 'button', id: `${idPrefix}lookReset`, textContent: 'Reset', title: inspection ? 'Back to the character’s appearance' : 'Back to the default look' }), { onclick: () => onChange(inspection?.baseline || C.defaultLook(gender)) }),
       ),
     );
     const fields = el('div', { className: 'lookFields' },
@@ -2384,6 +2426,166 @@
       colours('Cloak', 'cloak', A.cloak, idPrefix ? '' : 'cloakChoices'),
     );
     return el('div', { className: 'lookArea' }, preview, fields);
+  }
+
+  const PORTRAIT_STYLES = [
+    ['studies', 'Painted'],
+    ['modular', 'Modular painted'],
+    ['drawn', 'Code-drawn'],
+  ];
+  let inspectCharacters = false;
+
+  function artSelect(label, choices, value, change) {
+    const select = el('select', { ariaLabel: label }, ...choices.map(([id, name]) => el('option', { value: id, textContent: name })));
+    select.value = value;
+    select.onchange = () => change(select.value);
+    return el('label', {}, label, ' ', select);
+  }
+
+  function appearanceDialog(title) {
+    const dialog = el('dialog', { className: 'appearanceInspector' });
+    dialog.setAttribute('aria-labelledby', title.id);
+    dialog.append(el('div', { className: 'appearanceInspectorHead' }, title,
+      el('button', { type: 'button', textContent: 'Close', onclick: () => dialog.close() })));
+    // Keep game shortcuts from handling keys pressed in the preview, including Tab and Escape.
+    dialog.addEventListener('keydown', (event) => event.stopPropagation());
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    return dialog;
+  }
+
+  function openAppearanceDirectory() {
+    const entries = CL.debugTools.appearanceEntries();
+    if (CL.game.mode === 'talk' && CL.game.talk?.npc) {
+      const npc = CL.game.talk.npc;
+      const { look, role } = talkAppearance(npc);
+      if (look) entries.unshift({ name: npc.name, group: 'Current conversation', detail: 'Current speaker', look: () => look, role });
+    }
+    const battle = entries.some((entry) => entry.group === 'Current battle');
+    const groups = [...new Set(entries.map((entry) => entry.group))];
+    const search = el('input', { type: 'search', placeholder: 'Name, role or town' });
+    const results = el('ul', { className: 'appearanceResults' });
+    const status = el('p', { role: 'status' });
+    const more = el('button', { type: 'button', textContent: 'Show more' });
+    const dialog = appearanceDialog(el('h2', { id: 'appearanceDirectoryTitle', textContent: 'Browse characters' }));
+    let category = battle ? 'Current battle' : '';
+    const batch = 40;
+    let limit = batch;
+
+    function render() {
+      const query = search.value.trim().toLocaleLowerCase();
+      const matches = entries.filter(({ name, group, detail }) => (
+        (!category || group === category) && `${name} ${group} ${detail}`.toLocaleLowerCase().includes(query)
+      ));
+      status.textContent = matches.length ? `${Math.min(matches.length, limit)} of ${matches.length} characters`
+        : entries.length ? 'No matching characters.' : 'Start or load a campaign to browse characters.';
+      more.classList.toggle('hidden', matches.length <= limit);
+      results.replaceChildren(...matches.slice(0, limit).map((entry) => (
+        el('li', {}, el('button', { type: 'button', onclick: () => {
+          const look = entry.look();
+          openAppearanceInspector(entry.name, look, entry.role || look.paintedRole);
+        } }, el('strong', { textContent: entry.name }), el('small', { textContent: entry.detail || entry.group })))
+      )));
+    }
+    function filter() {
+      limit = batch;
+      render();
+    }
+    search.oninput = filter;
+    more.onclick = () => {
+      limit += batch;
+      render();
+      results.children[limit - batch]?.querySelector('button').focus();
+    };
+    dialog.append(
+      el('div', { className: 'appearanceTools' },
+        el('label', {}, 'Find a character', search),
+        artSelect('Group', [['', 'All characters'], ...groups.map((group) => [group, group])], category, (value) => {
+          category = value;
+          filter();
+        })),
+      status, results, more,
+    );
+    render();
+    dialog.showModal();
+    if (battle && !CL.game.paused) {
+      setPaused(true, 'character inspection');
+      dialog.addEventListener('close', () => setPaused(false, 'character inspection'), { once: true });
+    }
+  }
+
+  function openAppearanceInspector(name, original, role) {
+    const gender = original.female ? 'woman' : 'man';
+    const G = CL.gfx;
+    const F = G.fig.features(original);
+    const baseline = CL.character.sanitizeLook({ ...original, ...G.fig.contractOf(original), beard: F.beard, eyes: F.eyes }, gender);
+    const initial = { wear: 'worn', facing: 'down', faces: G.portrait.faces, fit: true, guides: '' };
+    const inspection = { original, baseline, role, ...initial };
+    let look = baseline;
+    const title = el('h2', { id: 'inspectAppearanceTitle', textContent: name });
+    const dialog = appearanceDialog(title);
+    const controls = el('div', { className: 'appearanceTools' });
+    const editor = el('div');
+    const originalWear = G.portrait.covering(original)?.wear || 'none';
+    const wearChoices = [['worn', `Original · ${originalWear}`], ['none', 'None'], ...G.v02.GEAR.map((id) => [id, id.replaceAll('-', ' ')])];
+    function render() {
+      editor.replaceChildren(
+        lookEditor({
+          look,
+          gender,
+          idPrefix: 'inspect-',
+          inspection,
+          onChange: (next) => {
+            if (next === baseline) {
+              Object.assign(inspection, initial);
+              renderControls();
+            }
+            look = next;
+            render();
+          },
+        }),
+      );
+    }
+    function renderControls() {
+      const pick = (label, key, choices, convert = (v) => v) =>
+        artSelect(label, choices, String(inspection[key]), (value) => {
+          inspection[key] = convert(value);
+          render();
+        });
+      controls.replaceChildren(
+        pick('Headwear', 'wear', wearChoices),
+        pick('Sprite facing', 'facing', [
+          ['down', 'Front'],
+          ['left', 'Left'],
+          ['right', 'Right'],
+          ['up', 'Back'],
+        ]),
+        pick('Portrait style', 'faces', PORTRAIT_STYLES),
+        pick(
+          'Attachment fit',
+          'fit',
+          [
+            ['true', 'Landmarks'],
+            ['false', 'Fixed placement'],
+          ],
+          (value) => value === 'true',
+        ),
+        pick('Attachment guides', 'guides', [
+          ['', 'Hidden'],
+          ['beard', 'Beard'],
+          ['hair', 'Hair'],
+          ['headwear', 'Headwear'],
+        ]),
+      );
+    }
+    dialog.append(
+      el('p', { textContent: 'Appearance preview. Changes are temporary.' }),
+      controls,
+      editor,
+    );
+    renderControls();
+    render();
+    dialog.showModal();
   }
 
   function creatorChoices() {
@@ -3850,6 +4052,25 @@
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
+  function bindArtDebug() {
+    const inspect = el('input', { type: 'checkbox', checked: inspectCharacters });
+    const browse = el('button', { type: 'button', textContent: 'Browse characters', disabled: !inspectCharacters, onclick: openAppearanceDirectory });
+    inspect.onchange = () => {
+      inspectCharacters = inspect.checked;
+      browse.disabled = !inspectCharacters;
+      if (CL.game.mode === 'talk') renderTalk();
+    };
+    $('#cheatPanel h2').after(el('div', { id: 'debugAppearanceControls', className: 'appearanceTools' },
+      el('label', {}, inspect, ' Inspect characters'),
+      browse,
+      artSelect('Menu portraits', PORTRAIT_STYLES, CL.gfx.portrait.faces, (faces) => {
+        CL.gfx.portrait.faces = faces;
+        if (CL.game.mode === 'talk') renderTalk();
+        else refresh();
+      }),
+    ));
+  }
+
   function renderDebug() {
     const r = report();
     $('#debugStats').textContent = JSON.stringify(
@@ -4714,6 +4935,7 @@
     openSettings,
     closeSettings,
     bindSettings,
+    bindArtDebug,
     showEnding,
     closeEnding,
     talkTo,

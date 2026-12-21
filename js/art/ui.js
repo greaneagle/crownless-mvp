@@ -60,7 +60,7 @@
     return 'bust';
   }
 
-  /** A soldier's look for their portrait: their troop's clothes and their own face (P10-09's `portrait` id). */
+  /** A soldier's look in the roster and on the painted battlefield: their troop's clothes and their own face. */
   const SKIN_OF = [1, 2, 3];
   const HAIR_OF = [5, 1, 6, 3, 4]; // black, brown, auburn, fair, grey
   function soldierLook(s, side) {
@@ -110,14 +110,17 @@
   }
 
   /** Whoever speaks in a conversation: a companion, a lord, a townsperson by role. */
-  function speakerLook(npc, c) {
+  function speakerLook(npc, c, location = c?.world?.location) {
     if (!npc) return null;
     if (npc.companion || CL.content.table('companions')[npc.id]) return G.fig.companionLook(npc.companion || npc.id);
     if (npc.person && c?.people?.[npc.person]) return lordLook(c, npc.person);
-    const realm = (c?.world?.location && CL.realm.owner?.(c.world.location, c)) || c?.startRealm || 'valedorn'; // P13-04: a scene on the map has no place
+    const realm = (location && CL.realm.owner?.(location, c)) || c?.startRealm || 'valedorn'; // P13-04: a scene on the map has no place
     const role = G.town?.ROLE_LOOK?.[npc.role] || npc.role || 'townsman';
     if (!G.fig.ROLE_LOOKS[role]) return null;
-    if (G.town?.personLook) return { ...G.town.personLook(npc, realm) }; // P11-12b: the streets' own look
+    if (G.town?.personLook) {
+      const street = G.art.style().figures === 'painted' ? G.town.paintedLook : G.town.personLook;
+      return { ...street(npc, realm) };
+    }
     const L = G.fig.townLook(role, num(npc.id) % 997, realm);
     L.female = npc.gender === 'female'; // as in the streets: a woman only when the data says so
     if (L.female) Object.assign(L, { beard: null, beardKind: 0, hairStyle: L.hairStyle === 'short' || L.hairStyle === 'bald' ? 'long' : L.hairStyle });
