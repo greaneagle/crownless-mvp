@@ -1,3 +1,9 @@
+## v8.12.1 — Phase 15's baseline (P15-00) · 2026-12-21
+
+### Under the hood
+- Phase 15's baseline: today's battlefields photographed, timed and measured, and a count of where fights happen, before the fields are built from the land (`docs/PHASE-15-VALIDATION.md`).
+- New measuring tools: a field's own draw time in the browser benchmark, `--map` for the parity script, and `scripts/field-sites.js`.
+
 ## v8.12.0 — Pixel Keep Fine (UX-PIXEL) · 2026-12-21
 
 ### Changed

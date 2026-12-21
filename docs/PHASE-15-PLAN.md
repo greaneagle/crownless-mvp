@@ -41,7 +41,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-00 · Baseline (S) — patch; ✅ Done
+### P15-00 · Baseline (S) — 8.12.1; ✅ Done in 8.12.1
 
 **Outcome.**
 - Screenshots of today's fields: each kind at 40 and 150, Small, a siege, both Places settings. Kept locally, listed in `docs/PHASE-15-VALIDATION.md`.
