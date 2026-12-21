@@ -491,7 +491,9 @@
       CL.game.battleMap = prevMap;
       if (!map.wall) out.push(on ? 'A rise where you form up: your archers start on it and shoot a quarter further.' : 'Rises on the field: archers on high ground shoot a quarter further.');
     }
-    if (map.slow?.length) out.push('A river ford between you: wading slows everyone and breaks formed ranks.');
+    const wet = map.slow || [];
+    if (wet.some((z) => z.kind !== 'marsh')) out.push(map.land && map.ground?.streams?.some((s) => s.crossings?.length) ? 'A river: wading slows everyone and breaks formed ranks; its ford or bridge is crossed at full speed.' : 'A river ford between you: wading slows everyone and breaks formed ranks.');
+    if (wet.some((z) => z.kind === 'marsh')) out.push('Marsh pools: wading slows everyone and breaks formed ranks.');
     const trees = (map.obstacles || []).filter((o) => TREE_LOOKS.includes(o.look) && Math.hypot(o.x - a.x, o.y - a.y) <= TREES.reach).length;
     if (trees >= TREES.thick) out.push('Thick trees: they stop arrows and break formed ranks (a column keeps its order).');
     else if (trees >= TREES.some) out.push('Some trees: cover from arrows for whoever stands among them.');

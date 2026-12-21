@@ -735,7 +735,7 @@
       const def = battleDef(t, p.troops, map, { share: !p.questTag }); // a story band keeps its waves (P9-B2)
       if (p.ambush) def.objective = 'wagon'; // protect the escort's wagon (P7-11, js/objective.js)
       if (tutorial) def.tutorial = tutorial; // P13-03: its steps, and a loss that takes nothing (D-P13g)
-      if (g.field?.foe === `party:${p.id}`) def.field = g.field; // P15-01: the land and the seed (nothing reads them before P15-02)
+      if (g.field?.foe === `party:${p.id}` && !tutorial && !spec?.map) def.field = g.field; // P15-02: the field from the land and its seed (a named field is kept, D-P15a)
       if (lord) {
         def.name = CL.realm.titled(p.lordId, c);
         def.leader = CL.lords.leaderFor(c, p); // the lord fights in person
@@ -747,7 +747,7 @@
       const enc = CL.content.encounter(st.encounter);
       const troops = {};
       for (const w of enc.waves) for (const [id, n] of Object.entries(w)) troops[id] = (troops[id] || 0) + n;
-      return { kind: 'site', name: st.name, text: st.text, troops, hostile: true, def: g.field?.foe === `site:${g.siteId}` ? { ...enc, field: g.field } : enc }; // P15-01: the land and the seed
+      return { kind: 'site', name: st.name, text: st.text, troops, hostile: true, def: g.field?.foe === `site:${g.siteId}` ? { ...enc, field: g.field } : enc }; // P15-02: the land's field (the encounter's map only a fallback, D-P15a)
     }
     return null;
   }
@@ -893,7 +893,7 @@
     const e = current();
     if (!e) return;
     assaultPenalty(CL.campaign, e);
-    CL.prep?.useRemembered(CL.campaign, CL.arena.mapFor(e.def.map || 'open_country')); // P11-15: no time to prepare: the remembered loadout
+    CL.prep?.useRemembered(CL.campaign, CL.arena.forEncounter(e.def)); // P11-15: no time to prepare: the remembered loadout
     CL.combat.startBattle(e.def, { plan });
   }
 

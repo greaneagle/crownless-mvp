@@ -4,6 +4,8 @@
 // the gap. B-01's target is fought battles 5–15 points over the stated odds.
 //   node scripts/parity.js [seeds=40] [--preset balanced|defensive|aggressive] [--pilot masher|timer] [--big] [--map <id>] [--json]
 //   P15-00: `--map <id>` fights every scenario on that battle map (forest_wilds, river_ford, …) instead of the ground's.
+//   P15-02: `--land` fights each seed at a different spot on the map, on the field built from the land there,
+//   the spots taken in turn from open country, forest, river, hills and marsh (the sample of generated fields).
 //
 // Seeds are spread with a hash: consecutive seeds fed straight to mulberry32 correlate their first
 // draws, which skewed the V2-T2 scratch runs. Each run is its own game (tests/helpers/load.js gives
@@ -43,8 +45,29 @@ function spread(n) {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-/** A seeded game with the scenario's company and the band open as an encounter. */
-function setup(scenario, seed, tweak = null) {
+/** P15-02: the field kinds `--land` takes its spots from, in turn. */
+const LAND_KINDS = ['open', 'forest', 'river', 'hills', 'marsh'];
+
+/**
+ * P15-02: a spot on the map whose field is of the kind `LAND_KINDS[i % 5]`, and a facing, found from the
+ * seed alone (so the fought and the simulated runs of a seed share it). @param {any} CL @param {number} seed @param {number} i
+ */
+function landSpot(CL, seed, i) {
+  const want = LAND_KINDS[i % LAND_KINDS.length];
+  const rand = CL.arena.mulberry(seed ^ 0x51ed);
+  const b = CL.world.map().bounds;
+  let spot = null;
+  for (let t = 0; t < 400; t++) {
+    const [x, y, facing] = [10 + rand() * (b.w - 20), 10 + rand() * (b.h - 20), rand() * Math.PI * 2];
+    const kind = CL.arena.fromSite(CL.site.at(x, y, facing), 1, 40).land.kind;
+    spot = { x, y, facing, kind };
+    if (kind === want) break;
+  }
+  return spot;
+}
+
+/** A seeded game with the scenario's company and the band open as an encounter. `land`: the seed's own spot (P15-02). */
+function setup(scenario, seed, tweak = null, { land = false, index = 0 } = {}) {
   const env = loadGame({ seed });
   const { CL } = env;
   tweak?.(CL); // B-01: a change to try, before the battle (for measuring one thing at a time)
@@ -57,6 +80,13 @@ function setup(scenario, seed, tweak = null) {
   CL.game.mode = 'map';
   const p = CL.parties.spawn(c, 'bandits');
   Object.assign(p, { troops: { ...scenario.enemy }, x: c.world.x, y: c.world.y });
+  CL.arena.fixed.on = !land; // P15-02: measured on the named fields unless `--land` (D-P15h)
+  if (land) {
+    const spot = landSpot(CL, seed, index);
+    const k = CL.world.aspect();
+    Object.assign(c.world, { x: spot.x, y: spot.y });
+    Object.assign(p, { x: spot.x + Math.cos(spot.facing) * 0.4, y: spot.y + (Math.sin(spot.facing) * 0.4) / k });
+  }
   CL.parties.open(p.id);
   return CL;
 }
@@ -69,10 +99,11 @@ const fallen = (CL, before) => {
 
 /** Fight the encounter through the same visible-input pilots used by the duel and tactics labs. */
 function fight(CL, preset, pilot = 'masher', map = null) {
-  const e = CL.parties.current();
   const before = CL.campaign.roster.length;
-  if (map) CL.world.battleMapAt = () => map; // P15-00: one field for every scenario (the encounter reads it there)
-  CL.parties.attack(CL.prep.plan(preset, CL.arena.mapFor(map ?? e.def.map)));
+  if (map) {
+    CL.world.battleMapAt = () => map; // P15-00: one field for every scenario (the encounter reads it there)
+  }
+  CL.parties.attack(CL.prep.plan(preset, CL.arena.forEncounter(CL.parties.current().def)));
   const result = fly(CL, pilot);
   return { win: result.win, fallen: fallen(CL, before), seconds: result.seconds, ended: result.ended, timing: CL.report.timing(CL.game, true) };
 }
@@ -86,12 +117,18 @@ function simulate(CL) {
   return { win: Boolean(r?.win), fallen: fallen(CL, before), odds };
 }
 
-function run({ seeds = 40, preset = 'balanced', pilot = 'masher', tweak = null, only = null, big = false, map = null } = {}) {
+function run({ seeds = 40, preset = 'balanced', pilot = 'masher', tweak = null, only = null, big = false, map = null, land = false } = {}) {
   return (big ? BIG : SCENARIOS).filter((s) => !only || only.includes(s.id)).map((s) => {
     const rows = [];
+    const fields = {};
     for (let i = 1; i <= seeds; i++) {
       const seed = spread(i);
-      rows.push({ fought: fight(setup(s, seed, tweak), preset, pilot, map), auto: simulate(setup(s, seed, tweak)) });
+      const CL = setup(s, seed, tweak, { land, index: i - 1 });
+      if (land) {
+        const id = CL.arena.forEncounter(CL.parties.current().def).id;
+        fields[id] = (fields[id] || 0) + 1;
+      }
+      rows.push({ fought: fight(CL, preset, pilot, map), auto: simulate(setup(s, seed, tweak, { land, index: i - 1 })) });
     }
     const pct = (k) => (100 * rows.filter((r) => r[k].win).length) / seeds;
     const avg = (f) => rows.reduce((n, r) => n + f(r), 0) / seeds;
@@ -115,6 +152,7 @@ function run({ seeds = 40, preset = 'balanced', pilot = 'masher', tweak = null, 
         attacks: avg((r) => r.fought.timing.attacks.ally.attempted + r.fought.timing.attacks.enemy.attempted),
       },
       unfinished: rows.filter((r) => !r.fought.ended).length,
+      fields,
     };
   });
 }
@@ -262,11 +300,13 @@ if (require.main === module && process.argv.includes('--siege')) {
   const preset = opt('--preset') ?? 'balanced';
   const pilot = opt('--pilot') ?? 'masher';
   const map = opt('--map') ?? null;
-  const out = run({ seeds, preset, pilot, big: args.includes('--big'), map }); // --big: P9-B2's big battles at 40 and 100
+  const land = args.includes('--land');
+  const out = run({ seeds, preset, pilot, big: args.includes('--big'), map, land }); // --big: P9-B2's big battles at 40 and 100
   const tuning = loadGame({ party: false }).CL.tuning.summary();
-  if (args.includes('--json')) console.log(JSON.stringify({ seeds, preset, pilot, map, tuning, scenarios: out }, null, 2));
+  if (args.includes('--json')) console.log(JSON.stringify({ seeds, preset, pilot, map, land, tuning, scenarios: out }, null, 2));
   else {
-    console.log(`Fought (${pilot}, ${preset}) versus auto-resolved, ${seeds} seeds each${map ? `, on ${map}` : ''}`);
+    console.log(`Fought (${pilot}, ${preset}) versus auto-resolved, ${seeds} seeds each${map ? `, on ${map}` : ''}${land ? ', each at its own spot on the land' : ''}`);
+    if (land) console.log(`Fields: ${JSON.stringify(out[0].fields)}`);
     console.log(`Debug tuning: ${tuning}`);
     const f = (n, d = 0) => n.toFixed(d).padStart(6);
     console.log(`${'scenario'.padEnd(16)}${'size'.padStart(8)}  odds%  auto%  fought%  over-odds  gap  auto-lost  fought-lost  fought-s`);

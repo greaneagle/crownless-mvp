@@ -13,7 +13,7 @@ function battle(CL, company, waves = [{ looter: 3 }], { preset = null, extra = {
   c.roster = [];
   for (const t of company) CL.save.addSoldier(c, t);
   const enc = BATTLE(waves, extra);
-  const plan = preset ? CL.prep.plan(preset, CL.arena.mapFor(enc.map)) : null;
+  const plan = preset ? CL.prep.plan(preset, CL.arena.forEncounter(enc)) : null;
   CL.combat.startBattle(enc, { plan });
   return CL.game;
 }
@@ -237,7 +237,7 @@ test('an escort ambush has the wagon: an obstacle on this battle’s own copy of
   const e = CL.parties.current();
   assert.equal(e.def.objective, 'wagon');
   assert.match(e.text, /if it burns, or you lose, the caravan is lost/);
-  const shared = CL.arena.mapFor(e.def.map);
+  const shared = CL.arena.forEncounter(e.def);
   const count = shared.obstacles.length;
   for (const t of ['footman', 'footman', 'hunter']) CL.save.addSoldier(c, t);
   CL.parties.attack();

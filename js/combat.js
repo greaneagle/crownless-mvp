@@ -258,7 +258,7 @@
     g.orders = CL.divisions.startOrders(); // per division (P9-B4): its role's to start with
     Object.assign(g, { formations: {}, facings: {}, captains: {}, timed: [] }); // P9-B4: each division's formation, facing and captain; layer 4's timed orders
     // A ready-made arena (the debug camera test, PROTO-A) or a battle map from the content.
-    g.battleMap = enc.mapDef || CL.arena.mapFor(enc.map || 'open_country');
+    g.battleMap = CL.arena.forEncounter(enc); // P15-02: a ready map, the land's field, or the named one
     g.formation = 'loose'; // the infantry's formation (P7-11): the battle setup or Orders may change it
     g.wagonLost = false;
     CL.objective.begin(g, enc); // an escort ambush's wagon (P7-11), before the company forms up round it

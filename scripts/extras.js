@@ -14,7 +14,7 @@ function steadyFight(CL, preset) {
   const g = CL.game;
   const e = CL.parties.current();
   const before = CL.campaign.roster.length;
-  CL.parties.attack(CL.prep.plan(preset, CL.arena.mapFor(e.def.map)));
+  CL.parties.attack(CL.prep.plan(preset, CL.arena.forEncounter(e.def)));
   const home = { x: g.hero.x, y: g.hero.y };
   let t = 0;
   for (; t < 30000 && g.mode === 'battle'; t++) {
@@ -59,6 +59,7 @@ const EFFECTS = [
 function once(effect, seed, on) {
   const CL = setup({ company: effect.company, enemy: effect.enemy }, seed, (CL) => {
     if (!on) effect.off(CL);
+    CL.arena.fixed.on = true; // P15-02: measured on the named fields (D-P15h)
     if (effect.map) CL.world.battleMapAt = () => effect.map;
     if (effect.formation) {
       const place = CL.prep.place;

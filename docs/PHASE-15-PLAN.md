@@ -93,7 +93,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-02 · Fields from the land (L) — minor (gameplay: layout)
+### P15-02 · Fields from the land (L) — minor (gameplay: layout); ✅ Done
 
 **Outcome.**
 - `CL.arena.fromSite(site, seed, size)` builds a field in layers, each from the site:
@@ -112,6 +112,34 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 **Tests.** `tests/arena-site.test.js`: each layer appears where the site says; the same seed gives the same field; 2,000 random sites at three sizes each pass the "always fightable" checks (clear spawns, a path for foot and horse by a grid fill, open share above a floor, the river crossable, nothing outside bounds). `battle-parity` short seeds on a sample of generated fields, against P15-00. Browser: `battle.spec.js`, `battle-size.spec.js`, a new `fields.spec.js` (a forest-edge and a river fight start and play), at both sizes; the full browser suite.
 
 **Brief.** Start from `js/arena.js` (`frame`, `place`, `finish`, the four generators), `js/combat.js` line 261, `js/prep.js` (`plan` reads `high`), `js/debug.js`. Build order: the seed and hook → ground → forest → river → hills and marsh → road → the checks → Debug → parity. Run `npm test`, lint, the specs above, `parity.js` short.
+
+**Done (2026-12-22).**
+- **The generator:** `js/fields.js`, `CL.arena.fromSite(site, seed, size, { small })`. It builds in the Brief's layers from P15-01's reading:
+  - **Ground:** a tint for heath, rough mountain grass or marsh, and patches.
+  - **Forest:** trees where the grid has forest, thinning with seeded noise. The spacing is the fixed forest's (about 9 trees and 4 bushes a screen). A fight inside a forest has a clearing between the armies.
+  - **River:** one river, smoothed and turned, at the ford's half speed. A river along the facing is moved to a side, clear of both spawns. A river across it is kept between them (within a third of the middle). The map's fords and bridges, and a road meeting the river, are full-speed strips across it.
+  - **Hills:** rises from the grid, the map's knolls, and one under the company when it stands on a hill. Mountains give smaller rises and rocks.
+  - **Marsh:** pools that slow (to 0.6) with reeds round them.
+  - **Roads:** tracks along their lines, kept open.
+  - **Coast:** the sea beyond an edge where the land meets it, outside the bounds.
+- **The rule it needed:** `slow` zones may now be ellipses, or a line with a half-width and crossing strips (`js/units.js` `groundFactor`). The factor is today's; no new rule.
+- **Hooked in:** `CL.arena.forEncounter(def)` is how every battle, Prepare screen and remembered loadout gets its map:
+  - a ready map (sieges, tests);
+  - else the land's field when the encounter carries one;
+  - else the named map.
+  - Story bands with a `map` and the opening's first fight keep theirs. A camp's encounter map is now only a fallback (D-P15a). With "Battlefield: Small" the same land builds one screen. Fields are kept by seed and size, so Prepare and the battle share one.
+- **Names and kinds:** `land_open`, `land_forest`, `land_river`, `land_hills`, `land_marsh`. Remembered loadouts are kept per kind.
+- **Always fightable:** `CL.arena.check(map)` tests that the spawns are clear, there is a way through on foot and on horseback (grid fills), at least 70% of the field is open to riders, nothing lies outside the field and the river is crossable. If no way through is found, a lane is cleared between the armies.
+  - `tests/arena-site.test.js` sweeps 150 sites at 40, 100, 200 and Small.
+  - The full sweep (2,000 sites at three sizes, and Small) is `tests/slow/arena-site-sweep.test.js`. It takes about a minute, so it is in the slow tier.
+  - Every built field passed; the least open was 88%.
+- **Debug → Battlefields:** the field at your spot or a random one, from above, with Turn, Re-roll and Fight here 30.
+- **Measures keep the fixed fields (D-P15h):** `CL.arena.fixed.on` pins the named map. It is used by `parity.js` (unless `--land`), `extras.js`, `tactics-lab.js` and the golden battles.
+  - `parity.js --land` fights each seed at its own spot, in turn open, forest, river, hills and marsh.
+  - At 30 seeds the generated fields are 13, 10, 14, 7 and −4 points over the odds, against 6, 10, 18, 10 and −4 on the fixed open field. Both are inside B-01's band but for outnumbered, as before.
+- **Cost:** a field's own draw on the phone 4× is 1.8–2.2 ms at 40, against 1.9–2.0 for the fixed fields. A river at 150 costs 2.6 ms, against 2.0.
+- **Screenshots:** the land scenes (`land-<spot>`, `land-<spot>-overview`) in `scripts/screens-storybook.js`; the shots are local in `docs/graphics-demo/p15-02/`.
+- **Left for P15-03:** settlements at the edge, bridges as built pieces, and the rare finds.
 
 ---
 

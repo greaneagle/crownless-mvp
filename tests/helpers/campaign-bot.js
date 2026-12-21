@@ -417,7 +417,7 @@ function makeBot(CL, { log = () => {}, style = 'hands-off', roam = false } = {})
     const preset = presetFor(e);
     stats.presets[preset] = (stats.presets[preset] || 0) + 1;
     if (preset !== 'balanced') stats.screens++;
-    CL.parties.attack(CL.prep.plan(preset, CL.arena.mapFor(e.def.map)));
+    CL.parties.attack(CL.prep.plan(preset, CL.arena.forEncounter(e.def)));
     drive();
   }
 

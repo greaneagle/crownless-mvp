@@ -18,7 +18,7 @@ function band({ caught = false, opts = {} } = {}) {
   const p = CL.parties.spawn(c, 'bandits');
   Object.assign(p, { x: 76, y: 20, troops: { looter: 4, reaver: 2 }, tx: null, ty: null });
   CL.parties.open(p.id, { caught });
-  const map = CL.arena.mapFor(CL.parties.current().def.map);
+  const map = CL.arena.forEncounter(CL.parties.current().def);
   return { ...env, c, p, map };
 }
 

@@ -1,8 +1,7 @@
 // @ts-check
 /* Crownless: the land around a fight (P15-01, Phase 15 "fields from the land", D-P15b, D-P15c).
  * Reads the world map over a battlefield's footprint, turned to the fight's facing, so a field can be
- * built from it (P15-02). Nothing here changes a rule: today's battle maps are still picked by
- * CL.world.battleMapAt until P15-02.
+ * built from it: js/fields.js (P15-02) turns it into the battlefield. This file reads; it places nothing.
  *
  * The field's frame: `u` runs along the facing, from your side (−1) to the foe's (+1); `v` across it,
  * from the left of the facing (−1, the top of the battle screen) to its right (+1, the bottom). With
