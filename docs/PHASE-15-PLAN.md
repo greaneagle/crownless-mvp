@@ -1,0 +1,172 @@
+# Crownless — Phase 15 plan, fields from the land
+
+_Drafted 2026-12-21 at build 8.12.0, from the owner's request the same day. Battlefields are built from the land around the fight, and drawn in the weathered town look. Defaults in §2 are the agent's, taken on the owner's "make it so"; the owner can change any of them before its task starts._
+
+## 1. What the code gives today
+
+| Piece | Where | What it does |
+|---|---|---|
+| **Field kinds** | `js/arena.js` | Four generators (`forest`, `field`, `ford`, `hills`) and the siege `assault`. Each uses a **fixed seed**, so every forest fight is on the same forest. |
+| **The choice** | `js/world.js` `battleMapAt` | The ground under the fight picks one of the four by `world_map.battleMaps`. Near a fort, an open fight uses the Greywall courtyard. Marsh borrows the forest, mountains the hills. |
+| **Rules a field can use** | `js/arena.js`, `js/combat.js` | `obstacles` (circle or box, `blocksArrows`), `slow` areas (the ford, half speed), `high` rises (archers shoot further), the `wall` with gaps and ladders, `bounds` and two spawns kept clear. |
+| **Size** | `js/arena.js` `build` | A field grows with the battle size (3 screens, up to 4.2 at 200). "Battlefield: Small" swaps in a one-screen hand-made map. |
+| **The world** | `data/world_map.js`, `js/world.js` `terrainOn` | Roads, rivers (lines with fords and bridges), forests (polygons), areas of hills, mountain and marsh, the coast, and the settlements (forts, towns, villages). |
+| **The look** | `js/art/battle.js` `ground`, `obstacle` | Ground patches, water, trees, bushes, rocks, the wall, the wagon. Painted figures since P14-03. The **ground and pieces are still the P10-G2 kit**, not the weathered look of the towns (P14-04, P14-05, `js/art/story.js`). |
+
+**What is missing.** The field does not read the land around the fight, only the point under it. It never changes between fights. Nothing built stands on it. It is not drawn in the town look.
+
+## 2. Decisions (agent's defaults, 2026-12-21; the owner may change them)
+
+1. **Where (D-P15a).** Every field fight on the world map gets a generated field: bands, lords, armies, patrols, caravans, ambushes, contract and event fights. Fights that name their field keep it: the opening's first fight (`tutorial.field`), story bands with a `map`, tournaments, the practice yard, the arena. An encounter's `map` in `data/encounters.js` becomes only a fallback.
+2. **Never the same spot (D-P15b).** A field's seed comes from the exact place, the day and hour, and the foe. It is kept on the encounter, so the battle, Prepare and the report agree. A **siege** keeps one seed per settlement: the same fort looks the same each time (its gate and ladders still vary, as today).
+3. **The land read, then turned (D-P15c).** The fight faces from your company toward the foe. The land around is turned to that line: your company stands on the left as today, a forest to your north-east is ahead and to the left. The field is the land around, zoomed in.
+4. **Today's rules only (D-P15d).** A generated field uses only what fields already have: obstacles, `slow`, `high`, `blocksArrows`, bounds and clear spawns. A river stays crossable everywhere at the ford's half speed; a bridge or ford from the map is a full-speed strip. No deep water, no new movement rule. Deep rivers are backlog.
+5. **Rare finds (D-P15e).** On open ground, about **one field in six** (provisional, Debug-tunable) gets one or two finds: a lone tree, a statue, a wayside shrine, a broken cart, a standing stone, an old well, a cairn, a stub of ruined wall. Most open fields are plain grass.
+6. **Small fields too (D-P15f).** With "Battlefield: Small", the same reader builds a one-screen field. The hand-made small maps stay only for tests and Debug.
+7. **The look (D-P15g).** Places → Weathered draws the field in the town look; Places → Original draws the same field in today's battle kit. The setting never changes the field itself.
+8. **Measures and gates (D-P15h).** Fights must stay inside the parity bands of P12-24 to P12-26 across generated fields. Measurement scripts and tests keep the named fixed fields, so old numbers stay comparable. No live gate: the owner's plays go in `docs/PENDING-CHECKS.md` for the checks at the end. P15-00 is a patch; the rest are minors in merge order; P15-T is **9.0.0**.
+
+## 3. Rules for every Phase 15 task
+
+- **Gameplay and art stay apart.** P15-01 to P15-03 change layout (a gameplay change) and draw new pieces only in the plain kit. P15-04 is art only and changes no shape, place or rule. P15-05 is words and screens.
+- **Seeded and repeatable.** The same encounter always builds the same field, on any machine. The generator draws from its own stream, never the campaign's.
+- **Always fightable.** Both spawns clear, a way through for foot and horse, room for cavalry, the river crossable, no unit spawned inside anything. A test builds thousands of fields and checks each.
+- **Fixed fields kept.** `forest_wilds`, `open_country`, `river_ford`, `hill_slopes`, the small maps and `assault` stay as named records for tests, benchmarks and Debug.
+- **Performance against P15-00,** desktop and the 4× phone profile.
+- **Tests by tier,** as always: `npm test`, lint, the task's browser specs at both sizes; the full browser suite at P15-02 and P15-T.
+
+## 4. The tasks
+
+Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. P15-05 may run beside P15-04 (their files are apart: `js/prep.js`, `js/report.js`, `js/ui.js` against `js/art/`).
+
+---
+
+### P15-00 · Baseline (S) — patch
+
+**Outcome.**
+- Screenshots of today's fields: each kind at 40 and 150, Small, a siege, both Places settings. Kept locally, listed in `docs/PHASE-15-VALIDATION.md`.
+- Battle frame times at 40, 100, 150 and 200 (mixed, mounted, siege), desktop and phone 4×, with the field's draw time alone.
+- `battle-parity` short seeds on today's fields, as the yardstick for P15-02.
+- A count of fights by ground over a campaign bot's year: how often each kind of land, and how often near a fort, town or village.
+
+**Brief.** Start from `scripts/bench-browser.js`, `scripts/screens-storybook.js`, `scripts/parity.js`, `tests/helpers/campaign-bot.js`. Run `npm test`, lint.
+
+---
+
+### P15-01 · Reading the land (M) — minor (data, no field change yet)
+
+**Outcome.**
+- `CL.world.siteAt(x, y, facing)`: what lies around a fight, turned to its facing. It samples the ground on a grid over the field's footprint (about 3 map units across, provisional, Debug-tunable) and returns:
+  - the ground under the fight and the grid of kinds (grass, forest, hills, mountain, marsh, river, road, ford, bridge, coast);
+  - each river's line through the footprint, with its fords and bridges;
+  - each road's line;
+  - the nearest settlement within reach: its kind, name, culture and where it stands on the field's edge;
+  - whether the fight is a siege.
+- **The facing:** from your company toward the foe; if they stand on you, your heading on the map.
+- **The seed** (D-P15b), made when the encounter starts and kept on it (`enc.field = { seed, site }`). A siege's seed is its settlement's.
+- Nothing builds from it yet: `battleMapAt` is unchanged.
+
+**Save.** None: an encounter is not saved mid-battle.
+
+**Tests.** `tests/site.test.js`: a point in a forest's middle, at its edge (the forest on the right side once turned), on a river (its line through the middle), beside a fort (the fort on the right edge), on open grass; the same encounter gives the same seed; two fights a day apart differ.
+
+**Brief.** Start from `js/world.js` (`terrainOn`, `battleMapAt`, `nearLine`, `inPolygon`), `js/parties.js` (where an encounter takes its map, line 730), `data/world_map.js`. Run `npm test`, lint.
+
+---
+
+### P15-02 · Fields from the land (L) — minor (gameplay: layout)
+
+**Outcome.**
+- `CL.arena.fromSite(site, seed, size)` builds a field in layers, each from the site:
+  - **Ground:** grass, heath, rough mountain grass or marsh, with patches.
+  - **Forest:** woods where the grid has forest, thinning toward the open. A forest on one side is a band along that edge with glades; a fight inside a forest is a clearing ringed by trees. Never a wall: gaps every so often.
+  - **River:** along its real line, turned. Through the middle when it runs between the armies, along a side when it runs beside them. Banks clear of trees. Fords and bridges where the map has them.
+  - **Hills:** rises where the grid has hills, as `high`; mountains add rocks and steeper, smaller rises.
+  - **Marsh:** pools and reeds as `slow` patches, a few dry hummocks.
+  - **Road:** a track across the field. Open ground, nothing placed on it.
+- Hooked in: a world-map field fight takes `fromSite`; sieges keep `assault`; fights that name a field keep it (D-P15a). With "Battlefield: Small", a one-screen version (D-P15f).
+- Growth with the battle size as today (`GROW`).
+- **Debug → Battlefields:** pick a spot on the map or a random one, see its field from above, re-roll the seed, start a test fight there.
+
+**Rules.** Today's only (D-P15d). Spawns kept clear as `frame` does now.
+
+**Tests.** `tests/arena-site.test.js`: each layer appears where the site says; the same seed gives the same field; 2,000 random sites at three sizes each pass the "always fightable" checks (clear spawns, a path for foot and horse by a grid fill, open share above a floor, the river crossable, nothing outside bounds). `battle-parity` short seeds on a sample of generated fields, against P15-00. Browser: `battle.spec.js`, `battle-size.spec.js`, a new `fields.spec.js` (a forest-edge and a river fight start and play), at both sizes; the full browser suite.
+
+**Brief.** Start from `js/arena.js` (`frame`, `place`, `finish`, the four generators), `js/combat.js` line 261, `js/prep.js` (`plan` reads `high`), `js/debug.js`. Build order: the seed and hook → ground → forest → river → hills and marsh → road → the checks → Debug → parity. Run `npm test`, lint, the specs above, `parity.js` short.
+
+---
+
+### P15-03 · What people built, and the rare finds (M) — minor (gameplay: layout)
+
+**Outcome.**
+- **Near a settlement** (within the site's reach), its edge stands on the matching side of the field, outside the fighting area or along its edge:
+  - a **fort:** a stretch of curtain wall and a tower, solid and arrow-blocking;
+  - a **town:** its wall and a gatehouse, or its outer houses and gardens;
+  - a **village:** a few houses, fences, a haystack, a well, a cart.
+  The settlement's culture picks its walls and roofs, as in its own town.
+- **Bridges** become pieces: a span with low parapets on a full-speed strip.
+- **Rare finds** on open ground (D-P15e): lone tree, statue, wayside shrine, broken cart, standing stone, old well, cairn, ruined wall stub. One field in six on average, one or two finds, never on a spawn or a road.
+- Each new piece has an obstacle shape and a look name. P15-04 paints them; until then they draw in the plain kit.
+
+**Tests.** In `tests/arena-site.test.js`: a field beside each settlement kind shows its pieces on the right side; the finds' rate over 5,000 open fields is within 2 points of the setting; the "always fightable" checks still pass.
+
+**Brief.** Start from P15-02's generator, `js/art/town.js` (how a town names its buildings and culture), `data/settlements.js`. Run `npm test`, lint, `fields.spec.js`, `battle.spec.js`.
+
+---
+
+### P15-04 · The field in the town look (L) — minor (art only)
+
+**Outcome.**
+- With Places → Weathered, the whole field is drawn in the weathered town look (`js/art/story.js`'s palette and painters):
+  - **Grass** in broad tonal bands first, then seeded small marks: tufts, flowers, worn earth, stones. It reads on a phone.
+  - **Tracks** with ruts and puddles where a road runs.
+  - **Rivers** with cut banks, reeds, stones in the shallows and a slow current; fords paler and broken; bridges in masonry or timber by culture.
+  - **Forest** in layers: worn trees and broad trees in the town's weathered colours, undergrowth, leaf litter, shade under the crowns.
+  - **Hills** shaded from the same light as the towns; mountain rocks; marsh pools and reeds.
+  - **Settlement edges** with the town's own painters: masonry, plaster, timber, roofs, towers, fences, wells, carts, in the settlement's culture.
+  - **Finds:** statue, shrine, standing stone, cart, well, cairn, ruined wall, lone tree, each its own painter.
+  - **The field's edge** reads as land going on: hedges, trees, the river leaving, never a hard box. The bounds do not change.
+- The ground is baked once per field into tiles, drawn as seen.
+- Places → Original draws the same field in today's kit.
+
+**Tests.** The render-only proof: a forest-edge, a river and a fort-side fight played undrawn, drawn Weathered and drawn Original end the same. `art.spec.js`: each field kind in both settings, no image request. Performance against P15-00, desktop and phone 4×, within 10% or recorded for the owner.
+
+**Brief.** Start from `js/art/battle.js` (`ground`, `water`, `obstacle`), `js/art/story.js` (`PALETTES`, `masonry`, `wornTree`, `tree`, `bush`, `well`, `crate`, `barrel`, `building`, `tower`), `js/art/town.js`. Run `npm test`, lint, `art.spec.js`, `battle.spec.js`, `battle-zoom.spec.js`, `fields.spec.js`, the benchmark (port 8139).
+
+---
+
+### P15-05 · Telling the field (S) — minor (words and screens)
+
+**Outcome.**
+- The battle card and Prepare say where you fight, in one plain line: "At the edge of the Ashwood." "The Vess runs between you." "Below the walls of Greywall." "Open grass. A broken cart lies abandoned."
+- Prepare's small map shows the real field.
+- The battle report names the place.
+
+**Tests.** `tests/site-words.test.js`: a line for each layer and settlement kind, no empty line; `prep.spec.js` and `battle.spec.js` (the report) at both sizes.
+
+**Brief.** Start from `js/prep.js`, `js/report.js`, `js/ui.js` (the battle card), `js/art/battle.js` `miniature`. Run `npm test`, lint, those specs.
+
+---
+
+### P15-T · Balance and acceptance (M) — 9.0.0
+
+**Outcome.**
+- `battle-parity` (30 seeds, about 15 minutes: ask) across a spread of generated fields: inside the bands of P12-24 to P12-26, or the field rules tuned (two tries) and the rest recorded.
+- Prototype G and the campaign bots on generated fields: no stall, no stuck unit, no fight that cannot end.
+- Performance against P15-00 on every size and both profiles.
+- The owner's plays written in `docs/PENDING-CHECKS.md`: a forest-edge fight, a river fight, a fight below a fort, a fight beside a village, open fields until a rare find shows, a siege twice at the same fort, the same spot fought twice on different days, Small, both Places settings, on desktop and phone.
+
+**Tests.** The full browser suite; the slow suites that touch battle.
+
+---
+
+## 5. Risks
+
+- **Fights that break.** Dense woods or a river where the armies meet could trap the AI or formations. The "always fightable" checks and the parity sample catch it; the generator thins woods near the spawns and the middle.
+- **Balance drift.** Fields now differ, so some fights get easier or harder. That is intended within the bands; P15-T measures it.
+- **Draw cost.** A painted ground over a 4.2-screen field is large. Baked tiles drawn as seen keep it bounded; P15-04 measures it on the phone.
+- **Reading the map.** Some places are crowded (a river, a road and a fort at once). The layers have an order and the checks hold whatever comes.
+
+## 6. Not in Phase 15
+
+No new movement or combat rule. No deep rivers, weather or seasons on the field. Auto-resolve does not read the field. The siege's wall, gate and ladders are unchanged.
