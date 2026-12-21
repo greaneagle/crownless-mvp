@@ -1,3 +1,9 @@
+## v8.13.0 — Reading the land (P15-01) · 2026-12-21
+
+### Under the hood
+- Every fight now reads the land around it (forest, rivers, roads, hills, the coast, a nearby fort, town or village), turned to face the foe, and gets a seed of its own. Nothing changes on the battlefield yet: Phase 15's next step builds the field from it.
+- Debug → Tuning → Battlefields: how far around a fight the land is read, and how close a settlement must be to stand at the field's edge.
+
 ## v8.12.1 — Phase 15's baseline (P15-00) · 2026-12-21
 
 ### Under the hood

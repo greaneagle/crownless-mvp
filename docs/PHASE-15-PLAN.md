@@ -60,7 +60,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-01 · Reading the land (M) — minor (data, no field change yet); ✅ Done
+### P15-01 · Reading the land (M) — 8.13.0; ✅ Done in 8.13.0
 
 **Outcome.**
 - `CL.world.siteAt(x, y, facing)`: what lies around a fight, turned to its facing. It samples the ground on a grid over the field's footprint (about 3 map units across, provisional, Debug-tunable) and returns:
