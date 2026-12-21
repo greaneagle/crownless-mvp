@@ -3,6 +3,16 @@
   'use strict';
   const CL = root.Crownless;
 
+  /** The browser's click after a touch lands on whatever is under the finger then: drop that one. */
+  function swallowNextClick() {
+    const stop = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    root.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => root.removeEventListener('click', stop, { capture: true }), 400);
+  }
+
   const PREVENT_DEFAULT = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   const KEY_ORDERS = {
     Digit1: ['infantry', null],
@@ -71,7 +81,12 @@
     };
     $('#secondaryBtn').onclick = () => {
       if (game.mode === 'encounter' || game.mode === 'wait') ui.changeMode('map');
-      else if (game.mode === 'settlement') CL.town.enter(); // "Walk the streets"
+      else if (game.mode === 'settlement') {
+        if (game.town?.hub.id === CL.campaign.world.location) {
+          game.placeMode = 'town';
+          CL.town.backToPlace();
+        } else CL.town.enter();
+      }
       else if (game.mode === 'create') {
         game.newGame = false;
         ui.changeMode('title');
@@ -90,9 +105,15 @@
     $('#partyBtn').onclick = ui.openSheet;
     $('#journalBtn').onclick = ui.openJournal;
     $('#placeJournalBtn').onclick = ui.openJournal;
+    $('#townCompanyBtn').onclick = () => {
+      ui.openSheet();
+      const troops = $('#sheetTroops');
+      troops.tabIndex = -1;
+      troops.focus();
+    };
     $('#townMenuBtn').onclick = () => {
-      CL.game.placeMode = 'town';
-      ui.changeMode('settlement'); // the classic list, for anyone who prefers menus
+      game.placeMode = 'settlement';
+      ui.changeMode('settlement');
     };
     $('#waitBtn').onclick = () => (CL.game.waiting ? CL.world.toggleWait() : ui.openWait()); // P10-01: the Wait screen
     $('#hideBtn').onclick = () => CL.world.toggleHide(); // P7-04
@@ -346,8 +367,12 @@
       if (e.pointerType !== 'mouse' && g.aimPoint?.touch) g.aimPoint = null; // the aiming finger lifted
       if (battleGestures.count) battleGestures.up(e);
       if (mapGestures.count) {
-        if (g.mode === 'map') mapGestures.up(e);
-        else mapGestures.cancel();
+        if (g.mode === 'map') {
+          mapGestures.up(e);
+          // A finger's tap that opens a screen must not also press the button that screen puts under it
+          // (tapping your company opened the town, then its recruiter).
+          if (g.mode !== 'map' && e.pointerType !== 'mouse') swallowNextClick();
+        } else mapGestures.cancel();
         return;
       }
       if (g.mode === 'prepare' && g.prep?.drag) {

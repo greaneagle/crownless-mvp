@@ -192,7 +192,6 @@
     CL.combat?.setActiveCap(current.battleSize);
     CL.audio?.setVolumes(current.music, current.sfx);
     CL.ui?.applyTextScale?.(textScale());
-    CL.gfx?.ui?.applyLook?.(); // P14-12: the panels and buttons follow Places
     CL.render?.fit?.();
   }
 

@@ -31,5 +31,6 @@ test('Accounts: hire a surgeon in Stonebridge, buy medicine, and set the quarter
   }
   await press(page, '#primaryBtn'); // Back
   await waitMode(page, 'settlement');
-  await expectLayoutSound(page, ['#accountsBtn', '#restBtn']);
+  // The town screen puts its services below the streets and contacts: the menu scrolls, on desktop too.
+  await expectLayoutSound(page, ['#accountsBtn', '#restBtn'], { scrolled: true });
 });

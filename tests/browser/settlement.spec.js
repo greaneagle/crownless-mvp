@@ -179,3 +179,65 @@ test('P12-03: the streets look like day at night; the legacy switch shades them'
   expect(await fills(23, true), 'night, legacy').toContain('#5a6890');
   expect(await fills(6, true), 'dawn, legacy').toContain('#c9a98e');
 });
+
+test('town overview reaches the live streets, local contacts and the active priority', async ({ page }) => {
+  const walk = page.locator('#townIntroduction #secondaryBtn');
+  const contact = page.locator('#townContactsSection [data-npc="innkeeper"]');
+  await expect(walk).toBeInViewport();
+  await expect(contact).toBeInViewport();
+  const leave = page.locator('#townExit #primaryBtn');
+  await expect(leave).toHaveText('Leave town');
+  await expect(leave).toBeInViewport({ ratio: 1 });
+  await press(page, contact);
+  await waitMode(page, 'talk');
+  await expect(page.locator('#overlayTitle')).toContainText('Hilde');
+  await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
+  await waitMode(page, 'settlement');
+
+  await press(page, walk);
+  await waitMode(page, 'town');
+  await game(page, (CL) => { CL.game.town.hero.x += 32; });
+  const position = await game(page, (CL) => CL.game.town.hero.x);
+  await press(page, '#townMenuBtn');
+  await waitMode(page, 'settlement');
+  await press(page, walk);
+  await waitMode(page, 'town');
+  expect(await game(page, (CL) => CL.game.town.hero.x)).toBe(position);
+  await press(page, '#townMenuBtn');
+  await waitMode(page, 'settlement');
+
+  await game(page, (CL) => {
+    CL.campaign.food = 0;
+    CL.ui.refreshRoster();
+  });
+  await expect(page.locator('#townPriorityTitle')).toHaveText('Low provisions');
+  await press(page, page.locator('#townPriority button'));
+  await expect(page.locator('#buyFoodA')).toBeFocused();
+  await press(page, '#townCompanyBtn');
+  await waitMode(page, 'character');
+  await expect(page.locator('#sheetTroops')).toBeFocused();
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'settlement');
+
+  await game(page, (CL) => {
+    const c = CL.campaign;
+    c.food = 200;
+    CL.story.state(c).quests = {};
+    c.tourney.hosts.stonebridge.next = c.day;
+    CL.tourney.tick(c);
+    CL.ui.refreshRoster();
+  });
+  await expect(page.locator('#townPriorityTitle')).toHaveText('Tournament');
+  await press(page, page.locator('#townPriority button'));
+  await expect(page.locator('#tourneyHere .tourney')).toBeFocused();
+
+  const menuOnly = await game(page, (CL) => {
+    const place = Object.values(CL.content.table('settlements')).find((s) => !CL.town.hubFor(s.id));
+    CL.campaign.world.location = place.id;
+    CL.town.enterPlace();
+    return place.name.toUpperCase();
+  });
+  await expect(page.locator('#overlayTitle')).toHaveText(menuOnly);
+  await expect(walk).toBeHidden();
+  await expect(page.locator('#townExit #primaryBtn')).toBeVisible();
+});
