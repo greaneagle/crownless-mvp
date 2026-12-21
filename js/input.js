@@ -71,7 +71,12 @@
     };
     $('#secondaryBtn').onclick = () => {
       if (game.mode === 'encounter' || game.mode === 'wait') ui.changeMode('map');
-      else if (game.mode === 'settlement') CL.town.enter(); // "Walk the streets"
+      else if (game.mode === 'settlement') {
+        if (game.town?.hub.id === CL.campaign.world.location) {
+          game.placeMode = 'town';
+          CL.town.backToPlace();
+        } else CL.town.enter();
+      }
       else if (game.mode === 'create') {
         game.newGame = false;
         ui.changeMode('title');
@@ -90,9 +95,15 @@
     $('#partyBtn').onclick = ui.openSheet;
     $('#journalBtn').onclick = ui.openJournal;
     $('#placeJournalBtn').onclick = ui.openJournal;
+    $('#townCompanyBtn').onclick = () => {
+      ui.openSheet();
+      const troops = $('#sheetTroops');
+      troops.tabIndex = -1;
+      troops.focus();
+    };
     $('#townMenuBtn').onclick = () => {
-      CL.game.placeMode = 'town';
-      ui.changeMode('settlement'); // the classic list, for anyone who prefers menus
+      game.placeMode = 'settlement';
+      ui.changeMode('settlement');
     };
     $('#waitBtn').onclick = () => (CL.game.waiting ? CL.world.toggleWait() : ui.openWait()); // P10-01: the Wait screen
     $('#hideBtn').onclick = () => CL.world.toggleHide(); // P7-04

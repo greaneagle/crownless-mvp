@@ -47,7 +47,7 @@
       return {
         title: s.name.toUpperCase(),
         text: `${TYPE_LABEL[s.type] || s.type} of the ${owner.name}.${mood} ${CL.world.clockLabel()}.${garrison}`,
-        button: 'Leave',
+        button: 'Leave town',
         secondary: CL.town.hubFor(s.id) ? 'Walk the streets' : null,
       };
     }
@@ -248,6 +248,16 @@
     $('#overlaySub').textContent = screen.sub || '';
     $('#overlaySub').classList.toggle('hidden', !screen.sub);
     $('#overlayText').textContent = screen.text;
+    const townMenu = mode === 'settlement';
+    const actions = $('#overlayActions');
+    actions.classList.toggle('hidden', townMenu || (!screen.button && !screen.secondary));
+    if (townMenu) {
+      $('#townIntroduction').append($('#overlayText'), $('#secondaryBtn'));
+      $('#townExit').append($('#primaryBtn'));
+    } else {
+      $('#overlaySub').after($('#overlayText'));
+      actions.append($('#primaryBtn'), $('#secondaryBtn'));
+    }
     $('#primaryBtn').classList.toggle('hidden', !screen.button);
     if (screen.button) $('#primaryBtn').textContent = screen.button;
     $('#secondaryBtn').classList.toggle('hidden', !screen.secondary);
@@ -530,6 +540,7 @@
         } else if (CL.game.mode !== 'ending') CL.town.backToPlace(); // an ending panel stays up
       });
     }
+    const replyCount = opts.length;
     const services = !conv || conv.services;
     if (!services) {
       // a story moment: no shop menu here
@@ -600,6 +611,9 @@
       }, false, CL.detachments.active(c).length ? `${CL.detachments.active(c).length} out` : 'Send part of the company out under a captain');
       opt('Accounts and followers', () => changeMode('accounts'), false, 'Your money and your followers: quartermaster, merchant, surgeon, blacksmith, scout');
       opt('Save & export', () => openSaves());
+    }
+    if (replyCount && opts.length > replyCount) {
+      opts.splice(replyCount, 0, el('h2', { className: 'talkServicesTitle', textContent: 'Services' }));
     }
     opt('Goodbye', () => CL.town.backToPlace());
     $('#talkOptions').replaceChildren(...opts);
@@ -1384,7 +1398,9 @@
     const buttons = [];
     if (e.tutorial) {
       // P13-03: the opening's first fight offers Attack alone.
-      box.replaceChildren(choice('Attack', 'Fight them yourself', prepareBattle));
+      const attack = choice('Attack', 'Fight them yourself', prepareBattle);
+      attack.classList.add('encounterPrimary');
+      box.replaceChildren(attack);
       return;
     }
     const assessed = P.autoEstimate(c, e); // nearby parties that would ride in count too (V2-09)
@@ -1410,6 +1426,7 @@
         buttons.push(choice('Attack (auto-resolve)', `About ${odds}% to win · ${cost}`, () => P.autoResolve()));
       }
     }
+    buttons[0].classList.add('encounterPrimary');
     box.replaceChildren(...buttons);
   }
 
@@ -3644,30 +3661,46 @@
     const posted = board ? CL.contracts.offersAt(c, c.world.location) : [];
     const better = posted.filter((o) => o.why).length; // P12-19: what is posted, at a glance
     $('#contractsBtn').textContent = payday ? 'Contracts — collect pay!' : posted.length ? `Contracts · ${posted.length} posted${better ? ', better pay' : ''}` : 'Contracts';
-    // People to talk to: those in a walkable place's streets (so the menu, where you arrive, reaches
-    // them too), then dialogues placed at this settlement.
-    const people = [
-      ...CL.town.streetPeople(c.world.location),
-      ...CL.story.peopleAt(c.world.location, c).map((t) => ({ id: t.id, name: CL.story.speakerOf(t, c) })),
+    const sid = c.world.location;
+    const locals = CL.town.peopleOf(sid).filter((n) => n.action !== 'leave' && CL.story.test(n.visible));
+    const places = ['innkeeper', 'merchant', 'recruiter', 'elder'].map((role) => CL.town.cast(sid, role)).filter(Boolean);
+    const localContact = (n) => ({
+      id: n.dialogue || n.id,
+      name: n.name,
+      npc: n.id,
+      tag: n.tag,
+      open: () => CL.town.open(n),
+    });
+    const contacts = [
+      ...places.map((place) => locals.find((n) => n.id === place.id)).filter(Boolean).map(localContact),
+      ...locals.filter((n) => n.dialogue && !places.some((place) => place.id === n.id)).map(localContact),
+      ...CL.story.peopleAt(sid, c).map((t) => ({ id: t.id, name: CL.story.speakerOf(t, c), open: () => talkTo(t.id) })),
     ].filter((p, i, all) => all.findIndex((q) => q.id === p.id) === i);
-    $('#peopleHere').replaceChildren(
-      ...people.map((t) => {
-        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: `Talk to ${t.name}` });
-        b.onclick = () => talkTo(t.id);
-        const cast = CL.content.table('dialogue')[t.id]?.cast;
-        if (typeof cast === 'string') b.dataset.cast = cast; // P13-01: a guide may point at this person
-        if (t.npc) b.dataset.npc = t.npc;
+    const contactButtons = [
+      ...contacts.map((contact) => {
+        const b = el('button', { type: 'button', onclick: contact.open }, el('b', { textContent: `Talk to ${contact.name}` }));
+        if (contact.tag && !contact.name.toLowerCase().includes(contact.tag.toLowerCase())) {
+          b.append(el('small', { textContent: contact.tag }));
+        }
+        const cast = CL.content.table('dialogue')[contact.id]?.cast;
+        if (typeof cast === 'string') b.dataset.cast = cast;
+        if (contact.npc) b.dataset.npc = contact.npc;
         return b;
       }),
-      ...CL.training.here(c, c.world.location).map((m) => el('button', {
+      ...CL.training.here(c, sid).map((m) => el('button', {
         type: 'button', textContent: `Talk to ${m.master}`, onclick: () => CL.town.open(CL.training.npc(m))
       })),
       ...(CL.training.yard(c) ? [el('button', {
         type: 'button', textContent: 'Practice', onclick: () => CL.town.open({ id: 'practice', name: 'Practice yard', action: 'practice', lines: ['Try your own kit in the yard. Your company and gear are safe.'] })
       })] : []),
-    );
+    ];
+    $('#townMainPeople').replaceChildren(...contactButtons.slice(0, 4));
+    $('#townOtherPeople').replaceChildren(...contactButtons.slice(4));
+    $('#townContactsTitle').textContent = contactButtons.length ? 'Who’s here' : 'Town';
     $('#happeningsHere').replaceChildren(...happeningCards(c, c.world.location));
-    $('#tourneyHere').replaceChildren(...tourneyCard(c, c.world.location));
+    const tourney = CL.tourney.view(c, sid);
+    $('#tourneyHere').replaceChildren(...tourneyCard(c, sid, tourney));
+    renderTownPriority(c, payday, tourney);
     $('#businessHere').replaceChildren(...millCard(c, c.world.location));
     $('#siegeHere').replaceChildren(...siegeCard(c, c.world.location)); // P8-06a
     $('#serviceNote').textContent = !hire.ok
@@ -3678,15 +3711,56 @@
     pointGuide();
   }
 
+  /** Put one actionable update beside the town's entrance. Its source is the live campaign. */
+  function renderTownPriority(c, payday, tourney) {
+    const guide = CL.story.guide(c);
+    const hold = CL.story.holdAt(c, c.world.location);
+    const quest = CL.story.currentQuest(c);
+    const food = CL.upkeep.foodDays(c) < 1;
+    const canRestock = !$('#buyFoodA').classList.contains('hidden');
+    const card = $('#townPriority');
+    const show = (title, text, label, action) => {
+      card.classList.remove('hidden');
+      card.replaceChildren(
+        el('h2', { id: 'townPriorityTitle', textContent: title }),
+        el('p', { textContent: text }),
+        el('button', { type: 'button', textContent: label, onclick: action }),
+      );
+    };
+    const storyStep = (title, text, point) => {
+      const contact = guideTarget(point)?.closest('#peopleHere button');
+      const name = contact?.querySelector('b')?.textContent;
+      show(title, text, name || 'Open Journal', contact ? () => contact.click() : openJournal);
+    };
+    if (hold && guide) storyStep(guide.title, guide.text, guide.point);
+    else if (payday) show('Collect your pay', 'Your completed contract is ready to turn in here.', 'Open contracts', () => changeMode('contracts'));
+    else if (food && canRestock) show('Low provisions', 'Your company has less than one day of food.', 'See food and prices', () => {
+      const foodButton = $('#buyFoodA');
+      (foodButton.disabled ? $('#townServicesTitle') : foodButton).focus();
+    });
+    else if (quest?.objective) storyStep(quest.title, quest.objective, guide?.quest === quest.id ? guide.point : null);
+    else if (tourney) show('Tournament', tourney.title, 'See tournament', () => $('#tourneyHere .tourney').focus());
+    else {
+      card.classList.add('hidden');
+      card.replaceChildren();
+    }
+  }
+
+  function guideTarget(point) {
+    if (!point) return null;
+    if (point[0] === '#') return $(point);
+    const cast = point.slice(1);
+    const npc = CL.story.person(cast, CL.campaign)?.npc;
+    return document.querySelector(`#peopleHere button[data-cast="${cast}"]`) || (npc ? document.querySelector(`#peopleHere button[data-npc="${npc}"]`) : null);
+  }
+
   /**
    * P13-01: the story guide's pulse on what to tap: a button, or the Talk to button of a person. With
    * reduced effects, a still frame instead. The streets and the map draw their own (js/render.js).
    */
   function pointGuide() {
-    const g = CL.campaign && CL.story.guide(CL.campaign);
-    const p = g?.point;
-    const npc = p?.[0] === '@' ? CL.story.person(p.slice(1), CL.campaign)?.npc : null; // a town's own person (the recipient)
-    const target = !p ? null : p[0] === '#' ? $(p) : document.querySelector(`#peopleHere button[data-cast="${p.slice(1)}"]`) || (npc ? document.querySelector(`#peopleHere button[data-npc="${npc}"]`) : null);
+    const guide = CL.campaign && CL.story.guide(CL.campaign);
+    const target = guideTarget(guide?.point);
     const cls = CL.settings?.get('reducedEffects') ? 'guideFrame' : 'guidePulse';
     for (const e of document.querySelectorAll('.guidePulse, .guideFrame')) if (e !== target) e.classList.remove('guidePulse', 'guideFrame');
     if (target) {
@@ -3734,11 +3808,11 @@
   }
 
   /** The tournament here (P7-09): its prizes and fee and Enter, or your place in the bracket and Fight. */
-  function tourneyCard(c, sid) {
-    const v = CL.tourney.view(c, sid);
+  function tourneyCard(c, sid, v) {
     if (!v) return [];
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
     const card = el('div', 'happening tourney');
+    card.tabIndex = -1;
     card.dataset.tourney = v.kind;
     card.append(el('b', '', v.title));
     for (const l of v.lines) card.append(el('p', '', l));

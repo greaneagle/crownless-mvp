@@ -767,6 +767,7 @@ button,
   border-radius: 0;
   box-shadow: inset 0 0 0 1px var(--ui-rule);
 }
+.happening.mill { background: var(--navy); border-color: var(--ui-edge); }
 .happening.tourney, .glanceCard { background: var(--ui-priority); border-color: var(--ui-frame); }
 :is(.frame, .portrait, .lookFace, .lookBody, .xpBar) {
   background: var(--ui-header);
@@ -794,7 +795,70 @@ button,
     color: var(--ui-on-gold);
   }
 }
-:where(button, summary, select, input, textarea, [tabindex]):focus-visible {
+:where(button, summary, select, input, textarea, [tabindex]):focus-visible,
+#realmScreen .realmTabs button.on:focus-visible, .viewTabs button.active:focus-visible {
   outline: 2px solid var(--gold-hi);
   outline-offset: 2px;
+}
+
+/* The town overview puts the entrance and one update beside local contacts. */
+#stage[data-mode="settlement"] .modal {
+  width: min(94%, 960px);
+  text-align: left;
+  scroll-padding: calc(12px * var(--ui-scale));
+}
+#stage[data-mode="settlement"] #overlayTitle { margin-bottom: 8px; }
+.townGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: clamp(8px, 2vw, 24px);
+}
+.townVisit, #peopleHere { display: grid; align-content: start; gap: 8px; }
+.townIntro, .townPriority, .townContacts, .townInformation > section {
+  padding: calc(clamp(8px, 1.35vw, 16px) * var(--ui-scale));
+  border: 1px solid var(--ui-edge);
+  box-shadow: var(--ui-box);
+}
+.townIntro, .townContacts, .townInformation > section { background: var(--navy); }
+.townPriority {
+  background: linear-gradient(var(--ui-priority), var(--navy));
+  border-color: var(--ui-frame);
+}
+.townIntro p { margin: 0 0 8px; }
+.townIntro p:last-child { margin: 0; }
+#prep h2, .talkServicesTitle {
+  font-size: calc(clamp(14px, 1.7vw, 20px) * var(--ui-scale));
+  margin: 0 0 6px;
+  color: var(--gold-hi);
+}
+.townPriority p { margin: 0 0 8px; }
+#townIntroduction #secondaryBtn, #encounterOptions .encounterPrimary {
+  background: var(--gold);
+  color: var(--ui-on-gold);
+  border-color: var(--gold-hi);
+}
+#encounterOptions .encounterPrimary small { color: inherit; }
+#townExit { justify-content: flex-end; margin: 0; }
+#townExit #primaryBtn { background: var(--ui-header); color: var(--ink); border-color: var(--ui-edge); }
+#townExit #primaryBtn:hover:not(:disabled) { background: var(--ui-hover); }
+.townInformation > section { margin-top: 12px; }
+#prep .prepare, #prep #rosterSummary { justify-content: flex-start; margin-inline: 0; }
+.townContactList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 0;
+  gap: 5px;
+}
+.townContactList:empty { display: none; }
+.townContactList button { text-align: left; min-width: 0; overflow-wrap: anywhere; }
+.townContactList small { display: block; color: var(--ink-dim); }
+.questCard.active .objective { color: var(--gold-hi); }
+.talkServicesTitle { border-top: 1px solid var(--ui-edge); padding-top: 8px; }
+
+@media (max-width: 740px) {
+  .townContactList button { padding: calc(4px * var(--ui-scale)) calc(7px * var(--ui-scale)); }
+}
+@media (max-width: 530px) {
+  .townGrid { grid-template-columns: minmax(0, 1fr); }
 }

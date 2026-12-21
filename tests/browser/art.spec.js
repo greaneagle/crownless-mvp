@@ -510,6 +510,7 @@ test('P11-04: in a tournament bout the hero is drawn in the loaner kit, not thei
     c.gold = 300;
     c.tourney.hosts.stonebridge.next = c.day;
     CL.tourney.tick(c);
+    CL.tourney.openAt(c, 'stonebridge').format = 'lists'; // This assertion checks the standard loaned kit.
     CL.ui.refreshRoster();
   });
   await page.locator('#tourneyHere .tourney').scrollIntoViewIfNeeded();
