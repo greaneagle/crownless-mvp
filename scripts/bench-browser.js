@@ -8,6 +8,8 @@
 // P14-00: `--profiles phone4x` (the phone with its CPU slowed 4×), and the other surfaces:
 //   node scripts/bench-browser.js [seconds=10] --surfaces [town,town-hrothgard,map-fit,map-2.4,party] [--profiles desktop,phone4x] [--json]
 // P14-02: `--art original` measures in Settings → Art's Original (painted and weathered by default).
+// P15-00: field surfaces `field-<map>@<size>` (a named battle map, or `field-assault@<size>`): the fight at that size,
+//   and `fieldMs`, the same view drawn with only the hero on it (the field's own cost).
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require('@playwright/test');
@@ -117,7 +119,20 @@ async function surface(browser, profile, name, seconds) {
     await page.evaluate((name) => {
       const CL = window.Crownless;
       const c = CL.campaign;
-      if (name.startsWith('town')) {
+      if (name.startsWith('field-')) {
+        // P15-00: a fight on one named field (`field-<map>@<size>`, or `field-assault@<size>`), the company charging.
+        const [id, n] = name.slice(6).split('@');
+        const size = Number(n) || 40;
+        CL.ui.changeMode('map');
+        CL.combat.setActiveCap(size);
+        if (id === 'assault') CL.combat.startBattle(CL.assault.practice(size, 'attack'));
+        else {
+          const m = CL.content.get('battle_maps', id);
+          CL.combat.startBattle({ ...CL.debugTools.benchDef(size, { reserve: 0 }), mapDef: m.generate ? CL.arena.build(m, size) : m });
+        }
+        CL.game.godMode = true;
+        for (const grp of ['infantry', 'archer', 'cavalry']) CL.game.orders[grp] = 'charge';
+      } else if (name.startsWith('town')) {
         const id = name === 'town' ? 'stonebridge' : name.slice(5);
         c.day = Math.floor(c.day) + 13 / 24;
         c.world.location = id;
@@ -150,13 +165,28 @@ async function surface(browser, profile, name, seconds) {
         };
         requestAnimationFrame(tick);
       });
+      // P15-00: in a fight, the same view drawn again with only the hero on it: the field's own cost
+      // (ground, obstacles, decor, siegeworks), without the soldiers.
+      const fieldMs = [];
+      const g = CL.game;
+      if (g.mode === 'battle') {
+        for (let i = 0; i < 60; i++) {
+          const keep = [g.allies, g.enemies, g.arrows, g.effects];
+          Object.assign(g, { allies: [], enemies: [], arrows: [], effects: [] });
+          const t = performance.now();
+          draw();
+          fieldMs.push(performance.now() - t);
+          [g.allies, g.enemies, g.arrows, g.effects] = keep;
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+      }
       CL.render.draw = draw;
       const q = (a, p) => {
         const s = [...a].sort((x, y) => x - y);
         return Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))] * 10) / 10;
       };
       const mean = (a) => Math.round((a.reduce((s, x) => s + x, 0) / Math.max(1, a.length)) * 100) / 100;
-      return { mode: CL.game.mode, fps: Math.round((frames.length / seconds) * 10) / 10, drawMs: mean(draws), drawP95: q(draws, 0.95), frameP50: q(frames, 0.5), frameP95: q(frames, 0.95), frameP99: q(frames, 0.99), over16: frames.filter((f) => f > 16.7).length, over33: frames.filter((f) => f > 33).length, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 2 ** 20) : null };
+      return { mode: CL.game.mode, fieldMs: fieldMs.length ? mean(fieldMs) : null, fps: Math.round((frames.length / seconds) * 10) / 10, drawMs: mean(draws), drawP95: q(draws, 0.95), frameP50: q(frames, 0.5), frameP95: q(frames, 0.95), frameP99: q(frames, 0.99), over16: frames.filter((f) => f > 16.7).length, over33: frames.filter((f) => f > 33).length, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 2 ** 20) : null };
     }, seconds);
   }
   await ctx.close();
