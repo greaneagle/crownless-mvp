@@ -231,3 +231,29 @@ Desktop holds 60 fps on every surface. The towns' frames on the slowed phone are
 **Found:** soldiers in battle are drawn by their troop and one of four seeds, while Party's list paints each soldier's own face (P14-10): the same soldier can look different in the two. By design until now (hundreds of soldiers in battle); listed for M9.
 
 **Not done here, by the owner's direction (2026-12-18, the checks at the end):** M9 itself, and what follows the owner's acceptance: removing Original and the Settings → Art switch, `docs/ART-STYLE.md` rewritten for the painted look, the Art gallery updated.
+
+## P14-FIXES (8.11.0): graphics fixes
+
+Codex built the branch (`codex/p14-fixes`, four commits ending `3e9f880`) on 8.10.0. Its own runs: the focused Node tests, lint, and 28 browser portrait cases passed; its last full Node run stopped at the 20-minute limit after 1,024 passes with no failures. Claude reviewed it and took these on the branch on 2026-12-21, before the merge:
+
+| Check | Result |
+|---|---|
+| `npm test` | 1,353 pass |
+| `npm run lint` | the 2 old warnings, 16 infos; no type errors |
+| Browser: appearance-inspector, art, portrait, portraits, hero-portrait, companion-talk, look, p14-acceptance (desktop and phone) | 77 of 78 pass; the P11-04 tournament bout (desktop) failed on the Riding 7 gate of a random format and passed alone |
+| The full browser suite | 477 passed, 13 skipped, 6 failed (13.2 min). Four fail on `main` as well (archery's out of arrows on desktop, gear's requirement on both, the surgeon on the phone). The map camera's P12-04 and text size small (desktop) failed under load and passed alone. |
+
+Review: the art is apart from play (no rule, timing, hitbox or save changes; the inspector edits a copy and writes nothing). Two small notes, left as they are: a conversation outside Stonebridge whose speaker has no role still shows no portrait, while in Stonebridge (or with the inspector on) it falls back to a townsman's; and a named lord in battle can look like a soldier in the same gear, which the owner accepts, since the lord's name label tells them apart.
+
+Codex's own record of its runs on the branch:
+
+- The character identity pass compared Ottmar, Maren, Hilde and fair, black, silver and brown hero examples at gameplay and dialogue sizes across the three portrait modes. Nineteen focused Node tests and lint passed. All 28 browser portrait checks passed across the parallel run and the isolated rerun of the 40-soldier list. The full Node run logged 1,024 passes with no reported failures before the 20-minute limit. A complete `npm test` run remains pending.
+- The sprite fitting follow-up passed 16 inspector and town browser checks on desktop Chromium and the landscape phone project. The cover test compares fixed and fitted placement for each piece, draws every hairstyle in every facing, and checks that braids show under a kettle helm while closed helms and the backs of wraps hide them. The 13 focused Node tests passed, including exact seating and non-folding checks for the sprite scalp.
+- All 1,351 Node cases passed across two runs. The workspace restarted after 1,022 passes, and the remaining 329 cases passed afterward. Lint and type checking also passed.
+- `tests/art-attachments.test.js` checks the production accessory catalogue, exact alignment at the five anchors and positive mapped mesh area across all face shapes.
+- `tests/portrait.test.js` checks record planning for covered hair, a closed helmet, the crown/circlet combinations and a drawn face.
+- `tests/browser/appearance-inspector.spec.js` exercises the debug gate, worn hat, changes to preview gear and facing, and discard on close. It covers another town's dialogue, searching and opening remote characters, inspecting a spawned enemy and preserving the campaign while resolving looks. It also checks that different face parts change the drawn portrait without face record requests.
+- The game-wide inspector passed all six checks on desktop Chromium and the landscape phone project. Six existing dialogue and appearance regressions passed on the same projects, including the Original figures setting. `npm run lint` completed with the existing Biome diagnostics and no type errors.
+- The game-wide follow-up ran all 1,350 Node cases. The single failing assertion was the stylesheet ordering guard. Moving the inspector rules above the final Weathered block fixed it, and all three assertions in `tests/ui-look.test.js` passed on rerun. The four-minute browser run passed 77 cases before reaching its time limit. The full browser suite still needs a complete run.
+- The inspector and hero portrait specs passed in dedicated Chromium runs on desktop and landscape phone (eight cases). The focused asset, portrait, attachment and battle tests passed (23 cases). The render-only tests passed for the field battle, siege, tournament bout and town routes. Biome reported the existing warning and informational diagnostics. TypeScript reported no errors. Compared fixed and fitted cap portraits with long braids in the production renderer.
+- The broader 490-case Playwright run hit the 45-second per-test timeout in several cases, including allegiance, adventures, archery and a parallel run of the inspector. It was stopped after those failures. The graphics run also hit the existing tournament fixture gate for Riding 7. The first full Node run had started before updating the old battle assertion to distinguish one fitted beard stamp from a baked body; the updated battle test passed in the focused rerun. A clean full Node and browser run remain to be recorded. Use the repository Chromium with `CROWNLESS_TEST_PORT=8133 npm run test:browser` for the full browser check. The focused run is `npx playwright test appearance-inspector.spec.js art.spec.js portrait.spec.js portraits.spec.js hero-portrait.spec.js`. The branch awaits wider validation before integration into `main`.

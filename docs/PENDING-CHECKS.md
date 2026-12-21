@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.11.0 (P14-FIXES; part of M9, the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| Talk to several townspeople, companions and lords, then fight a battle with your company, with the painted figures; then open Debug → Inspect characters and Debug → Menu portraits | hair, beards and hats sit well on every face and in every facing; locks show under open helmets; each person's figure and portrait share eyes, dyes and beard colour; your soldiers in battle wear their Party faces; the inspector changes nothing once closed; the code-drawn portraits are worth keeping or not. |
+
 **For 8.10.0 (P13-14; part of M10, the owner's checks at the end):**
 
 | Run | What to look for |

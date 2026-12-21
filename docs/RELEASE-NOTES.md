@@ -1,3 +1,15 @@
+## v8.11.0 — Graphics fixes (Phase 14, P14-FIXES) · 2026-12-21
+
+### Changed
+- Hair, beards and hats sit better on every face, in portraits and on the painted figures. Locks show under open helmets and brims, and closed helmets hide them.
+- A person's figure and portrait now share their eye colour, cloth dyes and beard colour. Fair stubble is easier to see.
+- In painted battles, your company's soldiers wear the faces shown in the Party list.
+- A conversation portrait shows the speaker in the hat or helmet they wear.
+
+### Added
+- Debug → Inspect characters: browse everyone in the game, or inspect the person you are talking to, and try other looks. Nothing is saved.
+- Debug → Menu portraits: compare painted, modular painted and code-drawn portraits.
+
 ## v8.10.0 — Voices of trade, and a quieter chronicle (Phase 13, P13-14) · 2026-12-20
 
 ### Added

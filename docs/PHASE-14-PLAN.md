@@ -391,3 +391,38 @@ Each batch is shown in the lab (front, profile, back for the sprite) and listed 
 ## 6. Not in Phase 14
 
 No gameplay change, no new interactable in towns, no new animation timings, no rebalancing. The narrative (the rest of Phase 13) waits for 8.0.0.
+
+## 7. After Phase 14: P14-FIXES (8.11.0)
+
+The Stonebridge demo's fixes, brought into the game (Codex, merged 2026-12-21). Validation in `docs/PHASE-14-VALIDATION.md`.
+
+### In the game
+
+- **Debug → Inspect characters** enables **Browse characters** and adds **Inspect appearance** to conversations throughout the game. Search the browser by name, role or town, or filter by group. It covers the hero, companions, the company and its detachments, nobles, townspeople, story speakers, instructors and individual units in the current battle. Battle entries use each spawned unit's battle look and equipment. World parties that are just troop counts get individual entries when their units spawn.
+- The inspector reuses the appearance editor with the character's own starting look and headwear. It supports pose facing, face features, hairstyle, beard, colours, markings, headwear and attachment fit. Reset restores the opening look. Closing discards the preview. In battle, opening the browser pauses the fight and closing it restores the prior pause state. The toggle lasts until reload, and changing a preview never updates a character or writes a save.
+- **Debug → Menu portraits** compares Painted, Modular painted and Code-drawn. Painted remains the default. The inspector can select its own style without changing the rest of the game. The existing Original figures setting still uses the original busts in ordinary menus.
+- Conversation portraits use the speaker's worn gear. Conversations reached from a settlement menu use the street identity when they correspond to a street character. Painted dialogue portraits also honour explicit street headwear such as Maren's coif. The hero keeps the existing bare-headed framing in dialogue. Delayed vector loads cannot overwrite a newer speaker's image.
+
+### Renderer changes
+
+| Surface | Implementation |
+| --- | --- |
+| Painted portraits | `js/art/portrait/rig.js` uses broader value groups on skin, hair and cloth and retains finer details in the eyes. `art/vectors/` continues to supply the traced studies. |
+| Modular painted portraits | The existing clean heads and separately painted eye, nose and mouth records remain available. Exact pieces and their existing fallbacks keep the production selection rules. |
+| Code-drawn portraits | `js/art/portrait/drawn.js` draws the skull, jaw, ears, eyes, nose, lips and shading independently from the appearance contract. It requests no painted face or feature records. Hair, beard and headwear still use the same accessory assets as the other modes. |
+| Portrait attachments | `js/art/portrait/attachments.js` maps five authored points with a thin-plate spline. Beard anchors use the cheeks, the mouth corners and the chin. Hair and headwear use the crown, upper sides and temples. The coordinate mesh contains those anchors as vertices. Fixed placement uses the same layer order and occlusion. |
+| Portrait coverage | Hair is composed below the opaque covering. Open brims expose hair below the band. Wraps expose hair inside the opening. The exterior of the fitted covering masks the scalp without cutting away skin within the opening. Open headwear also keeps enough space in the portrait for fitted braid ends. A closed great helm skips the hidden hair record. The production circlet and veil-circlet have seating points too. |
+| Classic Tempera V02 sprites | Front-view beards use five points and the profiles use three. Fitted beard layers are cached by appearance and facing. Hair, headwear, and the hair clips use the same five scalp landmarks across all eight head shapes. Front and back share a skull, and the side view mirrors for left-facing figures. The renderer maps the authored vector paths and caches them by shape and view. The fit eases out below the temples so braid ends keep their shape. Open hats and helmets leave exposed locks visible, cloth wraps show hair inside their openings, and great helms fully cover it. The front and profile brims and the sallet opening give the eyes more room. |
+
+Portrait finish, fit and guides are included in the finished portrait cache key. The portrait accessory layer cache holds at most ten layers and the sprite beard cache holds at most 96 layers. The original sprite assets and lazy portrait loading remain in place. Street, battle and map sprites do not fetch portrait records. There are no new raster assets, save fields, gameplay rules or changes to the hosted demo in this patch.
+
+When adding an accessory, add its catalogue ID and its source landmarks together. A long beard's chin marker belongs at the chin attachment, above any decorative tail. A hat's top marker belongs on the fitted part of the hat, below a plume or ornament. Add an exposure shape for a new wrap or brim so its opening controls what hair shows. The appearance ID remains shared by the sprite and the portrait.
+
+For V02 sprite art, design new hair and gear on the oval scalp for the corresponding view. Use the same path for a wrap's opening and hair clip when they share an edge. In the Debug inspector, **Attachment fit** switches between landmarks and fixed placement on both previews. **Attachment guides** shows the beard, hair, or headwear markers.
+
+### Character identity
+
+- Painted and modular portraits use the same seeded eye colour as the sprite and the code-drawn portrait. The iris palette retains the chosen hue through the painted light and shadow.
+- Sprite and portrait cloth use the same gear dye, including the default linen for Maren's coif. Ottmar keeps his red cap and Hilde keeps her uncovered bun.
+- The sprite and portrait use the same beard pigment and contrast adjustment for stubble. The portrait uses coloured strands, and applies its stubble opacity after fitting so overlapping mesh tiles keep an even tone. Painted smiles and scowls lift or lower the mouth corners more clearly.
+- A named company soldier in a painted battle uses the face and colours from their roster portrait. Generic enemies and troops without a roster portrait keep their seeded looks. The Original figures setting still uses its existing battle looks.
