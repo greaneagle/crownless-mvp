@@ -3,6 +3,16 @@
   'use strict';
   const CL = root.Crownless;
 
+  /** The browser's click after a touch lands on whatever is under the finger then: drop that one. */
+  function swallowNextClick() {
+    const stop = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    root.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => root.removeEventListener('click', stop, { capture: true }), 400);
+  }
+
   const PREVENT_DEFAULT = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   const KEY_ORDERS = {
     Digit1: ['infantry', null],
@@ -357,8 +367,12 @@
       if (e.pointerType !== 'mouse' && g.aimPoint?.touch) g.aimPoint = null; // the aiming finger lifted
       if (battleGestures.count) battleGestures.up(e);
       if (mapGestures.count) {
-        if (g.mode === 'map') mapGestures.up(e);
-        else mapGestures.cancel();
+        if (g.mode === 'map') {
+          mapGestures.up(e);
+          // A finger's tap that opens a screen must not also press the button that screen puts under it
+          // (tapping your company opened the town, then its recruiter).
+          if (g.mode !== 'map' && e.pointerType !== 'mouse') swallowNextClick();
+        } else mapGestures.cancel();
         return;
       }
       if (g.mode === 'prepare' && g.prep?.drag) {
