@@ -51,6 +51,7 @@
       reward: { goldBase: 60, goldPerKill: 4, renown: 15 },
       loot: 'high',
       siege: { sid, side, ladders, ram },
+      field: CL.site?.forSiege(sid, side) ?? null, // P15-01: one seed per settlement (D-P15b); the land at its walls
       share: true,
     };
   }

@@ -735,6 +735,7 @@
       const def = battleDef(t, p.troops, map, { share: !p.questTag }); // a story band keeps its waves (P9-B2)
       if (p.ambush) def.objective = 'wagon'; // protect the escort's wagon (P7-11, js/objective.js)
       if (tutorial) def.tutorial = tutorial; // P13-03: its steps, and a loss that takes nothing (D-P13g)
+      if (g.field?.foe === `party:${p.id}`) def.field = g.field; // P15-01: the land and the seed (nothing reads them before P15-02)
       if (lord) {
         def.name = CL.realm.titled(p.lordId, c);
         def.leader = CL.lords.leaderFor(c, p); // the lord fights in person
@@ -746,7 +747,7 @@
       const enc = CL.content.encounter(st.encounter);
       const troops = {};
       for (const w of enc.waves) for (const [id, n] of Object.entries(w)) troops[id] = (troops[id] || 0) + n;
-      return { kind: 'site', name: st.name, text: st.text, troops, hostile: true, def: enc };
+      return { kind: 'site', name: st.name, text: st.text, troops, hostile: true, def: g.field?.foe === `site:${g.siteId}` ? { ...enc, field: g.field } : enc }; // P15-01: the land and the seed
     }
     return null;
   }
@@ -769,6 +770,9 @@
   /** Open the encounter with a band. `caught`: it came at you (an ambush: a small deployment zone, V2-07). */
   function open(partyId, { caught = false } = {}) {
     const g = CL.game;
+    // P15-01: the land around the fight and its field's seed, read once as the encounter opens (facing the band,
+    // or the way you were heading if it stands on you), so the battle, Prepare and the report agree.
+    g.field = CL.site?.forParty(CL.campaign, find(CL.campaign, partyId), g.travel) ?? null;
     g.partyId = partyId;
     g.siteId = null;
     g.caught = caught;

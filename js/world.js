@@ -536,6 +536,7 @@
       else CL.parties.open(t.id);
     } else if (t.type === 'site') {
       if (siteActive(t.id)) {
+        g.field = CL.site?.forSite(CL.campaign, t.id, t) ?? null; // P15-01: the land around the camp, and the field's seed
         g.siteId = t.id;
         g.partyId = null;
         g.caught = false;

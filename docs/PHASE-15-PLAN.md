@@ -60,7 +60,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-01 · Reading the land (M) — minor (data, no field change yet)
+### P15-01 · Reading the land (M) — minor (data, no field change yet); ✅ Done
 
 **Outcome.**
 - `CL.world.siteAt(x, y, facing)`: what lies around a fight, turned to its facing. It samples the ground on a grid over the field's footprint (about 3 map units across, provisional, Debug-tunable) and returns:
@@ -78,6 +78,18 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 **Tests.** `tests/site.test.js`: a point in a forest's middle, at its edge (the forest on the right side once turned), on a river (its line through the middle), beside a fort (the fort on the right edge), on open grass; the same encounter gives the same seed; two fights a day apart differ.
 
 **Brief.** Start from `js/world.js` (`terrainOn`, `battleMapAt`, `nearLine`, `inPolygon`), `js/parties.js` (where an encounter takes its map, line 730), `data/world_map.js`. Run `npm test`, lint.
+
+**Done (2026-12-21).**
+- **`js/site.js`** (`CL.site`, and `CL.world.siteAt` as the plan names it). `at(x, y, facing)` reads a 9 × 5 grid over the footprint, turned to the facing: `u` from your side (−1) to the foe's (+1), `v` from the facing's left (−1, the screen's top) to its right. The footprint is `reach` either side along the facing and `reach × 9/16` across (a battle screen). It returns the ground, the grid and its counts, rivers and roads as lines in field units (with fords and bridges), the map's drawn hills (`knolls`), the nearest settlement (kind, name, realm, culture, place and side), and the siege.
+- **Off the map**, cells are `sea` on a coast side, else `edge`.
+- **The March's river** is drawn on the map but does not slow travel (W-05a), so `terrainAt` never sees it. The player does, so it is read as a river marked `drawn`.
+- **The facing:** from your company toward the band or camp; if it stands on you, the way you were heading; otherwise east.
+- **The seed** (FNV-1a): the place to 0.01 of a map unit, the hour, and the foe (`party:<id>`, `site:<id>`); a siege's is `siege:<settlement>` alone.
+- **Kept on the encounter:** `parties.open` and a camp's arrival set `CL.game.field = { foe, seed, site }`. `parties.current()` gives it as `def.field` only when its `foe` matches the open encounter, so a debug path that sets `partyId` by hand never carries an old one. `assault.encounter` gives a siege its `field`. Nothing reads it yet: `battleMapAt` and every battle are unchanged.
+- **Debug → Tuning → Battlefields:** `field.reach` (1.5 map units) and `field.settlementReach` (3), provisional.
+- **Tests:** `tests/site.test.js` (12): the forest's middle, its edge turning with the facing, the March's river across and along, the Vess and its ford, roads, a fort ahead and on the right, none in open country, the sea, the facing rules, the seeds, and the encounter, camp and siege wiring.
+- **Found for P15-02:** the map's road width (1.6 either side) is travel's and generous: beside a road most of the grid reads `road`. The field should lay a track along the road's line, not fill the width. Reading the drawn river means more fights by water in the March than P15-00 counted.
+- `npm test` 1,364 pass; lint clean (the 2 old warnings, 16 infos); startup, battle, sieges, assault, world-map and opening specs: 88 pass at both sizes.
 
 ---
 
