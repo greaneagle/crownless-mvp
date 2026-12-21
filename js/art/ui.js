@@ -422,146 +422,27 @@
     doc.head.append(st);
   }
 
-  // ---- P14-12: the interface's look (Settings → Art → Places) ----
-
-  /**
-   * The colours of what the canvas draws of the interface (the minimap's and the overview's frame, the
-   * banners, the pause, a town's labels), by variant. The panels and buttons are CSS: style.css's
-   * `data-ui="weathered"` block, colours and textures only, so no size or place ever depends on the look.
-   */
+  // Pixel Keep Fine also frames the interface drawn directly on the canvas.
   const CHROME = {
-    original: { scrim: '#06101a', plate: '#0c1823', overview: '#06101add', rim: '#c9a85c', banner: '#101a23d9', bannerText: '#f4efe2', veil: '#06101a99', paused: '#f8e9c5', label: 'rgba(19,35,51,0.78)', labelNear: 'rgba(12,26,38,0.92)', labelRim: '#ffe7a8' },
-    weathered: { scrim: '#10161a', plate: '#172027', overview: '#10161add', rim: '#a5854d', banner: '#1c262cde', bannerText: '#efe5cd', veil: '#12181c99', paused: '#ecdfc2', label: 'rgba(33,42,47,0.82)', labelNear: 'rgba(24,32,37,0.94)', labelRim: '#e0c184' },
+    scrim: '#0e1420',
+    plate: '#1b2b45',
+    overview: '#0e1420dd',
+    rim: '#eed59c',
+    banner: '#17233aed',
+    bannerText: '#fff3da',
+    veil: '#0e142099',
+    paused: '#fff3da',
+    label: '#253957e8',
+    labelNear: '#17233af5',
+    labelRim: '#ffd577',
   };
-  const chromeVariant = () => G.art.style().setting;
-  const chrome = (variant = chromeVariant()) => CHROME[variant] || CHROME.original;
+  const chrome = () => CHROME;
 
-  // Where the brass is rubbed bright (1) or gone dark (0), as a place along the frame and a length, both of its whole way round.
-  const RUBS = [[0.03, 0.02, 1], [0.11, 0.012, 0], [0.19, 0.03, 1], [0.27, 0.01, 0], [0.36, 0.016, 0], [0.43, 0.024, 1], [0.52, 0.01, 0], [0.6, 0.028, 1], [0.69, 0.014, 0], [0.78, 0.02, 1], [0.87, 0.012, 0], [0.94, 0.018, 1]];
-  /** A frame's stroke on a canvas rectangle: plain, or worn brass with a stud in each corner; the same box either way. */
-  function frame(ctx, x, y, w, h, variant = chromeVariant()) {
-    ctx.strokeStyle = chrome(variant).rim;
+  function frame(ctx, x, y, w, h) {
+    ctx.strokeStyle = CHROME.rim;
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, w, h);
-    if (variant !== 'weathered') return;
-    const round = 2 * (w + h);
-    for (const [at, len, bright] of RUBS) {
-      const d = at * round;
-      const top = d < w || (d >= w + h && d < 2 * w + h); // a run along the top or the bottom, else up a side
-      const k = d < w ? d : d < w + h ? d - w : d < 2 * w + h ? d - w - h : d - 2 * w - h;
-      const n = Math.min(len * round, (top ? w : h) - k);
-      ctx.fillStyle = bright ? '#d8ba7c' : '#5d4a2c';
-      if (top) ctx.fillRect(x + k, d < w ? y - 1 : y + h - 1, n, bright ? 1 : 2);
-      else ctx.fillRect(d < w + h ? x + w - 1 : x - 1, y + k, bright ? 1 : 2, n);
-    }
-    for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) {
-      ctx.fillStyle = '#4a3a22';
-      ctx.fillRect(cx - 2.5, cy - 2.5, 5, 5);
-      ctx.fillStyle = '#b9975a';
-      ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
-    }
   }
 
-  const TILE = 256;
-  /** Draw a mark on a tile at every edge it crosses, so the tile repeats without a seam. */
-  function wrapped(ctx, x, y, reach, mark) {
-    for (const dx of [-TILE, 0, TILE]) {
-      for (const dy of [-TILE, 0, TILE]) {
-        if (x + dx < -reach || x + dx > TILE + reach || y + dy < -reach || y + dy > TILE + reach) continue;
-        ctx.save();
-        ctx.translate(x + dx, y + dy);
-        mark();
-        ctx.restore();
-      }
-    }
-  }
-  /** The panels' wear: old painted hide, with soft stains, rubbed patches, pores and a few scratches. */
-  function hideTile(ctx) {
-    const r = G.rng(1412);
-    for (let i = 0; i < 16; i++) {
-      const [x, y, s, dark] = [r() * TILE, r() * TILE, 24 + r() * 52, r() < 0.6];
-      wrapped(ctx, x, y, s, () => {
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, s);
-        g.addColorStop(0, dark ? 'rgba(6,8,10,0.2)' : 'rgba(196,178,140,0.055)');
-        g.addColorStop(1, dark ? 'rgba(6,8,10,0)' : 'rgba(196,178,140,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(-s, -s, 2 * s, 2 * s);
-      });
-    }
-    for (let i = 0; i < 620; i++) {
-      ctx.fillStyle = r() < 0.6 ? `rgba(5,7,9,${0.08 + r() * 0.12})` : `rgba(214,198,160,${0.02 + r() * 0.045})`;
-      ellipse(ctx, 1 + r() * (TILE - 2), 1 + r() * (TILE - 2), 0.35 + r() * 0.5, 0.3 + r() * 0.35);
-      ctx.fill();
-    }
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 13; i++) {
-      // A scuff: two to four short strokes side by side.
-      const [x, y, a, light, n] = [r() * TILE, r() * TILE, -0.9 + r() * 1.6, r() < 0.5, 2 + Math.floor(r() * 3)];
-      const strokes = Array.from({ length: n }, (_, j) => [r() * 5, j * (1.1 + r()), 5 + r() * 11]);
-      wrapped(ctx, x, y, 24, () => {
-        ctx.rotate(a);
-        ctx.strokeStyle = light ? 'rgba(206,188,150,0.1)' : 'rgba(4,6,8,0.24)';
-        ctx.lineWidth = 0.55;
-        ctx.beginPath();
-        for (const [sx, sy, len] of strokes) {
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(sx + len, sy + 0.4);
-        }
-        ctx.stroke();
-      });
-    }
-  }
-  /** The buttons' wear: a painted board, its grain showing through, with nicks and rubbed streaks. */
-  function boardTile(ctx) {
-    const r = G.rng(1213);
-    for (let i = 0; i < 150; i++) {
-      const [x, y, len, sway, lw, light, a] = [r() * TILE, r() * TILE, 40 + r() * 120, -2 + r() * 4, 0.4 + r() * 0.8, r() < 0.36, r()];
-      wrapped(ctx, x, y, len, () => {
-        ctx.strokeStyle = light ? `rgba(206,186,146,${0.035 + a * 0.06})` : `rgba(4,7,9,${0.1 + a * 0.16})`;
-        ctx.lineWidth = lw;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(len / 2, sway, len, 0);
-        ctx.stroke();
-      });
-    }
-    for (let i = 0; i < 46; i++) {
-      ctx.fillStyle = r() < 0.5 ? 'rgba(200,178,136,0.11)' : 'rgba(4,6,8,0.3)';
-      ellipse(ctx, 5 + r() * (TILE - 10), 2 + r() * (TILE - 4), 0.8 + r() * 2.6, 0.35 + r() * 0.4);
-      ctx.fill();
-    }
-  }
-  /**
-   * Draw a tile and hand it to the stylesheet as the variable `name`: 512 px square on every screen, so the
-   * same marks at the same size. The variable must stay SHORT, so it holds a blob's address and never the
-   * picture's own text: every element inherits it, and 860 KB of text made each style pass 100 times slower
-   * (64 ms, P14-12). The browser encodes it in the background; until then the panels are plain.
-   */
-  function setTile(doc, name, paint) {
-    const cv = Object.assign(doc.createElement('canvas'), { width: TILE * 2, height: TILE * 2 });
-    const ctx = cv.getContext('2d');
-    ctx.scale(2, 2);
-    paint(ctx);
-    cv.toBlob((blob) => {
-      if (blob) doc.documentElement.style.setProperty(name, `url("${root.URL.createObjectURL(blob)}")`);
-    });
-  }
-  let tiled = false;
-  /**
-   * Put the interface in the look Settings → Art → Places asks for (CL.settings.apply calls it). The two
-   * textures are drawn once, the first time they are wanted.
-   */
-  function applyLook(doc = root.document) {
-    const el = doc?.documentElement;
-    if (!el?.dataset) return;
-    const variant = chromeVariant();
-    if (variant === 'weathered' && !tiled && root.HTMLCanvasElement?.prototype.toBlob) {
-      tiled = true;
-      setTile(doc, '--worn-hide', hideTile);
-      setTile(doc, '--worn-board', boardTile);
-    }
-    if (el.dataset.ui !== variant) el.dataset.ui = variant;
-  }
-
-  G.ui = { CHROME, chrome, frame, applyLook, urlStatus, itemIcon, ICON_NAMES, faceOf, portrait, heroPortrait, portraitFor, soldierLook, lordLook, speakerLook, speakerRole, heroLook, houseArms, arms, DEVICES, canvas, url, portraitUrl, figure, troopUrl, ICONS, iconSvg, colourSvg, iconCss, installIcons };
+  G.ui = { chrome, frame, urlStatus, itemIcon, ICON_NAMES, faceOf, portrait, heroPortrait, portraitFor, soldierLook, lordLook, speakerLook, speakerRole, heroLook, houseArms, arms, DEVICES, canvas, url, portraitUrl, figure, troopUrl, ICONS, iconSvg, colourSvg, iconCss, installIcons };
 })(typeof window !== 'undefined' ? window : globalThis);

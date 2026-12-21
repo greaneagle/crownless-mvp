@@ -342,9 +342,8 @@ test('P14-11: the map in Weathered and Original: its own land, the same taps at 
   expect(await game(page, (CL) => CL.diag.events.filter((e) => e.level === 'error').length)).toBe(0);
 });
 
-// P14-12: the interface in Weathered and Original. On each key screen, in one frame (nothing moves between),
-// every element's box, text size and scroll size is the same in both looks, and the looks do differ.
-test('P14-12: the interface in Weathered and Original: the same boxes on every key screen', async ({ page }, info) => {
+// Changing the scenery leaves menu geometry and paint consistent across the shared game screens.
+test('Pixel Keep Fine is consistent across art settings and screens', async ({ page }, info) => {
   test.setTimeout(120_000);
   const asked = [];
   page.on('request', (r) => {
@@ -353,7 +352,7 @@ test('P14-12: the interface in Weathered and Original: the same boxes on every k
     if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(url)) asked.push(url);
   });
   const same = async (screen) => {
-    await page.waitForTimeout(250); // a button's own transition, a portrait's picture
+    await page.evaluate(() => document.fonts.ready);
     const r = await game(page, (CL) => {
       const measure = () => [...document.querySelectorAll('body, body *')]
         .filter((e) => e.getClientRects().length)
@@ -362,17 +361,16 @@ test('P14-12: the interface in Weathered and Original: the same boxes on every k
           const cs = getComputedStyle(e);
           return `${e.tagName}#${e.id}.${e.className} ${[b.x, b.y, b.width, b.height].map((v) => v.toFixed(2))} ${e.scrollWidth}×${e.scrollHeight} ${cs.fontSize} ${cs.borderTopWidth} ${cs.paddingTop}`;
         });
-      const paint = () => [...document.querySelectorAll('.modal, .panel, button')].filter((e) => e.getClientRects().length).map((e) => getComputedStyle(e).backgroundImage);
+      const paint = () => [...document.querySelectorAll('.modal, .panel, button')].filter((e) => e.getClientRects().length).map((e) => getComputedStyle(e).background);
       CL.settings.set('artSetting', 'original');
       const [a, ap] = [measure(), paint()];
       CL.settings.set('artSetting', 'weathered');
       const [b, bp] = [measure(), paint()];
-      return { n: a.length, moved: a.length === b.length ? a.map((x, i) => (x === b[i] ? null : `${x} → ${b[i]}`)).filter(Boolean) : [`${a.length} elements → ${b.length}`], painted: ap.length, repainted: ap.filter((x, i) => x !== bp[i]).length };
+      return { n: a.length, moved: a.length === b.length ? a.map((x, i) => (x === b[i] ? null : `${x} → ${b[i]}`)).filter(Boolean) : [`${a.length} elements → ${b.length}`], repainted: ap.filter((x, i) => x !== bp[i]).length };
     });
     expect(r.n, `${screen}: elements`).toBeGreaterThan(10);
     expect(r.moved, `${screen}: nothing moves or changes size`).toEqual([]);
-    // The title keeps three plain, link-like buttons in either look.
-    expect(r.repainted / r.painted, `${screen}: panels and buttons are repainted`).toBeGreaterThan(0.4);
+    expect(r.repainted, `${screen}: interface appearance stays consistent`).toBe(0);
     const dir = process.env.CROWNLESS_SHOTS_DIR;
     if (!dir) return;
     for (const look of ['original', 'weathered']) {
@@ -434,13 +432,14 @@ test('P14-12: the interface in Weathered and Original: the same boxes on every k
   await debug(page, '[data-cheat="win"]');
   await waitMode(page, 'result');
   await same('result');
-  // The textures reach the stylesheet as short addresses: every element inherits these variables, and a
-  // picture's own text in them made each style pass 100 times slower.
-  const tiles = await page.evaluate(() => ['--worn-hide', '--worn-board'].map((k) => document.documentElement.style.getPropertyValue(k)));
-  for (const t of tiles) {
-    expect(t).toMatch(/^url\("blob:/);
-    expect(t.length).toBeLessThan(200);
-  }
+  const type = await page.evaluate(() => ({
+    loaded: [...document.fonts].some((face) => face.family === 'Pixelify Sans' && face.status === 'loaded'),
+    title: getComputedStyle(document.querySelector('#overlayTitle')).fontFamily,
+    reading: getComputedStyle(document.querySelector('#overlayText')).fontFamily,
+  }));
+  expect(type.loaded).toBe(true);
+  expect(type.title).toContain('Pixelify Sans');
+  expect(type.reading).toContain('system-ui');
   expect(asked, 'no image is asked for').toEqual([]);
 });
 
