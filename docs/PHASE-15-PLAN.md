@@ -143,7 +143,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-03 · What people built, and the rare finds (M) — minor (gameplay: layout)
+### P15-03 · What people built, and the rare finds (M) — minor (gameplay: layout); ✅ Done
 
 **Outcome.**
 - **Near a settlement** (within the site's reach), its edge stands on the matching side of the field, outside the fighting area or along its edge:
@@ -158,6 +158,26 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 **Tests.** In `tests/arena-site.test.js`: a field beside each settlement kind shows its pieces on the right side; the finds' rate over 5,000 open fields is within 2 points of the setting; the "always fightable" checks still pass.
 
 **Brief.** Start from P15-02's generator, `js/art/town.js` (how a town names its buildings and culture), `data/settlements.js`. Run `npm test`, lint, `fields.spec.js`, `battle.spec.js`.
+
+**Done (2026-12-22).**
+- **The edge:** a fort, town or village in reach stands along the field's edge on its side, in `js/fields.js`:
+  - left on the top edge, right on the bottom;
+  - ahead or behind at that end, on the top or bottom as it lies.
+  - Its pieces stand on the edge, clear of both spawns, the roads and the river. Where those take the stretch, the settlement slides along the edge to where most of it fits.
+  - Each piece carries its settlement's culture and realm.
+- **The pieces:**
+  - **Fort:** curtain wall and towers.
+  - **Town:** either its wall and gatehouse, or its outer houses with fences and gardens.
+  - **Village:** houses, fences, a haystack, a well and a cart.
+- **Bridges:** a map's bridge is now a deck with low parapets (small obstacles that stop feet, not arrows) on both sides of its full-speed strip.
+- **Rare finds (D-P15e):** `findsFor(seed, kind)` gives open fields one or two finds, about one field in six. It draws from its own stream of the seed. The rate is Debug → Tuning → Battlefields "Open fields with a rare find".
+  - The eight finds: lone tree, statue, wayside shrine, broken cart, standing stone, old well, cairn, ruined wall.
+  - They stand in the middle of the field, never on a spawn, a road or the water.
+  - Over 5,000 open fields the rate is within 2 points of the setting.
+- **Looks:** each piece has a shape and a look name. They are drawn in the plain kit with the kit's own painters: `cityWall`, `tower` with the realm's banner, `building` in the culture's walls and roofs, `well`, `wagon`, `stoneWall`, `rock`. P15-04 paints them in the town look.
+- **Checks:** the fightable checks now count rectangles too. The 2,000-site slow sweep and the 150-site fast sweep pass. `parity.js 30 --land` gives the same results as P15-02.
+- **Screenshots:** `land-fort`, `land-town`, `land-village`, `land-bridge` and `land-finds`, each with `-near` and `-overview` scenes, in `scripts/screens-storybook.js`. The shots are local in `docs/graphics-demo/p15-03/`.
+- **Open for P15-04:** the houses are drawn live each frame, as the town's are, not baked; their cost near a village is not measured yet.
 
 ---
 

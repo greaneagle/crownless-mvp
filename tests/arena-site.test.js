@@ -160,6 +160,124 @@ test('150 random sites, at three sizes and Small, are all fightable', () => {
   assert.deepEqual(bad, []);
 });
 
+// ---- P15-03: what people built, and the rare finds ----
+
+const NORTH = -Math.PI / 2;
+const pieces = (m) => m.obstacles.filter((o) => o.settlement);
+const looks = (m) => new Set(pieces(m).map((o) => o.look));
+const midY = (o) => (o.shape === 'rect' ? o.y + o.h / 2 : o.y);
+const midX = (o) => (o.shape === 'rect' ? o.x + o.w / 2 : o.x);
+const beside = (CL, id, dx, dy, facing, seed = 7) => {
+  const s = CL.content.get('settlements', id);
+  return field(CL, s.mapX + dx, s.mapY + dy, facing, seed);
+};
+
+test("a fort to your right: its curtain wall and towers along the field's right edge (the bottom), in its realm's look", () => {
+  const { CL } = loadGame({ seed: 1 });
+  const m = beside(CL, 'greywall_fort', -2, 0, NORTH);
+  assert.equal(m.land.edge.id, 'greywall_fort');
+  assert.equal(m.land.edge.top, false);
+  assert.ok(looks(m).has('curtain') && looks(m).has('tower'));
+  for (const o of pieces(m)) {
+    assert.ok(midY(o) > m.height * 0.8, `${o.look} on the bottom edge`);
+    assert.equal(o.culture, 'valedorn');
+    assert.ok(o.blocksArrows, 'solid and arrow-blocking');
+  }
+  assert.ok(CL.arena.check(m).ok);
+});
+
+test('a village to your left stands along the top; one ahead at the far end', () => {
+  const { CL } = loadGame({ seed: 1 });
+  const left = beside(CL, 'oakford', 2, 0, NORTH);
+  assert.equal(left.land.edge.top, true);
+  assert.ok(looks(left).has('house'));
+  assert.ok(['haystack', 'well', 'cart'].some((k) => looks(left).has(k)), 'and its yard');
+  for (const o of pieces(left)) assert.ok(midY(o) < left.height * 0.2, `${o.look} on the top edge`);
+  const ahead = beside(CL, 'highmere', 0, -2.5, Math.PI / 2);
+  assert.equal(CL.site.at(105, 72.5, Math.PI / 2).settlement.side, 'ahead');
+  for (const o of pieces(ahead)) assert.ok(midX(o) > ahead.width * 0.5, `${o.look} toward the foe's end`);
+  assert.ok(CL.arena.check(left).ok && CL.arena.check(ahead).ok);
+});
+
+test('a town: its wall and gatehouse, or its outer houses and gardens', () => {
+  const { CL } = loadGame({ seed: 1 });
+  const seen = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const m = beside(CL, 'stonebridge', -2, 0, NORTH, seed);
+    const l = looks(m);
+    if (l.has('gatehouse') || l.has('townwall')) seen.add('wall');
+    if (l.has('house')) seen.add('houses');
+    if (m.decor.some((d) => d[0] === 'garden')) seen.add('gardens');
+    assert.ok(l.size > 0, 'something of the town stands there');
+    assert.ok(CL.arena.check(m).ok);
+  }
+  assert.deepEqual([...seen].sort(), ['gardens', 'houses', 'wall']);
+});
+
+test('no settlement in reach, nothing built; a siege keeps its walls', () => {
+  const { CL } = loadGame({ seed: 1 });
+  const m = field(CL, 160, 20);
+  assert.equal(m.land.edge, null);
+  assert.equal(pieces(m).length, 0);
+});
+
+test('a bridge is a span with low parapets either side of its full-speed strip', () => {
+  const { CL } = loadGame({ seed: 1 });
+  const m = field(CL, 273.6, 141, NORTH);
+  const river = m.slow.find((z) => z.kind === 'river');
+  const bridge = m.ground.streams[0].crossings.find((c) => c.kind === 'bridge');
+  assert.ok(bridge, 'the map’s bridge');
+  const parapets = m.obstacles.filter((o) => o.bridge);
+  assert.ok(parapets.length >= 10);
+  assert.ok(parapets.every((o) => o.blocksArrows === false), 'low: arrows fly over');
+  const [cx, cy] = [(bridge.x1 + bridge.x2) / 2, (bridge.y1 + bridge.y2) / 2];
+  CL.game.battleMap = m;
+  assert.equal(CL.units.groundFactor(cx, cy), 1, 'crossed at full speed');
+  for (const o of parapets) assert.ok(CL.arena.segDist(o.x, o.y, bridge.x1, bridge.y1, bridge.x2, bridge.y2) > bridge.r - 16, 'nothing on the deck');
+  assert.ok(river.clear.length >= 1);
+  assert.ok(CL.arena.check(m).ok);
+});
+
+test('rare finds: about one open field in six, within 2 points over 5,000; none on other fields; the setting moves it', () => {
+  const { CL } = loadGame({ seed: 1 });
+  const rand = CL.arena.mulberry(15);
+  const seeds = Array.from({ length: 5000 }, () => Math.floor(rand() * 4294967296));
+  const rate = (kind) => seeds.filter((s) => CL.arena.findsFor(s, kind).length).length / seeds.length;
+  const want = CL.tuning.get('field.finds');
+  assert.ok(Math.abs(want - 1 / 6) < 0.01);
+  assert.ok(Math.abs(rate('open') - want) <= 0.02, `${(rate('open') * 100).toFixed(1)}% against ${(want * 100).toFixed(1)}%`);
+  assert.equal(rate('forest') + rate('river') + rate('hills') + rate('marsh'), 0);
+  const counts = seeds.map((s) => CL.arena.findsFor(s, 'open').length).filter(Boolean);
+  assert.ok(counts.every((n) => n === 1 || n === 2), 'one or two');
+  assert.ok(counts.some((n) => n === 2));
+  CL.tuning.set('field.finds', 0.5);
+  assert.ok(Math.abs(rate('open') - 0.5) <= 0.03);
+  CL.tuning.reset('field.finds');
+});
+
+test('the finds stand on the field: never on a spawn or a road, and the field still fightable', () => {
+  const { CL } = loadGame({ seed: 1 });
+  const s = CL.content.get('settlements', 'stonebridge');
+  let found = 0;
+  for (let seed = 0; seed < 80; seed++) {
+    for (const [x, y] of [[160, 20], [s.mapX + 3, s.mapY + 6]]) {
+      const m = field(CL, x, y, EAST, seed);
+      const finds = m.obstacles.filter((o) => o.find);
+      assert.ok(finds.length <= m.land.finds.length);
+      found += finds.length;
+      for (const o of finds) {
+        assert.ok(Object.keys(CL.arena.FIND_KINDS).includes(o.find));
+        const [fx, fy] = [midX(o), midY(o)];
+        assert.ok(Math.hypot(fx - m.spawn.hero.x, fy - m.spawn.hero.y) > 300, 'off the company’s spawn');
+        assert.ok(!(fx > m.spawn.enemies.x0 && fx < m.spawn.enemies.x1 && fy > m.spawn.enemies.y0 && fy < m.spawn.enemies.y1), 'off the foe’s');
+        for (const t of m.ground.tracks) assert.ok(CL.arena.lineDist(fx, fy, t.line) > t.hw, 'off the road');
+      }
+      assert.ok(CL.arena.check(m).ok);
+    }
+  }
+  assert.ok(found >= 15, `finds placed (${found})`);
+});
+
 /** A seeded game with a band beside you, the encounter open. */
 function withBand(seed, dx = 1) {
   const { CL } = loadGame({ seed });

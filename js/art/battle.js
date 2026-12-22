@@ -514,6 +514,13 @@
           ellipse(ctx, cx + ((i * 37) % 20) - 10, cy + ((i * 23) % 10) - 5, 2.4, 1.4);
           ctx.fill();
         }
+      } else if (k === 'garden') {
+        // P15-03: a town's garden plot: rows of greens in dark earth.
+        ctx.fillStyle = PAL.woodShade;
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(x, y, w, h);
+        ctx.globalAlpha = 1;
+        for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) G.tuft(ctx, x + 8 + i * ((w - 16) / 4), y + 10 + r * ((h - 16) / 2), 1, PAL.forest);
       } else if (k === 'reeds') {
         // P15-02: reeds round a marsh pool.
         ctx.strokeStyle = PAL.forestDark;
@@ -622,11 +629,12 @@
       ctx.lineTo(c.x2, c.y2);
       if (c.kind === 'bridge') {
         ctx.lineCap = 'butt';
+        // P15-03: the deck between the parapets (they stand r − 8 either side of the strip's line).
         ctx.strokeStyle = PAL.woodShade;
-        ctx.lineWidth = c.r * 1.3 + 6;
+        ctx.lineWidth = (c.r - 8) * 2 + 4;
         ctx.stroke();
         ctx.strokeStyle = PAL.wood;
-        ctx.lineWidth = c.r * 1.3;
+        ctx.lineWidth = (c.r - 8) * 2 - 4;
         ctx.stroke();
         ctx.lineCap = 'round';
       } else {
@@ -704,7 +712,81 @@
     }
     else if (k === 'wagon') wagon(ctx, o, g, t);
     else if (o.gate) gate(ctx, o, g);
+    else if (BUILT.has(k)) builtPiece(ctx, o, k, seed, t);
     else crates(ctx, o, seed);
+  }
+
+  /** P15-03: what people built at a field's edge, a bridge's parapets and the rare finds (P15-04 paints them). */
+  const BUILT = new Set(['curtain', 'townwall', 'gatehouse', 'tower', 'house', 'haystack', 'well', 'cart', 'broken_cart', 'statue', 'shrine', 'standing_stone', 'cairn', 'ruin', 'parapet']);
+  /** A culture's first roof (as its own town's), for the plain kit's towers. */
+  const roofOf = (o) => G.CULTURES[o.culture]?.roofs?.[0] || 'slate';
+
+  /** P15-03's pieces in the plain kit, from the kit's own painters where it has them. */
+  function builtPiece(ctx, o, k, seed, t) {
+    const foot = o.shape === 'circle' ? o.y + o.r * 0.5 : o.y + o.h;
+    if (k === 'curtain' || k === 'townwall') G.cityWall(ctx, o.x, foot, o.x + o.w, 1, k === 'curtain' ? 36 : 26);
+    else if (k === 'gatehouse') {
+      G.cityWall(ctx, o.x, foot, o.x + o.w, 1, 46);
+      ctx.fillStyle = STYLE.outline;
+      G.rrect(ctx, o.x + o.w / 2 - 16, foot - 30, 32, 30, 14);
+      ctx.fill();
+    } else if (k === 'tower') G.tower(ctx, o.x, foot, o.r / 15, 50, 15, roofOf(o), 'flat', t, o.realm ? G.realm(o.realm) : null);
+    else if (k === 'house') {
+      const spec = G.town?.specOf ? G.town.specOf({ ...o, look: 'house' }, o.seed || 0, { culture: G.CULTURES[o.culture] ? o.culture : 'border' }) : null;
+      if (spec && G.building) G.building(ctx, spec, 0, 0);
+      else crates(ctx, o, seed);
+    } else if (k === 'well') (G.well || G.story?.well)?.(ctx, o.x, o.y + o.r * 0.6, o.r / 15);
+    else if (k === 'haystack') {
+      G.shadow(ctx, o.x + 3, foot, o.r * 1.1, o.r * 0.4, o.r);
+      ellipse(ctx, o.x, o.y - o.r * 0.2, o.r, o.r * 1.05);
+      G.fillLine(ctx, PAL.thatch, 1);
+      ctx.strokeStyle = PAL.thatchShade;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = -2; i <= 2; i++) {
+        ctx.moveTo(o.x + i * o.r * 0.3, o.y - o.r * 0.9);
+        ctx.lineTo(o.x + i * o.r * 0.42, o.y + o.r * 0.6);
+      }
+      ctx.stroke();
+    } else if (k === 'cart') G.wagon(ctx, o.x + o.w / 2, foot, 0.8, seed % 2 ? 1 : -1, 0, PAL.cloth);
+    else if (k === 'broken_cart') {
+      // A cart left on its side: the bed tipped, a wheel off in the grass.
+      ctx.save();
+      ctx.translate(o.x + o.w / 2, foot);
+      ctx.rotate(seed % 2 ? 0.18 : -0.18);
+      G.wagon(ctx, 0, 0, 0.75, seed % 2 ? 1 : -1, 0, PAL.woodShade);
+      ctx.restore();
+      ellipse(ctx, o.x + (seed % 2 ? -6 : o.w + 6), foot - 4, 9, 4);
+      G.fillLine(ctx, PAL.wood, 1);
+    } else if (k === 'statue') {
+      G.shadow(ctx, o.x + 3, foot, o.r, o.r * 0.4, 30);
+      G.rrect(ctx, o.x - o.r * 0.8, foot - 14, o.r * 1.6, 14, 2);
+      G.fillLine(ctx, PAL.stoneShade, 1);
+      G.rrect(ctx, o.x - 6, foot - 40, 12, 28, 5);
+      G.fillLine(ctx, PAL.stone, 1);
+      ellipse(ctx, o.x, foot - 44, 5.5, 5.5);
+      G.fillLine(ctx, PAL.stone, 1);
+    } else if (k === 'shrine') {
+      G.shadow(ctx, o.x + o.w / 2 + 3, foot, o.w / 2, 5, 30);
+      ctx.fillStyle = PAL.stone;
+      ctx.fillRect(o.x + 4, foot - 26, o.w - 8, 26);
+      G.poly(ctx, [o.x, foot - 24, o.x + o.w / 2, foot - 40, o.x + o.w, foot - 24]);
+      G.fillLine(ctx, PAL.slate, 1);
+      ctx.fillStyle = STYLE.outline;
+      G.rrect(ctx, o.x + o.w / 2 - 5, foot - 18, 10, 12, 4);
+      ctx.fill();
+    } else if (k === 'standing_stone') {
+      G.shadow(ctx, o.x + 3, foot, o.r, o.r * 0.4, 40);
+      G.poly(ctx, [o.x - o.r * 0.8, foot, o.x - o.r * 0.6, foot - 42, o.x + o.r * 0.2, foot - 48, o.x + o.r * 0.8, foot - 36, o.x + o.r * 0.7, foot]);
+      G.fillLine(ctx, PAL.rock, 1);
+    } else if (k === 'cairn') for (const [dx, dy, sc] of [[-6, 0, 0.7], [6, 0, 0.7], [0, -8, 0.6], [0, -15, 0.45]]) G.rock(ctx, o.x + dx, foot + dy, sc, seed + dx);
+    else if (k === 'ruin') {
+      G.stoneWall(ctx, o.x, foot, o.x + o.w * 0.62, 1.2, seed);
+      G.stoneWall(ctx, o.x + o.w * 0.7, foot, o.x + o.w, 0.8, seed + 1);
+    } else if (k === 'parapet') {
+      G.rrect(ctx, o.x - o.r, o.y - o.r - 3, o.r * 2, o.r * 1.6, 2);
+      G.fillLine(ctx, PAL.stoneShade, 0.8);
+    }
   }
 
   /** A stone wall as a block seen from above: a lit top with coursing, a front face, merlons on a big one. */
@@ -1128,6 +1210,8 @@
   }
 
   /** The small painted field for the minimap, the overview and the Prepare screen (cached per map). */
+  /** P15-03: the built pieces that read as stone from above. */
+  const STONE = new Set(['curtain', 'townwall', 'gatehouse', 'tower', 'statue', 'shrine', 'standing_stone', 'cairn', 'ruin', 'parapet', 'well']);
   const minis = new WeakMap();
   function miniature(m) {
     let img = minis.get(m);
@@ -1195,10 +1279,10 @@
     for (const o of m.obstacles) {
       const kind = lookName(o);
       if (o.shape === 'rect') {
-        c.fillStyle = kind === 'wall' ? PAL.stoneShade : PAL.woodShade;
+        c.fillStyle = kind === 'wall' || STONE.has(kind) ? PAL.stoneShade : kind === 'house' ? PAL.terracotta : PAL.woodShade;
         c.fillRect(o.x, o.y, o.w, o.h);
       } else {
-        c.fillStyle = kind === 'rock' ? PAL.rock : kind === 'bush' ? PAL.forestLight : PAL.forestDark;
+        c.fillStyle = kind === 'rock' || STONE.has(kind) ? PAL.rock : kind === 'haystack' ? PAL.thatch : kind === 'bush' ? PAL.forestLight : PAL.forestDark;
         ellipse(c, o.x, o.y, o.r * 1.6, o.r * 1.6);
         c.fill();
       }
