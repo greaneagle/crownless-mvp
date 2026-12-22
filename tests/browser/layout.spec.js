@@ -1,7 +1,7 @@
 // Flow 9: responsive layout at desktop size and on a landscape phone (812×375). On each key screen the
 // controls are inside the viewport, don't overlap, and on touch are at least 44×44 CSS px
 // (expectLayoutSound, which W-01 reuses at every text size) (W-00).
-const { test, expect, open, waitMode, press, newGame, toMap, debug, expectLayoutSound, game } = require('./helpers');
+const { test, expect, open, waitMode, press, newGame, toMap, debug, expectLayoutSound, game, holdMessage } = require('./helpers');
 
 const TOP_RIGHT_MAP = ['#waitBtn', '#partyBtn', '#journalBtn', '#settingsBtn'];
 const BATTLE_CONTROLS = ['#joystick', '#mapBtn', '#ordersBtn', '#blockBtn', '#attackBtn', '#pauseBtn', '#settingsBtn'];
@@ -28,6 +28,7 @@ test('world map, with the message line showing', async ({ page }) => {
   await debug(page, '[data-cheat="clearParties"]');
   await toMap(page);
   await press(page, '#speedBtn'); // "Map speed: …" on the message line (P10-01)
+  await holdMessage(page);
   await expectLayoutSound(page, [...TOP_RIGHT_MAP, '#speedBtn', '#zoomOutBtn', '#zoomInBtn', '#centreBtn'], { info: ['#topLeft', '#message'] });
 });
 

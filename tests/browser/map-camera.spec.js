@@ -154,6 +154,8 @@ test('the zoom is kept on the device: the map opens at it after a reload', async
 
 test('P12-04: at "fit", 1× and 2.4× the miniatures scale, and a tap lands on a village, a band and your company', async ({ page }) => {
   await debug(page, '[data-cheat="bandits"]');
+  // Relaxed map time: at the tests' Fast speed a busy machine let the company reach Oakford before the journey was checked.
+  await game(page, (CL) => CL.settings.set('mapSpeed', 'relaxed'));
   const box = await page.locator('#game').boundingBox();
   const tap = (x, y) => pressAt(page, box.x + (x * box.width) / 960, box.y + (y * box.height) / 540);
   /** The view between Stonebridge and Oakford at a zoom, a frame drawn, and where things are on the canvas now. */
@@ -200,6 +202,8 @@ test('P12-04: at "fit", 1× and 2.4× the miniatures scale, and a tap lands on a
     await game(page, (CL) => {
       CL.game.travel = null;
       const sb = CL.content.get('settlements', 'stonebridge');
+      // Back at Stonebridge: on a busy machine the journey to Oakford can carry the company far, even into the band.
+      Object.assign(CL.campaign.world, { x: sb.mapX, y: sb.mapY, location: 'stonebridge' });
       Object.assign(CL.campaign.parties[0], { x: sb.mapX - 7.5, y: sb.mapY - 6, tx: null, ty: null });
     });
     at = await look(z);
