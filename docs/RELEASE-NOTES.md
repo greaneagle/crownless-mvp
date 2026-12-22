@@ -1,3 +1,14 @@
+## v8.14.0 — Fields from the land (P15-02) · 2026-12-22
+
+### New
+- Battlefields are built from the land around the fight, facing the foe. Meet a band at a forest's edge and the wood stands on that side; inside a forest you fight in a clearing; on a river the water runs between the armies (or beside them) and slows everyone wading it, with its fords and bridges crossed at full speed. Hills give rises for archers, marshes have pools that slow, roads cross as tracks, and the sea lies beyond the coast. No two fights are on the same field. Sieges keep their walls; the opening's first fight and story battles keep their own fields.
+- "Battlefield: Small" builds a one-screen field from the same land.
+### Changed
+- The loadout remembered for a field is kept per kind of field (open, forest, river, hills, marsh).
+### Under the hood
+- Debug → Battlefields: see the field at your spot or a random one from above, turn it, re-roll it, and fight on it.
+- The measuring scripts and golden battles stay on the named fixed fields; `node scripts/parity.js --land` measures the generated ones.
+
 ## v8.13.0 — Reading the land (P15-01) · 2026-12-21
 
 ### Under the hood

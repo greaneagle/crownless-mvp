@@ -98,3 +98,31 @@ What it says for Phase 15:
 - **Most fields will be open grass.** The rare finds (D-P15e) and the ground's own variety carry most fields. The forest, river and settlement layers are seen in a few fights in a hundred.
 - **The bots start in one place.** All four begin as the farmhand in the Border March and roam its roads; a player who travels further sees more forest, hills and coast. P15-01 should read the land across the whole map, not only along these routes.
 - **Sites are half the fights.** D-P15a's rule (a data map is only a fallback) gives them generated fields too; a site's seed must include the day, or its field never changes.
+
+## P15-02: fields from the land (8.14.0, 2026-12-22)
+
+**Parity on generated fields** (`node scripts/parity.js 30 --land`, six spots each of open, forest, river, hills and marsh; the fixed open field the same day for comparison). Fought win % (over the odds):
+
+| Scenario | Odds | Generated fields | Fixed open field |
+|---|---|---|---|
+| lone hero | 54 | 67 (+13) | 60 (+6) |
+| small | 90 | 100 (+10) | 100 (+10) |
+| close | 82 | 97 (+14) | 100 (+18) |
+| veterans | 90 | 97 (+7) | 100 (+10) |
+| outnumbered | 11 | 7 (−4) | 7 (−4) |
+
+**Draw cost** (`node scripts/bench-browser.js 8 --surfaces field-land-<spot>@40,…`). fps · draw ms · field ms:
+
+| Field | Desktop | Phone 4× |
+|---|---|---|
+| open_country (fixed) | 60 · 1.27 · 0.36 | 37 · 6.20 · 1.93 |
+| river_ford (fixed) | 60 · 1.23 · 0.34 | 36 · 6.28 · 1.90 |
+| land open | 60 · 1.30 · 0.37 | 34 · 6.65 · 1.95 |
+| land forest | 60 · 1.28 · 0.36 | 32 · 6.67 · 2.00 |
+| land edge | 60 · 1.26 · 0.36 | 35 · 6.41 · 1.92 |
+| land river | 60 · 1.27 · 0.42 | 35 · 6.45 · 2.22 |
+| land hills | 60 · 1.20 · 0.34 | 34 · 6.16 · 1.81 |
+| land marsh | 60 · 1.31 · 0.39 | 32 · 6.73 · 2.03 |
+| land river @150 | 60 · 1.13 · 0.48 | 29 · 5.93 · 2.61 |
+
+**Fightable:** 2,000 random sites at 40, 100 and 200 and Small (8,000 fields): all pass; the least open to riders was 88%.

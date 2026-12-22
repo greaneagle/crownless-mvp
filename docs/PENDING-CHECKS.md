@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.14.0 (P15-02; the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| P15-02 · Play a few fights on the map in different land: a forest's edge, inside a forest, across and beside a river (the Vess ford), the hills, a marsh, the coast; once with "Battlefield: Small" (about 20 min) | The field matches the land around you on the map, turned to face the foe. Nobody starts in the water or in the trees. The river slows wading, its ford or bridge does not. It feels like the same game as before. |
+
 **For 8.12.0 (UX-PIXEL; the owner's checks at the end):**
 
 | Run | What to look for |

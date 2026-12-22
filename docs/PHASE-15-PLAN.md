@@ -93,7 +93,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-02 · Fields from the land (L) — minor (gameplay: layout); ✅ Done
+### P15-02 · Fields from the land (L) — 8.14.0; ✅ Done in 8.14.0
 
 **Outcome.**
 - `CL.arena.fromSite(site, seed, size)` builds a field in layers, each from the site:
