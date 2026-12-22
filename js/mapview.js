@@ -10,7 +10,7 @@
  * At 1× on the 100 × 100 Border March the whole map exactly fills the 960 × 540 canvas, so the camera
  * can't move and the projection is 2.0's (the regression baseline). "Fit" is the zoom at which the
  * whole map (with its margin) fits the canvas: 1× today, about 0.5× once W-05 doubles the map. The
- * zoom runs from "fit" to 2.4× (decision D-Z1); along an axis where the map is smaller than the view
+ * zoom runs from "fit" to 7× (the approved landscape uses 2× world pixels); along an axis where the map is smaller than the view
  * it is centred, and clamped only along axes where it is larger.
  *
  * Nothing here touches gameplay: distance, speed, contact and every rule use map units (CL.world).
@@ -20,8 +20,8 @@
   const CL = root.Crownless;
   const { W, H } = CL;
 
-  const MAX_ZOOM = 2.4;
-  const STEPS = [1, 1.6, 2.4]; // the + and − buttons step through "fit" and these
+  const MAX_ZOOM = 7;
+  const STEPS = [1, 1.6, 2.4, 4.2, 7]; // the + and − buttons step through "fit" and these
   const FOLLOW_BOX = 0.2; // the party is kept within ±20% of the canvas around its centre
   const FOLLOW_RATE = 5; // per second: how quickly the camera eases after the party
   const KEY_PAN = 520; // canvas px per second while an arrow key is held
@@ -219,11 +219,11 @@
     restore();
   }
 
-  // ---- The Debug panel's map drawing test (W-02): fps and drawing time at "fit" and at 2.4× ----
+  // ---- The Debug panel's map drawing test (W-02): fps and drawing time at "fit" and the maximum zoom ----
 
   const TEST_SECONDS = 4;
 
-  /** Start it: the whole map at "fit", then 2.4× while panning around. `done(result)` at the end. */
+  /** Start it: the whole map at "fit", then the maximum zoom while panning around. `done(result)` at the end. */
   function startTest(done) {
     test = { phase: 0, t: 0, saved: { ...state }, done, runs: [] };
     beginPhase();

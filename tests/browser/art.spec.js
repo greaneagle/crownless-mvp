@@ -326,19 +326,46 @@ test('P14-11: the map in Weathered and Original: its own land, the same taps at 
         n.set(k, (n.get(k) || 0) + 1);
       }
       const top = [...n].sort((a, b) => b[1] - a[1])[0][0];
-      return { taps: JSON.stringify(taps.map((t) => [t?.type, t?.id])), green: ((top >> 8) & 255) - (top >> 16) };
+      return { taps: JSON.stringify(taps.map((t) => [t?.type, t?.id])), green: ((top >> 8) & 255) - (top >> 16), color: top, landscape: CL.gfx.mapLandscape.stats() };
     });
   };
   for (const zoom of ['fit', 1, 2.4]) {
     const weathered = await look('weathered', zoom);
     const original = await look('original', zoom);
     expect(original.taps, `taps at ${zoom}`).toBe(weathered.taps);
-    expect(weathered.green, `dry grass at ${zoom}`).toBeLessThan(10);
+    expect(weathered.landscape.settlements, `approved landscape at ${zoom}`).toBe(44);
+    expect(weathered.color, `different ground at ${zoom}`).not.toBe(original.color);
     expect(original.green, `green grass at ${zoom}`).toBeGreaterThan(12);
   }
   const layers = await game(page, (CL) => CL.diag.events.filter((e) => e.message === 'Map terrain layer drawn' || e.msg === 'Map terrain layer drawn').length);
   expect(layers).toBeGreaterThanOrEqual(6);
   expect(asked).toEqual([]);
+  expect(await game(page, (CL) => CL.diag.events.filter((e) => e.level === 'error').length)).toBe(0);
+});
+
+test('Map Lab: rural detail stays procedural and sharp at the closest zoom', async ({ page }, info) => {
+  test.setTimeout(90_000);
+  await open(page, { settings: { artSetting: 'weathered', sharpness: 'balanced' } });
+  await newGame(page);
+  await toMap(page);
+  const original = await game(page, (CL) => JSON.stringify(CL.campaign));
+  for (const [zoom, level] of [[1.2, 1], [2.4, 2], [7, 3]]) {
+    await game(page, (CL, z) => CL.mapView.setZoom(z), zoom);
+    await page.waitForFunction((l) => window.Crownless.gfx.mapLandscape.stats()?.lastDraw?.level === l, level);
+    const result = await game(page, (CL) => ({ stats: CL.gfx.mapLandscape.stats(), backing: CL.render.backingScale(), hero: CL.gfx.worldmap.scaleOf('company', CL.mapView.state.zoom) }));
+    expect(result.stats.settlements).toBe(44);
+    expect(result.stats.farms).toBe(612);
+    expect(result.stats.clusters).toBe(183);
+    expect(result.stats.lanes).toBe(186);
+    expect(result.stats.drives).toBe(result.stats.farms);
+    expect(result.stats.groves).toBe(165);
+    expect(result.stats.cachedPixels).toBeLessThanOrEqual(26e6);
+    expect(result.stats.lastDraw.scale).toBeGreaterThanOrEqual(zoom * result.backing / 2);
+    expect(result.hero).toBeLessThan(2);
+    const dir = process.env.CROWNLESS_SHOTS_DIR;
+    if (dir) await page.screenshot({ path: require('node:path').join(dir, `map-lab-${zoom}-${info.project.name}.png`) });
+  }
+  expect(await game(page, (CL) => JSON.stringify(CL.campaign))).toBe(original);
   expect(await game(page, (CL) => CL.diag.events.filter((e) => e.level === 'error').length)).toBe(0);
 });
 

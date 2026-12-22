@@ -3,7 +3,7 @@
 // viewport, clear of each other, at least 44×44 CSS px on touch, and with no label spilling out of
 // its button; the battle controls stay clear of the Orders panel; canvas text uses the scaled font.
 // Also: a size change applies at once and persists, and mid-battle it disturbs nothing.
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, toMap, debug, expectLayoutSound, isTouch } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, toMap, debug, expectLayoutSound, isTouch, holdMessage } = require('./helpers');
 
 const SIZES = { small: 0.9, normal: 1, large: 1.15, larger: 1.3 };
 const TOP_RIGHT_MAP = ['#waitBtn', '#partyBtn', '#journalBtn', '#settingsBtn'];
@@ -111,6 +111,7 @@ async function walkScreens(page, size) {
   await watchCanvasFonts(page);
   await toMap(page);
   await press(page, '#speedBtn'); // a message on the line (P10-01; Wait opens its own screen now)
+  await holdMessage(page);
   await expectLayoutSound(page, [...TOP_RIGHT_MAP, ...MAP_VIEW], { info: ['#topLeft', '#message'] });
   await press(page, '#speedBtn');
   const label = `bold ${Math.round(14 * SIZES[size])}px Georgia`;

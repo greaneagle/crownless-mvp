@@ -264,6 +264,17 @@ async function expectLayoutSound(page, selectors, { info = [], scrolled = false,
 }
 
 /**
+ * Keep the message line showing while a layout is checked. A message lasts 2.5 s; on a busy test
+ * machine the checks before it can take longer than that (the map-lab map draws more), so the test
+ * holds it rather than racing it. Test setup only: no rule depends on how long a message stays.
+ */
+function holdMessage(page) {
+  return page.evaluate(() => {
+    window.Crownless.game.messageUntil = performance.now() + 60_000;
+  });
+}
+
+/**
  * The test fixture used by every spec: it collects uncaught page errors, console errors and the
  * game's own logged errors (a frame exception is caught and logged, not thrown), and fails the test
  * if there were any.
@@ -324,6 +335,7 @@ async function fightByHand(page, tries = 160) {
 
 module.exports = {
   fightByHand,
+  holdMessage,
   test,
   expect,
   TEST_SETTINGS,
