@@ -97,6 +97,7 @@ async function press(page, locator) {
 async function openTownPanel(page, panel) {
   const section = page.locator(`[data-town-panel="${panel}"]`);
   if (await section.isVisible()) return;
+  if (panel === 'home') return press(page, '#campaignDock [data-dock="town"]'); // the landing, as the dock opens it
   if (await page.locator('#townPageBack').isVisible()) {
     await press(page, '#townPageBack');
     if (await section.isVisible()) return;
@@ -105,7 +106,8 @@ async function openTownPanel(page, panel) {
   if (panel !== 'more') await press(page, `[data-town-open="${panel}"]`);
 }
 
-async function pressTown(page, target) {
+/** Bring a settlement control into view by its visible controls (More in town, the page, Previous/Next). */
+async function revealTown(page, target) {
   const button = typeof target === 'string' ? page.locator(target) : target;
   if (!(await button.isVisible())) {
     const panel = await button.evaluate((element) => element.closest('[data-town-panel]')?.dataset.townPanel);
@@ -120,7 +122,11 @@ async function pressTown(page, target) {
       }
     }
   }
-  await press(page, button);
+  return button;
+}
+
+async function pressTown(page, target) {
+  await press(page, await revealTown(page, target));
 }
 
 /** Tap or click a point given in page (CSS) coordinates. */
@@ -380,6 +386,7 @@ module.exports = {
   isTouch,
   press,
   pressTown,
+  revealTown,
   openTownPanel,
   pressAt,
   touch,

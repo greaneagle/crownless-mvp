@@ -2,7 +2,7 @@
 // and the siege that follows (Assault, Wait a day, Lift); your fort besieged is an urgent message with
 // Ride back and Leave it. (The map's ring round a besieged fort is checked by eye; the rules are in
 // tests/sieges.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, revealTown } = require('./helpers');
 
 test('Sieges: at Castra Nova at war, the Besiege preview, then your siege’s choices; Lift ends it', async ({ page }) => {
   await open(page);
@@ -18,7 +18,7 @@ test('Sieges: at Castra Nova at war, the Besiege preview, then your siege’s ch
   });
   await waitMode(page, 'settlement');
   const card = page.locator('#siegeHere .siegeCard');
-  await card.scrollIntoViewIfNeeded();
+  await revealTown(page, card); // UX-DOCK: the siege card is on the town's events page
   await expect(card).toHaveAttribute('data-siege', 'none');
   await expect(card.locator('h3')).toHaveText('Besiege Castra Nova');
   await expect(card).toContainText(/The garrison: 66 soldiers \(power [\d.]+\), ×1\.60 behind walls at 100%\./); // P9-B3: the world's garrisons, three times the data's

@@ -1,7 +1,7 @@
 // P8-03: a right refused shows its reason where the button is, instead of hiding the button: the
 // recruit buttons of a Hostile owner, by real input at desktop and phone size. (The rules are in
 // tests/rights.test.js.)
-const { test, expect, open, game, press, newGame, pressTown, openTownPanel } = require('./helpers');
+const { test, expect, open, game, newGame, pressTown, openTownPanel } = require('./helpers');
 
 test('Rights: a Hostile owner’s recruits are shown disabled, with the reason on them and below', async ({ page }) => {
   await open(page);

@@ -92,7 +92,10 @@ test('the sheet, Appearance, a conversation and the Journal paint the hero; the 
 
   // Back in the street: the same hero, and the street asks for nothing more.
   const count = records.length;
-  await game(page, (CL) => CL.ui.changeMode('settlement'));
+  await game(page, (CL) => {
+    CL.ui.changeMode('settlement');
+    CL.ui.openTownPage('home'); // UX-DOCK: the town reopens on the page you left
+  });
   await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
   await waitMode(page, 'town');
   await page.waitForTimeout(500);

@@ -1,7 +1,7 @@
 // P8-06b: the assault on the walls by real input at desktop and phone size: from your siege's card,
 // Storm the walls starts the battle on the fort's wall (gate, ladders, courtyard), and its result feeds
 // the siege. (The map, the way through, the ram and the result are in tests/assault.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, debug } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, debug, revealTown } = require('./helpers');
 
 test('Assault: Storm the walls from your siege starts the battle on the wall; won, the fort is yours', async ({ page }) => {
   await open(page);
@@ -19,7 +19,7 @@ test('Assault: Storm the walls from your siege starts the battle on the wall; wo
   });
   await waitMode(page, 'settlement');
   const storm = page.locator('#siegeStorm');
-  await storm.scrollIntoViewIfNeeded();
+  await revealTown(page, storm); // UX-DOCK: the siege card is on the town's events page
   await expect(storm).toBeEnabled();
   await expect(page.locator('#siegeAssault')).toHaveText('Simulate');
   await expect(page.locator('#siegeField')).toHaveText('On the walls: no horses, riders fight on foot.'); // P11-18: said before the battle
@@ -70,7 +70,7 @@ test('P11-18: a pike on the walls: said on the siege card, slung on the ladder, 
   await waitMode(page, 'settlement');
   await expect(page.locator('#siegeField')).toContainText('No room on a ladder for the Flats Pike: slung to climb, fists ready.');
   const storm = page.locator('#siegeStorm');
-  await storm.scrollIntoViewIfNeeded();
+  await revealTown(page, storm); // UX-DOCK: the siege card is on the town's events page
   await press(page, storm);
   await waitMode(page, 'battle');
   // Test setup: the hero at a ladder, the defenders kept off (the climb itself is the rule under test).

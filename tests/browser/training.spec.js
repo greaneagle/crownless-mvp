@@ -17,7 +17,7 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
   const axe = page.locator('#tradeArmoury li', { hasText: 'Hrothmark Longaxe' });
   await expect(axe).toContainText('Master Hrolf teaches it in Hrothgard.');
   await press(page, '#primaryBtn');
-  const master = page.getByRole('button', { name: 'Talk to Master Hrolf', exact: true });
+  const master = page.getByRole('button', { name: 'Talk to Master Hrolf', exact: true, includeHidden: true });
   await pressTown(page, master);
   await waitMode(page, 'talk');
   await press(page, page.getByRole('button', { name: 'Ask about the longaxe' }));
@@ -60,7 +60,7 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
 test('a practice bout uses your own weapon and can be left safely', async ({ page }) => {
   await open(page);
   await newGame(page);
-  await press(page, page.getByRole('button', { name: 'Practice', exact: true }));
+  await pressTown(page, page.getByRole('button', { name: 'Practice', exact: true, includeHidden: true })); // UX-DOCK: may sit in More people
   await press(page, page.getByRole('button', { name: /Spar with a brawler/ }));
   await waitMode(page, 'battle');
   expect(await game(page, (CL) => CL.game.duel.kit.weapon)).toBe(await game(page, (CL) => CL.campaign.equipment.weapon));

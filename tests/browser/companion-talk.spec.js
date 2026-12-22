@@ -84,7 +84,6 @@ test('Iacopo and Livia: Donna Orsola waits in Vessara, the tribune at Castra Nov
       CL.ui.changeMode('settlement');
     }, [id, quest, sid]);
     const b = page.locator('#townMainPeople button, #townOtherPeople button', { hasText: who });
-    await b.scrollIntoViewIfNeeded();
     await pressTown(page, b);
     await waitMode(page, 'talk');
     await expect(page.locator('#overlayTitle')).toHaveText(who);

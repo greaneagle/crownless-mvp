@@ -9,8 +9,8 @@ test('Orders: the formation buttons set the infantry’s formation and show it; 
   await toMap(page);
   await debug(page, '[data-cheat="hills"][data-n="30"]');
   await waitMode(page, 'battle');
-  await game(page, (CL) => (CL.game.paused = true)); // test setup: hold the battle still while the buttons are tried
   await press(page, '#ordersBtn');
+  await game(page, (CL) => (CL.game.paused = true)); // test setup: hold the battle still while the buttons are tried (UX-DOCK: after Orders opens, as a pause hides the field controls)
   const panel = page.locator('#ordersPanel');
   await expect(panel).toBeVisible();
   const wall = panel.locator('[data-formation="wall"]');
