@@ -91,6 +91,7 @@
       waters: [
         {
           // The Vess, from the March's river down to the sea, between Vessara and Castel Verro.
+          name: 'the Vess', // P15-05: rivers and forests are named for the field's words
           line: [[108, 151.5], [106, 164], [102, 180], [100, 200]],
           width: 1.2,
           crossings: [
@@ -99,7 +100,7 @@
           ]
         },
         // P10-02: the river between Ostrand and Saltreach.
-        { line: [[200, 140], [240, 137], [274, 139], [304, 140], [332, 143]], width: 1.2, crossings: [{ kind: 'bridge', x: 273.6, y: 139, r: 2.5 }, { kind: 'ford', x: 230, y: 137.6, r: 2 }, { kind: 'ford', x: 318, y: 141.5, r: 2 }] }
+        { name: 'the Greyrun', line: [[200, 140], [240, 137], [274, 139], [304, 140], [332, 143]], width: 1.2, crossings: [{ kind: 'bridge', x: 273.6, y: 139, r: 2.5 }, { kind: 'ford', x: 230, y: 137.6, r: 2 }, { kind: 'ford', x: 318, y: 141.5, r: 2 }] }
       ],
       coast: ['south', 'east'],
       roadWidth: 1.6, // map units either side of a road's centre line
@@ -144,6 +145,9 @@
         ['merrow', 'marlow']
       ],
       river: [[105, 50], [108, 68], [111, 88], [110, 102], [108, 116], [111, 132], [108, 150]],
+      riverName: 'the Ashwater', // P15-05: the March's drawn river
+      // P15-05: each forest's name, in the order of `forests`.
+      forestNames: ['the Ashwood', 'the Dunwood', 'the Hollin Wood', 'the Fernwood', 'the Calder Wood', 'the Gullwood', 'the Saltwood', 'the Merrow Wood'],
       forests: [
         [[58, 68], [80, 62], [88, 76], [83, 90], [68, 94], [56, 84]],
         [[114, 128], [132, 134], [128, 148], [112, 149], [108, 140]],

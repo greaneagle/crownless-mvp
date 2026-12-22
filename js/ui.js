@@ -56,9 +56,10 @@
       const ready = CL.party.healthySoldiers().length;
       const count = Object.values(e.troops).reduce((a, b) => a + b, 0);
       const them = e.hostile ? ` They number ${count}.` : '';
+      const where = e.hostile ? ` ${CL.arena.describe(e.def)}` : ''; // P15-05: where the fight would be
       return {
         title: e.name.toUpperCase(),
-        text: `${g.waitCut ? `${g.waitCut} ` : ''}${e.text}${them} You have ${ready} soldier${ready === 1 ? '' : 's'} fit to fight.${e.hostile ? CL.reinforce.note(CL.campaign, e) : ''}`,
+        text: `${g.waitCut ? `${g.waitCut} ` : ''}${e.text}${them}${where} You have ${ready} soldier${ready === 1 ? '' : 's'} fit to fight.${e.hostile ? CL.reinforce.note(CL.campaign, e) : ''}`,
         button: null,
       };
     }
@@ -3038,7 +3039,8 @@
     const who = k.level === 'scout' ? ` (your scout’s estimate)` : '';
     const foe = el('p', { id: 'prepFoe', className: `prepFoe known-${k.level}` }, el('b', { textContent: `${e.name}: ` }), k.level === 'unknown' ? 'how many and how armed, unknown.' : `${k.words}${who}.`);
     const notes = CL.prep.terrainNotes(p.map, p.plan);
-    const field = el('p', { id: 'prepField', className: 'setNote' }, el('b', { textContent: `${p.map.name || 'The field'}: ` }), notes.join(' '));
+    // P15-05: where you fight, in a line, then what the field means.
+    const field = el('p', { id: 'prepField', className: 'setNote' }, el('b', { textContent: `${CL.arena.describe(e.def, p.map)} ` }), notes.join(' '));
     return { known: k, foe, field };
   }
 

@@ -831,6 +831,7 @@
     baseOf,
     MOVE,
     battleMapAt,
+    inPolygon, // P15-05: which forest a point lies in (js/site.js)
     siteActive,
     targetAt,
     travelTo,

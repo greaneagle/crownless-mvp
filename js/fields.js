@@ -613,7 +613,20 @@
     const map = {
       id: `land_${kind}`,
       name,
-      land: { kind, seed: seed >>> 0, small, scale, settlement: site.settlement || null, edge, finds },
+      land: {
+        kind,
+        seed: seed >>> 0,
+        small,
+        scale,
+        settlement: site.settlement || null,
+        edge,
+        finds,
+        // P15-05: what the field's words name: its river (and how it lies, how it is crossed), its forest, the sea.
+        river: river ? { name: riverIn.name || null, along: river.along, crossings: river.crossings.map((c) => c.kind) } : null,
+        forest: (site.counts?.forest || 0) >= grid.length ? { name: site.forest || null, inside: midForest } : null, // a column's worth or more
+        ground: tint,
+        coast: sea.length > 0,
+      },
       small: null,
       tileset: '16x16',
       ground: { base: forested ? '#4f7140' : '#71904e', forest: forested || undefined, tint, patches, rises: high, streams, tracks, pools, sea },
@@ -768,5 +781,54 @@
     return CL.arena.mapFor(def?.map || 'open_country');
   }
 
-  Object.assign(CL.arena, { LAND, FINDS, FIND_KINDS, findsFor, fromSite, forEncounter, check, fixed, lineDist, segDist });
+  // ---- P15-05: the field in words ----
+
+  const FIND_WORDS = {
+    lone_tree: 'A lone tree stands in the open.',
+    statue: 'An old statue stands alone in the grass.',
+    shrine: 'A wayside shrine stands by itself.',
+    broken_cart: 'A broken cart lies abandoned.',
+    standing_stone: 'A standing stone rises from the grass.',
+    old_well: 'An old well stands in the field.',
+    cairn: 'A cairn of stones stands in the grass.',
+    ruin: 'A stub of ruined wall stands in the grass.',
+  };
+  /** The named fixed fields, in words (tests, Debug, story battles that name one). */
+  const NAMED_WORDS = { forest_wilds: 'In the forest.', forest_clearing: 'A clearing in the forest.', open_country: 'Open grass.', grass_field: 'Open grass.', river_ford: 'A river ford lies between you.', hill_slopes: 'On the hill slopes.', greywall_courtyard: 'In the courtyard of Greywall.', tourney_lists: 'In the lists.' };
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+  /**
+   * Where a fight is, in one plain line (P15-05): "At the edge of the Ashwood." "The Vess runs between
+   * you." "Below the walls of Greywall." "Open grass. A broken cart lies abandoned." From the field (and,
+   * for a siege, the encounter's settlement). Never empty.
+   * @param {any} def the encounter (or null) @param {any} [map] its field (built if not given)
+   */
+  function describe(def, map = def ? forEncounter(def) : null) {
+    if (map?.wall) {
+      const st = def?.field?.site?.settlement;
+      return st ? `Below the walls of ${st.name}.` : 'Below the walls.';
+    }
+    const L = map?.land;
+    if (!L) return NAMED_WORDS[map?.id] || NAMED_WORDS[def?.map] || 'On open ground.';
+    const parts = [];
+    const e = L.edge;
+    const riverName = L.river?.name;
+    const crossing = L.river?.crossings?.includes('bridge') ? ' A bridge crosses it.' : L.river?.crossings?.includes('ford') ? ' A ford crosses it.' : '';
+    const riverLine = L.river ? `${riverName ? cap(riverName) : 'A river'} runs ${L.river.along ? 'beside' : 'between'} you.${crossing}` : null;
+    if (e) parts.push(e.type === 'fort' ? `Below the walls of ${e.name}.` : e.type === 'town' ? `At the edge of ${e.name}.` : `Beside the houses of ${e.name}.`);
+    if (riverLine) parts.push(riverLine);
+    else if (L.forest) {
+      const n = L.forest.name;
+      parts.push(L.forest.inside ? (n ? `Deep in ${n}.` : 'Deep in the forest.') : n ? `At the edge of ${n}.` : "At the forest's edge.");
+    } else if (!e) {
+      if (L.kind === 'hills') parts.push(L.ground === 'rough' ? 'On the mountain slopes.' : 'On the hills.');
+      else if (L.kind === 'marsh') parts.push('In the marshes.');
+      else if (L.coast) parts.push('By the sea.');
+      else parts.push(L.ground === 'heath' ? 'Open heath.' : 'Open grass.');
+    }
+    for (const f of L.finds || []) if (FIND_WORDS[f]) parts.push(FIND_WORDS[f]);
+    return parts.slice(0, 2).join(' ');
+  }
+
+  Object.assign(CL.arena, { describe, FIND_WORDS, LAND, FINDS, FIND_KINDS, findsFor, fromSite, forEncounter, check, fixed, lineDist, segDist });
 })(typeof window !== 'undefined' ? window : globalThis);

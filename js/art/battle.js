@@ -1215,9 +1215,19 @@
   /** P15-03: the built pieces that read as stone from above. */
   const STONE = new Set(['curtain', 'townwall', 'gatehouse', 'tower', 'statue', 'shrine', 'standing_stone', 'cairn', 'ruin', 'parapet', 'well']);
   const minis = new WeakMap();
+  const townMinis = new WeakMap();
+  /** P15-05: the small map's colours for a field in the town look (js/art/field.js's family). */
+  function miniPal() {
+    const W = G.story?.WEATHERED || {};
+    return { ...PAL, grass: W.meadow || PAL.grass, grassLight: W.meadowLight || PAL.grassLight, road: W.road || PAL.road, water: '#5a777b', waterLight: '#86a0a0', rise: '#a3a476', forestDark: '#48522f', forestLight: '#858a55', rock: W.stone || PAL.rock, stoneShade: W.stoneShade || PAL.stoneShade, wood: W.wood || PAL.wood, woodShade: W.woodShade || PAL.woodShade, terracotta: '#955d43', thatch: '#a48a54' };
+  }
   function miniature(m) {
-    let img = minis.get(m);
+    // P15-05: Prepare's small map shows the real field: a field from the land in Weathered in its colours.
+    const town = Boolean(G.field?.ours(m));
+    const store = town ? townMinis : minis;
+    let img = store.get(m);
     if (img) return img;
+    const P = town ? miniPal() : { ...PAL, rise: '#b1cb8b' };
     const { w, h } = CL.camera.worldSize(m);
     const k = 0.125;
     img = root.document.createElement('canvas');
@@ -1227,20 +1237,20 @@
     c.scale(k, k);
     const v = { x: 0, y: 0, w, h };
     const gr = m.ground || {};
-    c.fillStyle = PAL.grass;
+    c.fillStyle = P.grass;
     c.fillRect(0, 0, w, h);
     c.globalAlpha = 0.45;
     for (const p of gr.patch ? [gr.patch, ...(gr.patches || [])] : gr.patches || []) {
       ellipse(c, p.x, p.y, p.rx, p.ry);
-      fill(c, isDirt(p.color) ? PAL.road : PAL.grassLight);
+      fill(c, isDirt(p.color) ? P.road : P.grassLight);
     }
     c.globalAlpha = 1;
     for (const r of gr.rises || []) {
       ellipse(c, r.x, r.y, r.rx, r.ry);
-      fill(c, '#b1cb8b');
+      fill(c, P.rise);
     }
     for (const wt of gr.waters || []) {
-      c.fillStyle = PAL.water;
+      c.fillStyle = P.water;
       c.fillRect(wt.x, wt.y, wt.w, wt.h);
     }
     // P15-02: a field from the land's tracks, pools, river and sea.
@@ -1248,49 +1258,49 @@
     c.lineCap = 'round';
     for (const tr of gr.tracks || []) {
       polyline(c, tr.line);
-      c.strokeStyle = PAL.road;
+      c.strokeStyle = P.road;
       c.lineWidth = tr.hw * 2;
       c.stroke();
     }
     for (const p of gr.pools || []) {
       ellipse(c, p.x, p.y, p.rx, p.ry);
-      fill(c, PAL.water);
+      fill(c, P.water);
     }
     for (const s of gr.streams || []) {
       polyline(c, s.line);
-      c.strokeStyle = PAL.water;
+      c.strokeStyle = P.water;
       c.lineWidth = s.hw * 2;
       c.stroke();
       for (const x of s.crossings || []) {
         c.beginPath();
         c.moveTo(x.x1, x.y1);
         c.lineTo(x.x2, x.y2);
-        c.strokeStyle = x.kind === 'bridge' ? PAL.wood : PAL.waterLight;
+        c.strokeStyle = x.kind === 'bridge' ? P.wood : P.waterLight;
         c.lineWidth = x.r * 1.3;
         c.stroke();
       }
     }
     for (const s of gr.sea || []) {
-      c.fillStyle = PAL.water;
+      c.fillStyle = P.water;
       c.fillRect(s.x, s.y, s.w, s.h);
     }
     if (gr.stone) {
-      c.fillStyle = PAL.cobble;
+      c.fillStyle = P.cobble;
       c.fillRect(gr.stone.x, gr.stone.y, gr.stone.w, gr.stone.h);
     }
     for (const o of m.obstacles) {
       const kind = lookName(o);
       if (o.shape === 'rect') {
-        c.fillStyle = kind === 'wall' || STONE.has(kind) ? PAL.stoneShade : kind === 'house' ? PAL.terracotta : PAL.woodShade;
+        c.fillStyle = kind === 'wall' || STONE.has(kind) ? P.stoneShade : kind === 'house' ? P.terracotta : P.woodShade;
         c.fillRect(o.x, o.y, o.w, o.h);
       } else {
-        c.fillStyle = kind === 'rock' || STONE.has(kind) ? PAL.rock : kind === 'haystack' ? PAL.thatch : kind === 'bush' ? PAL.forestLight : PAL.forestDark;
+        c.fillStyle = kind === 'rock' || STONE.has(kind) ? P.rock : kind === 'haystack' ? P.thatch : kind === 'bush' ? P.forestLight : P.forestDark;
         ellipse(c, o.x, o.y, o.r * 1.6, o.r * 1.6);
         c.fill();
       }
     }
     void v;
-    minis.set(m, img);
+    store.set(m, img);
     return img;
   }
 

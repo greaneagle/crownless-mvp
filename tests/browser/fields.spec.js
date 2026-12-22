@@ -75,7 +75,14 @@ test("a band at a forest's edge: the battle is on the field from the land, the w
 test('a band across a river: the river runs between the armies, slows the wading, and is drawn', async ({ page }) => {
   test.setTimeout(90_000);
   await meetAt(page, 110.5, 95, 0);
-  await fight(page);
+  // P15-05: the encounter card says where the fight would be; Prepare and the report say it too.
+  await expect(page.locator('#overlayText')).toContainText('The Ashwater runs between you.');
+  await press(page, page.locator('#encounterOptions button', { hasText: 'Attack' }).first());
+  if ((await game(page, (CL) => CL.game.mode)) === 'prepare') {
+    await expect(page.locator('#prepField')).toContainText('The Ashwater runs between you.');
+    await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
+  }
+  await waitMode(page, 'battle');
   const r = await game(page, (CL) => {
     const b = CL.game.battleMap;
     const river = (b.slow || []).find((z) => z.kind === 'river');
@@ -104,6 +111,7 @@ test('a band across a river: the river runs between the armies, slows the wading
   expect(await game(page, (CL) => CL.game.hero.x)).toBeGreaterThan(x0 + 10);
   await debug(page, '[data-cheat="win"]');
   await waitMode(page, 'result');
+  await expect(page.locator('#result .reportPlace')).toHaveText('The Ashwater runs between you.');
 });
 
 test('Debug → Battlefields: a field from above, turned, re-rolled, and fought', async ({ page }) => {

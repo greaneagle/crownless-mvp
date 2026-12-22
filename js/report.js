@@ -271,7 +271,7 @@
    * The report of a fought battle: the summary line and More's parts (divisions, the hero, notable
    * moments). Null when nothing was counted (a practice battle, an old state).
    * @param {any} g @param {{ win: boolean, fallen: number, wounded: number }} o
-   * @returns {{ summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning: string | null } | null}
+   * @returns {{ place: string | null, summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning: string | null } | null}
    */
   function read(g, o) {
     const r = g?.report;
@@ -285,6 +285,7 @@
     const foes = Object.entries(r.divs.enemy).map(([d, s]) => `${ROLE_NAMES[d] || d} ${s.losses} down${s.broke ? `, ${s.broke} broke` : ''}`);
     if (foes.length) divisions.push(`Theirs: ${foes.join(' · ')}`);
     return {
+      place: g.place || null, // P15-05: the report names the place
       summary: summary({ win: o.win, t: g.t, fallen: o.fallen, wounded: o.wounded, felled: (g.kills || 0) + (g.helpKills || 0), fled: g.routed || 0 }),
       divisions,
       hero: heroLine(r.hero),
