@@ -87,7 +87,7 @@ test('every party kind draws as a miniature of its own troops, and turns the way
   assert.equal(army.calls.drawImage, 1);
 });
 
-test('your company: you, up to two of your soldiers, your banner, a box to keep labels off', () => {
+test('your company: one hero, a ring and a box to keep labels off', () => {
   const { CL } = game();
   const ctx = fakeCtx();
   const box = CL.gfx.worldmap.company(ctx, 300, 200, false, 'down', 1, 0);
@@ -129,7 +129,7 @@ function scaleCtx() {
   return { ctx, stamps };
 }
 
-test('P12-04: miniatures in world scale: in proportion to the zoom, never under the minimum', () => {
+test('Map Lab: settlement and party scales follow the approved zoom curves, never under the minimum', () => {
   const { CL } = game();
   const M = CL.gfx.worldmap;
   const V = CL.mapView;
@@ -143,8 +143,10 @@ test('P12-04: miniatures in world scale: in proportion to the zoom, never under 
   for (const kind of Object.keys(M.SIZE)) {
     assert.ok(Math.abs(M.scaleOf(kind, 1) - 1) <= 0.16, `${kind} at 1×: ${M.scaleOf(kind, 1)}`);
     assert.ok(M.scaleOf(kind, fit) < 0.5, `${kind} smaller at fit`);
-    assert.ok(M.scaleOf(kind, 2.4) > 2, `${kind} larger at 2.4×`);
-    assert.ok(Math.abs(M.scaleOf(kind, 2.4) / M.scaleOf(kind, 1.2) - 2) < 1e-9, `${kind} in proportion`);
+    const party = kind === 'party' || kind === 'company';
+    assert.ok(Math.abs(M.scaleOf(kind, 1.2) / M.scaleOf(kind, 1) - 1.2) < 1e-9, `${kind} unchanged at travel scale`);
+    const expected = party ? 2 * CL.gfx.mapLandscape.partyZoom(3.5) : 4.2;
+    assert.ok(Math.abs(M.scaleOf(kind, 7) / M.scaleOf(kind, 1) - expected) < 1e-9, `${kind} cap at detail zoom`);
     assert.ok(across(kind, 0.01) >= M.MIN_PX - 1e-9, `${kind} never under ${M.MIN_PX} px`);
   }
   // A pack's new kind of settlement is a village's size.
@@ -161,7 +163,10 @@ test('P12-04: miniatures in world scale: in proportion to the zoom, never under 
   CL.tuning.set('map.miniatureMinimumPx', 24);
   assert.ok(Math.abs(across('site', fit) - 24) < 1e-9 && Math.abs(across('party', fit) - 24) < 1e-9, 'the minimum follows its number');
   CL.tuning.set('map.miniatureMinimum', false);
-  for (const z of V.levels()) for (const kind of Object.keys(M.SIZE)) assert.ok(Math.abs(M.scaleOf(kind, z) / M.scaleOf(kind, 1) - z) < 1e-9, `${kind} with the land at ${z}×`);
+  for (const z of V.levels()) for (const kind of Object.keys(M.SIZE)) {
+    const expected = kind === 'party' || kind === 'company' ? 2 * CL.gfx.mapLandscape.partyZoom(z / 2) : Math.min(z, 4.2);
+    assert.ok(Math.abs(M.scaleOf(kind, z) / M.scaleOf(kind, 1) - expected) < 1e-9, `${kind} at ${z}×`);
+  }
   CL.tuning.reset('all');
 });
 
@@ -198,7 +203,7 @@ test('P12-04: taps keep their screen size at every zoom, on a town and on a part
   const W = CL.world;
   const s = Object.values(CL.content.table('settlements')).find((x) => x.type === 'town');
   const p = CL.campaign.parties[0];
-  for (const z of [V.fitZoom(), 1, 2.4]) {
+  for (const z of [V.fitZoom(), 1, 2.4, 7]) {
     CL.campaign.parties = []; // (the town alone first: a party is picked before a place)
     Object.assign(V.state, { zoom: z, cx: s.mapX, cy: s.mapY, following: false });
     const [x, y] = V.toScreen(s.mapX, s.mapY);
@@ -209,7 +214,8 @@ test('P12-04: taps keep their screen size at every zoom, on a town and on a part
     Object.assign(p, { x: s.mapX + 0.5, y: s.mapY });
     const at = W.partyDrawPos(p);
     const m = CL.gfx.worldmap.scaleOf('party', z);
-    assert.ok(at.crowded && Math.abs(at.x - V.toScreen(p.x, p.y)[0] - 20 * m) < 1e-9, `offset at ${z}×`);
+    const offset = z > 2.4 ? 40 * CL.gfx.worldmap.scaleOf(s.type, z) + 10 * m : 20 * m;
+    assert.ok(at.crowded && Math.abs(at.x - V.toScreen(p.x, p.y)[0] - offset) < 1e-9, `offset at ${z}×`);
     assert.equal(W.targetAt(at.x, at.y).id, p.id, `the party at ${z}×`);
   }
 });
@@ -221,11 +227,12 @@ test('P12-04: a tap on your company beside a settlement is a tap on that settlem
   const s = CL.content.get('settlements', w.location || 'stonebridge');
   Object.assign(w, { x: s.mapX, y: s.mapY, location: s.id });
   CL.campaign.parties = [];
-  for (const z of [V.fitZoom(), 1, 2.4]) {
+  for (const z of [V.fitZoom(), 1, 2.4, 7]) {
     Object.assign(V.state, { zoom: z, cx: s.mapX, cy: s.mapY, following: false });
     const me = CL.world.companyDrawPos();
     const m = CL.gfx.worldmap.scaleOf(s.type, z);
-    assert.ok(Math.abs(V.toScreen(s.mapX, s.mapY)[0] - me.x - 26 * m) < 1e-9, `beside it at ${z}×`);
+    const offset = z > 2.4 ? 40 * m + 10 * CL.gfx.worldmap.scaleOf('company', z) : 26 * m;
+    assert.ok(Math.abs(V.toScreen(s.mapX, s.mapY)[0] - me.x - offset) < 1e-9, `beside it at ${z}×`);
     assert.equal(CL.world.targetAt(me.x, me.y - me.body).id, s.id, `the company at ${z}×`);
   }
 });

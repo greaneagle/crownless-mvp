@@ -20,11 +20,11 @@ async function middle(page) {
 }
 
 async function zoomRightIn(page) {
-  while (!(await page.locator('#zoomInBtn').isDisabled())) await press(page, '#zoomInBtn');
+  while ((await view(page)).zoom < 2.4) await press(page, '#zoomInBtn');
   expect((await view(page)).zoom).toBe(2.4);
 }
 
-test('the map buttons: the map opens at 1×, − steps out to "fit" and is then off, + steps to 2.4×, and they sit clear of everything', async ({ page }) => {
+test('the map buttons: the map opens at 1×, − steps out to "fit" and is then off, + steps to 2.4×, then the two detail steps, and they sit clear of everything', async ({ page }) => {
   // W-05b: the bigger world opens at 1× (the March at 2.0's scale); "fit" shows all of it, below 1×.
   expect((await view(page)).zoom).toBe(1);
   await expectLayoutSound(page, ['#speedBtn', '#zoomOutBtn', '#zoomInBtn', '#centreBtn', '#waitBtn', '#partyBtn', '#journalBtn', '#settingsBtn'], { info: ['#topLeft'] });
@@ -39,9 +39,13 @@ test('the map buttons: the map opens at 1×, − steps out to "fit" and is then 
   expect((await view(page)).zoom).toBe(1.6);
   await press(page, '#zoomInBtn');
   expect((await view(page)).zoom).toBe(2.4);
+  await press(page, '#zoomInBtn');
+  expect((await view(page)).zoom).toBe(4.2);
+  await press(page, '#zoomInBtn');
+  expect((await view(page)).zoom).toBe(7);
   await expect(page.locator('#zoomInBtn')).toBeDisabled();
   await press(page, '#zoomOutBtn');
-  expect((await view(page)).zoom).toBe(1.6);
+  expect((await view(page)).zoom).toBe(4.2);
 });
 
 test('a drag pans the map and never travels, even when it ends on a settlement', async ({ page }) => {
@@ -132,21 +136,20 @@ test('the mouse wheel zooms at the cursor; arrow keys pan; − and C on the keyb
   await page.keyboard.up('ArrowRight');
   await page.keyboard.press('KeyC');
   expect((await view(page)).following).toBe(true);
-  await page.keyboard.press('Minus');
-  await page.keyboard.press('Minus');
+  while ((await view(page)).zoom > 1) await page.keyboard.press('Minus');
   expect((await view(page)).zoom).toBe(1);
   expect(await still(page)).toEqual({ mode: 'map', travel: null, location: null });
 });
 
 test('the zoom is kept on the device: the map opens at it after a reload', async ({ page }) => {
-  await zoomRightIn(page);
-  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('crownless_settings'))).mapZoom).toBe(2.4);
+  while (!(await page.locator('#zoomInBtn').isDisabled())) await press(page, '#zoomInBtn');
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('crownless_settings'))).mapZoom).toBe(7);
   await page.reload();
   await waitMode(page, 'title');
   await press(page, '#primaryBtn'); // Continue
   await page.waitForFunction(() => ['map', 'settlement'].includes(window.Crownless.game.mode));
   if ((await game(page, (CL) => CL.game.mode)) === 'settlement') await toMap(page);
-  expect((await view(page)).zoom).toBe(2.4);
+  expect((await view(page)).zoom).toBe(7);
 });
 
 test('P12-04: at "fit", 1× and 2.4× the miniatures scale, and a tap lands on a village, a band and your company', async ({ page }) => {

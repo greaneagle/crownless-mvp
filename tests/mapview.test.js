@@ -10,7 +10,7 @@ const { oldMarch } = require('./helpers/old-march');
 // the March as it was (tests/helpers/old-march.js). The bigger world's own view is tested at the end.
 const loadGame = (o = {}) => loadAny({ content: oldMarch, ...o });
 
-const ZOOMS = [1, 1.3, 1.6, 2, 2.4];
+const ZOOMS = [1, 1.3, 1.6, 2, 2.4, 4.2, 7];
 const close = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
 /** Put the camera somewhere: a zoom and a map point to look at (clamped as the game would). */
@@ -45,7 +45,7 @@ test('toMap is the exact inverse of toScreen at every zoom and pan', () => {
 test("at 1× the projection is 2.0's for every settlement and site, and the camera cannot move", () => {
   const { CL } = loadGame();
   const V = CL.mapView;
-  assert.deepEqual([...V.levels()], [1, 1.6, 2.4], '"fit" is 1× on today\'s map');
+  assert.deepEqual([...V.levels()], [1, 1.6, 2.4, 4.2, 7], '"fit" is 1× on today\'s map');
   look(CL, 1);
   const places = [...Object.values(CL.content.table('settlements')), ...Object.values(CL.world.map().sites)];
   for (const p of places) {
@@ -77,7 +77,7 @@ test('clamping keeps the view on the map; zoom keeps the point under the fingers
   const after = V.toMap(300, 200);
   assert.ok(close(before[0], after[0]) && close(before[1], after[1]), 'the pinched point stays put');
   V.zoomAt(10, 300, 200);
-  assert.equal(V.state.zoom, 2.4, 'no zoom in past 2.4×');
+  assert.equal(V.state.zoom, 7, 'no zoom in past approved close zoom');
 });
 
 test('a map wider than the view: "fit" below 1×, centred along the axis it does not fill', () => {
@@ -89,7 +89,7 @@ test('a map wider than the view: "fit" below 1×, centred along the axis it does
   try {
     const fit = V.fitZoom();
     assert.ok(fit < 0.55 && fit > 0.5, `fit ${fit}`);
-    assert.deepEqual([...V.levels()], [fit, 1, 1.6, 2.4]);
+    assert.deepEqual([...V.levels()], [fit, 1, 1.6, 2.4, 4.2, 7]);
     look(CL, fit, 20, 20);
     assert.ok(close(V.state.cx, 100, 1e-6) && close(V.state.cy, 50, 1e-6), 'the whole map in view, centred');
     V.panBy(0, 400);
@@ -199,7 +199,7 @@ test('following keeps the party in a central box; Centre returns to it; edge mar
   assert.equal(V.edgeMarker(p.x, p.y), null);
 });
 
-test('the zoom steps through "fit", 1.6× and 2.4×, and is kept as a device setting', () => {
+test('the zoom steps through travel and the new detail zooms, and is kept as a device setting', () => {
   const { CL, storage } = loadGame();
   const V = CL.mapView;
   CL.settings.load();
@@ -209,8 +209,12 @@ test('the zoom steps through "fit", 1.6× and 2.4×, and is kept as a device set
   assert.equal(V.state.zoom, 1.6);
   V.step(1);
   assert.equal(V.state.zoom, 2.4);
+  V.step(1);
+  assert.equal(V.state.zoom, 4.2);
+  V.step(1);
+  assert.equal(V.state.zoom, 7);
   assert.equal(V.step(1), false);
-  assert.equal(JSON.parse(storage.data[CL.settings.KEY]).mapZoom, 2.4);
+  assert.equal(JSON.parse(storage.data[CL.settings.KEY]).mapZoom, 7);
   V.state.zoom = 1.37;
   V.remember();
   assert.equal(CL.settings.get('mapZoom'), 1.37);
@@ -224,7 +228,7 @@ test('the zoom steps through "fit", 1.6× and 2.4×, and is kept as a device set
   storage.data[CL.settings.KEY] = JSON.stringify({ mapZoom: 9 });
   CL.settings.load();
   V.restore();
-  assert.equal(V.state.zoom, 2.4);
+  assert.equal(V.state.zoom, 7);
 });
 
 test('gameplay distance comes from the map data, not the view', () => {

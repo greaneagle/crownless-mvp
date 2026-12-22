@@ -322,6 +322,13 @@
     if (!onLandmark(p.x, p.y)) return { x, y, crowded: false };
     // P12-04: the offset is in world scale, beside the landmark's miniature as it grows and shrinks.
     const m = CL.gfx?.worldmap && CL.mapView ? CL.gfx.worldmap.scaleOf('party', CL.mapView.state.zoom) : 1;
+    // At detail zoom the settlement can grow much larger than the capped figure.
+    const z = CL.mapView?.state.zoom || 1;
+    const town = z > 2.4 && settlements().find((s) => mapDist(p.x, p.y, s.mapX, s.mapY) < 3);
+    if (town) {
+      const landmark = CL.gfx.worldmap.scaleOf(town.type, z);
+      return { x: x + 40 * landmark + 10 * m, y: y + 9 * landmark, crowded: true };
+    }
     return { x: x + 20 * m, y: y - 14 * m, crowded: true };
   }
 
@@ -335,8 +342,13 @@
     const s = w.location ? CL.content.get('settlements', w.location) : null;
     const scale = (kind) => (CL.gfx?.worldmap && CL.mapView ? CL.gfx.worldmap.scaleOf(kind, CL.mapView.state.zoom) : 1);
     const body = 16 * scale('company'); // the figures' middle, above their feet
-    if (!s) return { x, y, at: null, body };
-    const m = scale(s.type);
+    // A stopped company outside a gate may have no location, but should not stand inside a roof.
+    // This is a draw offset only; the campaign coordinate and the original tap meaning stay intact.
+    const z = CL.mapView?.state.zoom || 1;
+    const place = s || (z > 2.4 && !CL.game?.travel && settlements().find((t) => mapDist(w.x, w.y, t.mapX, t.mapY) < ARRIVE_EPSILON));
+    if (!place) return { x, y, at: null, body };
+    const m = scale(place.type);
+    if (z > 2.4) return { x: x - 40 * m - 10 * scale('company'), y: y + 9 * m, at: s, body };
     return { x: x - 26 * m, y: y + 6 * m, at: s, body };
   }
 

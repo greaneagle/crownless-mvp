@@ -23,7 +23,7 @@
   const G = CL.gfx;
   const { PAL, STYLE, ellipse, fill, poly, rrect, fillLine, tone } = G;
 
-  const FIGURE = 0.62; // a party's figures on the map (a battle's are 1.12)
+  const FIGURE = 0.62; // legacy party figures (the approved artwork uses the demo's single figure)
 
   // ---- The two looks (P14-11) ----
   /**
@@ -89,11 +89,16 @@
   CL.tuning?.register('map.miniatureMinimumPx', { group: 'Map', label: 'Minimum size', unit: 'px', help: 'The narrowest a town, camp or party is drawn when the minimum is on.', default: MIN_PX, min: 4, max: 40, step: 1, kind: 'number' });
   /** A kind's size: its own, or (a pack's new settlement type) a village's. */
   const kindOf = (kind) => (SIZE[kind] ? kind : 'village');
-  /** How much larger than its old screen size a kind is drawn at `zoom` (1 with the legacy switch on). */
+  // The approved lab used twice VIEW.sx/sy. Flying through the map magnifies the land, not the people.
+  const artRatio = (kind) => SIZE[kind] * CL.world.VIEW.sx / BOX[kind];
+  const artZoom = (kind, zoom) => kind === 'party' || kind === 'company'
+    ? 2 * G.mapLandscape.partyZoom(zoom / 2)
+    : Math.min(zoom, 4.2);
+  /** Miniature scale in screen pixels, with the approved soft party cap and the existing minimum. */
   function scaleOf(kind, zoom) {
     if (CL.tuning?.get('map.constantMiniatures') === true) return 1;
     const k = kindOf(kind);
-    const s = (SIZE[k] * CL.world.VIEW.sx * zoom) / BOX[k];
+    const s = artRatio(k) * artZoom(k, zoom);
     if (CL.tuning?.get('map.miniatureMinimum') === false) return s;
     return Math.max((CL.tuning?.get('map.miniatureMinimumPx') ?? MIN_PX) / BOX[k], s);
   }
@@ -684,11 +689,25 @@
     const culture = CL.realm?.faction?.(s.ownerFaction)?.culture || CL.content.table('factions')[s.ownerFaction]?.culture || 'border';
     const sea = coastal(s);
     const variant = opts.variant || variantOf();
-    const img = G.cached(`mset:${s.id}:${culture}:${sea ? 1 : 0}${keyOf(variant)}`, k, 90, 60, 45, 40, (c) => body(c, s, culture, sea, variant));
+    const approved = variant === 'weathered';
+    const ratio = 1 / (2 * artRatio(kindOf(s.type)));
+    const h = approved ? 86 : 60, oy = approved ? 54 : 40;
+    const img = G.cached(`mset:${s.id}:${culture}:${sea ? 1 : 0}${keyOf(variant)}`, k, 90, h, 45, oy, (c) => {
+      if (!approved) body(c, s, culture, sea, variant);
+      else {
+        c.save(); c.scale(ratio, ratio);
+        G.mapLandscape.settlementBody(c, s, true);
+        c.restore();
+      }
+    });
     if (opts.siege) camp(ctx, x, y, opts.siege, opts.t, false, variant);
-    ctx.drawImage(img, x - 45, y - 40, 90, 60);
+    ctx.drawImage(img, x - 45, y - oy, 90, h);
     const t = opts.t ?? 0;
-    G.banner(ctx, x + 14, y - (s.type === 'fort' ? 18 : 12), s.type === 'village' ? 0.5 : 0.6, opts.holder || s.ownerFaction, t, s.type === 'village' ? 26 : 32);
+    if (approved) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(ratio, ratio);
+      G.mapLandscape.settlementDetails(ctx, s, t, opts.holder || s.ownerFaction, !CL.settings?.get('reducedEffects'));
+      ctx.restore();
+    } else G.banner(ctx, x + 14, y - (s.type === 'fort' ? 18 : 12), s.type === 'village' ? 0.5 : 0.6, opts.holder || s.ownerFaction, t, s.type === 'village' ? 26 : 32);
     if (opts.controller && opts.controller !== opts.holder) G.banner(ctx, x - 14, y - 10, 0.45, opts.controller, t + 1, 24);
     if (opts.siege) camp(ctx, x, y, opts.siege, t, true, variant);
   }
@@ -745,6 +764,10 @@
     const variant = variantOf();
     const P = palOf(variant);
     const img = G.cached(`msite:${active ? 1 : 0}${keyOf(variant)}`, k, 40, 34, 20, 26, (c) => {
+      if (variant === 'weathered') {
+        c.save(); const r = 1 / (2 * artRatio('site')); c.scale(r, r);
+        G.mapLandscape.siteBody(c, active); c.restore(); return;
+      }
       G.shadow(c, 1, 2, 13, 3.5, 0);
       poly(c, [-12, 3, -3, -14, 6, 3]);
       fillLine(c, active ? P.tent[0] : P.tent[2]);
@@ -833,6 +856,22 @@
     const key = `mparty${keyOf(variant)}${art ? ':p' : ''}:${kind}:${typeof side === 'object' ? side.color : side}:${arms ? `${arms.house}.${arms.device}.${arms.trim}` : ''}:${fig.foot.join(',')}:${fig.mounted || ''}:${face}:${step}`;
     const img = G.cached(key, k, 70, 64, 35, 50, (c) => {
       const pose = { face, walk: step >= 0 ? ((step + 0.5) * Math.PI) / 2 : 0, move: step >= 0 ? 1 : 0, t: 0, scale: FIGURE, art };
+      if (variant === 'weathered') {
+        const pose = { face, walk: step >= 0 ? ((step + .5) * Math.PI) / 2 : 0, move: step >= 0 ? 1 : 0, t: 0, scale: .975 / (2 * artRatio('party')), art };
+        if (P.wagon) {
+          c.save(); const r = 1 / (2 * artRatio('party')); c.scale(r, r); G.mapLandscape.wagon(c, 0, 0); c.restore(); return;
+        }
+        const id = P.mounted ? fig.mounted || 'rider' : fig.foot[0];
+        const base = G.fig.troopLook(id, side, P.mounted ? 2 : 3);
+        const L = P.gold ? { ...base, helmet: 'plumed', plume: PAL.gold, cloak: G.realm(side).color } : base;
+        if (P.mounted) {
+          const hf = face === 'left' ? 'left' : 'right';
+          G.fig.horse(c, 0, 0, { ...(L.mount || { coat: '#8a5a3a', mane: '#3b2a20' }), cloth: side }, { ...pose, face: hf, hface: hf }, () => G.fig.figure(c, 0, 0, L, { ...pose, face: hf, mounted: true, role: P.gold ? 'sergeant' : roleOf(L) }));
+        } else G.fig.figure(c, 0, 0, L, { ...pose, role: kind === 'patrol' ? 'guard' : roleOf(L) });
+        // Only a lord or army carries the little real heraldic standard. No overlapping soldiers.
+        if (arms || kind === 'army') G.banner(c, -20, 1, .42 * P.banner, arms ? { ...arms, edge: PAL.gold } : side, 0, 38);
+        return;
+      }
       if (P.wagon) {
         G.wagon(c, 6, 0, 0.55, face === 'left' ? -1 : 1, Math.max(step, 0), palOf(variant).cloth, palOf(variant));
         G.fig.figure(c, -12, 2, G.fig.townLook('merchant', 5, side), { ...pose, role: 'merchant' });
@@ -885,35 +924,34 @@
     });
   }
 
-  /** Your company: you, two of your soldiers if you have them, your banner and a gold ring. */
+  /** The approved map marker shows the actual hero, on their equipped horse when they have one. */
   function company(ctx, x0, y0, moving, face, k0, t, m = 1) {
-    const b = scaled(ctx, x0, y0, m, k0, (x, y, k) => companyAt(ctx, x, y, moving, face, k, t));
+    const b = scaled(ctx, x0, y0, m, k0, (x, y, k) => companyAt(ctx, x, y, moving, face, k, t, m));
     return m === 1 ? b : { x: x0 + b.x * m, y: y0 + b.y * m, w: b.w * m, h: b.h * m };
   }
-  function companyAt(ctx, x, y, moving, face, k, t) {
+  let rideFace = 'right';
+  function companyAt(ctx, x, y, moving, face, k, t, m) {
     const c = CL.campaign;
-    const realm = (c && (CL.allegiance?.sworn?.(c) || CL.allegiance?.serves?.(c))) || 'player';
-    const roster = (c?.roster || []).filter((s) => !s.wounded).slice(0, 2).map((s) => s.troop);
-    const step = moving ? Math.floor(t * 7) % 4 : -1;
-    ctx.strokeStyle = 'rgba(216,178,90,0.95)';
-    ctx.lineWidth = 2.2;
-    ellipse(ctx, x, y + 2, 17, 6);
-    ctx.stroke();
     const ch = c?.character;
-    const heroL = ch ? G.fig.heroFrom(ch, c.equipment, { which: CL.gear.bestLoadout(c), campaign: c }) : G.fig.heroLook(); // P11-04: in their gear
+    const heroL = ch ? G.fig.heroFrom(ch, c.equipment, { which: CL.gear.bestLoadout(c), campaign: c }) : G.fig.heroLook();
     const art = artOf();
-    const key = `mcompany${art ? ':p' : ''}:${heroL.cloak}:${ch?.gender}:${heroL.sig || ''}:${heroL.lookSig || ''}:${realm}:${roster.join(',')}:${face}:${step}`;
+    const ride = Boolean(heroL.mount);
+    if (face === 'left' || face === 'right') rideFace = face;
+    const hf = rideFace;
+    const step = moving ? Math.floor(t * 7) % 4 : -1;
+    const ratio = 1 / (2 * artRatio('company'));
+    ctx.strokeStyle = '#f4cf77';
+    ctx.lineWidth = 1.6 / Math.max(.1, m);
+    ellipse(ctx, x, y + 3 * ratio, (ride ? 34 : 19) * ratio, (ride ? 11 : 7) * ratio);
+    ctx.stroke();
+    const key = `mcompany${art ? ':p' : ''}:${heroL.cloak}:${ch?.gender}:${heroL.sig || ''}:${heroL.lookSig || ''}:${ride ? hf : face}:${step}:${ride ? JSON.stringify(heroL.mount) : 'foot'}`;
     const img = G.cached(key, k, 74, 66, 37, 54, (cx) => {
-      const pose = { face, walk: step >= 0 ? ((step + 0.5) * Math.PI) / 2 : 0, move: step >= 0 ? 1 : 0, t: 0, scale: FIGURE * 1.05, art };
-      G.banner(cx, 14, 2, 0.7, { color: heroL.cloak || G.fig.CLOAKS.crimson, trim: PAL.gold, device: 'coin' }, 0, 46); // P12-07: the banner in the cloak's colour
-      for (const [i, id] of roster.entries()) {
-        const L = G.fig.troopLook(id, realm, i + 1);
-        G.fig.figure(cx, i ? 8 : -9, -3, L, { ...pose, role: roleOf(L), walk: pose.walk + (i + 1) * 1.3 });
-      }
-      G.fig.figure(cx, 0, 2, heroL, { ...pose, role: 'hero' });
+      const pose = { face, walk: step >= 0 ? ((step + .5) * Math.PI) / 2 : 0, move: step >= 0 ? 1 : 0, t: 0, scale: 1.45 * ratio, art, role: 'hero' };
+      if (ride) G.fig.horse(cx, 0, 0, { ...heroL.mount, cloth: 'player' }, { ...pose, face: hf, hface: hf }, () => G.fig.figure(cx, 0, 0, heroL, { ...pose, face: hf, mounted: true }));
+      else G.fig.figure(cx, 0, 0, heroL, pose);
     });
-    ctx.drawImage(img, x - 37, y - 52, 74, 66);
-    return { x: x - 16, y: y - 40, w: 32, h: 42 };
+    ctx.drawImage(img, x - 37, y - 54, 74, 66);
+    return { x: x - (ride ? 25 : 16), y: y - 40, w: ride ? 50 : 32, h: 42 };
   }
 
   G.worldmap = { FIGURE, PARTY, SIZE, BOX, MIN_PX, BAKE, scaleOf, bakeOf, terrain, settlement, site, party, ghost, company, coastal, figuresOf, palOf, variantOf, artOf };

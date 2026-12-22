@@ -27,8 +27,8 @@
   // drawn on the canvas, not the canvas art.
   const TEXT_SIZES = { small: 0.9, normal: 1, large: 1.15, larger: 1.3 };
   // W-02: the world map's zoom is remembered on the device; the map camera keeps it within the
-  // current map's own range ("fit" to 2.4×).
-  const MAP_ZOOM = { min: 0.25, max: 2.4 };
+  // current map's own range ("fit" to 7×).
+  const MAP_ZOOM = { min: 0.25, max: 7 };
   const BATTLE_ZOOM = { min: 0.75, max: 1.5 }; // W-03
   // P10-01: the map's speed, in game hours a real second. P12-05 (D-P12g): Relaxed, an hour in four
   // seconds, for a device that never chose (a new player can follow the world); Normal; Fast. Read by

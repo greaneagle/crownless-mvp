@@ -481,21 +481,35 @@
     const w = CL.campaign.world;
     const g = CL.game;
 
-    // The ground: one copy of the cached layer, placed and scaled by the camera (W-02).
+    // The approved landscape paints only visible, device-resolution tiles, in the existing camera.
+    // The Original places setting still uses the old static terrain layer.
     const z = V.state.zoom;
-    const layer = terrainLayer(z);
-    const [ox, oy] = V.toScreen(...CL.world.fromPx(0, 0));
-    const scale = z / layer.k;
-    ctx.fillStyle = CL.gfx.worldmap.palOf(CL.gfx.worldmap.variantOf()).grass; // the map's own ground beyond its edge, when it is smaller than the view
-    ctx.fillRect(0, 0, W, H);
-    const exact = Math.abs(scale * backing - 1) < 1e-6;
-    ctx.imageSmoothingEnabled = !exact;
-    ctx.drawImage(layer.canvas, exact ? Math.round(ox * backing) / backing : ox, exact ? Math.round(oy * backing) / backing : oy, layer.canvas.width * scale, layer.canvas.height * scale);
-    ctx.imageSmoothingEnabled = false;
+    const variant = CL.gfx.worldmap.variantOf();
+    if (variant === 'weathered') {
+      ctx.fillStyle = '#46583f';
+      ctx.fillRect(0, 0, W, H);
+      CL.gfx.mapLandscape.draw(ctx, m, V, backing, CL.settings?.get('reducedEffects') ? 0 : performance.now() / 1000);
+    } else {
+      const layer = terrainLayer(z);
+      const [ox, oy] = V.toScreen(...CL.world.fromPx(0, 0));
+      const scale = z / layer.k;
+      ctx.fillStyle = CL.gfx.worldmap.palOf(variant).grass;
+      ctx.fillRect(0, 0, W, H);
+      const exact = Math.abs(scale * backing - 1) < 1e-6;
+      ctx.imageSmoothingEnabled = !exact;
+      ctx.drawImage(layer.canvas, exact ? Math.round(ox * backing) / backing : ox, exact ? Math.round(oy * backing) / backing : oy, layer.canvas.width * scale, layer.canvas.height * scale);
+      ctx.imageSmoothingEnabled = false;
+    }
 
     if (!CL.settings?.get('reducedEffects') && CL.sight.options.rules) drawFog(); // P10-08: under the places and parties
 
+    ctx.imageSmoothingEnabled = variant === 'weathered';
     mapLabels = [];
+    if (variant === 'weathered' && z / 2 < .38) for (const r of CL.gfx.mapLandscape.regions(m)) {
+      if (!V.inView(r.x, r.y, 0)) continue;
+      const [x, y] = V.toScreen(r.x, r.y);
+      label(r.name.toUpperCase(), x, y, '#e9dfb9', { prio: 5, iy: y, fallback: () => {} });
+    }
     // W-07: only what the camera can see (with room for labels and banners at the edge).
     const seen = (x, y) => V.inView(x, y, 90);
     for (const st of Object.values(m.sites)) if (seen(st.mapX, st.mapY)) drawSite(st);
@@ -544,14 +558,16 @@
       ctx.arc(tx, ty, 5, 0, Math.PI * 2);
       ctx.stroke();
     }
-    // Your company (P10-G4): you, two of your soldiers, your banner; walking while travelling; beside a
+    // Your company: one recognisable hero, mounted or on foot; walking while travelling; beside a
     // settlement's icon when you are at one.
     const cm = mini('company');
     const { x: mx, y: my } = CL.world.companyDrawPos(); // beside the settlement's miniature, as it scales (P12-04)
     const box = CL.gfx.worldmap.company(ctx, mx, my, Boolean(g.travel), g.travel ? g.travelFace : 'down', backing, performance.now() / 1000, cm);
+    label(`Your company · ${CL.campaign.roster.length}`, mx, my + below(14, cm), '#f9d991', { prio: 0, iy: my - box.h });
     placeLabels([box]);
     drawEdgeMarkers(w);
 
+    ctx.imageSmoothingEnabled = false;
     updateMapHud();
   }
 
