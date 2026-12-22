@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.17.0 (P15-05; the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| P15-05 · Meet a few bands in different land (a river, a forest, near a town, open grass) and read the encounter, Prepare and the report (about 10 min) | The line says where you are, plainly and correctly, and reads well on the phone. |
+
 **For 8.16.0 (P15-04; the owner's checks at the end):**
 
 | Run | What to look for |

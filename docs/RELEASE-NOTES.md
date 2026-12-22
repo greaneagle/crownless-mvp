@@ -1,3 +1,10 @@
+## v8.17.0 — Telling the field (P15-05) · 2026-12-22
+
+### New
+- Before a fight, Prepare and the encounter say where you will fight, in a line: "At the edge of the Ashwood." "The Vess runs between you. A ford crosses it." "Below the walls of Greywall." "Open grass. A broken cart lies abandoned." The battle report names the place too.
+- The rivers and forests of the realm have names.
+- Prepare's small map shows the field in the look you play with.
+
 ## v8.16.0 — The field in the town look (P15-04) · 2026-12-22
 
 ### Changed

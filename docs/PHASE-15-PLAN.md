@@ -230,7 +230,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-05 · Telling the field (S) — minor (words and screens); ✅ Done
+### P15-05 · Telling the field (S) — 8.17.0; ✅ Done in 8.17.0
 
 **Outcome.**
 - The battle card and Prepare say where you fight, in one plain line: "At the edge of the Ashwood." "The Vess runs between you." "Below the walls of Greywall." "Open grass. A broken cart lies abandoned."
