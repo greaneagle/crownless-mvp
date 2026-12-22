@@ -256,7 +256,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-T · Balance and acceptance (M) — 9.0.0
+### P15-T · Balance and acceptance (M) — 9.0.0; ✅ Done in 9.0.0
 
 **Outcome.**
 - `battle-parity` (30 seeds, about 15 minutes: ask) across a spread of generated fields: inside the bands of P12-24 to P12-26, or the field rules tuned (two tries) and the rest recorded.

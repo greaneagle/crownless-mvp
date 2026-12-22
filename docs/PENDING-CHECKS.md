@@ -9,6 +9,21 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 9.0.0 (P15-T; the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| P15-T · A forest-edge fight (desktop, then phone) | The forest is on one side, the line says "At the edge of …", both armies form up and fight through the trees without sticking. |
+| P15-T · A river fight: a band met across a river, and one along it | The river runs between you (or beside you); the ford or bridge is where you can cross fast; nobody stands stuck in the water. |
+| P15-T · A fight below a fort (Greywall) | The walls stand at the edge on the fort's side, "Below the walls of Greywall.", never in the way of forming up. |
+| P15-T · A fight beside a village (Oakford) | Houses, fences and a well at the edge on the village's side, in its kingdom's look. |
+| P15-T · Open fields, fight until a rare find shows (a statue, a cart, a lone tree…) | Finds are rare (about one open field in six), fit the land, and are named in the line. |
+| P15-T · A siege twice at the same fort | The siege field is the same both times. |
+| P15-T · The same spot fought twice on different days | The two fields differ: you never fight on the same spot twice. |
+| P15-T · Settings → Battlefield → Small, then a few fights from the land | The one-screen field still shows the land (forest side, river) and fights end. A lone hero on Small does worse than on large fields, as before Phase 15. On the phone Small was the slowest field before (14 fps headless) and is about a frame in ten slower from the land: is it smooth enough? |
+| P15-T · Places → Weathered, then Original, on the same kinds of field | Weathered draws the towns' look; Original the classic kit. The rules and the line are the same. |
+| P15-T · All of the above on the phone | It reads and stays smooth; the forest field on phone was the slowest (28 fps on the headless phone at 40, against 39 for the open field before Phase 15). |
+
 **For 8.17.0 (P15-05; the owner's checks at the end):**
 
 | Run | What to look for |

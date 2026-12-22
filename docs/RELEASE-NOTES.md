@@ -1,3 +1,11 @@
+## v9.0.0 — Fields from the Land (Phase 15, P15-T) · 2026-12-22
+
+### Changed
+- Phase 15, "Fields from the land", is complete. Every field fight on the world map is fought on ground made from the land around it: the forest at your side, the river between you, the fort's walls behind. A siege is always the same field at the same place; anywhere else you never fight on the same spot twice. With Places → Weathered the field is drawn in the towns' look. A line on the encounter, Prepare and the report says where you fight.
+### Under the hood
+- `node scripts/parity.js N --small` fights every scenario on Small fields (add `--land` for Small fields from the land); `bench-browser.js` measures them with `field-land-small-<spot>@<size>`.
+- The sample pack's engine range raised to `<10.0.0`, so it still loads at 9.0.0.
+
 ## v8.17.0 — Telling the field (P15-05) · 2026-12-22
 
 ### New
