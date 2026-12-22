@@ -85,7 +85,8 @@ async function surface(browser, profile, name, seconds) {
   await page.addInitScript((settings) => {
     localStorage.clear();
     localStorage.setItem('crownless_settings', JSON.stringify(settings));
-  }, { ...SETTINGS, ...ART, sharpness: 'balanced' });
+    if (settings.bake) localStorage.setItem('crownless_bench_bake', '1');
+  }, { ...SETTINGS, ...ART, sharpness: 'balanced', bake: process.argv.includes('--bake') });
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   await waitMode(page, 'title');
   await page.locator('#primaryBtn').click();
@@ -126,7 +127,8 @@ async function surface(browser, profile, name, seconds) {
         const size = Number(n) || 40;
         CL.ui.changeMode('map');
         CL.combat.setActiveCap(size);
-        const LAND = { forest: [70, 80, 0], edge: [88.6, 76, 0], river: [110.5, 95, 0], hills: [25, 15, 0], marsh: [20, 158, 0], open: [160, 20, 0] }; // P15-02: `field-land-<spot>@<size>`
+        if (localStorage.getItem('crownless_bench_bake')) CL.tuning.set('field.bakeGround', true); // P15-04: `--bake`, the ground from baked tiles
+        const LAND = { forest: [70, 80, 0], edge: [88.6, 76, 0], river: [110.5, 95, 0], hills: [25, 15, 0], marsh: [20, 158, 0], open: [160, 20, 0], fort: [90, 80, -Math.PI / 2], village: [105, 72.5, Math.PI / 2] }; // P15-02: `field-land-<spot>@<size>`
         if (id === 'assault') CL.combat.startBattle(CL.assault.practice(size, 'attack'));
         else if (id.startsWith('land-')) {
           const [x, y, f] = LAND[id.slice(5)];

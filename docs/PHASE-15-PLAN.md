@@ -181,7 +181,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-04 · The field in the town look (L) — minor (art only)
+### P15-04 · The field in the town look (L) — minor (art only); ✅ Done
 
 **Outcome.**
 - With Places → Weathered, the whole field is drawn in the weathered town look (`js/art/story.js`'s palette and painters):
@@ -199,6 +199,34 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 **Tests.** The render-only proof: a forest-edge, a river and a fort-side fight played undrawn, drawn Weathered and drawn Original end the same. `art.spec.js`: each field kind in both settings, no image request. Performance against P15-00, desktop and phone 4×, within 10% or recorded for the owner.
 
 **Brief.** Start from `js/art/battle.js` (`ground`, `water`, `obstacle`), `js/art/story.js` (`PALETTES`, `masonry`, `wornTree`, `tree`, `bush`, `well`, `crate`, `barrel`, `building`, `tower`), `js/art/town.js`. Run `npm test`, lint, `art.spec.js`, `battle.spec.js`, `battle-zoom.spec.js`, `fields.spec.js`, the benchmark (port 8139).
+
+**Done (2026-12-22).**
+- **The town look:** `js/art/field.js` draws a field from the land with Places → Weathered, in the weathered palette and painters of `js/art/story.js`:
+  - grass in broad tonal bands under seeded tufts, dull flowers, worn earth and stones;
+  - tracks with a trodden middle, two ruts and puddles;
+  - rivers with cut mud banks, a grass lip, a deeper middle, stones in the shallows, reeds and a slow drifting current;
+  - fords paler and broken, with stepping stones; bridges in masonry, or timber for Hrothmark and the border;
+  - shade under the trees; rises lit from the towns' upper-left light; marsh pools with reeds; the coast's shore and foam;
+  - the field's edge as a hedgerow with gaps, broken where a road or the river leaves. The bounds do not change.
+- **Pieces:**
+  - **Trees and bushes:** the weathered `tree` (one broad tree in five a `wornTree`) and `bush`. Rocks are weathered stones.
+  - **Built pieces, from the town painters in the settlement's culture:** `masonry` walls and gatehouse, `tower` with the realm's banner, `building` houses, `well`, `fence`, `wagon`.
+  - **The finds:** each its own painter, with moss and lichen.
+  - Every piece is baked once per look and device scale, in its own pool.
+- **Places → Original** draws the same field in today's kit. The named fixed fields and sieges keep the kit in both settings.
+- **Not as planned:** the ground is painted in view each frame, not baked into tiles.
+  - On the 4× phone profile in headless Chromium (software drawing), copying the baked tiles cost more than painting the ground. With the browser's painting included, the ground took 54 ms a frame baked, against 30 ms painted and 23 ms in the kit.
+  - The tiles are kept behind Debug → Tuning → Battlefields "Bake the weathered ground into tiles", for the owner's phone, where a real GPU may reverse it.
+- **Cost:** on desktop all fields stay at 60 fps (draw 1.3–1.5 ms against 1.3).
+  - On the phone 4× profile, Weathered generated fields run at 27–31 fps (25.6 for a river at 150). Original runs at 35–40 and the fixed open field at 37.
+  - That is about 20% slower: over the 10% the plan allows, so recorded for the owner's phone check (`docs/PENDING-CHECKS.md`).
+- **Tests:**
+  - `tests/art-field.test.js`: the render-only proof (a forest-edge, a river and a fort-side fight end the same undrawn, drawn Weathered and drawn Original); every piece's painter; the ground painted, or baked once with the switch.
+  - `art.spec.js`: six kinds of field in both settings, the same field, their own grass, no image asked for.
+- **Screenshots:** both settings, desktop and phone, in `docs/graphics-demo/p15-04/` (local).
+- **Open:**
+  - The forest costs about 3 fps more than open land on the phone profile; the trees' baked size is the likeliest cause.
+  - The minimap and overview still use the kit's colours.
 
 ---
 

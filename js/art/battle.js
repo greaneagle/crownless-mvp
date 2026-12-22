@@ -426,7 +426,8 @@
   const lookName = (o) => (typeof o.look === 'string' ? o.look : 'rock');
 
   /** The field under everyone, in view: grass, its soft patches, rises, water, a courtyard, decor. */
-  function ground(ctx, m, v, t) {
+  function ground(ctx, m, v, t, k = 1) {
+    if (G.field?.ours(m)) return G.field.ground(ctx, m, v, t, k); // P15-04: a field from the land, in the town look
     const gr = m.ground || {};
     const seen = (x, y, r) => x + r > v.x && x - r < v.x + v.w && y + r > v.y && y - r < v.y + v.h;
     ctx.fillStyle = gr.forest ? '#86a466' : PAL.grass;
@@ -1179,7 +1180,7 @@
     if (g.hero) chars.push(g.hero);
     track(B, chars, reduced, busy);
     B.heroFoe = heroFoe(g);
-    ground(ctx, g.battleMap, v, t);
+    ground(ctx, g.battleMap, v, t, k);
     siegeworks(ctx, g, seen);
     for (const p of B.dust) {
       ctx.globalAlpha = 0.35 * (1 - p.t / 0.7);
@@ -1196,10 +1197,11 @@
     for (const u of chars) if (u.alive && seen(u.x, u.y, 80)) scene.push([u.y, u]);
     for (const o of g.battleMap?.obstacles || []) if (seen(o.x + (o.w || 0) / 2, o.y + (o.h || 0) / 2, 120 + Math.max(o.w || 0, o.h || 0))) scene.push([baseOf(o), o]);
     scene.sort((p, q) => p[0] - q[0]);
+    const townLook = Boolean(G.field?.ours(g.battleMap)); // P15-04: the field's pieces in the town look
     for (const [, x] of scene) {
       if (x.drillTarget) drillTarget(ctx, x);
       else if (x.team) unit(ctx, x, t, k, reduced);
-      else obstacle(ctx, x, t, g);
+      else if (!(townLook && G.field.obstacle(ctx, x, t, g, k))) obstacle(ctx, x, t, g);
     }
     aimRings(ctx, g);
     flags(ctx, g, seen); // P11-13: the divisions' flags: each order's state, frayed when broken
