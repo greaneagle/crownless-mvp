@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.16.0 (P15-04; the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| P15-04 · On your phone, fight on a few fields from the land (open country, a forest's edge, a river, a village) in Places → Weathered, then the same in Original; then Debug → Tuning → Battlefields → "Bake the weathered ground into tiles" on, and once more (about 15 min) | Weathered looks like the towns and reads on the phone; it stays smooth (the headless phone profile was about 20% slower than Original: is your phone?); with the bake on, is it smoother or worse? Original is the classic look. |
+
 **For 8.15.0 (P15-03; the owner's checks at the end):**
 
 | Run | What to look for |

@@ -181,7 +181,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-04 · The field in the town look (L) — minor (art only); ✅ Done
+### P15-04 · The field in the town look (L) — 8.16.0; ✅ Done in 8.16.0
 
 **Outcome.**
 - With Places → Weathered, the whole field is drawn in the weathered town look (`js/art/story.js`'s palette and painters):

@@ -1,3 +1,10 @@
+## v8.16.0 — The field in the town look (P15-04) · 2026-12-22
+
+### Changed
+- Battlefields built from the land are drawn in the weathered look of the towns (Settings → Places → Weathered): dry grass in broad bands, worn tracks with ruts and puddles, rivers with muddy banks, reeds and stones in the shallows, fords and stone or timber bridges, shade under the trees, hedgerows at the field's edge, and forts, houses, walls and wells built in their kingdom's style. Places → Original keeps the classic battle look.
+### Under the hood
+- Debug → Tuning → Battlefields: "Bake the weathered ground into tiles", to compare on a phone.
+
 ## v8.15.0 — What people built, and the rare finds (P15-03) · 2026-12-22
 
 ### New

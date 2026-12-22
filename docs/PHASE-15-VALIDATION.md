@@ -132,3 +132,20 @@ What it says for Phase 15:
 - Rare finds over 5,000 open fields: within 2 points of the setting (1 in 6).
 - Fightable: 2,000 random sites at 40, 100 and 200 and Small, all pass.
 - `parity.js 30 --land`: 13, 10, 14, 7 and −4 over the odds, as P15-02.
+
+## P15-04: the field in the town look (8.16.0, 2026-12-22)
+
+`node scripts/bench-browser.js 8 --surfaces field-land-<spot>@40,… --profiles desktop,phone4x` (Weathered, the default). fps · draw ms · field ms:
+
+| Field | Desktop | Phone 4× | Phone 4×, Original |
+|---|---|---|---|
+| open_country (fixed, the kit) | 60 · 1.28 · 0.38 | 37.4 · 6.12 · 1.89 | — |
+| land open | 60 · 1.38 · 0.43 | 31.3 · 6.82 · 2.61 | 39.6 · 4.71 · 1.73 |
+| land forest | 60 · 1.42 · 0.44 | 27.1 · 6.88 · 2.57 | 35.5 · 5.20 · 1.86 |
+| land edge | 60 · 1.37 · 0.41 | 30.9 · 6.69 · 2.29 | — |
+| land river | 60 · 1.43 · 0.51 | 31.3 · 7.37 · 2.71 | 40.5 · 4.75 · 1.87 |
+| land marsh | 60 · 1.50 · 0.50 | 27.6 · 7.58 · 2.75 | — |
+| land village | 60 · 1.31 · 0.47 | 30.5 · 7.16 · 2.47 | — |
+| land river @150 | 60 · 1.18 · 0.53 | 25.6 · 6.10 · 2.72 | — |
+
+With the ground baked into tiles (`--bake`): land open 23.9 fps, land forest 21.5 fps on the phone 4× profile. With the browser's painting forced inside the timing, the ground costs 54 ms a frame baked, 30 ms painted, 23 ms in the kit (land open, phone 4×). So painting is the default.
