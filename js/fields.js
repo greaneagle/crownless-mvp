@@ -13,6 +13,11 @@
  *   marsh   pools that slow (`slow` ellipses) with reeds round them
  *   road    a track along the road's line: open ground, nothing placed on it
  *   coast   the sea along an edge the land meets it, beyond the field's bounds
+ *   built   (P15-03) a settlement within reach stands along the edge on its side: a fort's curtain wall
+ *           and towers, a town's wall and gatehouse or its outer houses and gardens, a village's houses,
+ *           fences, haystack, well and cart, in its culture; a bridge is a span with low parapets
+ *   finds   (P15-03, D-P15e) on open fields, about one in six (Debug-tunable): one or two of a lone tree,
+ *           statue, wayside shrine, broken cart, standing stone, old well, cairn or stub of ruined wall
  *
  * Today's rules only (D-P15d): obstacles, `slow`, `high`, bounds and clear spawns. The generator draws
  * from its own stream (the seed), never the campaign's, so the same fight builds the same field.
@@ -36,6 +41,35 @@
     maxRises: 6,
     openFloor: 0.7, // the share of the field a rider can stand on, at least
   };
+  /** P15-03 (D-P15e, provisional): the share of open fields with a rare find or two. */
+  const FINDS = { rate: 1 / 6, second: 0.3 };
+  CL.tuning?.register('field.finds', { group: 'Battlefields', label: 'Open fields with a rare find', unit: 'share', help: 'P15-03: how often an open field has one or two rare finds (a lone tree, a statue, a shrine, a broken cart, a standing stone, an old well, a cairn, a ruined wall).', default: Math.round(FINDS.rate * 100) / 100, min: 0, max: 1, step: 0.01, kind: 'number' });
+  /** The finds, each an obstacle shape and a look name (P15-04 paints them; until then the plain kit). */
+  const FIND_KINDS = {
+    lone_tree: { shape: 'circle', r: 26, blocksArrows: true, look: 'tree' },
+    statue: { shape: 'circle', r: 16, blocksArrows: true, look: 'statue' },
+    shrine: { shape: 'rect', w: 34, h: 26, blocksArrows: true, look: 'shrine' },
+    broken_cart: { shape: 'rect', w: 66, h: 30, blocksArrows: false, look: 'broken_cart' },
+    standing_stone: { shape: 'circle', r: 13, blocksArrows: true, look: 'standing_stone' },
+    old_well: { shape: 'circle', r: 16, blocksArrows: false, look: 'well' },
+    cairn: { shape: 'circle', r: 15, blocksArrows: false, look: 'cairn' },
+    ruin: { shape: 'rect', w: 92, h: 22, blocksArrows: true, look: 'ruin' },
+  };
+  /**
+   * The rare finds of a field (D-P15e): none unless it is open country and its own draw says so, then one
+   * or two kinds. From a stream of the seed's own, so no other layer changes them.
+   * @param {number} seed @param {string} kind the field's kind @returns {string[]}
+   */
+  function findsFor(seed, kind) {
+    if (kind !== 'open') return [];
+    const r = CL.arena.mulberry((seed ^ 0x5eed_f1d5) >>> 0);
+    if (r() >= (CL.tuning?.get('field.finds') ?? FINDS.rate)) return [];
+    const names = Object.keys(FIND_KINDS);
+    const first = names[Math.floor(r() * names.length)];
+    if (r() >= FINDS.second) return [first];
+    const rest = names.filter((n) => n !== first);
+    return [first, rest[Math.floor(r() * rest.length)]];
+  }
   const FOOT = 12; // a unit's footprint (js/units.js)
   const HORSE = 20;
 
@@ -327,6 +361,21 @@
       slow.push({ kind: 'river', line: river.line, hw: river.hw, box, factor: A.FORD_SLOW, clear: river.crossings.map((c) => c.strip) });
       streams.push({ line: river.line, hw: river.hw, crossings: river.crossings.map((c) => ({ kind: c.kind, ...c.strip })) });
     }
+    // P15-03: a bridge is a span with low parapets along both sides of its strip (they stop feet, not arrows).
+    /** @type {any[]} the built pieces: a bridge's parapets, a settlement's edge */
+    const built = [];
+    for (const c of river?.crossings || []) {
+      if (c.kind !== 'bridge') continue;
+      const { x1, y1, x2, y2, r } = c.strip;
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const [nx, ny] = [-(y2 - y1) / len, (x2 - x1) / len];
+      const side = r - 8;
+      for (const sgn of [-1, 1])
+        for (let d = 8; d <= len - 8; d += 16) {
+          const [x, y] = [x1 + ((x2 - x1) * d) / len + nx * side * sgn, y1 + ((y2 - y1) * d) / len + ny * side * sgn];
+          built.push({ shape: 'circle', x: Math.round(x), y: Math.round(y), r: 7, blocksArrows: false, look: 'parapet', bridge: true });
+        }
+    }
 
     // ---- Hills: rises where the land has hills, at the map's knolls, and under the company on a hill ----
     const high = [];
@@ -376,6 +425,95 @@
       keep((x, y, pad) => ((x - p.x) / (p.rx + 24 + pad)) ** 2 + ((y - p.y) / (p.ry + 24 + pad)) ** 2 < 1);
     }
 
+    // ---- Built: a settlement within reach stands along the edge on its side (P15-03) ----
+    const place = site.settlement && !site.siege ? site.settlement : null;
+    let edge = null;
+    if (place && ['fort', 'town', 'village'].includes(place.type)) edge = settle(place);
+    function settle(st) {
+      const top = st.side === 'left' || ((st.side === 'ahead' || st.side === 'behind') && st.v < 0);
+      if (sea.some((q) => (top ? q.y === 0 && q.w === W : q.w === W && q.y > 0))) return null; // the sea is on that side
+      const band = Math.round((small ? 0.17 : 0.16) * H);
+      const y0 = top ? 10 : bounds.maxY - band;
+      const y1 = top ? bounds.minY + band : H - 10;
+      const span = Math.round(W * (small ? 0.6 : 0.42));
+      let want;
+      if (st.side === 'ahead') want = W - 10 - span;
+      else if (st.side === 'behind') want = 10;
+      else want = Math.round(((st.u + 1) / 2) * W - span / 2);
+      // Where the river or a road takes the stretch it would stand on, it slides along the edge to the
+      // stretch where most of it fits (the same draws each try, so the field is still the seed's).
+      const clamp = (x) => Math.max(10, Math.min(W - 10 - span, Math.round(x)));
+      const tries = [...new Set([0, -0.25, 0.25, -0.5, 0.5].map((d) => clamp(want + d * W)))];
+      const seedOf = Math.floor(rand() * 4294967296);
+      let best = null;
+      for (const x0 of tries) {
+        const got = layout(x0, CL.arena.mulberry(seedOf));
+        if (!best || got.pieces.length > best.pieces.length) best = got;
+      }
+      if (!best.pieces.length) return null;
+      built.push(...best.pieces);
+      decor.push(...best.decor);
+      const plot = { x0: best.x0, x1: best.x0 + span, y0, y1, top, type: st.type, culture: st.culture, id: st.id, name: st.name };
+      keep((x, y, pad) => x > plot.x0 - pad && x < plot.x1 + pad && y > plot.y0 - pad && y < plot.y1 + pad);
+      return plot;
+
+      /** The settlement's pieces on the stretch from x0. */
+      function layout(x0, rand) {
+      const pieces = [];
+      const extra = [];
+      const fits = (o) => {
+        const [cx, cy, hx, hy] = o.shape === 'circle' ? [o.x, o.y, o.r, o.r] : [o.x + o.w / 2, o.y + o.h / 2, o.w / 2, o.h / 2];
+        if (cx - hx < 0 || cx + hx > W || cy - hy < 0 || cy + hy > H) return false;
+        if (keepClear.some((q) => Math.hypot(Math.max(Math.abs(cx - q.x) - hx, 0), Math.max(Math.abs(cy - q.y) - hy, 0)) < q.r + 10)) return false;
+        if (cx + hx > enemies.x0 - 30 && cx - hx < enemies.x1 + 30 && cy + hy > enemies.y0 - 30 && cy - hy < enemies.y1 + 30) return false;
+        if (tracks.some((t) => lineDist(cx, cy, t.line) < t.hw + Math.max(hx, hy) * 0.8)) return false;
+        if (river && lineDist(cx, cy, river.line) < river.hw + Math.max(hx, hy) + 10) return false;
+        return true;
+      };
+      const add = (o) => {
+        if (!fits(o)) return false;
+        pieces.push({ ...o, culture: st.culture, realm: st.realm, settlement: st.id });
+        return true;
+      };
+      const foot = top ? 40 : H - 40; // the wall's line, along the field's edge
+      const rnd = (a, b) => a + rand() * (b - a);
+      if (st.type === 'fort' || (st.type === 'town' && rand() < 0.5)) {
+        // A fort's curtain wall and towers; a town's lower wall and its gatehouse.
+        const fort = st.type === 'fort';
+        const h = fort ? 30 : 24;
+        const wy = top ? foot : foot - h;
+        const [a, b] = [x0 + 40, x0 + span - 40];
+        const gate = fort ? null : Math.round((a + b) / 2);
+        const pieces = gate ? [[a, gate - 50], [gate + 50, b]] : [[a, b]];
+        for (const [p, q] of pieces) for (let x = p; x < q; x += 240) add({ shape: 'rect', x: Math.round(x), y: wy, w: Math.round(Math.min(240, q - x)), h, blocksArrows: true, look: fort ? 'curtain' : 'townwall' });
+        if (gate) add({ shape: 'rect', x: gate - 50, y: top ? wy - 6 : wy - 30, w: 100, h: h + 36, blocksArrows: true, look: 'gatehouse' });
+        const towers = fort ? [a, b, ...(span > 700 ? [Math.round((a + b) / 2)] : [])] : [];
+        for (const x of towers) add({ shape: 'circle', x, y: top ? 50 : H - 50, r: 36, blocksArrows: true, look: 'tower' });
+      } else {
+        // A town's outer houses and gardens, or a village's houses, fences, haystack, well and cart.
+        const town = st.type === 'town';
+        const [hw, hh] = town ? [118, 92] : [96, 78];
+        const n = town ? 4 + Math.floor(rand() * 2) : 3 + Math.floor(rand() * 2);
+        let x = x0 + rnd(20, 70);
+        for (let i = 0; i < n && x + hw < x0 + span; i++) {
+          const y = top ? y0 + rnd(0, 20) : y1 - hh - rnd(0, 20);
+          add({ shape: 'rect', x: Math.round(x), y: Math.round(y), w: hw, h: hh, blocksArrows: true, look: 'house', seed: i });
+          const fx = x + hw + 12;
+          if (rand() < 0.6) add({ shape: 'rect', x: Math.round(fx), y: Math.round(top ? y + hh - 10 : y + hh - 10), w: 70, h: 10, blocksArrows: false, look: 'fence' });
+          if (town && rand() < 0.7) extra.push(['garden', Math.round(fx), Math.round(top ? y + hh + 6 : y - 46), 70, 40]);
+          x += hw + rnd(60, 110);
+        }
+        if (!town) {
+          const yy = top ? y1 - 30 : y0 + 30;
+          add({ shape: 'circle', x: Math.round(x0 + span * rnd(0.2, 0.4)), y: Math.round(yy), r: 22, blocksArrows: false, look: 'haystack' });
+          add({ shape: 'circle', x: Math.round(x0 + span * rnd(0.5, 0.65)), y: Math.round(yy), r: 16, blocksArrows: false, look: 'well' });
+          add({ shape: 'rect', x: Math.round(x0 + span * rnd(0.72, 0.85)), y: Math.round(yy - 15), w: 62, h: 30, blocksArrows: false, look: 'cart' });
+        }
+      }
+      return { x0, pieces, decor: extra };
+      }
+    }
+
     // ---- Forest: a clearing in its middle when the fight is inside it ----
     const midForest = forestD(0, 0) >= 0.5;
     if (midForest) {
@@ -386,8 +524,9 @@
     // ---- Obstacles ----
     const total = grid.length * grid[0].length;
     const share = (kind) => (site.counts?.[kind] || 0) / total;
-    const obstacles = [];
+    const obstacles = [...built];
     const near = buckets(120);
+    for (const o of built) near.add(o.shape === 'rect' ? { x: o.x + o.w / 2, y: o.y + o.h / 2 } : o);
     const put = (o, gap) => {
       if (o.x < 60 || o.x > W - 60 || o.y < 90 || o.y > H - 70) return false;
       if (o.x < bounds.minX + 10 || o.x > bounds.maxX - 10 || o.y < bounds.minY + 10 || o.y > bounds.maxY - 10) return false;
@@ -434,6 +573,24 @@
     scatter(Math.round(area * 1.0), (x, y) => ({ shape: 'circle', x, y, r: 14, blocksArrows: false, look: 'bush', seed: Math.floor(rand() * 3) }), 60, openAt);
     if (site.counts?.mountain) scatter(Math.round(area * 3 * share('mountain')), (x, y) => ({ shape: 'circle', x, y, r: 15, blocksArrows: false, look: 'rock' }), 70, (x, y) => mountD(fu(x), fv(y)) > 0.4);
 
+    // ---- Rare finds on open fields (P15-03, D-P15e): never on a spawn, a road or the water ----
+    const named = nameOf(site, river, small);
+    const finds = [];
+    for (const f of findsFor(seed, named.kind)) {
+      const spec = FIND_KINDS[f];
+      const fr = CL.arena.mulberry((seed ^ CL.site.hash(f)) >>> 0);
+      for (let t = 0; t < 40; t++) {
+        const [cx, cy] = [Math.round(W * (0.3 + fr() * 0.4)), Math.round(H * (0.2 + fr() * 0.6))];
+        const o = spec.shape === 'rect' ? { ...spec, x: cx - spec.w / 2, y: cy - spec.h / 2 } : { ...spec, x: cx, y: cy };
+        const reach = spec.shape === 'rect' ? Math.max(spec.w, spec.h) / 2 : spec.r;
+        if (isOpen(cx, cy, reach + 30) || near.near(cx, cy, reach + 80)) continue;
+        obstacles.push({ ...o, find: f, seed: Math.floor(fr() * 997) });
+        near.add({ x: cx, y: cy });
+        finds.push(f);
+        break;
+      }
+    }
+
     // ---- Ground and decor ----
     const tint = share('marsh') >= 0.3 ? 'marsh' : share('mountain') >= 0.3 ? 'rough' : share('hills') >= 0.3 ? 'heath' : null;
     const forested = share('forest') >= 0.4;
@@ -452,11 +609,11 @@
       decor.push(kind === 'ferns' || kind === 'leaves' ? [kind, x, y, 40, 31] : [kind, x, y, 52, 56]);
     }
 
-    const { kind, name } = nameOf(site, river, small);
+    const { kind, name } = named;
     const map = {
       id: `land_${kind}`,
       name,
-      land: { kind, seed: seed >>> 0, small, scale, settlement: site.settlement || null },
+      land: { kind, seed: seed >>> 0, small, scale, settlement: site.settlement || null, edge, finds },
       small: null,
       tileset: '16x16',
       ground: { base: forested ? '#4f7140' : '#71904e', forest: forested || undefined, tint, patches, rises: high, streams, tracks, pools, sea },
@@ -541,9 +698,18 @@
     const b = map.bounds;
     const hit = (o, x, y, pad) => (o.shape === 'circle' ? Math.hypot(x - o.x, y - o.y) < o.r + pad : x > o.x - pad && x < o.x + o.w + pad && y > o.y - pad && y < o.y + o.h + pad);
     if (map.obstacles.some((o) => hit(o, hero.x, hero.y, 40))) problems.push('hero spawn blocked');
-    if (map.obstacles.some((o) => o.shape === 'circle' && o.x + o.r > enemies.x0 && o.x - o.r < enemies.x1 && o.y + o.r > enemies.y0 && o.y - o.r < enemies.y1)) problems.push('enemy spawn blocked');
+    const box = (o) => (o.shape === 'circle' ? [o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r] : [o.x, o.y, o.x + o.w, o.y + o.h]);
+    if (map.obstacles.some((o) => {
+      const [x0, y0, x1, y1] = box(o);
+      return x1 > enemies.x0 && x0 < enemies.x1 && y1 > enemies.y0 && y0 < enemies.y1;
+    }))
+      problems.push('enemy spawn blocked');
     if (hero.x < b.minX || hero.x > b.maxX || enemies.x1 > b.maxX || enemies.y0 < b.minY || enemies.y1 > b.maxY) problems.push('spawn outside bounds');
-    if (map.obstacles.some((o) => o.x < 0 || o.y < 0 || o.x > map.width || o.y > map.height)) problems.push('obstacle outside the field');
+    if (map.obstacles.some((o) => {
+      const [x0, y0, x1, y1] = box(o);
+      return x0 < 0 || y0 < 0 || x1 > map.width || y1 > map.height;
+    }))
+      problems.push('obstacle outside the field');
     const ex = (enemies.x0 + enemies.x1) / 2;
     const ey = (enemies.y0 + enemies.y1) / 2;
     if (!reaches(standable(map, FOOT, cell), hero.x, hero.y, ex, ey)) problems.push('no way through on foot');
@@ -564,7 +730,11 @@
       const ex = (enemies.x0 + enemies.x1) / 2;
       const ey = (enemies.y0 + enemies.y1) / 2;
       const lane = 90 + pass * 90;
-      map.obstacles = map.obstacles.filter((o) => segDist(o.x, o.y, hero.x, hero.y, ex, ey) > lane && Math.hypot(o.x - hero.x, o.y - hero.y) > (o.r || 30) + 50);
+      const mid = (o) => (o.shape === 'rect' ? [o.x + o.w / 2, o.y + o.h / 2] : [o.x, o.y]);
+      map.obstacles = map.obstacles.filter((o) => {
+        const [x, y] = mid(o);
+        return segDist(x, y, hero.x, hero.y, ex, ey) > lane && Math.hypot(x - hero.x, y - hero.y) > (o.r || 30) + 50;
+      });
     }
     return map;
   }
@@ -598,5 +768,5 @@
     return CL.arena.mapFor(def?.map || 'open_country');
   }
 
-  Object.assign(CL.arena, { LAND, fromSite, forEncounter, check, fixed, lineDist, segDist });
+  Object.assign(CL.arena, { LAND, FINDS, FIND_KINDS, findsFor, fromSite, forEncounter, check, fixed, lineDist, segDist });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -73,9 +73,11 @@ for (const id of ['forest_wilds', 'open_country', 'river_ford', 'hill_slopes']) 
 // …and each whole, as the battle's overview (MAP) shows it.
 for (const id of ['forest_wilds', 'open_country', 'river_ford', 'hill_slopes']) SCENES[`field-${id}-overview`] = new Function('CL', `fieldOn(CL, '${id}'); CL.game.overview = true;`);
 // P15-02: fields from the land, at spots on the real map (tests/arena-site.test.js's), whole and at 40.
-const LAND_SPOTS = { forest: [70, 80, 0], edge: [88.6, 76, 0], river: [110.5, 95, 0], riverbank: [110.5, 95, Math.PI / 2], ford: [106.5, 164, 0], hills: [25, 15, 0], mountain: [100, 42, 0], marsh: [20, 158, 0], coast: [349, 100, 0], open: [160, 20, 0] };
+const LAND_SPOTS = { forest: [70, 80, 0], edge: [88.6, 76, 0], river: [110.5, 95, 0], riverbank: [110.5, 95, Math.PI / 2], ford: [106.5, 164, 0], hills: [25, 15, 0], mountain: [100, 42, 0], marsh: [20, 158, 0], coast: [349, 100, 0], open: [160, 20, 0], fort: [90, 80, -Math.PI / 2], town: [98, 105, -Math.PI / 2], village: [105, 72.5, Math.PI / 2], bridge: [273.6, 141, -Math.PI / 2], finds: [160, 20, 0, 1] };
 for (const id of Object.keys(LAND_SPOTS)) {
   SCENES[`land-${id}`] = new Function('CL', `landOn(CL, ${JSON.stringify(LAND_SPOTS[id])})`);
+  // P15-03: the hero beside what was built at the edge, or beside the finds (test setup: the camera follows the hero).
+  SCENES[`land-${id}-near`] = new Function('CL', `landOn(CL, ${JSON.stringify(LAND_SPOTS[id])}); const m = CL.game.battleMap; const e = m.land.edge; const f = m.obstacles.find((o) => o.find || o.bridge); if (e) Object.assign(CL.game.hero, { x: (e.x0 + e.x1) / 2, y: e.top ? 250 : m.height - 250 }); else if (f) Object.assign(CL.game.hero, { x: f.x - 120, y: f.y + 60 }); for (const grp of ['infantry', 'archer', 'cavalry']) CL.game.orders[grp] = 'hold';`);
   SCENES[`land-${id}-overview`] = new Function('CL', `landOn(CL, ${JSON.stringify(LAND_SPOTS[id])}); CL.game.overview = true;`);
 }
 
@@ -118,10 +120,10 @@ function fieldOn(CL, id, size = 40) {
   CL.game.godMode = true;
   for (const grp of ['infantry', 'archer', 'cavalry']) CL.game.orders[grp] = 'charge';
 }
-function landOn(CL, [x, y, facing], size = 40) {
+function landOn(CL, [x, y, facing, seed = 5], size = 40) {
   CL.combat.setActiveCap(size);
   const def = CL.debugTools.benchDef(size, { reserve: 0 });
-  CL.combat.startBattle({ ...def, mapDef: CL.arena.fromSite(CL.site.at(x, y, facing), 5, size) });
+  CL.combat.startBattle({ ...def, mapDef: CL.arena.fromSite(CL.site.at(x, y, facing), seed, size) });
   CL.game.godMode = true;
   for (const grp of ['infantry', 'archer', 'cavalry']) CL.game.orders[grp] = 'charge';
 }
