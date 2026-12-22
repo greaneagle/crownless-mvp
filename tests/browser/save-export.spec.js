@@ -3,7 +3,7 @@
 // file is refused with its reason and the game is untouched; Restore brings back the game from before
 // the import (W-00).
 const fs = require('node:fs');
-const { test, expect, open, waitMode, game, press, newGame, fixtureText, fixtureExpect } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, fixtureText, fixtureExpect, pressTown } = require('./helpers');
 
 const FIXTURE = ['saves-4.2', 'story-played.json']; // a save of this world's edition (P10-02)
 // P13-04: its Charter Fragment is now the Sealed Letter (old saves are ignored, D-P10g; this tests Import).
@@ -20,7 +20,7 @@ function saveText() {
 }
 
 async function openSaves(page) {
-  await press(page, '#savesBtn');
+  await pressTown(page, '#savesBtn');
   await waitMode(page, 'saves');
 }
 
@@ -33,7 +33,7 @@ async function importFile(page, name, text) {
 test('Save now writes the game to the browser storage', async ({ page }) => {
   await open(page);
   await newGame(page, { name: 'Saver' });
-  await press(page, '#restBtn'); // change something worth saving
+  await pressTown(page, '#restBtn'); // change something worth saving
   const day = await game(page, (CL) => CL.campaign.day);
   await openSaves(page);
   await page.evaluate(() => localStorage.removeItem('crownless_save'));

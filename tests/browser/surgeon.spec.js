@@ -1,12 +1,12 @@
 // P7-01: hiring a surgeon and buying medicine on the Accounts screen, by real input, at desktop and
 // phone size. (Triage itself is checked in tests/surgeon.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, debug, expectLayoutSound } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, debug, expectLayoutSound, pressTown, openTownPanel } = require('./helpers');
 
 test('Accounts: hire a surgeon in Stonebridge, buy medicine, and set the quartermaster to keep some', async ({ page }) => {
   await open(page);
   await newGame(page);
   await debug(page, '[data-cheat="gold"][data-n="1000"]');
-  await press(page, '#accountsBtn');
+  await pressTown(page, '#accountsBtn');
   await waitMode(page, 'accounts');
   const screen = page.locator('#accountsScreen');
   await press(page, screen.locator('button', { hasText: 'Hire a surgeon' }));
@@ -32,5 +32,8 @@ test('Accounts: hire a surgeon in Stonebridge, buy medicine, and set the quarter
   await press(page, '#primaryBtn'); // Back
   await waitMode(page, 'settlement');
   // The town screen puts its services below the streets and contacts: the menu scrolls, on desktop too.
-  await expectLayoutSound(page, ['#accountsBtn', '#restBtn'], { scrolled: true });
+  await openTownPanel(page, 'business');
+  await expectLayoutSound(page, ['#accountsBtn']);
+  await openTownPanel(page, 'provisions');
+  await expectLayoutSound(page, ['#restBtn']);
 });

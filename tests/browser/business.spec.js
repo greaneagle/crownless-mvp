@@ -2,7 +2,7 @@
 // Oakford from the town screen, put crowns in, a week runs on payday on its own and its report is on the
 // card, the Accounts screen shows it too, and selling needs a second tap. (The rules, the ledger over 90
 // days, the owner's law and saves are in tests/business.test.js.)
-const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown, openTownPanel } = require('./helpers');
 
 test('Mill: buy it at Oakford, fund it, a week runs on its own, and sell it from the Accounts screen', async ({ page }) => {
   await open(page);
@@ -16,6 +16,7 @@ test('Mill: buy it at Oakford, fund it, a week runs on its own, and sell it from
     CL.ui.refreshRoster();
   });
   const card = page.locator('#businessHere .mill');
+  await openTownPanel(page, 'events');
   await card.scrollIntoViewIfNeeded();
   await expect(card).toHaveAttribute('data-mill', 'forSale');
   await expect(card).toContainText('A mill for sale · 300 crowns');
@@ -42,7 +43,7 @@ test('Mill: buy it at Oakford, fund it, a week runs on its own, and sell it from
   await expect(card.locator('.millLog li').first()).toContainText(/^Day \d+: .*[Ww]age 6.*\. Week [+−]\d+ crowns\./); // a bad week's report starts with its wage
   await expect(card).toContainText(/It has earned back \d+ of its 300 crowns; at this pace it (pays for itself in about \d+ weeks?|would not pay for itself at these prices)\./); // P12-18
   // The Accounts screen shows the same mill, and selling asks twice.
-  await press(page, '#accountsBtn');
+  await pressTown(page, '#accountsBtn');
   await waitMode(page, 'accounts');
   const acct = page.locator('#accountsScreen .mill');
   await expect(acct).toContainText('Your mill at Oakford');
@@ -71,6 +72,7 @@ test('Mill: a Hostile owner’s warning is on the card', async ({ page }) => {
     CL.ui.refreshRoster();
   });
   const card = page.locator('#businessHere .mill');
+  await openTownPanel(page, 'events');
   await card.scrollIntoViewIfNeeded();
   await expect(card.locator('.warn')).toHaveText(/^.+ will seize it on day \d+ unless you sell it or mend relations first\.$/);
   await expect(card.locator('#millFund')).toBeEnabled();
@@ -79,7 +81,7 @@ test('Mill: a Hostile owner’s warning is on the card', async ({ page }) => {
 test('P12-18: the market says where each good is usually dear, a short ride away', async ({ page }) => {
   await open(page);
   await newGame(page);
-  await press(page, '#tradeBtn');
+  await pressTown(page, '#tradeBtn');
   await waitMode(page, 'trade');
   const hints = page.locator('#tradeGoods .tradeDear');
   expect(await hints.count()).toBeGreaterThan(0);

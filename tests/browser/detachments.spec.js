@@ -1,6 +1,6 @@
 // P7-05: sending a patrol from the Detachments screen and calling it back, by real input, at desktop
 // and phone size. (The rules are checked in tests/detachments.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, debug } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, debug, pressTown } = require('./helpers');
 
 test('Detachments: choose a captain and soldiers, send them, send a courier after them', async ({ page }) => {
   await open(page);
@@ -16,7 +16,7 @@ test('Detachments: choose a captain and soldiers, send them, send a courier afte
     CL.ui.refreshRoster();
     return g.name;
   });
-  await press(page, '#detachBtn');
+  await pressTown(page, '#detachBtn');
   await waitMode(page, 'detachments');
   const screen = page.locator('#detachScreen');
   // P12-20: the captain's standing on the choice.
@@ -52,7 +52,7 @@ test('P12-20: with nobody fit to captain, the screen names who is closest and wh
     CL.ui.refreshRoster();
     return g.name;
   });
-  await press(page, '#detachBtn');
+  await pressTown(page, '#detachBtn');
   await waitMode(page, 'detachments');
   await expect(page.locator('#detachScreen .nearestCaptain')).toHaveText(`Closest: ${name}, Guard, 7 battles. Can captain a patrol after 3 more battles.`);
 });

@@ -866,7 +866,7 @@
     const g = CL.game;
     ctx.setTransform(backing, 0, 0, backing, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    if (g.town && ['town', 'talk', 'trade', 'contracts', 'saves', 'character', 'settlement', 'journal', 'ending'].includes(g.mode)) {
+    if (!g.menuBattle && g.town && ['town', 'talk', 'trade', 'contracts', 'saves', 'character', 'settlement', 'journal', 'ending'].includes(g.mode)) {
       drawTown();
       if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';
       return;
@@ -875,7 +875,7 @@
       drawPrepare(g);
       return;
     }
-    if ((g.mode !== 'battle' && g.mode !== 'result') || (g.mode === 'result' && g.result?.auto)) {
+    if ((!g.menuBattle && g.mode !== 'battle' && g.mode !== 'result') || (g.mode === 'result' && g.result?.auto)) {
       drawWorld();
       if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';
       return;

@@ -802,32 +802,18 @@ button,
   outline-offset: 2px;
 }
 
-/* The town overview puts the entrance and one update beside local contacts. */
-#stage[data-mode="settlement"] .modal {
-  width: min(94%, 960px);
-  text-align: left;
-  scroll-padding: calc(12px * var(--ui-scale));
-}
-#stage[data-mode="settlement"] #overlayTitle { margin-bottom: 8px; }
-.townGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  align-items: start;
-  gap: clamp(8px, 2vw, 24px);
-}
+/* Town surfaces and encounter priorities. */
 .townVisit, #peopleHere { display: grid; align-content: start; gap: 8px; }
-.townIntro, .townPriority, .townContacts, .townInformation > section {
+.townIntro, .townPriority, .townContacts {
   padding: calc(clamp(8px, 1.35vw, 16px) * var(--ui-scale));
   border: 1px solid var(--ui-edge);
   box-shadow: var(--ui-box);
 }
-.townIntro, .townContacts, .townInformation > section { background: var(--navy); }
+.townIntro, .townContacts { background: var(--navy); }
 .townPriority {
   background: linear-gradient(var(--ui-priority), var(--navy));
   border-color: var(--ui-frame);
 }
-.townIntro p { margin: 0 0 8px; }
-.townIntro p:last-child { margin: 0; }
 #prep h2, .talkServicesTitle {
   font-size: calc(clamp(14px, 1.7vw, 20px) * var(--ui-scale));
   margin: 0 0 6px;
@@ -843,8 +829,6 @@ button,
 #townExit { justify-content: flex-end; margin: 0; }
 #townExit #primaryBtn { background: var(--ui-header); color: var(--ink); border-color: var(--ui-edge); }
 #townExit #primaryBtn:hover:not(:disabled) { background: var(--ui-hover); }
-.townInformation > section { margin-top: 12px; }
-#prep .prepare, #prep #rosterSummary { justify-content: flex-start; margin-inline: 0; }
 .townContactList {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -857,9 +841,204 @@ button,
 .questCard.active .objective { color: var(--gold-hi); }
 .talkServicesTitle { border-top: 1px solid var(--ui-edge); padding-top: 8px; }
 
-@media (max-width: 740px) {
-  .townContactList button { padding: calc(4px * var(--ui-scale)) calc(7px * var(--ui-scale)); }
+/* The campaign dock lives below the screen's content and stays clear of the field controls. */
+#campaignDock {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  z-index: 8;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  max-width: calc(100% - 12px);
+  padding: 3px;
+  border: 1px solid var(--ui-frame);
+  background: var(--ui-header);
+  box-shadow: var(--ui-box);
+  pointer-events: auto;
 }
-@media (max-width: 530px) {
-  .townGrid { grid-template-columns: minmax(0, 1fr); }
+#campaignDock button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  min-height: calc(44px * var(--ui-grow));
+  min-width: calc(48px * var(--ui-grow));
+  padding: 2px clamp(4px, 1.3vw, 15px);
+  font-family: var(--ui-display);
+  font-size: calc(clamp(12px, 1.65vw, 19px) * var(--ui-scale));
+}
+#campaignDock [aria-current="page"] {
+  background: var(--gold);
+  color: var(--ui-on-gold);
+  border-color: var(--gold-hi);
+}
+#hud:has(#campaignDock:not(.hidden)) #overlay { bottom: calc(44px * var(--ui-grow) + 10px); }
+#hud:has(#campaignDock:not(.hidden)) #overlay::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(44px * var(--ui-grow) + 10px);
+  background: #0e1420d9;
+  pointer-events: none;
+}
+#hud:has(#campaignDock:not(.hidden)) #version { visibility: hidden; }
+#hud:has(#campaignDock:not(.hidden)) #mapZoom { bottom: calc(44px * var(--ui-grow) + 13px); }
+#stage[data-mode="map"]:has(#campaignDock:not(.hidden)) #tipCard {
+  bottom: calc(44px * var(--ui-grow) + 14px);
+  z-index: 9;
+}
+#hud:has(#campaignDock[data-battle="true"]:not(.hidden)) #touch { visibility: hidden; }
+
+#stage[data-mode="settlement"] #overlay > .modal {
+  display: flex;
+  width: min(96%, 1120px);
+  height: 96%;
+  max-height: 96%;
+  text-align: left;
+  padding: clamp(5px, 1.1vw, 14px);
+  overflow: hidden;
+}
+#stage[data-mode="settlement"] #prep { width: 100%; min-height: 0; }
+#stage[data-mode="settlement"] .townGrid {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(6px, 1.2vw, 16px);
+}
+.townVisit { grid-template-rows: minmax(0, 1fr) auto; gap: 6px; min-height: 0; }
+.townIntro {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+#townIllustration, .townIntro::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#townIllustration { object-fit: cover; object-position: center 45%; }
+.townIntro::after { content: ''; background: linear-gradient(transparent 35%, #0e1420ed); }
+#townHeroHeader {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  inset-inline: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 4px;
+  padding: clamp(6px, 1.2vw, 14px);
+}
+#stage[data-mode="settlement"] #townHeroHeader h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: calc(clamp(16px, 2.8vw, 38px) * var(--ui-scale));
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.townPriority {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 3px;
+  padding: clamp(5px, 1vw, 12px);
+}
+#prep .townPriority h2, #prep .townPriority p { margin: 0; }
+#prep .townPriority p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: calc(clamp(11px, 1.3vw, 16px) * var(--ui-scale));
+}
+#prep .townPriority button {
+  background: var(--gold);
+  color: var(--ui-on-gold);
+  border-color: var(--gold-hi);
+}
+.townContacts { align-self: start; padding: clamp(5px, 1vw, 14px); }
+#townContactHeader { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+#prep #townContactHeader h2 { margin: 0; }
+#townStatus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-block: 4px;
+  color: var(--ink-dim);
+  font-size: calc(clamp(10px, 1.3vw, 15px) * var(--ui-scale));
+}
+#townStatus .sumItem { white-space: normal; }
+#peopleHere { gap: 5px; }
+#townMoreBtn { justify-self: stretch; }
+#prep .townContactList button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: calc(48px * var(--ui-grow));
+  padding: 3px clamp(4px, .7vw, 8px);
+  line-height: 1.18;
+  font-size: calc(clamp(10px, 1.3vw, 16px) * var(--ui-scale));
+}
+#prep .contactPortrait { width: clamp(22px, 4vw, 44px); aspect-ratio: 1; flex: none; }
+#prep .townContactList small { font-size: .86em; }
+#prep .townContactList .contactService { color: var(--gold-hi); }
+
+#townDetails { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.townPageBar, .townPageSteps { display: flex; gap: 8px; align-items: center; }
+#prep .townPageBar h2 { margin: 0; }
+.townPageBody { flex: 1; min-height: 0; padding-top: 6px; }
+#prep .townInformation { margin: 0; }
+.townChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 6px;
+  margin-block: 6px;
+}
+.townChoices button { padding: 4px 6px; }
+.townInformation #townDescription p { margin: 4px 0; }
+.townPageSteps { margin-top: 5px; }
+.townPageSteps:empty { display: none; }
+.townEventPages { display: flex; flex-direction: column; height: 100%; }
+#townEventBody { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+#townEventBody [hidden] { display: none; }
+#townOtherPeople [hidden] { display: none !important; }
+#stage[data-mode="roster"] #sheet > :not(#sheetTroops) { display: none; }
+#stage:is([data-mode="hero"], [data-mode="company"]) .modal { width: min(90%, 640px); }
+.overviewCaptain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.overviewCaptain h2, .overviewCaptain p { margin: 2px 0; }
+.overviewPortrait { width: clamp(52px, 9vw, 92px); height: auto; }
+.overviewStats { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.overviewStats div { padding: 4px 7px; background: var(--navy); border: 1px solid var(--ui-edge); }
+.overviewStats dt { color: var(--ink-dim); }
+.overviewStats dd { margin: 0; font-weight: bold; color: var(--gold-hi); }
+
+@media (min-height: 550px) {
+  .townVisit { max-height: 540px; }
+}
+@media (max-height: 430px) {
+  #townStatus { flex-wrap: nowrap; gap: 2px 6px; font-size: calc(10px * var(--ui-scale)); }
+  #townStatus .sumItem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #townStatus .ico { margin-right: .18em; }
+  #peopleHere { gap: 3px; }
+  #prep .townContactList .contactService { display: none; }
+  #prep .townContactList .contactPortrait { width: 25px; }
+  #prep .townContacts button, #prep .townVisit button { padding: 2px 5px; }
+  #prep .townContactList b, #prep .townContactList small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+  }
+  #prep .townContactList .contactService { display: none; }
 }

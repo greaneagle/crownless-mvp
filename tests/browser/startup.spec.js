@@ -158,8 +158,8 @@ test('P10-04: choose your kingdom: six realms on the new-game screen; Ostrand be
   await expect(page.locator('#overlayTitle')).toHaveText('HARROWGATE');
   const s = await game(page, (CL) => ({ realm: CL.campaign.startRealm, at: CL.campaign.world.location, quest: CL.story.currentQuest()?.objective }));
   expect(s).toEqual({ realm: 'ostrand', at: 'harrowgate', quest: 'Take the sealed letter to Steward Liv in Harrowgate.' }); // P13-04: the plain start is the state after the rescue
-  await expect(page.locator('#peopleHere')).toContainText('Talk to Steward Liv');
-  await expect(page.locator('#peopleHere')).toContainText('Talk to Marshal Hakon');
+  await expect(page.locator('#townMainPeople').getByRole('button', { name: 'Talk to Steward Liv', exact: true })).toBeVisible();
+  await expect(page.locator('#townMainPeople').getByRole('button', { name: 'Talk to Marshal Hakon', exact: true })).toBeVisible();
 });
 
 test('P13-05: a new game opens on the rescue’s card, not the old guide steps; tips off still shows the story’s card', async ({ page }) => {

@@ -57,12 +57,15 @@
         else if (party.currentSettlement()) CL.town.enterPlace();
         else ui.changeMode('map');
       } else if (game.mode === 'create') CL.character.begin(ui.creatorChoices());
+      else if (['company', 'hero', 'roster'].includes(game.mode)) CL.menuNav.back();
       else if (game.mode === 'character') {
-        if (game.returnMode === 'map') ui.changeMode('map');
+        if (game.returnMode === 'hero') ui.changeMode('hero');
+        else if (game.returnMode === 'map') ui.changeMode('map');
         else CL.town.backToPlace();
       } else if (game.mode === 'trade' || game.mode === 'contracts' || game.mode === 'accounts') CL.town.backToPlace();
       else if (game.mode === 'detachments') {
-        if (game.returnMode === 'map') ui.changeMode('map');
+        if (game.returnMode === 'roster') ui.changeMode('roster');
+        else if (game.returnMode === 'map') ui.changeMode('map');
         else CL.town.backToPlace();
       }
       else if (game.mode === 'saves') {
@@ -105,12 +108,8 @@
     $('#partyBtn').onclick = ui.openSheet;
     $('#journalBtn').onclick = ui.openJournal;
     $('#placeJournalBtn').onclick = ui.openJournal;
-    $('#townCompanyBtn').onclick = () => {
-      ui.openSheet();
-      const troops = $('#sheetTroops');
-      troops.tabIndex = -1;
-      troops.focus();
-    };
+    $('#townCompanyBtn').onclick = () => CL.menuNav.go('company');
+    ui.bindTownMenu();
     $('#townMenuBtn').onclick = () => {
       game.placeMode = 'settlement';
       ui.changeMode('settlement');
@@ -132,6 +131,7 @@
       if (!CL.story.enlist(CL.campaign)) return;
       CL.save.write();
       ui.refreshRoster();
+      if (game.townPage === 'recruit' && game.townParent === 'home' && !CL.story.volunteers(CL.campaign, CL.campaign.world.location)?.left) ui.openTownPage('home');
     };
     for (const sel of ['#buyFoodA', '#buyFoodB']) {
       $(sel).onclick = (e) => {
@@ -246,21 +246,24 @@
     const g = CL.game;
     root.addEventListener('keydown', (e) => {
       // Let form fields (character name, debug selects) receive keys normally.
-      if (e.target.closest?.('input, select, textarea')) return;
+      if (e.defaultPrevented || e.target.closest?.('input, select, textarea')) return;
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('#campaignDock button, #overlay button, #overlay summary')) return;
       if (PREVENT_DEFAULT.includes(e.code)) e.preventDefault();
       if (e.code === 'F3') {
         e.preventDefault();
         CL.ui.toggleDebug();
         return;
       }
-      if (g.mode === 'battle' && (e.code === 'Tab' || e.code === 'KeyM')) {
+      if (g.mode === 'battle' && (!g.paused || e.code !== 'Tab') && (e.code === 'Tab' || e.code === 'KeyM')) {
         // Tactical overview (V2-06): hold Tab to look, or press M to toggle it.
         e.preventDefault();
         if (!e.repeat) CL.tactics.overview(g, e.code === 'Tab' ? true : undefined);
         return;
       }
       if (e.code === 'Escape') {
-        if (g.overview) CL.tactics.overview(g, false);
+        if (g.menuBattle || ['company', 'hero', 'roster'].includes(g.mode)) CL.menuNav.back();
+        else if (g.mode === 'settlement' && g.townPage && g.townPage !== 'home') $('#townPageBack').click();
+        else if (g.overview) CL.tactics.overview(g, false);
         else if (!$('#ordersPanel').classList.contains('hidden')) $('#ordersPanel').classList.add('hidden');
         else CL.ui.togglePause();
         return;

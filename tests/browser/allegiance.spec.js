@@ -1,7 +1,7 @@
 // P8-04: allegiance by real input at desktop and phone size: Service on the capital's notice board, with
 // the preview of what changes and what stays before the button; then the Realm screen's Allegiance
 // tab, and leaving with its preview. (The rules are in tests/allegiance.test.js.)
-const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown } = require('./helpers');
 
 async function fits(page, locator) {
   await locator.scrollIntoViewIfNeeded();
@@ -14,7 +14,7 @@ async function fits(page, locator) {
 test('Allegiance: take service at Stonebridge from its preview, then see it and leave it from the Realm screen', async ({ page }) => {
   await open(page);
   await newGame(page);
-  await press(page, '#contractsBtn');
+  await pressTown(page, '#contractsBtn');
   await waitMode(page, 'contracts');
   const serve = page.locator('#contractsScreen .allegianceCard[data-action="serve"]');
   await expect(serve.locator('h3')).toHaveText('Service with the Valedorn Crown');
@@ -31,7 +31,7 @@ test('Allegiance: take service at Stonebridge from its preview, then see it and 
   // The Realm screen's Allegiance tab (Journal → The Realms).
   await press(page, '#primaryBtn'); // back to Stonebridge
   await waitMode(page, 'settlement');
-  await press(page, '#placeJournalBtn');
+  await pressTown(page, '#placeJournalBtn');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -56,7 +56,7 @@ test('Allegiance: a vassal’s defection preview names the fief lost, the claim 
     Object.assign(c.allegiance, { kind: 'vassal', realm: 'valedorn', since: c.day, window: { start: c.day, days: 0 } });
     CL.realm.transfer(c, 'westholt_castle', { holder: 'player', willing: true });
   });
-  await press(page, '#placeJournalBtn');
+  await pressTown(page, '#placeJournalBtn');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');

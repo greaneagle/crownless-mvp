@@ -1,6 +1,6 @@
 // P9-B3: a company of 150 on the Party screen (grouped by troop, a group opened by a tap, how the limit
 // is made up) and on the Detachments screen (choosing by troop), by real input at desktop and phone size.
-const { test, expect, open, waitMode, game, press, newGame, toMap } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, pressTown } = require('./helpers');
 
 /** Test setup: a company of 150 of six troops, a Leadership and renown to lead them, and a veteran captain. */
 async function bigCompany(page) {
@@ -53,7 +53,7 @@ test('Detachments with a big company: soldiers chosen by troop, five at a time',
   await game(page, (CL) => {
     CL.campaign.world.location = 'stonebridge';
   });
-  await press(page, '#detachBtn');
+  await pressTown(page, '#detachBtn');
   await waitMode(page, 'detachments');
   const screen = page.locator('#detachScreen');
   const pick = screen.locator('.detachByTroop button', { hasText: 'Hunter +5' });

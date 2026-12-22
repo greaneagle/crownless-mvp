@@ -1,6 +1,6 @@
 // P13-12: a short adventure by real input, at desktop and phone size: the innkeeper's word of it, the
 // person in the village, the mark in the Journal, a fight whose scene opens by itself, and the end.
-const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown } = require('./helpers');
 const option = (page, re) => page.locator('#talkOptions button', { hasText: re });
 const inside = async (page, loc) => {
   const b = await loc.boundingBox();
@@ -34,14 +34,14 @@ test('Someone Answers: heard of in Harrowgate, taken in Thornby, fought for at t
   await expect(page.locator('#overlayText')).toContainText('something called back');
 
   await arrive(page, 'thornby');
-  const ketil = page.locator('#peopleHere button', { hasText: 'Talk to Ketil' });
+  const ketil = page.locator('#townMainPeople button, #townOtherPeople button', { hasText: 'Talk to Ketil' });
   await ketil.scrollIntoViewIfNeeded();
   await inside(page, ketil);
-  await press(page, ketil);
+  await pressTown(page, ketil);
   await waitMode(page, 'talk');
   await expect(page.locator('#overlayText')).toContainText('somebody answered');
   await press(page, option(page, /find out who it is/));
-  await press(page, page.locator('#peopleHere button', { hasText: 'Talk to Runa' }));
+  await pressTown(page, page.locator('#townMainPeople button, #townOtherPeople button', { hasText: 'Talk to Runa' }));
   await waitMode(page, 'talk');
   await expect(page.locator('#overlayText')).toContainText('the dead do not cook');
   await inside(page, option(page, /somebody living/));
@@ -68,7 +68,7 @@ test('Someone Answers: heard of in Harrowgate, taken in Thornby, fought for at t
   await expect(page.locator('#journalScreen')).toContainText('Marked on the map: Thornby.');
 
   await arrive(page, 'thornby');
-  await press(page, page.locator('#peopleHere button', { hasText: 'Talk to Ketil' }));
+  await pressTown(page, page.locator('#townMainPeople button, #townOtherPeople button', { hasText: 'Talk to Ketil' }));
   await press(page, option(page, /no one to go home to/));
   await expect(page.locator('#overlayText')).toHaveText(/^“There is a bed,” says Ketil\. .*does up the buttons\.$/); // not in quotes as a whole
   await press(page, option(page, /Good night/));
@@ -80,10 +80,10 @@ test('The Late Gaius Pollo can be given up in two presses', async ({ page }) => 
   await newGame(page);
   await ready(page);
   await arrive(page, 'redfield');
-  const gaius = page.locator('#peopleHere button', { hasText: 'Talk to Gaius Pollo' });
-  await press(page, gaius);
+  const gaius = page.locator('#townMainPeople button, #townOtherPeople button', { hasText: 'Talk to Gaius Pollo' });
+  await pressTown(page, gaius);
   await press(page, option(page, /vouch for you/));
-  await press(page, gaius);
+  await pressTown(page, gaius);
   await press(page, option(page, /can’t see this through/));
   await expect(page.locator('#overlayText')).toContainText('mixed up with the dead');
   await press(page, option(page, /Rest in peace/));

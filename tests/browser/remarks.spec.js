@@ -1,7 +1,7 @@
 // P13-07: a remark in the game, at desktop and phone size: a companion with the company speaks when
 // something happens (the message line, with their name), and the Journal's chronicle keeps the words.
 // (Choosing, cooldowns, the daily limit and the checks are in tests/story.test.js.)
-const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, pressTown, newGame } = require('./helpers');
 
 test('Remarks: Sigrun speaks when bandits are beaten, and the chronicle keeps it', async ({ page }) => {
   await open(page);
@@ -16,7 +16,7 @@ test('Remarks: Sigrun speaks when bandits are beaten, and the chronicle keeps it
     CL.ui.refreshRoster();
   });
   await expect(page.locator('#message')).toHaveText('Sigrun Ashfoot: “One band fewer on the roads. Good. There are always more.”');
-  await press(page, '#placeJournalBtn');
+  await pressTown(page, '#placeJournalBtn');
   await waitMode(page, 'journal');
   const card = page.locator('.chronicleCard');
   await card.scrollIntoViewIfNeeded();

@@ -1,7 +1,7 @@
 // P10-G1 (D-P10k): the art kit in the game. The Sharpness setting sizes the canvas to the screen's
 // real pixels (Fast keeps the classic 960×540), kept on the device; the Art gallery opens from the
 // Debug panel, turns its pages, and closes with the save untouched; from P10-G6 no screen asks for an image.
-const { test, expect, open, waitMode, game, press, pressAt, isTouch, newGame, toMap, debug } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, isTouch, newGame, toMap, debug, pressTown } = require('./helpers');
 
 const storage = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
 
@@ -422,7 +422,7 @@ test('Pixel Keep Fine is consistent across art settings and screens', async ({ p
   await debug(page, '[data-cheat="soldier"][data-n="5"]');
   await same('settlement');
   for (const [btn, mode] of [['#tradeBtn', 'trade'], ['#contractsBtn', 'contracts'], ['#accountsBtn', 'accounts'], ['#placeJournalBtn', 'journal'], ['#savesBtn', 'saves'], ['#gearBtn', 'character']]) {
-    await press(page, btn);
+    await pressTown(page, btn);
     await waitMode(page, mode);
     await same(mode);
     if (mode === 'character') {
@@ -500,7 +500,7 @@ test('P11-04: the hero is drawn in what they carry: the sheet, a battle and a to
   await newGame(page);
   // Test setup: a known kit (the pieces need nothing of a new Farmhand).
   await game(page, (CL) => Object.assign(CL.campaign.equipment, { weapon: 'hand_axe', offhand: 'oak_shield', head: 'leather_cap', body: 'gambeson' }));
-  await press(page, '#gearBtn');
+  await pressTown(page, '#gearBtn');
   await waitMode(page, 'character');
   await expect(page.locator('#sheetStats .heroPortrait')).toHaveAttribute('data-sig', 'hand_axe|on|leather_cap|gambeson|none');
   // The sheet's gear rows have their icons, named in words.
@@ -540,9 +540,8 @@ test('P11-04: in a tournament bout the hero is drawn in the loaner kit, not thei
     CL.tourney.openAt(c, 'stonebridge').format = 'lists'; // This assertion checks the standard loaned kit.
     CL.ui.refreshRoster();
   });
-  await page.locator('#tourneyHere .tourney').scrollIntoViewIfNeeded();
-  await press(page, '#tourneyEnter');
-  await press(page, '#tourneyFight');
+  await pressTown(page, '#tourneyEnter');
+  await pressTown(page, '#tourneyFight');
   await waitMode(page, 'battle');
   const looks = await game(page, (CL) => [CL.game.hero, CL.game.enemies[0]].map((u) => {
     const L = CL.gfx.battle.lookOf(u);

@@ -93,6 +93,36 @@ async function press(page, locator) {
   else await l.click();
 }
 
+/** Open the relevant settlement page by its visible controls, then press the requested action. */
+async function openTownPanel(page, panel) {
+  const section = page.locator(`[data-town-panel="${panel}"]`);
+  if (await section.isVisible()) return;
+  if (await page.locator('#townPageBack').isVisible()) {
+    await press(page, '#townPageBack');
+    if (await section.isVisible()) return;
+  }
+  if (!(await page.locator('[data-town-panel="more"]').isVisible())) await press(page, '#townMoreBtn');
+  if (panel !== 'more') await press(page, `[data-town-open="${panel}"]`);
+}
+
+async function pressTown(page, target) {
+  const button = typeof target === 'string' ? page.locator(target) : target;
+  if (!(await button.isVisible())) {
+    const panel = await button.evaluate((element) => element.closest('[data-town-panel]')?.dataset.townPanel);
+    if (panel) {
+      await openTownPanel(page, panel);
+      if (panel === 'events' || panel === 'people') {
+        const pages = page.locator(`[data-town-panel="${panel}"]`);
+        const previous = pages.getByRole('button', { name: 'Previous', exact: true });
+        const next = pages.getByRole('button', { name: 'Next', exact: true });
+        while (await previous.isVisible() && await previous.isEnabled() && !(await button.isVisible())) await press(page, previous);
+        while (await next.isVisible() && await next.isEnabled() && !(await button.isVisible())) await press(page, next);
+      }
+    }
+  }
+  await press(page, button);
+}
+
 /** Tap or click a point given in page (CSS) coordinates. */
 async function pressAt(page, x, y) {
   if (isTouch(page)) await page.touchscreen.tap(x, y);
@@ -182,7 +212,7 @@ async function newGame(page, { name = 'Tester', origin = null, opening = false }
 
 /** Leave the settlement menu for the map. */
 async function toMap(page) {
-  await press(page, page.locator('#primaryBtn', { hasText: 'Leave' }));
+  await press(page, '#campaignDock [data-dock="road"]');
   await waitMode(page, 'map');
 }
 
@@ -349,6 +379,8 @@ module.exports = {
   game,
   isTouch,
   press,
+  pressTown,
+  openTownPanel,
   pressAt,
   touch,
   hold,
