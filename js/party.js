@@ -741,7 +741,7 @@
    * Result screen text for a fought or auto-resolved battle. Only numbers and data names are interpolated.
    * @param {{ win: boolean, r: BattleResult | null, kills: number, routed?: number, fled?: number, helped?: number, standouts?: string[], killed: number[], wounded: number[], saved?: number[], medicineUsed?: number,
    *   survivors: number, waves?: string, auto?: { pp: number, pe: number, odds?: number, reasons?: string[] }, names?: Record<number, string>, wagon?: 'saved' | 'lost' | null,
-   *   report?: { summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning?: string | null } | null, people?: string[] }} info
+   *   report?: { place?: string | null, summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning?: string | null } | null, people?: string[] }} info
    *   names: soldier names by ID, taken before the battle (soldiers can be renamed, so they are escaped)
    *   report: a fought battle's report (P11-15): its summary line on top, and the rest under "More"
    *   people: what the battle made of the company's people (P12-20), shown on top"
@@ -753,6 +753,7 @@
     ];
     /** P11-15: lines that go under More (a fought battle's report); without a report they stay in the list. */
     const more = report ? [] : lines;
+    if (report?.place) lines.push(`<span class="reportPlace">${escapeHtml(report.place)}</span>`); // P15-05
     if (report) lines.push(`<span class="reportSummary">${escapeHtml(report.summary)}</span>`);
     if (auto) {
       const odds = Math.round((auto.odds ?? CL.autoresolve.winChance(auto.pp, auto.pe)) * 100);

@@ -124,12 +124,18 @@
     const fr = frame(x, y, facing, reach);
     const grid = [];
     const counts = {};
+    const woods = {}; // P15-05: which forest the field's forest cells lie in (its name)
     for (let r = 0; r < GRID.rows; r++) {
       const row = [];
       const v = -1 + (2 * r) / (GRID.rows - 1);
       for (let col = 0; col < GRID.cols; col++) {
         const u = -1 + (2 * col) / (GRID.cols - 1);
-        const kind = kindAt(m, ...fr.toMap(u, v));
+        const [mx, my] = fr.toMap(u, v);
+        const kind = kindAt(m, mx, my);
+        if (kind === 'forest') {
+          const i = (m.forests || []).findIndex((poly) => W().inPolygon?.(mx, my, poly));
+          if (i >= 0) woods[i] = (woods[i] || 0) + 1 + (u === 0 && v === 0 ? GRID.cols * GRID.rows : 0);
+        }
         row.push(kind);
         counts[kind] = (counts[kind] || 0) + 1;
       }
@@ -146,12 +152,12 @@
           return { kind: cr.kind, u: round(u), v: round(v), r: round(cr.r * unit) };
         })
         .filter((cr) => Math.abs(cr.u) <= 1.25 && Math.abs(cr.v) <= 1.25);
-      rivers.push({ line, width: round(w.width * unit), crossings });
+      rivers.push({ line, width: round(w.width * unit), crossings, name: w.name || null });
     }
     // The March's river is drawn on the map without slowing travel (W-05a); the player sees it, so the field has it.
     if (m.river?.length) {
       const line = clip(fr, m.river);
-      if (line) rivers.push({ line, width: round(READ.marchRiverWidth * unit), drawn: true, crossings: [] });
+      if (line) rivers.push({ line, width: round(READ.marchRiverWidth * unit), drawn: true, crossings: [], name: m.riverName || null });
     }
     const roads = [];
     const S = places();
@@ -174,7 +180,9 @@
       const [u, v] = fr.toField(s.mapX, s.mapY);
       settlement = { id: s.id, name: s.placeName || s.name, type: s.type, realm: s.ownerFaction, culture: cultureOf(s), u: round(u), v: round(v), dist: round(dist), side: sideOf(u, v) };
     }
-    return { x: round(x), y: round(y), facing: round(facing), reach, depth: DEPTH, ground: W().terrainAt(x, y), grid, counts, rivers, roads, knolls, settlement, siege: siege || null };
+    const wood = Object.entries(woods).sort((a, b) => b[1] - a[1])[0];
+    const forest = wood ? m.forestNames?.[Number(wood[0])] || null : null;
+    return { x: round(x), y: round(y), facing: round(facing), reach, depth: DEPTH, ground: W().terrainAt(x, y), grid, counts, rivers, roads, knolls, settlement, siege: siege || null, forest };
   }
 
   /**

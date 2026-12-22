@@ -230,7 +230,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-05 · Telling the field (S) — minor (words and screens)
+### P15-05 · Telling the field (S) — minor (words and screens); ✅ Done
 
 **Outcome.**
 - The battle card and Prepare say where you fight, in one plain line: "At the edge of the Ashwood." "The Vess runs between you." "Below the walls of Greywall." "Open grass. A broken cart lies abandoned."
@@ -240,6 +240,19 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 **Tests.** `tests/site-words.test.js`: a line for each layer and settlement kind, no empty line; `prep.spec.js` and `battle.spec.js` (the report) at both sizes.
 
 **Brief.** Start from `js/prep.js`, `js/report.js`, `js/ui.js` (the battle card), `js/art/battle.js` `miniature`. Run `npm test`, lint, those specs.
+
+**Done (2026-12-22).**
+- **Names:** the world map names its rivers (`waters[].name`: the Vess, the Greyrun; `riverName`: the March's Ashwater) and forests (`forestNames`, in `forests`' order: the Ashwood, the Dunwood and six more). `CL.site.at` reads them, the forest by the one most of the field's forest cells lie in (`site.forest`). The built field keeps what its words need on `map.land`: river (name, along, crossings), forest (name, inside), ground, coast.
+- **The line:** `CL.arena.describe(def, map)` gives one plain line, never empty, of at most two sentences:
+  - a settlement at the edge ("Below the walls of Greywall." "At the edge of Stonebridge." "Beside the houses of Highmere.");
+  - a river ("The Vess runs between you. A ford crosses it." "… runs beside you.");
+  - a forest ("Deep in the Ashwood." "At the edge of the Ashwood.");
+  - or the ground ("On the hills." "On the mountain slopes." "In the marshes." "By the sea." "Open grass.");
+  - then a rare find ("A broken cart lies abandoned.").
+  - A siege is "Below the walls of …". The named fixed fields have their own lines.
+- **Where it shows:** the encounter card of a hostile party; Prepare's field note, before what the field means; the battle report, above the summary (`report.place`, kept as `CL.game.place` when the battle starts).
+- **Prepare's small map:** it draws the real field. With Places → Weathered, a field from the land is drawn in the town look's colours.
+- **Tests:** `tests/site-words.test.js` (every layer and settlement kind, a siege, the finds, 400 random fields never empty, and the card, battle and report agreeing). `fields.spec.js` checks the card, Prepare and the report in a river fight, desktop and phone.
 
 ---
 

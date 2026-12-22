@@ -371,6 +371,7 @@ details.officers p{margin:2px 0;font-size:calc(13px * var(--ui-scale));color:#d9
 .prepFoe{margin:4px 0}
 .prepFoe.known-unknown{font-style:italic}
 #result .reportSummary{font-weight:bold;color:#ecd6a4}
+#result .reportPlace{font-style:italic;color:#d8c9a6}
 #result details.reportMore{margin-top:4px;text-align:left}
 #result details.reportMore summary{min-height:calc(44px * var(--ui-grow));display:flex;align-items:center;justify-content:center;cursor:pointer;color:#ecd6a4;font-weight:bold;font-size:calc(13px * var(--ui-scale))}
 #result details.reportMore p{margin:0}
