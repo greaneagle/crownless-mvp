@@ -1,3 +1,18 @@
+## v9.1.0 — The approved world map (map-lab) · 2026-12-22
+
+### New
+- A hand-painted-looking, fully code-drawn map across the realm, with woods, relief, coasts, bridges, ships, roads, clustered rural lanes, little houses, hedges and farm plots.
+- Two closer zoom steps. The landscape gains finer details rather than stretching one low-resolution map image.
+### Changed
+- Your company is represented by your own hero, in their actual gear, on foot or on an equipped horse. Other travelling parties use a single representative, wagons or mounted riders; troop numbers and faction information still come from the campaign.
+- People stay readable at travel zoom and stop growing disproportionately at detail zoom. Larger landmarks no longer swallow stopped parties at the closest zoom.
+- Existing settlement and site interactions, siege and occupation marks, quest marks and fog still apply.
+### Under the hood
+- The approved lab uses two world pixels per original game pixel. Game zoom 7 corresponds to lab 3.5; the same approved soft party-size curve is applied in game coordinates.
+- Seeded generator produces 29,417 trees, 612 farmsteads, 183 farm clusters, 186 lanes, 612 driveways and 165 groves on the built-in map. These are illustration, not new gameplay locations or passable paths.
+- The cache bakes visible land tiles at effective device resolution and evicts old tiles above 26 million pixels; far zoom uses a lazy overview. Tile detail increases at the original lab thresholds. No edits to the real travel graph, terrain rules, battles, towns or menus.
+- Map tests no longer race the message line or Fast map time on a busy machine.
+
 ## v9.0.0 — Fields from the Land (Phase 15, P15-T) · 2026-12-22
 
 ### Changed

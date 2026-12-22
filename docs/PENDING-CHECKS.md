@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 9.1.0 (MAP-LAB; the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| MAP-LAB · On a real phone, Places → Weathered: open the map, pan and travel across the realm, and zoom in to 4.2× and 7× (about 10 min) | Is it smooth enough? Headless phone 4×: 19 fps at every zoom (24 before), about 1.3 s the first time the map opens. Your hero reads at travel zoom, on the horse you have equipped, and stands clear of towns at the closest zoom. Taps on places, parties and your company still land. |
+
 **For 9.0.0 (P15-T; the owner's checks at the end):**
 
 | Run | What to look for |
