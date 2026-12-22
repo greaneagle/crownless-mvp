@@ -1893,7 +1893,7 @@
     const g = CL.game;
     const e = CL.parties.current();
     if (!e) return;
-    const map = CL.arena.mapFor(e.def.map || 'open_country');
+    const map = CL.arena.forEncounter(e.def); // P15-02: the field the battle will be on
     const ambush = Boolean(g.caught && e.hostile);
     const plan = e.tutorial ? CL.prep.plan('balanced', map, { ambush }) : CL.prep.remembered(map, ambush); // P13-03: one plan
     CL.prep.useRemembered(CL.campaign, map); // P11-15: the loadout last chosen on this kind of field

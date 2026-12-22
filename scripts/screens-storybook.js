@@ -72,6 +72,12 @@ SCENES['field-open_country'] = new Function('CL', "fieldOn(CL, 'open_country')")
 for (const id of ['forest_wilds', 'open_country', 'river_ford', 'hill_slopes']) SCENES[`field-${id}-150`] = new Function('CL', `fieldOn(CL, '${id}', 150)`);
 // …and each whole, as the battle's overview (MAP) shows it.
 for (const id of ['forest_wilds', 'open_country', 'river_ford', 'hill_slopes']) SCENES[`field-${id}-overview`] = new Function('CL', `fieldOn(CL, '${id}'); CL.game.overview = true;`);
+// P15-02: fields from the land, at spots on the real map (tests/arena-site.test.js's), whole and at 40.
+const LAND_SPOTS = { forest: [70, 80, 0], edge: [88.6, 76, 0], river: [110.5, 95, 0], riverbank: [110.5, 95, Math.PI / 2], ford: [106.5, 164, 0], hills: [25, 15, 0], mountain: [100, 42, 0], marsh: [20, 158, 0], coast: [349, 100, 0], open: [160, 20, 0] };
+for (const id of Object.keys(LAND_SPOTS)) {
+  SCENES[`land-${id}`] = new Function('CL', `landOn(CL, ${JSON.stringify(LAND_SPOTS[id])})`);
+  SCENES[`land-${id}-overview`] = new Function('CL', `landOn(CL, ${JSON.stringify(LAND_SPOTS[id])}); CL.game.overview = true;`);
+}
 
 // P14-00: the rest of the Phase 14 baseline. A village has no scene of its own: its menu sits over the map.
 Object.assign(SCENES, {
@@ -109,6 +115,13 @@ function fieldOn(CL, id, size = 40) {
   CL.combat.setActiveCap(size);
   const def = CL.debugTools.benchDef(size, { reserve: 0 });
   CL.combat.startBattle({ ...def, mapDef: m.generate ? CL.arena.build(m, size) : m });
+  CL.game.godMode = true;
+  for (const grp of ['infantry', 'archer', 'cavalry']) CL.game.orders[grp] = 'charge';
+}
+function landOn(CL, [x, y, facing], size = 40) {
+  CL.combat.setActiveCap(size);
+  const def = CL.debugTools.benchDef(size, { reserve: 0 });
+  CL.combat.startBattle({ ...def, mapDef: CL.arena.fromSite(CL.site.at(x, y, facing), 5, size) });
   CL.game.godMode = true;
   for (const grp of ['infantry', 'archer', 'cavalry']) CL.game.orders[grp] = 'charge';
 }
@@ -160,7 +173,7 @@ async function shoot(browser, profile, scene, dir) {
   await page.locator('#primaryBtn').click();
   await waitMode(page, 'settlement');
   // The scene and its helpers run in the page (they are plain functions of CL).
-  await page.evaluate(`(() => { document.querySelector('#stage').dataset.dev = 'off'; const town = ${town}; const battle = ${battle}; const gallery = ${gallery}; const fieldOn = ${fieldOn}; const village = ${village}; const mapAt = ${mapAt}; (${SCENES[scene]})(window.Crownless); })()`);
+  await page.evaluate(`(() => { document.querySelector('#stage').dataset.dev = 'off'; const town = ${town}; const battle = ${battle}; const gallery = ${gallery}; const fieldOn = ${fieldOn}; const landOn = ${landOn}; const village = ${village}; const mapAt = ${mapAt}; (${SCENES[scene]})(window.Crownless); })()`);
   await page.waitForTimeout(scene.startsWith('battle') || scene.startsWith('siege') || scene.startsWith('field') ? 6000 : 1500);
   const file = path.join(dir, `${profile}-${scene}.png`);
   await page.screenshot({ path: file });

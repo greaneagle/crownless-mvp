@@ -432,6 +432,12 @@
     ctx.fillStyle = gr.forest ? '#86a466' : PAL.grass;
     if (m.forest || gr.base === '#4f7140') ctx.fillStyle = '#8aa96a';
     ctx.fillRect(v.x, v.y, v.w, v.h);
+    if (gr.tint && TINT[gr.tint]) {
+      // P15-02: heath, rough mountain grass or marsh under a field from the land.
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = TINT[gr.tint];
+      ctx.fillRect(v.x, v.y, v.w, v.h);
+    }
     ctx.globalAlpha = 0.22;
     for (const p of gr.patch ? [gr.patch, ...(gr.patches || [])] : gr.patches || []) {
       if (!seen(p.x, p.y, Math.max(p.rx, p.ry))) continue;
@@ -449,6 +455,26 @@
         ellipse(ctx, r.x, r.y - (1 - k) * 14, r.rx * k, r.ry * k);
         fill(ctx, color);
       }
+    }
+    for (const tr of gr.tracks || []) roadTrack(ctx, tr, v);
+    for (const p of gr.pools || []) {
+      if (!seen(p.x, p.y, Math.max(p.rx, p.ry) + 10)) continue;
+      ellipse(ctx, p.x, p.y, p.rx + 7, p.ry + 6);
+      fill(ctx, PAL.bank);
+      ellipse(ctx, p.x, p.y, p.rx, p.ry);
+      fill(ctx, PAL.water);
+      ctx.globalAlpha = 0.5;
+      ellipse(ctx, p.x - p.rx * 0.2, p.y - p.ry * 0.25, p.rx * 0.45, p.ry * 0.3);
+      fill(ctx, PAL.waterLight);
+      ctx.globalAlpha = 1;
+    }
+    for (const s of gr.streams || []) stream(ctx, s, v, t);
+    for (const s of gr.sea || []) {
+      if (s.x > v.x + v.w || s.x + s.w < v.x || s.y > v.y + v.h || s.y + s.h < v.y) continue;
+      ctx.fillStyle = PAL.bank;
+      ctx.fillRect(s.x - 10, s.y - 10, s.w + 20, s.h + 20);
+      ctx.fillStyle = PAL.water;
+      ctx.fillRect(s.x, s.y, s.w, s.h);
     }
     for (const w of gr.waters || []) water(ctx, w, v, t);
     if (gr.stone) {
@@ -488,6 +514,22 @@
           ellipse(ctx, cx + ((i * 37) % 20) - 10, cy + ((i * 23) % 10) - 5, 2.4, 1.4);
           ctx.fill();
         }
+      } else if (k === 'reeds') {
+        // P15-02: reeds round a marsh pool.
+        ctx.strokeStyle = PAL.forestDark;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const rx = cx + (i - 1.5) * 5;
+          ctx.moveTo(rx, cy + 4);
+          ctx.lineTo(rx + (i % 2 ? 2 : -2), cy - 12 - (i % 3) * 3);
+        }
+        ctx.stroke();
+        ctx.fillStyle = PAL.woodShade;
+        for (let i = 0; i < 4; i += 2) {
+          ellipse(ctx, cx + (i - 1.5) * 5 + (i % 2 ? 2 : -2), cy - 13 - (i % 3) * 3, 1.6, 3.4);
+          ctx.fill();
+        }
       } else if (k === 'fence') G.fence(ctx, x + 4, y + h * 0.8, x + w - 4, y + h * 0.8, 1);
       else if (k === 'stones') {
         for (let i = 0; i < 3; i++) {
@@ -513,7 +555,96 @@
     const n = Number.parseInt(String(c || '').slice(1, 7), 16);
     return Number.isFinite(n) && ((n >> 16) & 255) > ((n >> 8) & 255);
   }
-  const inWater = (gr, x, y) => (gr.waters || []).some((w) => x > w.x - 6 && x < w.x + w.w + 6 && y > w.y && y < w.y + w.h) || (gr.stone && x > gr.stone.x && x < gr.stone.x + gr.stone.w && y > gr.stone.y && y < gr.stone.y + gr.stone.h);
+  const inWater = (gr, x, y) =>
+    (gr.waters || []).some((w) => x > w.x - 6 && x < w.x + w.w + 6 && y > w.y && y < w.y + w.h) ||
+    (gr.stone && x > gr.stone.x && x < gr.stone.x + gr.stone.w && y > gr.stone.y && y < gr.stone.y + gr.stone.h) ||
+    (gr.pools || []).some((p) => ((x - p.x) / (p.rx + 6)) ** 2 + ((y - p.y) / (p.ry + 6)) ** 2 < 1) ||
+    (gr.sea || []).some((s) => x > s.x - 10 && x < s.x + s.w + 10 && y > s.y - 10 && y < s.y + s.h + 10) ||
+    (gr.streams || []).some((s) => CL.arena.lineDist(x, y, s.line) < s.hw + 8);
+  /** P15-02: the ground tints of a field from the land. */
+  const TINT = { heath: '#b9a86e', rough: '#a39f88', marsh: '#5f8a70' };
+
+  /** A polyline stroked, for a river or a track. */
+  function polyline(ctx, line) {
+    ctx.beginPath();
+    ctx.moveTo(line[0][0], line[0][1]);
+    for (let i = 1; i < line.length; i++) ctx.lineTo(line[i][0], line[i][1]);
+  }
+  /** Does a line's box (grown by pad) meet the view? */
+  function lineSeen(line, pad, v) {
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of line) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+    return x1 + pad > v.x && x0 - pad < v.x + v.w && y1 + pad > v.y && y0 - pad < v.y + v.h;
+  }
+
+  /** P15-02: a track along a road's line: worn earth with two ruts. */
+  function roadTrack(ctx, tr, v) {
+    if (!lineSeen(tr.line, tr.hw + 10, v)) return;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.85;
+    polyline(ctx, tr.line);
+    ctx.strokeStyle = PAL.road;
+    ctx.lineWidth = tr.hw * 2;
+    ctx.stroke();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = PAL.grassLight;
+    ctx.lineWidth = tr.hw * 0.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** P15-02: a river along its line, its banks, ripples, and its fords and bridges. */
+  function stream(ctx, s, v, t) {
+    if (!lineSeen(s.line, s.hw + 20, v)) return;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    polyline(ctx, s.line);
+    ctx.strokeStyle = PAL.bank;
+    ctx.lineWidth = s.hw * 2 + 14;
+    ctx.stroke();
+    ctx.strokeStyle = PAL.water;
+    ctx.lineWidth = s.hw * 2;
+    ctx.stroke();
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = PAL.waterLight;
+    ctx.lineWidth = s.hw * 0.5;
+    ctx.setLineDash([60, 90]);
+    ctx.lineDashOffset = -t * 20;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    for (const c of s.crossings || []) {
+      ctx.beginPath();
+      ctx.moveTo(c.x1, c.y1);
+      ctx.lineTo(c.x2, c.y2);
+      if (c.kind === 'bridge') {
+        ctx.lineCap = 'butt';
+        ctx.strokeStyle = PAL.woodShade;
+        ctx.lineWidth = c.r * 1.3 + 6;
+        ctx.stroke();
+        ctx.strokeStyle = PAL.wood;
+        ctx.lineWidth = c.r * 1.3;
+        ctx.stroke();
+        ctx.lineCap = 'round';
+      } else {
+        // A ford: paler shallows and a line of stepping stones.
+        ctx.globalAlpha = 0.6;
+        ctx.strokeStyle = PAL.waterLight;
+        ctx.lineWidth = c.r * 2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        const n = Math.max(3, Math.round(Math.hypot(c.x2 - c.x1, c.y2 - c.y1) / 34));
+        for (let i = 1; i < n; i++) {
+          ellipse(ctx, c.x1 + ((c.x2 - c.x1) * i) / n, c.y1 + ((c.y2 - c.y1) * i) / n, 7, 5);
+          G.fillLine(ctx, PAL.rock, 0.8);
+        }
+      }
+    }
+    ctx.restore();
+  }
 
   /** Water (a ford's shallows, a stream): the game's own rectangle, with soft banks and ripples. */
   function water(ctx, w, v, t) {
@@ -1025,6 +1156,37 @@
     for (const wt of gr.waters || []) {
       c.fillStyle = PAL.water;
       c.fillRect(wt.x, wt.y, wt.w, wt.h);
+    }
+    // P15-02: a field from the land's tracks, pools, river and sea.
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    for (const tr of gr.tracks || []) {
+      polyline(c, tr.line);
+      c.strokeStyle = PAL.road;
+      c.lineWidth = tr.hw * 2;
+      c.stroke();
+    }
+    for (const p of gr.pools || []) {
+      ellipse(c, p.x, p.y, p.rx, p.ry);
+      fill(c, PAL.water);
+    }
+    for (const s of gr.streams || []) {
+      polyline(c, s.line);
+      c.strokeStyle = PAL.water;
+      c.lineWidth = s.hw * 2;
+      c.stroke();
+      for (const x of s.crossings || []) {
+        c.beginPath();
+        c.moveTo(x.x1, x.y1);
+        c.lineTo(x.x2, x.y2);
+        c.strokeStyle = x.kind === 'bridge' ? PAL.wood : PAL.waterLight;
+        c.lineWidth = x.r * 1.3;
+        c.stroke();
+      }
+    }
+    for (const s of gr.sea || []) {
+      c.fillStyle = PAL.water;
+      c.fillRect(s.x, s.y, s.w, s.h);
     }
     if (gr.stone) {
       c.fillStyle = PAL.cobble;

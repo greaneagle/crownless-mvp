@@ -44,7 +44,9 @@ test('Prepare: the hero line, a change of weapon and of horse, the foe as seen, 
   await press(page, page.locator('#prepLoadout'));
   await expect(hero).toContainText('Shortbow');
   await expect(hero.locator('.quiverWord')).toHaveText(/^\d+ shots$/);
-  expect(await game(page, (CL) => CL.campaign.loadout.last)).toEqual({ open_country: 'secondary' });
+  const last = await game(page, (CL) => CL.campaign.loadout.last);
+  expect(Object.values(last)).toEqual(['secondary']);
+  expect(Object.keys(last)[0]).toMatch(/^land_/); // P15-02: remembered for the kind of field from the land
   // On foot instead.
   await press(page, page.locator('#prepRide', { hasText: 'Fight on foot' }));
   await expect(hero).toContainText('On foot');

@@ -132,8 +132,9 @@ const SCENARIOS_GOLDEN = {
       `parity:${s.id}`,
       () => {
         const CL = paritySetup(s, spread(3));
+        CL.arena.fixed.on = true; // P15-02: the goldens stay on the named field (D-P15h)
         const e = CL.parties.current();
-        CL.parties.attack(CL.prep.plan('balanced', CL.arena.mapFor(e.def.map)));
+        CL.parties.attack(CL.prep.plan('balanced', CL.arena.forEncounter(e.def)));
         return trace(CL);
       },
     ]),

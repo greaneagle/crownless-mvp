@@ -342,12 +342,37 @@
   /** Does a flying arrow at (x, y) hit cover that stops arrows (trees, walls, crates)? */
   const arrowBlocked = (x, y) => obstaclesNear(x, y).some((o) => o.blocksArrows !== false && inside(o, x, y));
 
+  /** Distance from (px, py) to the segment a–b. */
+  function segDist(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+    return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+  }
+
   /**
-   * How fast a unit can move where it stands: a map's `slow` ground (a ford's shallows, W-05a) gives
-   * its factor; anywhere else 1.
+   * Is (x, y) in a slow zone? A rectangle (the fixed ford, a ladder); P15-02: an ellipse (a marsh pool),
+   * or a river along its line (`line`, half-width `hw`) less its crossings (`clear` strips, full speed).
+   */
+  function inZone(z, x, y) {
+    if (z.line) {
+      const b = z.box;
+      if (b && (x < b[0] || x > b[2] || y < b[1] || y > b[3])) return false;
+      let near = false;
+      for (let i = 1; i < z.line.length && !near; i++) near = segDist(x, y, z.line[i - 1][0], z.line[i - 1][1], z.line[i][0], z.line[i][1]) <= z.hw;
+      return near && !(z.clear || []).some((c) => segDist(x, y, c.x1, c.y1, c.x2, c.y2) <= c.r);
+    }
+    if (z.rx) return ((x - z.x) / z.rx) ** 2 + ((y - z.y) / z.ry) ** 2 <= 1;
+    return x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h;
+  }
+
+  /**
+   * How fast a unit can move where it stands: a map's `slow` ground (a ford's shallows, W-05a; a
+   * generated field's river or marsh, P15-02) gives its factor; anywhere else 1.
    */
   function groundFactor(x, y) {
-    for (const z of CL.game?.battleMap?.slow || []) if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return z.factor;
+    for (const z of CL.game?.battleMap?.slow || []) if (inZone(z, x, y)) return z.factor;
     return 1;
   }
 

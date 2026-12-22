@@ -129,7 +129,7 @@ test('A Planned Engagement (battle preparation): fight the drilled Reavers to a 
   const band = c.parties.find((p) => p.questTag === 'sq_planned_reavers');
   Object.assign(c.world, { x: band.x, y: band.y, location: null });
   CL.parties.open(band.id);
-  const map = CL.arena.mapFor(CL.parties.current().def.map);
+  const map = CL.arena.forEncounter(CL.parties.current().def);
   CL.parties.attack(CL.prep.plan('defensive', map));
   const renown = c.renown;
   CL.debugTools.endBattleNow(true);

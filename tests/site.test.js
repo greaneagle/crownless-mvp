@@ -126,7 +126,7 @@ function withBand(seed, dx = 1) {
   return { CL, c, p };
 }
 
-test('an encounter keeps its land and seed; the battle map is still the ground’s (until P15-02)', () => {
+test('an encounter keeps its land and seed (P15-02 builds its field from them; its named map the fallback)', () => {
   const { CL, c, p } = withBand(5);
   const map = CL.world.battleMapAt(c.world.x, c.world.y);
   CL.parties.open(p.id);
@@ -134,7 +134,8 @@ test('an encounter keeps its land and seed; the battle map is still the ground�
   assert.equal(e.def.field?.foe, `party:${p.id}`);
   assert.equal(e.def.field.site.facing, 0, 'facing the band, to your east');
   assert.equal(typeof e.def.field.seed, 'number');
-  assert.equal(e.def.map, map, 'today’s map, unchanged');
+  assert.equal(e.def.map, map, 'the named map kept as the fallback');
+  assert.match(CL.arena.forEncounter(e.def).id, /^land_/, 'the battle is on the field from the land');
   assert.equal(CL.parties.current().def.field.seed, e.def.field.seed, 'read again, the same field');
   // The same band met in the same place an hour on: another field.
   const again = withBand(5);

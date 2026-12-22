@@ -446,6 +446,64 @@
     log('practice battle', { total, map, objective });
   }
 
+  // ---- P15-02: fields from the land ----
+
+  /** The spot Debug → Battlefields shows: { x, y, facing, seed, site, map }. */
+  let landPick = null;
+
+  /**
+   * Build the field at a spot and show it from above in Debug → Battlefields. `how`: 'here' (your
+   * party's spot, facing the way it heads), 'random' (anywhere on the map), 'reroll' (a new seed),
+   * 'turn' (a quarter turn). Nothing in the campaign changes. @param {'here' | 'random' | 'reroll' | 'turn'} how
+   */
+  function landField(how = 'here') {
+    const c = CL.campaign;
+    const m = CL.world.map();
+    const newSeed = () => Math.floor(Math.random() * 4294967296) >>> 0;
+    if (how === 'random') landPick = { x: Math.random() * m.bounds.w, y: Math.random() * m.bounds.h, facing: Math.random() * Math.PI * 2, seed: newSeed() };
+    else if (how === 'here' || !landPick) landPick = { x: c.world.x, y: c.world.y, facing: CL.site.facing(c, null, CL.game.travel), seed: CL.site.seed({ x: c.world.x, y: c.world.y, day: c.day, foe: 'debug' }) };
+    if (how === 'reroll') landPick.seed = newSeed();
+    if (how === 'turn') landPick.facing = (landPick.facing + Math.PI / 2) % (Math.PI * 2);
+    const site = CL.site.at(landPick.x, landPick.y, landPick.facing);
+    const map = CL.arena.fromSite(site, landPick.seed, CL.combat.BATTLE.activeCap, { small: CL.settings?.get('battlefield') === 'small' });
+    Object.assign(landPick, { site, map });
+    const canvas = root.document?.querySelector('#fieldPreview');
+    const ctx = canvas?.getContext?.('2d');
+    if (ctx && CL.gfx?.battle) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(CL.gfx.battle.miniature(map), 0, 0, canvas.width, canvas.height);
+      const k = canvas.width / map.width;
+      const { hero, enemies } = map.spawn;
+      ctx.fillStyle = '#2f6fbf';
+      ctx.beginPath();
+      ctx.arc(hero.x * k, hero.y * k, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#b8352a';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(enemies.x0 * k, enemies.y0 * k, (enemies.x1 - enemies.x0) * k, (enemies.y1 - enemies.y0) * k);
+    }
+    const deg = Math.round((landPick.facing * 180) / Math.PI);
+    const info = `${map.name}: at ${landPick.x.toFixed(1)}, ${landPick.y.toFixed(1)} facing ${deg}°, seed ${landPick.seed}. Under the fight: ${site.ground}${site.settlement ? `; ${site.settlement.name} ${site.settlement.side}` : ''}.`;
+    const out = root.document?.querySelector('#fieldInfo');
+    if (out) out.textContent = info;
+    log('field from the land', { x: landPick.x, y: landPick.y, facing: deg, seed: landPick.seed, field: map.id, obstacles: map.obstacles.length });
+    return map;
+  }
+
+  /** A practice battle of `total` on the field Debug → Battlefields shows (built here if none). @param {number} total */
+  function landFight(total) {
+    const map = landPick?.map || landField('here');
+    const allies = Math.floor(total / 2) - 1;
+    const mix = ['footman', 'hunter', 'footman', 'rider', 'levy', 'longbowman'];
+    const emix = ['reaver', 'looter', 'spearman', 'skirmisher'];
+    const wave = {};
+    for (let i = 0; i < total - allies - 1; i++) wave[emix[i % emix.length]] = (wave[emix[i % emix.length]] || 0) + 1;
+    CL.game.siteId = null;
+    CL.game.partyId = null;
+    CL.combat.startBattle({ id: `land_test_${total}`, name: `${map.name} test (${total})`, mapDef: map, waves: [wave], practice: Array.from({ length: allies }, (_, i) => mix[i % mix.length]), reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
+    log('practice battle', { total, field: map.id, seed: landPick.seed });
+  }
+
   function wipeSave() {
     const S = CL.save;
     const pre = Array.from({ length: S.VERSION - 2 }, (_, i) => S.preMigrationKey(i + 2)); // crownless_save_v2, …
@@ -1107,6 +1165,17 @@
         CL.combat.startBattle(CL.assault.practice(n, act === 'assault' ? 'attack' : 'defend'));
         log('practice assault', { total: n, side: act === 'assault' ? 'attack' : 'defend' });
         return;
+      case 'fieldHere': // P15-02
+      case 'fieldRandom':
+      case 'fieldReroll':
+      case 'fieldTurn':
+        landField(/** @type {any} */ ({ fieldHere: 'here', fieldRandom: 'random', fieldReroll: 'reroll', fieldTurn: 'turn' })[act]);
+        return;
+      case 'fieldFight':
+        if (mode === 'battle' || mode === 'result') return CL.ui.message('Finish the battle first');
+        toggle(false);
+        landFight(n);
+        return;
       case 'hills': // P7-11
       case 'wagon':
         if (mode === 'battle' || mode === 'result') return CL.ui.message('Finish the battle first');
@@ -1291,6 +1360,8 @@
     benchStop,
     cameraTest,
     fordTest,
+    landField,
+    landFight,
     mapTest,
     appearanceEntries,
     openGallery,

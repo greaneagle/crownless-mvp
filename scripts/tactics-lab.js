@@ -179,6 +179,7 @@ function battle({ seed, plan, hero, map, army = ARMIES.mixed, size = 60, enemy =
   const CL = setup(seed, army, size, enemy);
   const g = CL.game;
   const e = CL.parties.current();
+  CL.arena.fixed.on = true; // P15-02: the lab measures on the named fields (D-P15h)
   const mapDef = CL.arena.mapFor(map);
   CL.combat.startBattle({ ...e.def, map }, { plan: setupFor(CL, plan, mapDef) });
   const T = CL.tactics;

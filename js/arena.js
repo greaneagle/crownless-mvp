@@ -298,5 +298,5 @@
     return build(rec);
   }
 
-  CL.arena = { KINDS, FORD_SLOW, WALL, GROW, growth, forest, field, ford, hills, assault, wayThrough, build, mapFor };
+  CL.arena = { KINDS, FORD_SLOW, mulberry, WALL, GROW, growth, forest, field, ford, hills, assault, wayThrough, build, mapFor };
 })(typeof window !== 'undefined' ? window : globalThis);
