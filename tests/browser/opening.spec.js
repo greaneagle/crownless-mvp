@@ -41,9 +41,9 @@ test('the guide card shows with a pulse on what to tap; Leave is refused and the
   await expect(page.locator('#tipTitle')).toHaveText('Guided');
   await expect(page.locator('#tipMore')).toBeHidden();
   const vol = page.locator('#volunteersBtn');
-  await expect(vol).toBeVisible();
+  await expect(page.locator('#townPriority button')).toBeVisible();
   await expect(vol).toHaveText(/Enlist an? .+ · paid for you \(2 more\)/);
-  await expect(vol).toHaveClass(/guidePulse/);
+  await expect(page.locator('#townPriority button')).toHaveClass(/guidePulse/);
   await press(page, '#tipOk');
   await expect(card).toBeHidden();
   // Leave is refused, with the hold's words and the card again.
@@ -54,6 +54,7 @@ test('the guide card shows with a pulse on what to tap; Leave is refused and the
   await press(page, '#tipOk');
   // Two volunteers, free, and the company is three: the button goes and the hold lifts.
   const gold = await game(page, (CL) => CL.campaign.gold);
+  await press(page, '#townPriority button');
   await press(page, vol);
   await press(page, vol);
   await expect(vol).toBeHidden();
@@ -67,9 +68,9 @@ test('with reduced effects the guide frames the button instead of pulsing', asyn
     CL.settings.set('reducedEffects', true);
     CL.ui.pointGuide();
   });
-  const vol = page.locator('#volunteersBtn');
-  await expect(vol).toHaveClass(/guideFrame/);
-  await expect(vol).not.toHaveClass(/guidePulse/);
+  const action = page.locator('#townPriority button');
+  await expect(action).toHaveClass(/guideFrame/);
+  await expect(action).not.toHaveClass(/guidePulse/);
 });
 
 test('a marked place: the gold ring on the map, and the same words in the Journal', async ({ page }) => {
@@ -294,6 +295,7 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
   await press(page, '#tipOk');
   const gold = await game(page, (CL) => CL.campaign.gold);
   const vol = page.locator('#volunteersBtn');
+  await press(page, '#townPriority button');
   await press(page, vol);
   await press(page, vol);
   await expect(vol).toBeHidden();
@@ -357,7 +359,7 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
   const to = await mapToPage(page, ...sb);
   await pressAt(page, to.x, to.y);
   await waitMode(page, 'settlement', 40_000);
-  await press(page, page.locator('#peopleHere button', { hasText: 'Elder Maren' }));
+  await press(page, page.locator('#townMainPeople').getByRole('button', { name: 'Talk to Elder Maren', exact: true }));
   await waitMode(page, 'talk');
   await press(page, page.locator('#talkOptions button', { hasText: 'What does it mean?' }));
   await expect(page.locator('#talkOptions button', { hasText: 'I’ll keep it safe.' })).toBeVisible();

@@ -1,7 +1,7 @@
 // Flow 9: responsive layout at desktop size and on a landscape phone (812×375). On each key screen the
 // controls are inside the viewport, don't overlap, and on touch are at least 44×44 CSS px
 // (expectLayoutSound, which W-01 reuses at every text size) (W-00).
-const { test, expect, open, waitMode, press, newGame, toMap, debug, expectLayoutSound, game, holdMessage } = require('./helpers');
+const { test, expect, open, waitMode, press, newGame, toMap, debug, expectLayoutSound, game, holdMessage, pressTown, openTownPanel } = require('./helpers');
 
 const TOP_RIGHT_MAP = ['#waitBtn', '#partyBtn', '#journalBtn', '#settingsBtn'];
 const BATTLE_CONTROLS = ['#joystick', '#mapBtn', '#ordersBtn', '#blockBtn', '#attackBtn', '#pauseBtn', '#settingsBtn'];
@@ -14,10 +14,13 @@ test('title screen', async ({ page }) => {
 test('settlement menu', async ({ page }) => {
   await open(page);
   await newGame(page);
-  // The menu scrolls inside itself on a phone: every button can be scrolled to and fits; the bottom row
-  // (Leave, Walk the streets), shown together, doesn't overlap.
-  await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn']);
-  await expectLayoutSound(page, ['#recruitA', '#recruitB', '#buyFoodA', '#contractsBtn', '#accountsBtn', '#tradeBtn', '#restBtn', '#gearBtn', '#placeJournalBtn', '#savesBtn'], { scrolled: true });
+  await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn', '#townMoreBtn']);
+  await openTownPanel(page, 'recruit');
+  await expectLayoutSound(page, ['#recruitA', '#recruitB']);
+  await openTownPanel(page, 'provisions');
+  await expectLayoutSound(page, ['#buyFoodA', '#restBtn']);
+  await openTownPanel(page, 'business');
+  await expectLayoutSound(page, ['#accountsBtn', '#gearBtn', '#savesBtn']);
 });
 
 test('world map, with the message line showing', async ({ page }) => {
@@ -38,7 +41,7 @@ test('P12-22: the Journal opens with where you stand; a line that needs you is m
   await game(page, (CL) => {
     CL.campaign.food = 1; // test setup: a short larder
   });
-  await press(page, '#placeJournalBtn');
+  await pressTown(page, '#placeJournalBtn');
   await waitMode(page, 'journal');
   const card = page.locator('#journalScreen > .glanceCard');
   await expect(page.locator('#journalScreen > :first-child')).toHaveClass(/glanceCard/);

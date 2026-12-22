@@ -1,5 +1,5 @@
 // P11-17: find the master through a real gear finding, fail and retry, then land the blow in the yard.
-const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown } = require('./helpers');
 
 test('armoury lead, one paid lesson, a failed practice bout and a successful retry', async ({ page }) => {
   await open(page);
@@ -12,13 +12,13 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
     c.world.location = 'hrothgard';
     CL.town.enterPlace();
   });
-  await press(page, '#tradeBtn');
+  await pressTown(page, '#tradeBtn');
   await waitMode(page, 'trade');
   const axe = page.locator('#tradeArmoury li', { hasText: 'Hrothmark Longaxe' });
   await expect(axe).toContainText('Master Hrolf teaches it in Hrothgard.');
   await press(page, '#primaryBtn');
-  const master = page.getByRole('button', { name: 'Talk to Master Hrolf', exact: true });
-  await press(page, master);
+  const master = page.getByRole('button', { name: 'Talk to Master Hrolf', exact: true, includeHidden: true });
+  await pressTown(page, master);
   await waitMode(page, 'talk');
   await press(page, page.getByRole('button', { name: 'Ask about the longaxe' }));
   await press(page, page.getByRole('button', { name: /Pay the lesson fee/ }));
@@ -29,11 +29,11 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
   await expect(page.locator('#overlayTitle')).toHaveText('DRILL ENDED');
   await expect(page.locator('#overlayText')).toContainText('Your fee is paid');
   await press(page, '#primaryBtn');
-  await press(page, master);
+  await pressTown(page, master);
   await expect(drill).toBeDisabled();
   await press(page, page.getByRole('button', { name: /Goodbye/ }));
-  await press(page, '#restBtn');
-  await press(page, master);
+  await pressTown(page, '#restBtn');
+  await pressTown(page, master);
   await expect(drill).toBeEnabled();
   await press(page, drill);
   await waitMode(page, 'battle');
@@ -53,14 +53,14 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
     paid: CL.campaign.ledger.filter((e) => e.why === 'training: The longaxe').length
   }))).toEqual({ unlocked: true, meets: true, paid: 1 });
   await press(page, '#primaryBtn');
-  await press(page, '#placeJournalBtn');
+  await pressTown(page, '#placeJournalBtn');
   await expect(page.locator('#journalScreen')).toContainText('The longaxe · Master Hrolf at Hrothgard · Complete');
 });
 
 test('a practice bout uses your own weapon and can be left safely', async ({ page }) => {
   await open(page);
   await newGame(page);
-  await press(page, page.getByRole('button', { name: 'Practice', exact: true }));
+  await pressTown(page, page.getByRole('button', { name: 'Practice', exact: true, includeHidden: true })); // UX-DOCK: may sit in More people
   await press(page, page.getByRole('button', { name: /Spar with a brawler/ }));
   await waitMode(page, 'battle');
   expect(await game(page, (CL) => CL.game.duel.kit.weapon)).toBe(await game(page, (CL) => CL.campaign.equipment.weapon));

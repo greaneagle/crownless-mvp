@@ -3,7 +3,7 @@
 // viewport, clear of each other, at least 44×44 CSS px on touch, and with no label spilling out of
 // its button; the battle controls stay clear of the Orders panel; canvas text uses the scaled font.
 // Also: a size change applies at once and persists, and mid-battle it disturbs nothing.
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, toMap, debug, expectLayoutSound, isTouch, holdMessage } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, toMap, debug, expectLayoutSound, isTouch, holdMessage, pressTown } = require('./helpers');
 
 const SIZES = { small: 0.9, normal: 1, large: 1.15, larger: 1.3 };
 const TOP_RIGHT_MAP = ['#waitBtn', '#partyBtn', '#journalBtn', '#settingsBtn'];
@@ -87,18 +87,18 @@ async function walkScreens(page, size) {
   await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn']);
   await controlsSound(page, '#overlay', at('settlement'));
   // Accounts and Journal.
-  await press(page, '#accountsBtn');
+  await pressTown(page, '#accountsBtn');
   await waitMode(page, 'accounts');
   await controlsSound(page, '#overlay', at('accounts'));
   await press(page, '#primaryBtn');
   await waitMode(page, 'settlement');
-  await press(page, '#placeJournalBtn');
+  await pressTown(page, '#placeJournalBtn');
   await waitMode(page, 'journal');
   await controlsSound(page, '#overlay', at('journal'));
   await press(page, '#primaryBtn');
   await waitMode(page, 'settlement');
   // Party: the soldier list, then a soldier's card.
-  await press(page, '#gearBtn');
+  await pressTown(page, '#gearBtn');
   await waitMode(page, 'character');
   await controlsSound(page, '#overlay', at('party'));
   await press(page, page.locator('.soldierRow').first());

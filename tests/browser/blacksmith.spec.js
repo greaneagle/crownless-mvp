@@ -1,7 +1,7 @@
 // P7-03: hiring a blacksmith, forging the hero's weapon and fitting a soldier with fine kit on the
 // Accounts screen, by real input, at desktop and phone size. (The rules are checked in
 // tests/blacksmith.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, debug } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, debug, pressTown } = require('./helpers');
 
 test('Accounts: hire a blacksmith, forge the sword, fit a soldier with fine kit', async ({ page }) => {
   await open(page);
@@ -9,7 +9,7 @@ test('Accounts: hire a blacksmith, forge the sword, fit a soldier with fine kit'
   await debug(page, '[data-cheat="gold"][data-n="1000"]');
   await debug(page, '[data-cheat="cargo"]'); // +5 of each good: iron to work with
   await debug(page, '[data-cheat="soldier"][data-n="1"]');
-  await press(page, '#accountsBtn');
+  await pressTown(page, '#accountsBtn');
   await waitMode(page, 'accounts');
   const screen = page.locator('#accountsScreen');
   await press(page, screen.locator('button', { hasText: 'Hire a blacksmith' }));

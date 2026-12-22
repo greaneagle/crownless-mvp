@@ -1,7 +1,7 @@
 // P13-09: the companions' conversations by real input, at desktop and phone size: the Talk button in the
 // Party screen (and that it says when they have something to say), a conversation heard, a request taken;
 // the fight won, the scene opens by itself on the map; and the new person waits in Vessara's menu.
-const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown } = require('./helpers');
 const inside = async (page, loc) => {
   const b = await loc.boundingBox();
   expect(b.x).toBeGreaterThanOrEqual(0);
@@ -83,14 +83,13 @@ test('Iacopo and Livia: Donna Orsola waits in Vessara, the tribune at Castra Nov
       Object.assign(c.world, { x: s.mapX, y: s.mapY, location: sid });
       CL.ui.changeMode('settlement');
     }, [id, quest, sid]);
-    const b = page.locator('#peopleHere button', { hasText: who });
-    await b.scrollIntoViewIfNeeded();
-    await press(page, b);
+    const b = page.locator('#townMainPeople button, #townOtherPeople button', { hasText: who });
+    await pressTown(page, b);
     await waitMode(page, 'talk');
     await expect(page.locator('#overlayTitle')).toHaveText(who);
     await press(page, option(page, id === 'iacopo' ? /the sixty/ : /Let her speak/));
     await press(page, option(page, id === 'iacopo' ? /glad to/ : /Come, Livia/));
     await waitMode(page, 'settlement');
-    await expect(page.locator('#peopleHere button', { hasText: who })).toHaveCount(0);
+    await expect(page.locator('#townMainPeople button, #townOtherPeople button', { hasText: who })).toHaveCount(0);
   }
 });

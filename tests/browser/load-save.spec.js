@@ -32,7 +32,7 @@ for (const [set, file, place] of [
     expect(after.mode).toBe(place ? 'settlement' : 'map');
     expect(after.location).toBe(place);
     expect(after.gold).toBe(expected.gold);
-    if (place) await expect(page.locator('#rosterSummary')).toBeVisible();
+    if (place) await expect(page.locator('#townStatus')).toBeVisible(); // UX-DOCK: the landing's purse and food
   });
 }
 

@@ -40,7 +40,7 @@ test('P13-T: a new game’s opening by real input: held in the village, a reload
   // An attempted early departure: refused, with the giver's words and the card again.
   await expect(page.locator('#tipText')).toHaveText('Goodwife Edda is asking for help. Talk to her.');
   await press(page, '#tipOk');
-  await press(page, page.locator('#primaryBtn', { hasText: 'Leave' }));
+  await press(page, '#campaignDock [data-dock=road]');
   await expect(page.locator('#message')).toHaveText('“Wait,” calls Edda. “Hear me first. Someone is missing.”');
   await press(page, '#tipOk');
   expect(await game(page, (CL) => CL.game.mode)).toBe('settlement');
@@ -53,11 +53,13 @@ test('P13-T: a new game’s opening by real input: held in the village, a reload
   await waitMode(page, 'settlement');
   await press(page, '#tipOk');
   const vol = page.locator('#volunteersBtn');
+  await press(page, '#townPriority button');
   await press(page, vol);
   // A reload in the middle: the same stage, the same company, one volunteer left.
   await reload(page);
   expect(await game(page, (CL) => [CL.game.mode, CL.campaign.world.location, CL.campaign.roster.length, CL.story.state(CL.campaign).quests.q0.stage])).toEqual(['settlement', 'oakford', 2, 'q0_gather']);
   await expect(vol).toHaveText(/\(1 more\)/);
+  await press(page, '#townPriority button');
   await press(page, vol);
   await expect(vol).toBeHidden();
   await press(page, page.locator('#primaryBtn', { hasText: 'Leave' }));

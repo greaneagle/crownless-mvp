@@ -1,13 +1,13 @@
 // P7-02: hiring a scout on the Accounts screen, and the scout's word as you set off and when a band is
 // sighted, by real input, at desktop and phone size. (The rules are checked in tests/scout.test.js.)
-const { test, expect, open, waitMode, game, press, pressAt, mapToPage, newGame, toMap, debug } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, mapToPage, newGame, toMap, debug, pressTown } = require('./helpers');
 
 test('a scout estimates the ride and warns of a band', async ({ page }) => {
   await open(page);
   await newGame(page);
   await debug(page, '[data-cheat="gold"][data-n="1000"]');
   await debug(page, '[data-cheat="clearParties"]');
-  await press(page, '#accountsBtn');
+  await pressTown(page, '#accountsBtn');
   await waitMode(page, 'accounts');
   await press(page, page.locator('#accountsScreen button', { hasText: 'Hire a scout' }));
   const scout = await game(page, (CL) => CL.campaign.followers.scout?.name);

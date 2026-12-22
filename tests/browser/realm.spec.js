@@ -1,7 +1,7 @@
 // P8-02: the Realm screen (Holdings and Lords, read-only) from the Journal on the map and in a settlement, and a
 // settlement's holder on a map tap and on its screen, by real input at desktop and phone size (a touch
 // tap on the phone). (The model, transfer, saves and the 2.23 fixtures are in tests/holdings.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap, settlementOnPage, pressAt, expectLayoutSound } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressTown, newGame, toMap, settlementOnPage, pressAt, expectLayoutSound } = require('./helpers');
 
 test('Realm: Holdings and Lords tabs from the map’s Journal, every realm, and back', async ({ page }) => {
   await open(page);
@@ -45,7 +45,7 @@ test('Realm: a change of hands shows; a settlement tells its holder on a tap and
   await newGame(page);
   // Test setup: Aurelia takes Westholt (a fort of the wider world, not the story's).
   await game(page, (CL) => CL.realm.setOwner(CL.campaign, 'westholt_castle', 'aurelian', 'test'));
-  await press(page, '#placeJournalBtn');
+  await pressTown(page, '#placeJournalBtn');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');

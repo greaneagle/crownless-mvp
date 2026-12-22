@@ -48,6 +48,7 @@
     CL.ui.bindSettings();
     CL.ui.bindHelp();
     CL.fullscreen.bind();
+    CL.menuNav.bind();
     // Every button gives a small click (rate-limited; silent until audio is unlocked by this very tap).
     root.document.addEventListener('click', (e) => e.target.closest?.('button') && CL.audio.play('select', 0.6), true);
 
@@ -71,6 +72,7 @@
         CL.town.update(dt);
         const t1 = performance.now();
         CL.render.draw();
+        CL.menuNav.update();
         CL.tips.tick(ts); // situation tips (low food, points to spend, wounded)
         const t2 = performance.now();
         // Frame timing for the diagnostics panel (smoothed), and a stress battle's tally.

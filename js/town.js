@@ -73,6 +73,7 @@
     CL.troopTree.seeOffers(CL.campaign); // the troops for hire here are on the hiring buttons: now seen
     if (hubFor(sid)?.entry === 'streets' && enter(sid)) return;
     g().placeMode = 'settlement';
+    g().townPage = 'home';
     CL.ui.changeMode('settlement');
   }
 

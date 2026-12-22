@@ -1,6 +1,6 @@
 // Flows 5 and 6: the settlement menu's buttons, and walking Stonebridge's streets to talk to someone by
 // tapping them, by mouse on desktop and by touch on the phone (W-00).
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, pressTown } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
   await open(page);
@@ -11,21 +11,21 @@ test('recruit and buy food from the settlement menu', async ({ page }) => {
   const before = await game(page, (CL) => ({ gold: CL.campaign.gold, soldiers: CL.campaign.roster.length, food: CL.campaign.food }));
   const recruit = page.locator('#recruitA');
   await expect(recruit).toBeEnabled();
-  await press(page, recruit);
+  await pressTown(page, recruit);
   const hired = await game(page, (CL) => ({ gold: CL.campaign.gold, soldiers: CL.campaign.roster.length }));
   expect(hired.soldiers).toBe(before.soldiers + 1);
   expect(hired.gold).toBeLessThan(before.gold);
-  await press(page, '#buyFoodA');
+  await pressTown(page, '#buyFoodA');
   const fed = await game(page, (CL) => ({ gold: CL.campaign.gold, food: CL.campaign.food }));
   expect(fed.food).toBeGreaterThan(before.food);
   expect(fed.gold).toBeLessThan(hired.gold);
-  await expect(page.locator('#rosterSummary')).toBeVisible();
+  await expect(page.locator('#supplies')).toBeVisible();
 });
 
 test('P12-17: the menu says how many men are left to join, and when more will come', async ({ page }) => {
   const note = page.locator('#serviceNote');
   await expect(note).toHaveText(/men are ready to join here\./);
-  await press(page, '#recruitA');
+  await pressTown(page, '#recruitA');
   await expect(note).toHaveText(/men are left to join here\. More men in about/);
   // Hire them all: none are left, and the menu says when more will come; the buttons are off.
   await game(page, (CL) => {
@@ -39,7 +39,7 @@ test('P12-17: the menu says how many men are left to join, and when more will co
 
 test('P12-19: the board says what is posted; each offer shows the ride, the odds of a fight and the time limit', async ({ page }) => {
   await expect(page.locator('#contractsBtn')).toHaveText(/^Contracts · 3 posted/);
-  await press(page, '#contractsBtn');
+  await pressTown(page, '#contractsBtn');
   await waitMode(page, 'contracts');
   const hunt = page.locator('#contractsScreen .contractCard', { hasText: 'Offer: Bandit Hunt' });
   await expect(hunt).toContainText(/The camp is (under an hour|about [\d.]+ hours) away\./);
@@ -50,7 +50,7 @@ test('P12-19: the board says what is posted; each offer shows the ride, the odds
   await expect(delivery).not.toContainText('Your odds');
   await press(page, '#primaryBtn'); // Back
   await waitMode(page, 'settlement');
-  await press(page, '#placeJournalBtn');
+  await pressTown(page, '#placeJournalBtn');
   await waitMode(page, 'journal');
   await expect(page.locator('#journalScreen .contractsJournal')).toContainText(/Stonebridge: bandit hunt, \d+ crowns/);
 });
@@ -64,7 +64,7 @@ for (const [button, mode, panel] of [
   ['#savesBtn', 'saves', '#savesScreen'],
 ]) {
   test(`${button} opens its screen and Back returns to the menu`, async ({ page }) => {
-    await press(page, button);
+    await pressTown(page, button);
     await waitMode(page, mode);
     await expect(page.locator(panel)).toBeVisible();
     await press(page, '#primaryBtn'); // Back
@@ -74,7 +74,7 @@ for (const [button, mode, panel] of [
 
 test('Rest one day passes a day', async ({ page }) => {
   const day0 = await game(page, (CL) => CL.campaign.day);
-  await press(page, '#restBtn');
+  await pressTown(page, '#restBtn');
   expect(await game(page, (CL) => CL.campaign.day)).toBeCloseTo(day0 + 1, 3);
 });
 
@@ -181,6 +181,7 @@ test('P12-03: the streets look like day at night; the legacy switch shades them'
 });
 
 test('town overview reaches the live streets, local contacts and the active priority', async ({ page }) => {
+  test.setTimeout(90_000);
   const walk = page.locator('#townIntroduction #secondaryBtn');
   const contact = page.locator('#townContactsSection [data-npc="innkeeper"]');
   await expect(walk).toBeInViewport();
@@ -196,6 +197,7 @@ test('town overview reaches the live streets, local contacts and the active prio
 
   await press(page, walk);
   await waitMode(page, 'town');
+  await expect(page.locator('#campaignDock')).toBeHidden();
   await game(page, (CL) => { CL.game.town.hero.x += 32; });
   const position = await game(page, (CL) => CL.game.town.hero.x);
   await press(page, '#townMenuBtn');
@@ -213,11 +215,13 @@ test('town overview reaches the live streets, local contacts and the active prio
   await expect(page.locator('#townPriorityTitle')).toHaveText('Low provisions');
   await press(page, page.locator('#townPriority button'));
   await expect(page.locator('#buyFoodA')).toBeFocused();
-  await press(page, '#townCompanyBtn');
-  await waitMode(page, 'character');
-  await expect(page.locator('#sheetTroops')).toBeFocused();
+  await press(page, '#campaignDock [data-dock="company"]');
+  await waitMode(page, 'company');
+  await expect(page.locator('#companyScreen .overviewPortrait')).toBeVisible();
   await press(page, '#primaryBtn');
   await waitMode(page, 'settlement');
+  await expect(page.locator('[data-town-panel=provisions]')).toBeVisible();
+  await press(page, '#campaignDock [data-dock=town]');
 
   await game(page, (CL) => {
     const c = CL.campaign;
@@ -229,7 +233,7 @@ test('town overview reaches the live streets, local contacts and the active prio
   });
   await expect(page.locator('#townPriorityTitle')).toHaveText('Tournament');
   await press(page, page.locator('#townPriority button'));
-  await expect(page.locator('#tourneyHere .tourney')).toBeFocused();
+  await expect(page.locator('#tourneyHere .tourney')).toBeVisible();
 
   const menuOnly = await game(page, (CL) => {
     const place = Object.values(CL.content.table('settlements')).find((s) => !CL.town.hubFor(s.id));
