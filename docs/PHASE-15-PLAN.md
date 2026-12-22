@@ -143,7 +143,7 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 ---
 
-### P15-03 · What people built, and the rare finds (M) — minor (gameplay: layout); ✅ Done
+### P15-03 · What people built, and the rare finds (M) — 8.15.0; ✅ Done in 8.15.0
 
 **Outcome.**
 - **Near a settlement** (within the site's reach), its edge stands on the matching side of the field, outside the fighting area or along its edge:

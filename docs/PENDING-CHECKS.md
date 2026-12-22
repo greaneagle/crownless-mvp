@@ -9,6 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 8.15.0 (P15-03; the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| P15-03 · Fight beside a fort (Greywall), a town (Stonebridge) and a village (Oakford), over Stonebridge's bridge, and a few times on open country (about 15 min; Debug → Battlefields helps) | The settlement stands at the edge on the side it lies on the map, in its kingdom's look, and never in the way of forming up. The bridge's parapets read as a bridge. The rare finds are rare and fit the field. |
+
 **For 8.14.0 (P15-02; the owner's checks at the end):**
 
 | Run | What to look for |

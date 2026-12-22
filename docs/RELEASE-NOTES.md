@@ -1,3 +1,12 @@
+## v8.15.0 — What people built, and the rare finds (P15-03) · 2026-12-22
+
+### New
+- Fight near a fort, town or village and it stands at the edge of the field on the side it lies: a fort's wall and towers under its realm's banner, a town's wall and gatehouse or its outer houses and gardens, a village's houses, haystack, well and cart, built in its kingdom's style.
+- Bridges on the battlefield have low parapets: cross on the deck at full speed.
+- Now and then (about one open field in six) something stands alone on the field: a lone tree, a statue, a wayside shrine, a broken cart, a standing stone, an old well, a cairn or a stub of ruined wall.
+### Under the hood
+- Debug → Tuning → Battlefields: how often an open field has a rare find.
+
 ## v8.14.0 — Fields from the land (P15-02) · 2026-12-22
 
 ### New

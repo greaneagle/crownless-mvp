@@ -126,3 +126,9 @@ What it says for Phase 15:
 | land river @150 | 60 · 1.13 · 0.48 | 29 · 5.93 · 2.61 |
 
 **Fightable:** 2,000 random sites at 40, 100 and 200 and Small (8,000 fields): all pass; the least open to riders was 88%.
+
+## P15-03: what people built, and the rare finds (8.15.0, 2026-12-22)
+
+- Rare finds over 5,000 open fields: within 2 points of the setting (1 in 6).
+- Fightable: 2,000 random sites at 40, 100 and 200 and Small, all pass.
+- `parity.js 30 --land`: 13, 10, 14, 7 and −4 over the odds, as P15-02.
