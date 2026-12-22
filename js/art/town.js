@@ -569,10 +569,10 @@
     const hub = t.hub;
     const C = culture(hub);
     C.story = story(hub);
-    const time = performance.now() / 1000;
+    const time = opts.preview ? 0 : performance.now() / 1000;
     const last = draw.last || time;
     const dt = Math.min(0.1, Math.max(0, time - last));
-    draw.last = time;
+    if (!opts.preview) draw.last = time;
     const night = opts.night ?? lightOf(CL.campaign?.day); // P12-03: 0 by default; the gallery passes its own
     // P14-04: the places' variant ('weathered' or 'original'); every cache key below carries it.
     const variant = opts.variant || variantOf(hub);
@@ -642,30 +642,50 @@
       const L = art ? paintedLook(n, C.realm) : personLook(n, C.realm);
       items.push([n.y, () => G.fig.figure(ctx, n.x, n.y + 4, L, { face: n.face || 'down', walk: n.pace ? n.anim || tr.walk : tr.walk, move: tr.move, t: time + (n.x % 7), scale: C.story ? STORY_FIG : 1, art, role: PAINTED_ROLE[n.role] || 'local' })]);
     }
-    const h = t.hero;
-    const htr = stride(h, dt);
-    // P11-04: the hero in their own gear (the loadout they'd fight in), the look kept while it is the same.
-    const heroInTown = () => {
-      const c = CL.campaign;
-      const which = c ? CL.gear.bestLoadout(c) : 'primary';
-      const L = c ? G.fig.heroFrom(c.character, c.equipment, { which, campaign: c }) : G.fig.heroLook();
-      if (t.heroLook?.sig === L.sig && t.heroLook.lookSig === L.lookSig && t.heroLook.cloak === L.cloak) return t.heroLook; // P12-07: a new look redraws
-      t.heroLook = L;
-      return L;
-    };
-    items.push([h.y, () => {
-      ctx.strokeStyle = 'rgba(216,178,90,0.85)';
-      ctx.lineWidth = 1.6;
-      ellipse(ctx, h.x, h.y + 5, C.story ? 14 : 11, C.story ? 5.2 : 4.2);
-      ctx.stroke();
-      G.fig.figure(ctx, h.x, h.y + 5, heroInTown(), { face: h.face || 'down', walk: htr.walk, move: htr.move, t: time, scale: C.story ? STORY_FIG * 1.04 : 1.05, art, role: 'hero' });
-    }]);
+    if (t.hero) {
+      const h = t.hero;
+      const htr = stride(h, dt);
+      // P11-04: the hero in their own gear (the loadout they'd fight in), the look kept while it is the same.
+      const heroInTown = () => {
+        const c = CL.campaign;
+        const which = c ? CL.gear.bestLoadout(c) : 'primary';
+        const L = c ? G.fig.heroFrom(c.character, c.equipment, { which, campaign: c }) : G.fig.heroLook();
+        if (t.heroLook?.sig === L.sig && t.heroLook.lookSig === L.lookSig && t.heroLook.cloak === L.cloak) return t.heroLook; // P12-07: a new look redraws
+        t.heroLook = L;
+        return L;
+      };
+      items.push([h.y, () => {
+        ctx.strokeStyle = 'rgba(216,178,90,0.85)';
+        ctx.lineWidth = 1.6;
+        ellipse(ctx, h.x, h.y + 5, C.story ? 14 : 11, C.story ? 5.2 : 4.2);
+        ctx.stroke();
+        G.fig.figure(ctx, h.x, h.y + 5, heroInTown(), { face: h.face || 'down', walk: htr.walk, move: htr.move, t: time, scale: C.story ? STORY_FIG * 1.04 : 1.05, art, role: 'hero' });
+      }]);
+    }
     items.sort((a, b) => a[0] - b[0]);
     for (const [, paint] of items) paint();
     smoke(ctx, chimneys, time);
     if (hasWater) gulls(ctx, time);
     if (night > 0) shade(ctx, hub, night, chimneys);
-    labels(ctx, t, hub, opts, art ? PAINTED_LABEL : 0);
+    if (!opts.preview) labels(ctx, t, hub, opts, art ? PAINTED_LABEL : 0);
+  }
+
+  /** The menu's still of the real streets in daylight. Drawing it creates no town state. */
+  function preview(canvas, hub, settlement) {
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(canvas.width / 960, 0, 0, canvas.height / 540, 0, 0);
+    ctx.clearRect(0, 0, 960, 540);
+    if (hub) {
+      draw(ctx, { hub, npcs: [] }, { preview: true, night: 0 });
+    } else {
+      const holder = CL.realm.owner(settlement.id, CL.campaign);
+      const sky = ctx.createLinearGradient(0, 0, 0, 540);
+      sky.addColorStop(0, '#566454');
+      sky.addColorStop(1, '#263d3d');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 960, 540);
+      G.worldmap.settlement(ctx, 550, 265, settlement, 1, { holder, controller: holder, t: 0, scale: 4 });
+    }
   }
 
   /** Dusk and night: a cool shade over the street, then warm light at the doors and the well. */
@@ -737,6 +757,6 @@
     pill(text, lx, ly, '#ffe7a8', false);
   }
 
-  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, specOf, personLook, paintedLook, nightOf, culture, variantOf, ground, puddleSpots };
+  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, preview, specOf, personLook, paintedLook, nightOf, culture, variantOf, ground, puddleSpots };
   G.lightOf = lightOf;
 })(typeof window !== 'undefined' ? window : globalThis);
