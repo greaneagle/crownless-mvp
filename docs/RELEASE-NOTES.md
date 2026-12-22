@@ -1,3 +1,16 @@
+## v9.2.0 — The campaign dock and town menus (UX-DOCK) · 2026-12-22
+
+### New
+- A fixed campaign dock opens Town, Road, Company, Hero and Journal. It stays out of the way while you travel or fight.
+- The town landing shows the town's illustration and name, Walk the streets, the four main contacts, Leave town and what to do next, without scrolling, even on a 667×375 phone with Larger text. Villages and forts without streets show their own map landmark.
+- More in town opens short pages: Food & rest, Recruit soldiers, Market, Contracts, More people, Town events (with the siege card) and Company business. Long event details scroll in their own panel.
+- Company shows your captain's portrait, troop counts, food and purse. View soldiers opens the portrait roster and each soldier's profile, grouped as before for large companies.
+### Changed
+- A paused battle shows the dock in place of the field controls: you can look at Company, Hero and Journal, read-only, and Battle returns to the same paused moment. Orders are given unpaused or from the tactical map, as before.
+- The town reopens on the page you left it on; the dock's Town opens the landing.
+### Under the hood
+- Browser tests follow the new town pages (a shared `revealTown` helper), and the portrait count waits for the contacts' portraits.
+
 ## v9.1.0 — The approved world map (map-lab) · 2026-12-22
 
 ### New

@@ -9,6 +9,14 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**For 9.2.0 (UX-DOCK; the owner's checks at the end):**
+
+| Run | What to look for |
+|---|---|
+| UX-DOCK · On a real phone held sideways, Settings → Larger text: arrive in Stonebridge, a village and a fort (about 10 min) | The landing fits without scrolling: the illustration and name, Walk the streets, four contacts, Leave town and what to do next, all above the dock. More in town and each page are easy to find and Back returns. |
+| UX-DOCK · New game with the guide on, then a battle (about 10 min) | The guide's card and its pulse point at the right button on the new landing; Leave is refused until the company is three. In a battle, Pause shows the dock; Company, Hero and Journal open, and Battle returns to the same paused moment. Does losing the field controls while paused feel right? |
+| UX-DOCK · Company → View soldiers with a large company (about 5 min) | Your captain's portrait, troops, food and purse; the roster's portraits and each soldier's profile; large companies grouped as before. |
+
 **For 9.1.0 (MAP-LAB; the owner's checks at the end):**
 
 | Run | What to look for |
