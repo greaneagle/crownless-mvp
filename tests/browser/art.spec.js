@@ -523,3 +523,55 @@ test('P11-04: in a tournament bout the hero is drawn in the loaner kit, not thei
   }));
   expect(looks).toEqual([['sword', 'kite', 'plumed', 'gambeson'], ['sword', 'kite', 'plumed', 'gambeson']]);
 });
+
+test('P15-04: every kind of field from the land in Weathered and Original: the same field, its own look, no image', async ({ page }) => {
+  test.setTimeout(120_000);
+  const asked = [];
+  page.on('request', (r) => {
+    const url = r.url();
+    if (/^(data|blob):/.test(url) || /\/icons\//.test(url) || /\/art\/vectors\//.test(url)) return;
+    if (r.resourceType() === 'image' || /\.(png|jpe?g|gif|webp|avif|json)(\?|$)/i.test(url)) asked.push(url.replace(/^https?:\/\/[^/]+/, ''));
+  });
+  await open(page, { settings: { artSetting: 'weathered' } });
+  await newGame(page);
+  await toMap(page);
+  asked.length = 0;
+  // Open country, forest edge, river, hills, marsh, beside a fort: spots on the real map (tests/arena-site.test.js's).
+  const spots = { open: [160, 20, 0], edge: [88.6, 76, 0], river: [110.5, 95, 0], hills: [25, 15, 0], marsh: [20, 158, 0], fort: [90, 80, -Math.PI / 2] };
+  for (const [name, spot] of Object.entries(spots)) {
+    const looks = {};
+    for (const setting of ['weathered', 'original']) {
+      // Test setup: the fight on that field, the armies held so the view stays on the company.
+      await game(
+        page,
+        (CL, [spot, s]) => {
+          CL.settings.set('artSetting', s);
+          if (CL.game.mode === 'battle') CL.ui.changeMode('map');
+          const map = CL.arena.fromSite(CL.site.at(...spot), 9, 40);
+          CL.combat.startBattle({ ...CL.debugTools.benchDef(40, { reserve: 0 }), mapDef: map });
+          CL.game.godMode = true;
+          for (const grp of ['infantry', 'archer', 'cavalry']) CL.game.orders[grp] = 'hold';
+        },
+        [spot, setting],
+      );
+      await waitMode(page, 'battle');
+      await page.waitForTimeout(400);
+      looks[setting] = await game(page, (CL) => {
+        const c = document.querySelector('#game');
+        const d = c.getContext('2d').getImageData(0, Math.floor(c.height * 0.2), c.width, 30).data;
+        const n = new Map();
+        for (let i = 0; i < d.length; i += 4) {
+          const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+          n.set(k, (n.get(k) || 0) + 1);
+        }
+        const top = [...n].sort((a, b) => b[1] - a[1])[0][0];
+        const m = CL.game.battleMap;
+        return { field: JSON.stringify([m.id, m.obstacles.map((o) => [o.look, o.x, o.y]), m.slow?.length || 0, m.high?.length || 0]), green: ((top >> 8) & 255) - (top >> 16) };
+      });
+    }
+    expect(looks.original.field, `${name}: the same field in both`).toBe(looks.weathered.field);
+    expect(looks.weathered.green, `${name}: the weathered grass`).toBeLessThan(10);
+    expect(looks.original.green, `${name}: the kit's grass is greener`).toBeGreaterThan(looks.weathered.green + 6);
+  }
+  expect(asked).toEqual([]);
+});
