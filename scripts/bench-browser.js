@@ -8,7 +8,7 @@
 // P14-00: `--profiles phone4x` (the phone with its CPU slowed 4×), and the other surfaces:
 //   node scripts/bench-browser.js [seconds=10] --surfaces [town,town-hrothgard,map-fit,map-2.4,party] [--profiles desktop,phone4x] [--json]
 // P14-02: `--art original` measures in Settings → Art's Original (painted and weathered by default).
-// P15-00: field surfaces `field-<map>@<size>` (a named battle map, or `field-assault@<size>`; P15-02: `field-land-<spot>@<size>`,
+// P15-00: field surfaces `field-<map>@<size>` (a named battle map, or `field-assault@<size>`; P15-02: `field-land-<spot>@<size>`; P15-T: `field-land-small-<spot>@<size>`,
 // a field from the land at forest, edge, river, hills, marsh or open): the fight at that size,
 //   and `fieldMs`, the same view drawn with only the hero on it (the field's own cost).
 const path = require('node:path');
@@ -131,8 +131,9 @@ async function surface(browser, profile, name, seconds) {
         const LAND = { forest: [70, 80, 0], edge: [88.6, 76, 0], river: [110.5, 95, 0], hills: [25, 15, 0], marsh: [20, 158, 0], open: [160, 20, 0], fort: [90, 80, -Math.PI / 2], village: [105, 72.5, Math.PI / 2] }; // P15-02: `field-land-<spot>@<size>`
         if (id === 'assault') CL.combat.startBattle(CL.assault.practice(size, 'attack'));
         else if (id.startsWith('land-')) {
-          const [x, y, f] = LAND[id.slice(5)];
-          CL.combat.startBattle({ ...CL.debugTools.benchDef(size, { reserve: 0 }), mapDef: CL.arena.fromSite(CL.site.at(x, y, f), 5, size) });
+          const small = id.startsWith('land-small-'); // P15-T: `field-land-small-<spot>@<size>`, the one-screen field
+          const [x, y, f] = LAND[id.slice(small ? 11 : 5)];
+          CL.combat.startBattle({ ...CL.debugTools.benchDef(size, { reserve: 0 }), mapDef: CL.arena.fromSite(CL.site.at(x, y, f), 5, size, { small }) });
         } else {
           const m = CL.content.get('battle_maps', id);
           CL.combat.startBattle({ ...CL.debugTools.benchDef(size, { reserve: 0 }), mapDef: m.generate ? CL.arena.build(m, size) : m });

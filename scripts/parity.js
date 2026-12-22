@@ -6,6 +6,7 @@
 //   P15-00: `--map <id>` fights every scenario on that battle map (forest_wilds, river_ford, …) instead of the ground's.
 //   P15-02: `--land` fights each seed at a different spot on the map, on the field built from the land there,
 //   the spots taken in turn from open country, forest, river, hills and marsh (the sample of generated fields).
+//   P15-T: `--small` fights on the one-screen fields ("Battlefield: Small").
 //
 // Seeds are spread with a hash: consecutive seeds fed straight to mulberry32 correlate their first
 // draws, which skewed the V2-T2 scratch runs. Each run is its own game (tests/helpers/load.js gives
@@ -67,7 +68,7 @@ function landSpot(CL, seed, i) {
 }
 
 /** A seeded game with the scenario's company and the band open as an encounter. `land`: the seed's own spot (P15-02). */
-function setup(scenario, seed, tweak = null, { land = false, index = 0 } = {}) {
+function setup(scenario, seed, tweak = null, { land = false, index = 0, small = false } = {}) {
   const env = loadGame({ seed });
   const { CL } = env;
   tweak?.(CL); // B-01: a change to try, before the battle (for measuring one thing at a time)
@@ -80,6 +81,7 @@ function setup(scenario, seed, tweak = null, { land = false, index = 0 } = {}) {
   CL.game.mode = 'map';
   const p = CL.parties.spawn(c, 'bandits');
   Object.assign(p, { troops: { ...scenario.enemy }, x: c.world.x, y: c.world.y });
+  if (small) CL.settings.set('battlefield', 'small'); // P15-T: the one-screen fields
   CL.arena.fixed.on = !land; // P15-02: measured on the named fields unless `--land` (D-P15h)
   if (land) {
     const spot = landSpot(CL, seed, index);
@@ -117,18 +119,18 @@ function simulate(CL) {
   return { win: Boolean(r?.win), fallen: fallen(CL, before), odds };
 }
 
-function run({ seeds = 40, preset = 'balanced', pilot = 'masher', tweak = null, only = null, big = false, map = null, land = false } = {}) {
+function run({ seeds = 40, preset = 'balanced', pilot = 'masher', tweak = null, only = null, big = false, map = null, land = false, small = false } = {}) {
   return (big ? BIG : SCENARIOS).filter((s) => !only || only.includes(s.id)).map((s) => {
     const rows = [];
     const fields = {};
     for (let i = 1; i <= seeds; i++) {
       const seed = spread(i);
-      const CL = setup(s, seed, tweak, { land, index: i - 1 });
+      const CL = setup(s, seed, tweak, { land, index: i - 1, small });
       if (land) {
         const id = CL.arena.forEncounter(CL.parties.current().def).id;
         fields[id] = (fields[id] || 0) + 1;
       }
-      rows.push({ fought: fight(CL, preset, pilot, map), auto: simulate(setup(s, seed, tweak, { land, index: i - 1 })) });
+      rows.push({ fought: fight(CL, preset, pilot, map), auto: simulate(setup(s, seed, tweak, { land, index: i - 1, small })) });
     }
     const pct = (k) => (100 * rows.filter((r) => r[k].win).length) / seeds;
     const avg = (f) => rows.reduce((n, r) => n + f(r), 0) / seeds;
@@ -301,11 +303,12 @@ if (require.main === module && process.argv.includes('--siege')) {
   const pilot = opt('--pilot') ?? 'masher';
   const map = opt('--map') ?? null;
   const land = args.includes('--land');
-  const out = run({ seeds, preset, pilot, big: args.includes('--big'), map, land }); // --big: P9-B2's big battles at 40 and 100
+  const small = args.includes('--small');
+  const out = run({ seeds, preset, pilot, big: args.includes('--big'), map, land, small }); // --big: P9-B2's big battles at 40 and 100
   const tuning = loadGame({ party: false }).CL.tuning.summary();
   if (args.includes('--json')) console.log(JSON.stringify({ seeds, preset, pilot, map, land, tuning, scenarios: out }, null, 2));
   else {
-    console.log(`Fought (${pilot}, ${preset}) versus auto-resolved, ${seeds} seeds each${map ? `, on ${map}` : ''}${land ? ', each at its own spot on the land' : ''}`);
+    console.log(`Fought (${pilot}, ${preset}) versus auto-resolved, ${seeds} seeds each${map ? `, on ${map}` : ''}${land ? ', each at its own spot on the land' : ''}${small ? ', Small fields' : ''}`);
     if (land) console.log(`Fields: ${JSON.stringify(out[0].fields)}`);
     console.log(`Debug tuning: ${tuning}`);
     const f = (n, d = 0) => n.toFixed(d).padStart(6);

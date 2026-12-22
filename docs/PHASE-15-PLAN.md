@@ -266,6 +266,41 @@ Order: P15-00 → P15-01 → P15-02 → P15-03 → P15-04 → P15-05 → P15-T. 
 
 **Tests.** The full browser suite; the slow suites that touch battle.
 
+**Done (2026-12-22).** Measured on the P15-T branch (8.17.0 code), with nothing else running during the timings.
+- **Speed against P15-00** (`bench-browser.js 8 --surfaces field-land-<spot>@<size>`; fps · draw ms · field ms). Desktop: 60 fps on every field and size, draw 0.85–1.35 ms, the field 0.32–0.52 ms (P15-00: 1.0–1.3 and 0.34–0.40). Phone 4×:
+
+  | Size | Fixed open country | Land: open | Land: river | Land: forest |
+  |---|---|---|---|---|
+  | 40 | 38.9 · 6.00 · 1.98 | 33.4 · 6.51 · 2.28 | 33.5 · 6.98 · 2.82 | 28.1 · 6.76 · 2.38 |
+  | 100 | 38.5 · 4.42 · 1.87 | 36.1 · 4.46 · 1.97 | 34.0 · 5.24 · 2.45 | |
+  | 150 | 34.9 · 4.59 · 1.91 | 29.0 · 5.35 · 2.29 | 27.3 · 5.80 · 2.78 | |
+  | 200 | 28.1 · 5.36 · 1.85 | 26.1 · 5.76 · 2.20 | 26.1 · 6.20 · 2.89 | |
+
+  A field from the land costs 0.1–1.0 ms more a frame on the phone than the fixed field: the weathered painting and the river. The siege at 60: 23.4 fps on phone 4× (P15-00: 24). Small at 40 (the new `field-land-small-<spot>`): desktop 58.4–58.6 fps from the land against 60 on the fixed grass field (draw 4.1–4.3 ms against 4.0); phone 4× 12.1–12.4 fps against 13.4 (P15-00: 14), the field 2.7–3.7 ms against 1.9. Small was already the slowest field on the phone before Phase 15 (every soldier in view at once); the land adds about a frame in ten. Recorded, not tuned.
+- **Parity, 30 seeds** (`parity.js 30 --land`, the new `--small`, and both). Fought win % (over the odds):
+
+  | Scenario | Odds | Land, large | Land, Small | Fixed Small |
+  |---|---|---|---|---|
+  | lone hero 1v3 | 54 | 67 (+13) | 37 (−17) | 27 (−27) |
+  | small 6v6 | 90 | 100 (+10) | 100 (+10) | 100 (+10) |
+  | close 7v8 | 82 | 97 (+14) | 97 (+14) | 90 (+8) |
+  | veterans 10v10 | 90 | 97 (+7) | 93 (+3) | 100 (+10) |
+  | outnumbered 6v11 | 11 | 7 (−4) | 0 (−11) | 0 (−11) |
+
+  On large fields from the land the fights are 8 points over the odds on average: inside the band (5–15 over, B-01 and P12-24 to P12-26), and every fight ended. On Small the lone hero falls short, but less than on the fixed Small field before Phase 15, so nothing was tuned; it stays open, with the outnumbered fight at 0.
+- **Prototype G** (`prototype-g.js 10 6`, 9 minutes): every style gets through 10 days on fields from the land. The fighting styles fought 43–53 battles; nobody stuck, every style resumes 6 of 6, no broken invariant, 0.00 forced screens. The slow suite's short Prototype G, the ruler run, the campaign bots (eight seeds, the coast, the test world, 42 quest campaigns), every phase exit and the 2,000-site sweep all pass.
+- **The browser suite:** 491 passed, 13 skipped, 2 failed. Both failures are `gear.spec.js:106` "a requirement on the sheet" (desktop and phone), which fails the same way on `main` before this task.
+- **Older slow failures, the same on 8.12.0 or 8.13.0, before the fields changed** (each run alone on both):
+  - `battle-extras`: the shield wall against crossbows (0% and 0%);
+  - `battle-parity`: outnumbered fought 0% against odds of 11%; the siege attack 0% against 18%;
+  - `long-run`: ten years of the world, 224 problems (a realm holding over half the land);
+  - `prototype-d`: the fort retaken for Hrothmark, not Aurelia;
+  - `prototype-f`: the vassal refuses where the test expects him to negotiate.
+
+  `happenings-bots` ran out of time in the full slow run only (several files at once); alone it passes.
+- **The owner's plays** are in `docs/PENDING-CHECKS.md`: a forest's edge, a river, below a fort, beside a village, open fields until a rare find, a siege twice at the same fort, the same spot on two days, Small, both Places settings, desktop and phone.
+- **Also:** `scripts/parity.js --small` fights every scenario on Small fields; `bench-browser.js` measures Small fields from the land (`field-land-small-<spot>@<size>`). The sample pack's engine range is raised to `<10.0.0`.
+
 ---
 
 ## 5. Risks

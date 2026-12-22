@@ -86,7 +86,7 @@ test('every check rejects a bad pack with a precise message (which file, which e
     ['the official id', (p) => (p.manifest.id = 'sundered_realm'), /id sundered_realm is an official world's/],
     ['no version', (p) => (p.manifest.version = 'one'), /manifest: version must look like 1\.0\.0/],
     ['bad engine range', (p) => (p.manifest.engine = 'soon'), /manifest: engine must be a version range/],
-    ['engine too new', (p) => (p.manifest.engine = '>=9.0.0'), /needs the game at >=9\.0\.0; this is \d+\.\d+\.\d+$/],
+    ['engine too new', (p) => (p.manifest.engine = '>=10.0.0'), /needs the game at >=10\.0\.0; this is \d+\.\d+\.\d+$/],
     ['a missing required pack', (p) => (p.manifest.requires = ['other']), /requires the pack other, which is not loaded/],
     ['an unknown table', (p) => (p.dragons = {}), /bad\.json › dragons: not a table of the world format/],
     ['an id outside the namespace', (p) => (p.troops.cairn_x = { ...p.troops['sample:cairn_herder'], id: 'cairn_x' }), /troops › cairn_x: a new entry's id must be sample:<name>/],
