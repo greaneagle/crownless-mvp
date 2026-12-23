@@ -1,3 +1,8 @@
+## v9.2.2 — Phase 16 revised: phone diagnostics first, and the map · 2026-12-23
+
+### Under the hood
+- Planning only. P16-00 is now a Debug → Performance section for the owner's phone: quick and full test suites of short fixed scenes, a profiler of where each frame's time goes, and a report to copy or download and send back. A new task, P16-06, speeds up the world map's drawing (MAP-LAB's slower phone map). The phone report sets the order of the optimizations. No game changes.
+
 ## v9.2.1 — Phase 16 performance specification · 2026-12-23
 
 ### Under the hood
