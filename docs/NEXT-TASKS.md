@@ -7370,3 +7370,40 @@ Next: the night run (asked), the owner's M7, then 7.0.0 at merge. The night run 
 **Brief.** Bring the accepted Stonebridge demo improvements into the current engine. Use the existing appearance contract, vector loader and Classic Tempera V02 draw paths. Make character inspection game-wide behind Debug and keep its changes in the preview.
 
 **Done.** Painted, modular painted and code-drawn portrait modes are available for comparison. Portrait hair, beards and headwear use fitted attachment points. V02 sprite beards fit the front and sides, and hair and headwear fit all four facings. Gear masks keep exposed locks and cover the scalp. The sprite and portrait share seeded eyes, cloth dyes and beard colour. Company soldiers keep their roster face in painted battles. The game-wide Debug browser and dialogue shortcut open temporary, editable looks. Implementation in `docs/PHASE-14-PLAN.md` §7, verification in `docs/PHASE-14-VALIDATION.md`. Done in 8.11.0 (2026-12-21).
+
+---
+
+## Phase 16 — The same game at more frames (specified 2026-12-23; not started)
+
+The owner selected five FPS improvements only (D-P16 in NEXT-PLAN §8). The canonical detailed specifications, Build, Save, Tests/acceptance, file ownership, Needs, Briefs and Done paragraphs are in [PHASE-16-PLAN.md](PHASE-16-PLAN.md) §4 (the same approach as Phase 15). Do not implement from these summaries alone. Results are folded into [PHASE-16-VALIDATION.md](PHASE-16-VALIDATION.md) on merge. No reduced graphics, animations, battle size, AI, gameplay, rules or timing; no fixture changes to bless differences. No new task is done yet.
+
+| Task | Size | Needs | Ready? |
+|---|---|---|---|
+| P16-00 | M | none | Ready |
+| P16-01 | M | P16-00 | After Needs |
+| P16-02 | M–L | P16-01 | After Needs |
+| P16-03 | M | P16-00 | After Needs |
+| P16-04 | L | P16-00 | After Needs |
+| P16-05 | M–L | P16-01 | After Needs |
+| P16-T | M | P16-01 through P16-05 | After Needs |
+
+### P16-00 · Same-scene baseline and A/B harness (M)
+**Brief.** With the Phase 16 plan, establish controlled current-build battle/map/field/cache timings, exact seeded traces and frozen art references. Extend existing benchmark scripts compatibly and separate field-only samples from live-frame measures. No production optimization. **Done:** not started.
+
+### P16-01 · Byte-aware graphics caches (M)
+**Brief.** Extend the common art cache with per-pool and coordinated raw-pixel byte budgets, statistics and tested eviction/invalidation; preserve scales, working sets and visual fidelity. Read PHASE-16-PLAN §4 for all affected caches and memory checks. **Done:** not started.
+
+### P16-02 · The painted head, cached independently (M–L)
+**Brief.** Cache identical V02 head art in live figures, preserving transforms, fit, facing, eye blink, talk, gear and every dynamic state. Use P16-01's budget; direct fallback for unsafe cases. Compare frozen direct/cached images and dense small/mounted fight frames. **Done:** not started.
+
+### P16-03 · Sight context, one pass for the map (M)
+**Brief.** Build sight sources/rules/modifiers once per stable pass; preserve exact player/NPC sight, memories, terrain, quest and army exceptions and fog picture; no stale context. Test against the full reference and measure crowded map scenarios. **Done:** not started.
+
+### P16-04 · Exact spatial queries for combat AI (L)
+**Brief.** Remove duplicate allocations and use conservative spatial queries with ordered, live candidates, exact rules and preserved RNG. No slower AI ticks, stale grid, changed target or hit order. Pass differential tests and unchanged frame-by-frame golden traces. **Done:** not started.
+
+### P16-05 · Static battlefield ground and paths (M–L)
+**Brief.** Measure exact static geometry and raster cache alternatives against direct ground painting, preserve all detail, current, depth order, field geometry, resolution and tile edges. Do not enable a disputed slower backend on headless-only evidence. **Done:** not started.
+
+### P16-T · Integrated speed and equivalence (M)
+**Brief.** Repeat baseline for the integrated game, compare same-seed simulation and exact frozen pictures, full test tiers, memory/frame tails and owner-phone routes. Record measured gains, fallback paths and pending checks. **Done:** not started.

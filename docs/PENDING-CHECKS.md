@@ -9,6 +9,15 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**Planned Phase 16 owner checks (not implemented; candidate build to be recorded by the integrator).** These are future routes, not measured results; keep existing manual-play deferral. No need to run before P16-T. P16-05 may require an earlier real-device comparison before enabling a disputed tile backend.
+
+| Run | What to look for |
+|---|---|
+| P16-T · Real phone, Debug → Battle benchmark, same Painted/Weathered, sharpness and size before/after; mixed and mounted at 40 and 200, Small and siege at 60 (short separate runs) | FPS and frame pacing, first encounter stalls and repeated fights; no different head/face/blink/gear, movement, swings or unit counts. Record phone/browser/settings and frame data. |
+| P16-05/T · Generated open, forest, river, village/fort, Small, moving camera and zoom; compare current direct ground and candidate Debug mode at identical settings (about 10–15 min per group) | No missing marks, seams, blur, changed water, bushes or occlusion. Is the candidate visibly/actually smoother on the real GPU? Keep equal-quality direct fallback if not. |
+| P16-03/T · Debug map stress and a real campaign with holdings, own patrols/armies; idle, travel, pan/zoom fit, 2.4, 4.2, 7, day/night | No different fog, hidden/remembered parties, detection distances or contact; record observed FPS/pacing. |
+| P16-01/T · Repeat map → battle → town → map, change art/zoom/rotation and return; short sessions, same settings | No recurrent baking stalls, cache growth or blurry/missing art; record estimated cache bytes/evictions in Debug and real-device behavior separately. |
+
 **For 9.2.0 (UX-DOCK; the owner's checks at the end):**
 
 | Run | What to look for |

@@ -1,3 +1,8 @@
+## v9.2.1 — Phase 16 performance specification · 2026-12-23
+
+### Under the hood
+- Planning only: the owner selected painted head caching, reusable map sight calculations, exact combat spatial queries, static battlefield rendering and memory-aware graphics caches. Task Briefs, test and measurement gates in `docs/PHASE-16-PLAN.md`; results will be filled in `docs/PHASE-16-VALIDATION.md` as work ships. No performance changes, new benchmark results, art/gameplay changes or save changes in this patch.
+
 ## v9.2.0 — The campaign dock and town menus (UX-DOCK) · 2026-12-22
 
 ### New

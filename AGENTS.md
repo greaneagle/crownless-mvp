@@ -10,6 +10,7 @@ Crownless is a browser medieval sandbox RPG: vanilla JavaScript classic scripts 
 |---|---|
 | `README.md` | What is playable, the layout, how to run and test |
 | `docs/NEXT-TASKS.md` | Every task's specification and **Brief**; "How each task runs from P9-L1" is the way of working |
+| `docs/PHASE-16-PLAN.md`, `docs/PHASE-16-VALIDATION.md` | Phase 16 (next): the five FPS optimizations, exact graphics/gameplay acceptance, benchmarks and task ownership; validation filled at merge |
 | `docs/NEXT-PLAN.md` §6c, §8 | The phase's order, versions and owner decisions |
 | `docs/PHASE-11-PLAN.md` | Phase 11's design; `docs/PHASE-12-ROADMAP.md` the next |
 | `docs/ART-STYLE.md`, `docs/STORYBOOK-INTEGRATION.md` | The art rules (the approved storybook look) |
@@ -21,6 +22,7 @@ Read the task's own section and the files its Brief names, not everything.
 ## 2. The owner's standing rules (all agents)
 
 - **Gameplay and art stay apart.** A graphical change never changes a rule, timing, hitbox, layout or save; a gameplay change never rides in an art commit.
+- **Phase 16 is performance only (D-P16, owner 2026-12-23).** Keep the same graphics detail/resolution, animations/effects, battle size, gameplay and timing. Exact seeded state and RNG parity for simulation changes; frozen-time reference/candidate screenshots for art, with no visible loss; matched same-machine benchmarks including frame p95/p99 and estimated canvas bytes. Do not extend Busy/reduced graphics, alter golden fixtures to accommodate behavior changes, or ship a slower/unproven rendering backend. Only the five tasks in the Phase 16 plan, its baseline and acceptance; real-phone checks remain deferred as directed in PENDING-CHECKS.
 - **Old saves are ignored** (D-P10g, D-P11a): no migrations, fixture folders or old-save tests; new saved state gets defaults through `sanitize`.
 - **Art is drawn in code** (D-P10k) in the approved storybook look (D-P11m): no image files or sprites, and nothing raster shipped or requested; `tests/assets.test.js` guards it. **Amended 2026-12-14 (D-P14a):** painted studies may be made with any tool offline and traced into vector records (JSON paths drawn on Canvas, `docs/PHASE-14-PLAN.md`); their source images stay in the local, ignored `art-work/`. Every person has a short neck joining head and collar (owner, 2026-11-27: not a long one).
 - **Long runs need the owner's yes** (D-P10a, D-P10f): nothing over 20 minutes and nothing overnight without asking. A check that needs one is written in `docs/PENDING-CHECKS.md` with exactly what to run and what to look for.
@@ -48,7 +50,7 @@ Read the task's own section and the files its Brief names, not everything.
 2. **Claim before you build:** run `npm run agents`. A task already on some branch is taken; pick another, or continue that branch only if the owner says so. Creating your branch is the claim.
 3. **Only parallel-safe tasks run side by side:** both tasks' "Needs" are done on `main`, and their Briefs' files don't overlap (`docs/AGENTS-WORKFLOW.md` §3 lists the pairs; `npm run agents` shows the overlap of live branches). If two branches must touch the same file, the second waits or coordinates through the owner.
 4. **Ports apart:** each agent its own (Claude: serve 8123, tests 8131; Codex: serve 8124, tests 8133; set `CROWNLESS_TEST_PORT`, `CROWNLESS_BENCH_PORT`, `CROWNLESS_SHOTS_PORT`).
-5. **On the branch, write only your task's own lines:** code, tests, the task's Done paragraph in `docs/NEXT-TASKS.md`, and a change note `docs/changes/<task-id>.md` (release notes, ROADMAP line, pending checks). **Do not** bump the version or edit the shared tables (RELEASE-NOTES, ROADMAP, the readiness tables, PENDING-CHECKS): those are written once, at merge, so two branches never fight over them.
+5. **On the branch, write only your task's own lines:** code, tests, the task's Done paragraph in `docs/NEXT-TASKS.md` (or its canonical phase plan, for Phase 16), and a change note `docs/changes/<task-id>.md` (release notes, ROADMAP line, pending checks). **Do not** bump the version or edit the shared tables (RELEASE-NOTES, ROADMAP, the readiness tables, PENDING-CHECKS): those are written once, at merge, so two branches never fight over them.
 6. **Merge when the task is validated and the owner has accepted it (or its gate needs none):** bring `main` in (`git merge main`), re-run the task's checks, then on `main`: `git merge --no-ff <branch>`, fold the change note into the shared files, give the version (the next in merge order, §5 of the workflow), run `npm test` and `npm run lint` on `main`, commit, and remove the worktree and branch. Any agent may merge any validated branch; whoever merges is the integrator for it.
 
 ## 5. Continuing someone else's work

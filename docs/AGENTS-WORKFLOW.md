@@ -37,6 +37,8 @@ Two tasks run in parallel only if (a) both tasks' **Needs** are done on `main`, 
 
 **Phase 12's pairs** (P12-02 ∥ P12-03, P12-10 ∥ P12-11, P12-14 ∥ P12-15, P12-18 ∥ P12-20, P12-19 ∥ P12-21) and the tasks that must not run together are in `docs/PHASE-12-ROADMAP.md` §6.
 
+**Phase 16 (performance):** read `docs/PHASE-16-PLAN.md` §4 and the task Brief before claiming. P16-00 merges first. P16-03 (sight) and P16-04 (combat) may run independently if their files do not overlap; P16-01 owns shared cache/lifecycle pieces and may overlap P16-03 in render.js (then wait). P16-02 and P16-05 need P16-01 and both may edit battle.js/kit.js; serialize those if they overlap. P16-T waits for every task. Shared benchmark tooling is owned by P16-00; later additions must be task-local or coordinated. Benchmark one branch at a time; no concurrent heavy tests on its machine.
+
 Anything else waits, or the owner decides. `npm run agents` prints, for each pair of live branches, the files both have changed; any overlap means stop and ask.
 
 ## 4. On the branch: what to write and what not
@@ -44,7 +46,7 @@ Anything else waits, or the owner decides. `npm run agents` prints, for each pai
 | Write on your branch | Leave for the merge |
 |---|---|
 | Code, data, tests (new test files rather than long edits to shared ones where it is natural) | `CL.BUILD`, `package.json`, `package-lock.json`, `index.html`'s version, README's title |
-| The task's own section in `docs/NEXT-TASKS.md`: its heading's state and its Done paragraph | The readiness tables (NEXT-TASKS's phase table, NEXT-PLAN §6c, PHASE-11-PLAN §5) |
+| The task's own section in `docs/NEXT-TASKS.md`: its heading's state and its Done paragraph (for Phase 16, the canonical task section in `docs/PHASE-16-PLAN.md`) | The readiness tables (NEXT-TASKS's phase table, NEXT-PLAN §6c, PHASE-11-PLAN §5) |
 | Docs that belong to the task alone (`docs/ART-STYLE.md` sections for a new part, `docs/WORLD-FORMAT.md` for new content fields, `data/help.js` topics) | `docs/RELEASE-NOTES.md`, `docs/ROADMAP.md`, `docs/PENDING-CHECKS.md`, `docs/PHASE-11-VALIDATION.md` |
 | `docs/changes/<task-id>.md`: the release notes, the ROADMAP line, the validation numbers, pending checks, handover notes | |
 
@@ -67,7 +69,7 @@ git merge --no-ff <agent>/<task-id>-<slug>
 
 Then, on `main`, the integrator (whoever merges):
 1. **Version:** the next one in merge order: a task takes the next minor (`5.13.0`, `5.14.0`, …) whatever its number in the plan; a fix or docs-only work the next patch. Set it in `js/core.js` (`CL.BUILD`), `package.json`, `package-lock.json` (twice), `index.html` (the title, the `<small>`, the version line).
-2. **Fold the change note:** its release notes at the top of `docs/RELEASE-NOTES.md` under the version; its line into `docs/ROADMAP.md`; its numbers into `docs/PHASE-11-VALIDATION.md`; its pending checks into `docs/PENDING-CHECKS.md`; mark the task ✅ in the readiness tables. Then delete `docs/changes/<task-id>.md`.
+2. **Fold the change note:** its release notes at the top of `docs/RELEASE-NOTES.md` under the version; its line into `docs/ROADMAP.md`; its numbers into the relevant phase validation file (`docs/PHASE-16-VALIDATION.md` for P16); its pending checks into `docs/PENDING-CHECKS.md`; mark the task ✅ (or explicitly partial/rejected when applicable) in the readiness tables, including the Phase 16 plan and NEXT-TASKS index for P16. Then delete `docs/changes/<task-id>.md`.
 3. **Check main:** `npm test` and `npm run lint`; the merged task's browser specs. If both parallel tasks touch combat, also `node scripts/parity.js 40`.
 4. **Commit** the merge-time edits: `Merge <task-id>: <title> (<version>)` with the agent's trailer.
 5. **Clean up:** `git worktree remove ../crownless-wt/<agent>-<task>` and `git branch -d <agent>/<task-id>-<slug>`.
