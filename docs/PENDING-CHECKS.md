@@ -9,10 +9,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
-**Planned Phase 16 owner checks (not implemented; candidate build to be recorded by the integrator).** These are future routes, not measured results; keep existing manual-play deferral. No need to run before P16-T. P16-05 may require an earlier real-device comparison before enabling a disputed tile backend.
+**Planned Phase 16 owner checks (not implemented; candidate build to be recorded by the integrator).** These are future routes, not measured results; keep existing manual-play deferral. The P16-00 run is the one exception the owner asked for: it comes right after P16-00 merges, since its report sets the order of the rest. The others need not run before P16-T. P16-05 may require an earlier real-device comparison before enabling a disputed tile backend.
 
 | Run | What to look for |
 |---|---|
+| **P16-00 (right after it merges) · Real phone, Debug → Performance → Quick test (about 3 min), then Full test if there is time (about 12 min); your usual settings, the phone plugged in, nothing else running.** Tap Copy results and paste the report in chat. | Nothing to judge by eye: the report says where the time goes. Note anything odd you saw (stutters, heat, a scene that looked wrong). |
+| P16-06/T · Real phone, Places → Weathered: first map open after a reload, pan and zoom fit → 7×, travel; Debug → Performance map scenes with the map switches on and off | Faster first open, fewer stalls when panning to new ground; the same land, towns, labels, fog and ships. |
 | P16-T · Real phone, Debug → Battle benchmark, same Painted/Weathered, sharpness and size before/after; mixed and mounted at 40 and 200, Small and siege at 60 (short separate runs) | FPS and frame pacing, first encounter stalls and repeated fights; no different head/face/blink/gear, movement, swings or unit counts. Record phone/browser/settings and frame data. |
 | P16-05/T · Generated open, forest, river, village/fort, Small, moving camera and zoom; compare current direct ground and candidate Debug mode at identical settings (about 10–15 min per group) | No missing marks, seams, blur, changed water, bushes or occlusion. Is the candidate visibly/actually smoother on the real GPU? Keep equal-quality direct fallback if not. |
 | P16-03/T · Debug map stress and a real campaign with holdings, own patrols/armies; idle, travel, pan/zoom fit, 2.4, 4.2, 7, day/night | No different fog, hidden/remembered parties, detection distances or contact; record observed FPS/pacing. |
