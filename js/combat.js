@@ -1670,14 +1670,25 @@
     dt = Math.min(dt, MAX_DT);
     g.t += dt;
     const h = g.hero;
+    const P = CL.perf; // P16-00: stage marks for Debug → Performance (nothing while no test runs)
+    P?.begin('battle.hero');
     updateHero(h, dt);
     markLine(g);
+    P?.end('battle.hero');
+    P?.begin('battle.ai');
     for (const u of [...g.allies, ...g.enemies]) ai(u, dt);
+    P?.end('battle.ai');
+    P?.begin('battle.separate');
     CL.units.separate([h, ...g.allies, ...g.enemies]); // bodies: crowd, but never stack on one spot
+    P?.end('battle.separate');
+    P?.begin('battle.arrows');
     updateArrows(h, dt);
+    P?.end('battle.arrows');
     for (const e of g.effects) e.t -= dt;
     g.effects = g.effects.filter((e) => e.t > 0);
+    P?.begin('battle.morale');
     CL.morale.update(g, dt); // hold · waver · fall back · rout (V2-08b)
+    P?.end('battle.morale');
     CL.reinforce.update(g); // nearby parties riding in (V2-09)
     reinforce(g);
     CL.report?.sample(g);
@@ -1689,8 +1700,10 @@
       g.enemyHorseWaits = null;
     }
     const before = g.groupState;
+    P?.begin('battle.groups');
     const states = CL.groups.updateStates(g, dt) !== before; // forming · formed · advancing · engaged
     const formedNow = CL.formations.tick(g, dt) !== g.formWas; // P11-13: cohesion and the orders' states, every 0.25 s
+    P?.end('battle.groups');
     g.formWas = g.formState;
     if (states || formedNow) CL.ui.groupStates?.(g.groupState);
     CL.camera.follow(g, dt);

@@ -1313,13 +1313,17 @@
     const panel = document.querySelector('#cheatPanel');
     const open = show ?? panel.classList.contains('hidden');
     panel.classList.toggle('hidden', !open);
-    if (open) populate();
+    if (open) {
+      populate();
+      CL.perf?.renderUi(); // P16-00: the latest report, the kept ones and the switches
+    }
     wipeArmed = false;
     document.querySelector('#cheatWipe').textContent = 'Wipe save…';
   }
 
   function bind() {
     CL.ui.bindArtDebug();
+    CL.perf?.bindUi(); // P16-00: Debug → Performance
     document.querySelector('#cheatBtn').onclick = () => toggle();
     document.querySelector('#closeCheats').onclick = () => toggle(false);
     for (const b of document.querySelectorAll('[data-cheat]')) b.onclick = () => run(b);

@@ -578,6 +578,8 @@
     const variant = opts.variant || variantOf(hub);
     const vk = variant === 'weathered' ? ':w' : '';
     // The ground never changes: drawn once per town and scale, then stamped (P10-G3's budget).
+    const P = CL.perf; // P16-00: the streets and the people apart (Debug → Performance)
+    P?.begin('town.streets');
     if (opts.k && root.document) ctx.drawImage(G.cached(`town-ground:${hub.id}${story(hub) ? ':sb' : ''}${vk}`, opts.k, 960, 540, 0, 0, (c) => ground(c, hub, variant)), 0, 0, 960, 540);
     else ground(ctx, hub, variant);
     const items = [];
@@ -640,7 +642,11 @@
     for (const n of t.npcs) {
       const tr = stride(n, dt);
       const L = art ? paintedLook(n, C.realm) : personLook(n, C.realm);
-      items.push([n.y, () => G.fig.figure(ctx, n.x, n.y + 4, L, { face: n.face || 'down', walk: n.pace ? n.anim || tr.walk : tr.walk, move: tr.move, t: time + (n.x % 7), scale: C.story ? STORY_FIG : 1, art, role: PAINTED_ROLE[n.role] || 'local' })]);
+      items.push([n.y, () => {
+        P?.begin('town.people');
+        G.fig.figure(ctx, n.x, n.y + 4, L, { face: n.face || 'down', walk: n.pace ? n.anim || tr.walk : tr.walk, move: tr.move, t: time + (n.x % 7), scale: C.story ? STORY_FIG : 1, art, role: PAINTED_ROLE[n.role] || 'local' });
+        P?.end('town.people');
+      }]);
     }
     if (t.hero) {
       const h = t.hero;
@@ -655,11 +661,13 @@
         return L;
       };
       items.push([h.y, () => {
+        P?.begin('town.people');
         ctx.strokeStyle = 'rgba(216,178,90,0.85)';
         ctx.lineWidth = 1.6;
         ellipse(ctx, h.x, h.y + 5, C.story ? 14 : 11, C.story ? 5.2 : 4.2);
         ctx.stroke();
         G.fig.figure(ctx, h.x, h.y + 5, heroInTown(), { face: h.face || 'down', walk: htr.walk, move: htr.move, t: time, scale: C.story ? STORY_FIG * 1.04 : 1.05, art, role: 'hero' });
+        P?.end('town.people');
       }]);
     }
     items.sort((a, b) => a[0] - b[0]);
@@ -668,6 +676,7 @@
     if (hasWater) gulls(ctx, time);
     if (night > 0) shade(ctx, hub, night, chimneys);
     if (!opts.preview) labels(ctx, t, hub, opts, art ? PAINTED_LABEL : 0);
+    P?.end('town.streets');
   }
 
   /** The menu's still of the real streets in daylight. Drawing it creates no town state. */

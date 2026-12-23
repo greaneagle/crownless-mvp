@@ -485,6 +485,8 @@
     // The Original places setting still uses the old static terrain layer.
     const z = V.state.zoom;
     const variant = CL.gfx.worldmap.variantOf();
+    const P = CL.perf; // P16-00: stage marks for Debug → Performance (nothing while no test runs)
+    P.begin('map.land');
     if (variant === 'weathered') {
       ctx.fillStyle = '#46583f';
       ctx.fillRect(0, 0, W, H);
@@ -500,8 +502,11 @@
       ctx.drawImage(layer.canvas, exact ? Math.round(ox * backing) / backing : ox, exact ? Math.round(oy * backing) / backing : oy, layer.canvas.width * scale, layer.canvas.height * scale);
       ctx.imageSmoothingEnabled = false;
     }
+    P.end('map.land');
 
+    P.begin('map.fog');
     if (!CL.settings?.get('reducedEffects') && CL.sight.options.rules) drawFog(); // P10-08: under the places and parties
+    P.end('map.fog');
 
     ctx.imageSmoothingEnabled = variant === 'weathered';
     mapLabels = [];
@@ -512,6 +517,7 @@
     }
     // W-07: only what the camera can see (with room for labels and banners at the edge).
     const seen = (x, y) => V.inView(x, y, 90);
+    P.begin('map.places');
     for (const st of Object.values(m.sites)) if (seen(st.mapX, st.mapY)) drawSite(st);
     storyMarks = CL.story.marks(CL.campaign);
     const pointAt = CL.story.guide(CL.campaign)?.point; // P13-01: a guide pointing at a map place pulses it too
@@ -521,6 +527,8 @@
     if (goal && !storyMarks.some((k) => k.id === goal.id)) storyMarks.push({ quest: null, ...goal });
     for (const s of Object.values(CL.content.table('settlements'))) if (seen(s.mapX, s.mapY)) drawSettlement(s, s.id === w.location);
     for (const k of storyMarks) drawStoryMark(k);
+    P.end('map.places');
+    P.begin('map.parties');
     // P7-04: the parties the company can see, and a faded mark where it last saw the others.
     for (const p of CL.campaign.parties || []) {
       const at = CL.sight.shown(CL.campaign, p);
@@ -531,6 +539,7 @@
       if (at.live) drawParty(p, army);
       else drawLastSeen(p, at);
     }
+    P.end('map.parties');
     if (CL.gfx.lightOf(CL.campaign.day) >= 1) {
       // Night (20:00 to 05:00, as CL.sight.isNight): the map darkens, only with the legacy Day-and-night
       // picture switch on (P12-03, D-P12d). Night sight is shorter either way (P7-04).
@@ -564,11 +573,17 @@
     const { x: mx, y: my } = CL.world.companyDrawPos(); // beside the settlement's miniature, as it scales (P12-04)
     const box = CL.gfx.worldmap.company(ctx, mx, my, Boolean(g.travel), g.travel ? g.travelFace : 'down', backing, performance.now() / 1000, cm);
     label(`Your company · ${CL.campaign.roster.length}`, mx, my + below(14, cm), '#f9d991', { prio: 0, iy: my - box.h });
+    P.begin('map.labels');
     placeLabels([box]);
+    P.end('map.labels');
+    P.begin('map.edges');
     drawEdgeMarkers(w);
+    P.end('map.edges');
 
     ctx.imageSmoothingEnabled = false;
+    P.begin('map.hud');
     updateMapHud();
+    P.end('map.hud');
   }
 
   function updateMapHud() {
@@ -891,16 +906,21 @@
     CL.gfx.battle.draw(ctx, g, CL.camera.view(g), backing * zoom);
     ctx.imageSmoothingEnabled = false;
     ctx.restore();
+    const P = CL.perf; // P16-00: the minimap and overlays, and the HUD, apart
+    P.begin('minimap');
     if (CL.camera.scrolls(g) && g.mode === 'battle') {
       drawEdgeThreats(g);
       if (g.overview) drawOverview(g);
       else drawMinimap(g);
     }
     if (g.mode === 'battle' && !g.overview) drawApproaching(g); // over the minimap's corner, never under it
+    P.end('minimap');
     const field = CL.camera.scrolls(g) ? 'large' : 'small';
     if (CL.ui.$('#stage').dataset.field !== field) CL.ui.$('#stage').dataset.field = field; // shows the MAP button
 
+    P.begin('hud');
     if (g.mode === 'battle' || (g.mode === 'result' && g.hero)) updateHud(); // the final tally, not the frame before
+    P.end('hud');
     if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';
 
     if (g.paused) {

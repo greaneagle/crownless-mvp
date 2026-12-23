@@ -545,11 +545,15 @@
   const NECK = 0; // owner, 2026-11-27: the head where it was; the neck only fills the small gap
   function head(ctx, L, F, face, P) {
     const view = face === 'up' ? 'back' : face === 'down' ? 'front' : 'side';
+    const pf = CL.perf; // P16-00: every head painted, live or into a bake (Debug → Performance)
+    pf?.begin('heads');
+    pf?.count('heads');
     ctx.save();
     ctx.translate(0, -NECK);
     if (ART) {
       ART.v.head(ctx, L, F, face, P);
       ctx.restore();
+      pf?.end('heads');
       return;
     }
     if (view === 'side') headSide(ctx, L, F, P);
@@ -557,6 +561,7 @@
     headgear(ctx, L, F, view, P.t || 0);
     if (L.crown) crown(ctx, view, L.crown === 'circlet' || L.crown === 'veil-circlet'); // the original figures draw only the veil's band
     ctx.restore();
+    pf?.end('heads');
   }
 
   /**

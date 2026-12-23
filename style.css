@@ -225,6 +225,12 @@
 .happening.mill .millRules select{font-size:inherit;max-width:100%}
 
 .cheatNote{font-size:calc(12px * var(--ui-scale));color:#d9c8a2;margin:4px 0}
+/* P16-00: Debug → Performance, first and full width so the phone reaches it at once */
+.cheatGrid .perfSection{grid-column:1/-1}
+.perfResults{flex:1 1 100%;min-width:0}
+.perfRows{margin:4px 0;padding-left:18px;font-size:calc(12px * var(--ui-scale));color:#f3e6c4}
+.perfRows li{margin:2px 0}
+.perfSwitch{flex:1 1 100%;font-size:calc(13px * var(--ui-scale))}
 
 /* Gate E 5.2 phone layout: dev tools only in dev builds (?dev); the HUD wraps within the room the
    buttons leave (js/ui.js fitHud); announcements get a backing so they read over any scene. */

@@ -638,10 +638,12 @@
     const steps = Math.ceil(hours / STEP_HOURS);
     const h = hours / steps;
     const start = c.day - hours / 24; // advanceDays has already moved the clock to the end
+    CL.perf?.begin('map.partiesSim'); // P16-00: Debug → Performance (nothing while no test runs)
     try {
       return runSteps(c, steps, h, start);
     } finally {
       simDay = null;
+      CL.perf?.end('map.partiesSim');
     }
   }
 
@@ -686,7 +688,9 @@
         }
         resolveContacts(c);
         CL.detachments.step(c); // returning detachments that reach the company rejoin it (P7-05)
+        CL.perf?.begin('map.sight');
         CL.sight.look(c, simDay); // what the company sees now (P7-04)
+        CL.perf?.end('map.sight');
         if (playerOnMap(c)) CL.scout?.warn(c, simDay); // and what the scout says about it (P7-02)
         for (const p of c.parties) {
           if (CL.reinforce?.locked(p)) continue;
