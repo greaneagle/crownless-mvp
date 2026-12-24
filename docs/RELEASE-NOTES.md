@@ -1,3 +1,8 @@
+## v9.2.4 — Phase 16 adapted to the phone reports · 2026-12-25
+
+### Under the hood
+- Planning only. The owner's reports from a flagship and an entry-level phone set the order of the Phase 16 work: the map first (sight, first open, tiles), then live figures, then large battles. A small new task, P16-00b, protects the save during a performance test and makes phone runs comparable. No game changes.
+
 ## v9.2.3 — Phone diagnostics: Debug → Performance (P16-00) · 2026-12-24
 
 ### New
