@@ -1708,11 +1708,13 @@
     let overview = null;
     function overviewImage() {
       if (!overview) {
+        CL.perf?.begin('map.overview'); // P16-00: the overview's one-time painting (Debug → Performance)
         overview = buffer(Math.ceil(MW * overviewScale), Math.ceil(MH * overviewScale));
         const oc = overview.getContext('2d');
         oc.scale(overview.width / MW, overview.height / MH);
         oc.drawImage(base, 0, 0, MW, MH);
         paint(oc, { x: 0, y: 0, r: MW, b: MH }, 0);
+        CL.perf?.end('map.overview');
       }
       return overview;
     }
@@ -1728,6 +1730,8 @@
         tiles.set(key, t);
         return t;
       }
+      CL.perf?.begin('map.tileBake'); // P16-00: a tile painted mid-frame, counted and timed apart
+      CL.perf?.count('tileBakes');
       const x = i * size - GUTTER,
         y = j * size - GUTTER,
         span = size + 2 * GUTTER,
@@ -1750,6 +1754,7 @@
         cachedPixels -= v.width * v.height;
         tiles.delete(old);
       }
+      CL.perf?.end('map.tileBake');
       return t;
     }
     // The caller uses the game's camera. The demo used twice the game's logical world pixels.
@@ -1770,9 +1775,11 @@
             c.drawImage(tile(i, j, level, scale, size), i * size - GUTTER, j * size - GUTTER, size + 2 * GUTTER, size + 2 * GUTTER);
         record('tiles', level, scale);
       }
+      CL.perf?.begin('map.ships');
       for (const p of ships)
         if (p.x > b.x - 60 && p.x < b.r + 60 && p.y > b.y - 60 && p.y < b.b + 60)
           ship(c, p.x + Math.sin(t * 0.167 + p.x) * 5, p.y + Math.sin(t * 0.526 + p.y) * 2, p.flip);
+      CL.perf?.end('map.ships');
     }
     const painted = new Set();
     let lastDraw = null;
@@ -1857,7 +1864,9 @@
   function getLandscape(map, table, view) {
     const sig = [map.bounds?.w, map.bounds?.h, view.sx, view.sy, view.x0, view.y0].join(':');
     if (!current || current.map !== map || current.table !== table || current.sig !== sig) {
+      CL.perf?.begin('map.build'); // P16-00: the first open's generation (Debug → Performance)
       current = { map, table, sig, value: createLandscape(map, table, view) };
+      CL.perf?.end('map.build');
     }
     return current.value;
   }

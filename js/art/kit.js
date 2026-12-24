@@ -623,6 +623,15 @@
     return p;
   };
   const cacheCount = { hits: 0, misses: 0 }; // P11-00: for Debug → Battle benchmark
+  const poolCount = new Map(); // P16-00: each pool's hits, misses and evictions (Debug → Performance)
+  const countOf = (name) => {
+    let n = poolCount.get(name);
+    if (!n) {
+      n = { hits: 0, misses: 0, evictions: 0 };
+      poolCount.set(name, n);
+    }
+    return n;
+  };
   /**
    * Draw `paint(ctx)` (a drawing anchored at 0,0 inside a box of w×h around it, ox/oy from its
    * top-left to the anchor) once per pixel scale `k`, then reuse the image.
@@ -631,13 +640,16 @@
     const caches = poolOf(pool);
     const id = `${key}@${k.toFixed(2)}`;
     let c = caches.get(id);
+    const pc = countOf(pool);
     if (c) {
       cacheCount.hits++;
+      pc.hits++;
       // Most recently used last, so the oldest is the one dropped when the cache is full.
       caches.delete(id);
       caches.set(id, c);
     } else {
       cacheCount.misses++;
+      pc.misses++;
       c = root.document.createElement('canvas');
       c.width = Math.max(1, Math.ceil(w * k));
       c.height = Math.max(1, Math.ceil(h * k));
@@ -645,18 +657,33 @@
       cx.setTransform(k, 0, 0, k, ox * k, oy * k);
       paint(cx);
       caches.set(id, c);
-      while (caches.size > max) caches.delete(caches.keys().next().value); // the least recently used first
+      while (caches.size > max) {
+        caches.delete(caches.keys().next().value); // the least recently used first
+        pc.evictions++;
+      }
     }
     return c;
   }
   function dropCaches() {
     for (const p of pools.values()) p.clear();
   }
-  /** P11-00: the bake cache's size and its hits and misses since the page loaded (or since `reset`). */
+  /**
+   * P11-00: the bake cache's size and its hits and misses since the page loaded (or since `reset`).
+   * P16-00: `byPool`, each pool's entries, estimated bytes (width × height × 4), hits, misses and evictions.
+   */
   function cacheStats(reset = false) {
     const sizes = Object.fromEntries([...pools].map(([name, p]) => [name, p.size]));
-    const out = { entries: Object.values(sizes).reduce((a, b) => a + b, 0), pools: sizes, hits: cacheCount.hits, misses: cacheCount.misses };
-    if (reset) Object.assign(cacheCount, { hits: 0, misses: 0 });
+    const byPool = {};
+    for (const [name, p] of pools) {
+      let bytes = 0;
+      for (const c of p.values()) bytes += (c.width || 0) * (c.height || 0) * 4;
+      byPool[name] = { entries: p.size, bytes, ...countOf(name) };
+    }
+    const out = { entries: Object.values(sizes).reduce((a, b) => a + b, 0), pools: sizes, byPool, hits: cacheCount.hits, misses: cacheCount.misses };
+    if (reset) {
+      Object.assign(cacheCount, { hits: 0, misses: 0 });
+      poolCount.clear();
+    }
     return out;
   }
 

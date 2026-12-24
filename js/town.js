@@ -171,7 +171,9 @@
       }
       if (d <= ARRIVE || stuck) t.walkTo = null;
     }
+    CL.perf?.begin('town.sim'); // P16-00: Debug → Performance (nothing while no test runs)
     for (const n of t.npcs) paceNpc(n, dt);
+    CL.perf?.end('town.sim');
     t.near = nearest(t);
     if (inExit(t)) leave();
   }

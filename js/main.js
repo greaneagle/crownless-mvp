@@ -64,17 +64,24 @@
           requestAnimationFrame(loop);
           return;
         }
+        const P = CL.perf;
+        P.frameStart(dt); // P16-00: Debug → Performance's scene, if one runs (the marks below cost nothing otherwise)
         const t0 = performance.now();
+        P.begin('sim');
         CL.combat.update(dt);
         CL.world.update(dt);
         CL.mapView.update(dt); // the map camera follows the party (W-02)
         CL.debugTools.stressFrame(dt); // the Debug panel's map stress test, if running (W-07)
         CL.town.update(dt);
+        P.end('sim');
         const t1 = performance.now();
+        P.begin('draw');
         CL.render.draw();
         CL.menuNav.update();
         CL.tips.tick(ts); // situation tips (low food, points to spend, wounded)
+        P.end('draw');
         const t2 = performance.now();
+        P.frameEnd(dt, t1 - t0, t2 - t1);
         // Frame timing for the diagnostics panel (smoothed), and a stress battle's tally.
         diag.simMs = diag.simMs * 0.95 + (t1 - t0) * 0.05;
         diag.drawMs = diag.drawMs * 0.95 + (t2 - t1) * 0.05;

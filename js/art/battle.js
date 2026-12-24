@@ -251,11 +251,19 @@
     const y = u.y + 5;
     ctx.save();
     ctx.translate(u.x, y);
-    if (u.role !== 'hero' && !u.routing && (still(P) || busy)) baked(ctx, u, L, P, k, busy);
-    else {
+    const pf = CL.perf; // P16-00: baked poses apart from live paints (the live ones paint their heads)
+    if (u.role !== 'hero' && !u.routing && (still(P) || busy)) {
+      pf?.begin('figures.baked');
+      pf?.count('bakedFigures');
+      baked(ctx, u, L, P, k, busy);
+      pf?.end('figures.baked');
+    } else {
+      pf?.begin('figures.live');
+      pf?.count('liveFigures');
       ring(ctx, u);
       body(ctx, u, L, P);
       if (L.lord) pennant(ctx, u, t);
+      pf?.end('figures.live');
     }
     if (P.atk?.phase === 'windup' && P.glint && glints(B, u)) glint(ctx, L, P, P.reducedGlint ? 0.6 : P.atk.k);
     ctx.restore();
@@ -1180,7 +1188,11 @@
     if (g.hero) chars.push(g.hero);
     track(B, chars, reduced, busy);
     B.heroFoe = heroFoe(g);
+    const P = CL.perf; // P16-00: stage marks for Debug → Performance (nothing while no test runs)
+    P?.begin('ground');
     ground(ctx, g.battleMap, v, t, k);
+    P?.end('ground');
+    P?.begin('scenery');
     siegeworks(ctx, g, seen);
     for (const p of B.dust) {
       ctx.globalAlpha = 0.35 * (1 - p.t / 0.7);
@@ -1188,27 +1200,42 @@
       fill(ctx, '#e8dcc0');
     }
     ctx.globalAlpha = 1;
+    P?.end('scenery');
+    P?.begin('fallen');
     const bodies = chars.filter((u) => !u.alive && !u.drillTarget && u.ground && seen(u.x, u.y, 60)).sort((a, b) => a.y - b.y);
     for (const u of bodies) {
       const a = CL.render.bodyAlpha(u);
       if (a > 0) fallen(ctx, u, a, k);
     }
+    P?.end('fallen');
     const scene = [];
     for (const u of chars) if (u.alive && seen(u.x, u.y, 80)) scene.push([u.y, u]);
     for (const o of g.battleMap?.obstacles || []) if (seen(o.x + (o.w || 0) / 2, o.y + (o.h || 0) / 2, 120 + Math.max(o.w || 0, o.h || 0))) scene.push([baseOf(o), o]);
     scene.sort((p, q) => p[0] - q[0]);
+    if (P?.on) {
+      let n = 0;
+      for (const [, x] of scene) if (x.team) n++;
+      P.gauge('visible', n);
+      P.gauge('live', chars.reduce((m, u) => m + (u.alive ? 1 : 0), 0));
+    }
     const townLook = Boolean(G.field?.ours(g.battleMap)); // P15-04: the field's pieces in the town look
     for (const [, x] of scene) {
       if (x.drillTarget) drillTarget(ctx, x);
       else if (x.team) unit(ctx, x, t, k, reduced);
-      else if (!(townLook && G.field.obstacle(ctx, x, t, g, k))) obstacle(ctx, x, t, g);
+      else {
+        P?.begin('scenery');
+        if (!(townLook && G.field.obstacle(ctx, x, t, g, k))) obstacle(ctx, x, t, g);
+        P?.end('scenery');
+      }
     }
+    P?.begin('effects');
     aimRings(ctx, g);
     flags(ctx, g, seen); // P11-13: the divisions' flags: each order's state, frayed when broken
     arrows(ctx, g.arrows, seen);
     const h = g.hero;
     const mine = (e) => e.kind === 'rally' || (ESSENTIAL.has(e.kind) && h && Math.hypot(e.x - h.x, e.y - h.y) < ESSENTIAL_NEAR);
     effects(ctx, g.effects, seen, reduced || busy ? mine : null);
+    P?.end('effects');
   }
 
   /** The small painted field for the minimap, the overview and the Prepare screen (cached per map). */

@@ -100,7 +100,15 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 **Brief.** Own `js/debug.js` (the new Performance section can be a new `js/perf.js` if cleaner, added to `index.html`, the Node loader and types), the timing hooks in `js/main.js`, thin stage marks in `js/render.js`, `js/combat.js`, `js/art/battle.js`, `js/art/map-landscape.js` and `js/town.js` (marks only, no logic change), the benchmark scripts and their tests. Do not optimize anything here.
 
-**Done.** Not started.
+**Done (branch `claude/p16-00-phone-diagnostics`).**
+- Debug → Performance (`js/perf.js`):
+  - Quick (10 scenes, about 2–3 min) and Full (26 scenes, about 7 min) suites, and one button per scene. Each scene has a fixed seed, a 3 s warm-up reported apart, 10 s measured (12 s in Full) and a scripted camera or walk. The hero can't fall, and the campaign, game fields, battle size, Math.random and map camera are put back exactly.
+  - The stage profiler is on only while a test measures a frame, with marks only in the Brief's files plus `parties.js` (map simulation and sight) and `art/figures.js` (every head). It records counters (live and baked figures, heads, tile bakes, visible and live fighters), per-pool cache entries, estimated bytes, hits, misses and evictions, landscape tiles and pixels, long frames, the slowest frame's stage, the heap, and the cold map open's first frame.
+  - Copy results gives text and Download results gives JSON. The last five reports are kept on the device. One A/B switch is listed (`field.bakeGround`).
+- `scripts/phone-suite.js` runs the same suite headless. `bench-browser.js` has its isolation fixed.
+- Exact references: `scripts/p16-trace.js` with `tests/fixtures/p16/trace.json` (four seeded battles), and `scripts/p16-capture.js` (frozen-time captures and diffs).
+- Tests: `tests/perf-suite.test.js`, `tests/p16-trace.test.js` and `tests/browser/perf-suite.spec.js`. The headless Quick baseline is in `docs/changes/p16-00.md`.
+- No optimization. The full browser suite is waiting for the owner's yes (over 20 minutes). The owner's phone report is pending.
 
 ---
 

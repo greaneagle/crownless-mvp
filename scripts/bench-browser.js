@@ -154,47 +154,66 @@ async function surface(browser, profile, name, seconds) {
     row = await page.evaluate(async (seconds) => {
       const CL = window.Crownless;
       const draw = CL.render.draw;
-      const draws = [];
-      CL.render.draw = (...a) => {
-        const t = performance.now();
-        const r = draw(...a);
-        draws.push(performance.now() - t);
-        return r;
-      };
-      const frames = [];
-      let last = performance.now();
-      const end = last + seconds * 1000;
-      await new Promise((done) => {
-        const tick = (t) => {
-          frames.push(t - last);
-          last = t;
-          if (t < end) requestAnimationFrame(tick);
-          else done();
-        };
-        requestAnimationFrame(tick);
-      });
-      // P15-00: in a fight, the same view drawn again with only the hero on it: the field's own cost
-      // (ground, obstacles, decor, siegeworks), without the soldiers.
-      const fieldMs = [];
-      const g = CL.game;
-      if (g.mode === 'battle') {
-        for (let i = 0; i < 60; i++) {
-          const keep = [g.allies, g.enemies, g.arrows, g.effects];
-          Object.assign(g, { allies: [], enemies: [], arrows: [], effects: [] });
-          const t = performance.now();
-          draw();
-          fieldMs.push(performance.now() - t);
-          [g.allies, g.enemies, g.arrows, g.effects] = keep;
-          await new Promise((r) => requestAnimationFrame(r));
-        }
-      }
-      CL.render.draw = draw;
+      const update = CL.combat.update;
       const q = (a, p) => {
         const s = [...a].sort((x, y) => x - y);
         return Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))] * 10) / 10;
       };
       const mean = (a) => Math.round((a.reduce((s, x) => s + x, 0) / Math.max(1, a.length)) * 100) / 100;
-      return { mode: CL.game.mode, fieldMs: fieldMs.length ? mean(fieldMs) : null, fps: Math.round((frames.length / seconds) * 10) / 10, drawMs: mean(draws), drawP95: q(draws, 0.95), frameP50: q(frames, 0.5), frameP95: q(frames, 0.95), frameP99: q(frames, 0.99), over16: frames.filter((f) => f > 16.7).length, over33: frames.filter((f) => f > 33).length, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 2 ** 20) : null };
+      const draws = [];
+      const frames = [];
+      let live;
+      try {
+        CL.render.draw = (...a) => {
+          const t = performance.now();
+          const r = draw(...a);
+          draws.push(performance.now() - t);
+          return r;
+        };
+        let last = performance.now();
+        let began = null; // the first frame's time: fps counts whole frames from there
+        const end = last + seconds * 1000;
+        await new Promise((done) => {
+          const tick = (t) => {
+            if (began == null) began = t;
+            else frames.push(t - last);
+            last = t;
+            if (t < end) requestAnimationFrame(tick);
+            else done();
+          };
+          requestAnimationFrame(tick);
+        });
+        // P16-00: the live statistics first, from the real elapsed time, before anything else draws.
+        const elapsed = Math.max(0.001, (last - began) / 1000);
+        live = { mode: CL.game.mode, fps: Math.round((frames.length / elapsed) * 10) / 10, drawMs: mean(draws), drawP95: q(draws, 0.95), frameP50: q(frames, 0.5), frameP95: q(frames, 0.95), frameP99: q(frames, 0.99), over16: frames.filter((f) => f > 16.7).length, over33: frames.filter((f) => f > 33).length, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 2 ** 20) : null };
+        // P15-00: in a fight, the same view drawn again with only the hero on it: the field's own cost
+        // (ground, obstacles, decor, siegeworks), without the soldiers. P16-00: the scene frozen while it
+        // is sampled (no simulation, and the main loop draws nothing), so only these samples are timed.
+        const fieldMs = [];
+        const g = CL.game;
+        if (g.mode === 'battle') {
+          CL.combat.update = () => {};
+          CL.render.draw = () => {};
+          for (let i = 0; i < 60; i++) {
+            const keep = [g.allies, g.enemies, g.arrows, g.effects];
+            Object.assign(g, { allies: [], enemies: [], arrows: [], effects: [] });
+            try {
+              const t = performance.now();
+              draw();
+              fieldMs.push(performance.now() - t);
+            } finally {
+              [g.allies, g.enemies, g.arrows, g.effects] = keep;
+            }
+            await new Promise((r) => requestAnimationFrame(r));
+          }
+        }
+        live.fieldMs = fieldMs.length ? mean(fieldMs) : null;
+      } finally {
+        CL.render.draw = draw;
+        CL.combat.update = update;
+      }
+      const { mode, ...rest } = live;
+      return { mode, fieldMs: rest.fieldMs, ...rest };
     }, seconds);
   }
   await ctx.close();

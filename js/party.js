@@ -725,6 +725,7 @@
       ...(g.joining?.length ? [`Parties that rode in: ${g.joining.filter((j) => j.arrived).map((j) => `${j.name} (${j.size}) at ${Math.round(j.arriveAt)} s`).join(', ') || 'none (the battle ended first)'}`] : []),
       'Nothing in your campaign changed.',
     ].join('<br>');
+    if (CL.perf?.battleDone(stats)) return; // a scene of Debug → Performance (P16-00): no result screen
     if (CL.debugTools?.benching()) return CL.debugTools.benchDone(stats); // a size of the battle benchmark (P9-B1)
     g.result = { win, practice: stats, html };
     CL.diag.log('info', 'Stress battle', stats);
