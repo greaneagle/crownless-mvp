@@ -2,13 +2,45 @@
 
 _Planned 2026-12-23. See [PHASE-16-PLAN.md](PHASE-16-PLAN.md), particularly §3. No new measurements or task tests have been run as part of this specification; all rows below are to be filled at merge. Historical numbers are in Phase 14 and 15 validation and MAP-LAB's record, not a 9.2.x baseline._
 
-## P16-00 — Phone diagnostics and baseline (9.2.3, headless baseline run; phone report pending)
+## P16-00 — Phone diagnostics and baseline (9.2.3, headless baseline and two phone reports)
 
 **The owner's phone reports.** Paste each copied Debug → Performance report here as it arrives (build, date, device and settings are in its first lines), with the integrator's reading of where the time goes and the task order it sets.
 
 | Date | Build | Suite | Device / settings | Top stages by time (battle, map, town) | Order set for P16-01 to P16-06 |
 |---|---|---|---|---|---|
-| Pending | — | — | — | — | — |
+| 2026-12-24 21:13 | 9.2.3 | Full (6.9 min) | **A**: Android flagship (Asus Zenfone), Chrome 159, 8 cores, 8 GB, canvas 1306×734; Balanced, painted, weathered, 130, Large, Relaxed | Battle: live figures, heads, AI. Map: tile bakes, parties (mostly sight), sight. Town: heads, people | 00b, 03, 06, 02, 04, 01; 05 held |
+| 2026-12-24 21:47 | 9.2.3 | Full (6.8 min) | **B**: entry level (a Motorola, the owner thinks a G37), Chrome 148, 8 cores, 4 GB, canvas 1440×810; Balanced, painted, weathered, 150, Large, Normal | The same, two to three times slower; its first half disturbed | the same |
+
+Each cell: fps · frame p95 ms · simulation / draw ms a frame. Scenes in the order they ran. How to read them, and which are not reliable (B's first half, A's river, the stress scenes): [PHASE-16-PLAN.md](PHASE-16-PLAN.md) §1, "What the owner's phones showed".
+
+| Scene | A | B |
+|---|---|---|
+| battle-open-40 | 59.6 · 16.8 · 1.08 / 5.15 | 49.3 · 33.5 · 2.71 / 9.83 |
+| battle-small-40 | 55.9 · 33.5 · 1.07 / 10.47 | 22.1 · 67 · 5.27 / 30.23 |
+| battle-mounted-40 | 59.4 · 16.8 · 1.07 / 5.12 | 51.8 · 33.4 · 1.95 / 8.27 |
+| battle-open-200 | 59.3 · 16.8 · 3.85 / 4.69 | 39.4 · 55.6 · 9.21 / 7.97 |
+| siege-60 | 59.2 · 16.8 · 1.07 / 9.05 | 9.4 · 289.1 · 10.61 / 36.93 |
+| map-fit | 59.2 · 16.9 · 3.67 / 7.08 | 24.9 · 55.7 · 14.37 / 18.7 |
+| map-2.4 | 33.9 · 100.6 · 0.01 / 14.6 | 24.1 · 199.3 · 0.27 / 29.88 |
+| map-7 | 40.5 · 67.1 · 0.01 / 11.02 | 16.9 · 299.3 · 0.15 / 41.3 |
+| map-cold | 59.5 · 16.8 · 5.44 / 5.46 | 40.4 · 33.6 · 0.07 / 17.93 |
+| town-walk | 59.4 · 16.8 · 0.1 / 7.44 | 29.5 · 83.3 · 1.37 / 22.9 |
+| battle-forest-40 | 59.4 · 16.8 · 0.88 / 5.26 | 39.2 · 50.2 · 3.53 / 11.78 |
+| battle-river-40 | 24.4 · 16.8 · 1.16 / 5.5 | 50.3 · 33.4 · 2.14 / 10.34 |
+| battle-village-40 | 59.5 · 16.8 · 0.81 / 5.1 | 54.2 · 33.4 · 1.9 / 10.38 |
+| battle-archers-100 | 59.6 · 16.8 · 2.48 / 4.18 | 59 · 22.2 · 3.17 / 4.35 |
+| battle-fixed-40 | 59.5 · 16.8 · 0.92 / 5.21 | 66.3 · 16.8 · 1.12 / 6.28 |
+| battle-zoom-0.75 | 59.5 · 16.8 · 0.98 / 5.21 | 78.7 · 22.3 · 1.16 / 6.79 |
+| battle-zoom-1.5 | 59.5 · 16.8 · 1.23 / 3.01 | 88.7 · 11.2 · 1.18 / 4.64 |
+| map-4.2 | 59.6 · 16.8 · 0.02 / 6.48 | 71.4 · 22.3 · 2.32 / 7.98 |
+| map-4.2-pan | 39.8 · 83.8 · 0.01 / 11.59 | 41.5 · 111.1 · 0.02 / 15.63 |
+| map-parties-80 | 17.8 · 150.9 · 29.2 / 22.53 | 5.3 · 384.2 · 90.74 / 91.52 |
+| map-parties-200 | 12.3 · 201 · 46.5 / 31.15 | 3.5 · 468.3 · 146.59 / 129.13 |
+| map-armies | 15.9 · 167.6 · 34.35 / 24.24 | 6.7 · 284.3 · 64.55 / 76.11 |
+| trip-battle-cold | 58.8 · 16.8 · 1.19 / 5.49 | 88.2 · 11.2 · 1.23 / 5.96 |
+| trip-map | 35.2 · 100.6 · 0.01 / 14.76 | 43.9 · 122.2 · 0.02 / 14.94 |
+| trip-town | 59.4 · 16.8 · 0.07 / 7.3 | 75.9 · 22.3 · 0.09 / 8.49 |
+| trip-battle-warm | 59.5 · 16.9 · 1.14 / 5.57 | 89.3 · 11.2 · 1.1 / 5.19 |
 
 **Headless, the same suite** (`scripts/phone-suite.js`), recorded at merge from the change note:
 - **Headless baseline (Quick suite).**
