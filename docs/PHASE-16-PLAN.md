@@ -1,6 +1,6 @@
 # Crownless — Phase 16 plan, the same game at more frames
 
-_Planned 2026-12-23 at 9.2.0, main de0f153ca3df8847d4520d76a5f7099c8a62af06, from the owner's FPS audit and selection of five high-impact improvements. **Revised the same day (owner):** P16-00 is now phone diagnostics the owner runs from Debug, to find where to optimize before anything is changed, and a sixth task, P16-06, speeds up the world map's drawing. This is a specification, not an implementation or a benchmark result. The choices of order, quantitative working targets and implementation alternatives below are the agent's proposals; measure before setting defaults._
+_Planned 2026-12-23 at 9.2.0, main de0f153ca3df8847d4520d76a5f7099c8a62af06, from the owner's FPS audit and selection of five high-impact improvements. **Revised the same day (owner):** P16-00 is now phone diagnostics the owner runs from Debug, to find where to optimize before anything is changed, and a sixth task, P16-06, speeds up the world map's drawing. This is a specification, not an implementation or a benchmark result. The choices of order, quantitative working targets and implementation alternatives below are the agent's proposals; measure before setting defaults. **Revised again 2026-12-24** from the owner's two phone reports (9.2.3): the findings are in §1, the new order in §4._
 
 ## 1. Purpose and the code today
 
@@ -14,6 +14,24 @@ Make the current Crownless faster on phones and desktops without making the pict
 | Static field rendering | `js/art/field.js` prep, paintGround, tileOf, ground; `js/art/battle.js` ground, obstacle, draw | P15-04 added on-demand ground tiles, but left field.bakeGround off after software benchmarks showed worse performance. Current tile contexts request willReadFrequently even though the tile is painted and copied. Static geometry is redrawn in the default path. |
 | World map drawing | `js/art/map-landscape.js` createLandscape, tile, drawTerrain, overview; `js/art/worldmap.js` settlement/site bodies; `js/render.js` drawWorld, placeLabels, drawFog | MAP-LAB (9.1.0) generates the whole landscape on first open (about 1.3 s on phone 4×) and paints device-resolution tiles mid-frame when the view reaches new ground; settlements, sites, labels and fog are redrawn as vectors every frame. Phone 4×: 19 fps at every zoom against 24 before (D-ML: accepted, to optimize later). |
 | Memory-aware graphics caches | `js/art/kit.js` cached/dropCaches/cacheStats; `js/art/battle.js` BAKE_MAX; `js/art/field.js` tiles; `js/art/map-landscape.js` tiles/overview; `js/render.js` terrainLayers | Entry limits alone do not account for different canvas scales and sizes. The map landscape has a 26e6-pixel tile cap, portraits already use a 24 MiB final-canvas cap; the common art cache is count-only. High DPR, changes of zoom/art and many faces can increase allocation and eviction cost. |
+
+### What the owner's phones showed (2026-12-24, build 9.2.3, Full suite)
+
+Two phones: **A**, an Android flagship (Asus Zenfone, 8 GB), and **B**, an entry-level one (a Motorola, the owner thinks a G37, 4 GB). The table is in [PHASE-16-VALIDATION.md](PHASE-16-VALIDATION.md). The causes below come from the code and a function-level CPU profile in headless Chromium on 2026-12-24 (the work, not the phone's speed).
+
+1. **The map is the problem on both phones; most fights are already smooth on A** (about 59 fps in every fight but Small, 55.9; the river scene is explained below).
+2. **Sight is worked out again for every party, several times over, every frame.** `playerSees` rebuilds the sources (`sources`), and `reach` rebuilds all the rules (`rules`, twelve tuning reads and object copies, up to three times a check). It runs in the simulation (`map.sight`) and again in drawing (`shown`, counted under `map.parties`). `map.parties` costs 3–5 ms on A and 5–10 on B even at 7×, where hardly any party is on screen. A trial that works the rules, sources and night out once a pass gave **the same answer for all 76 parties and took 0.08 ms instead of 1.72** (one campaign, one moment, by day or night as it stood: a lead, not the proof P16-03 needs).
+3. **A new map tile costs about 33–40 ms on A, and about 40 ms or more on B, in the middle of a frame.** That is the stutter when panning (p95 67–101 ms on A). At 7× only 9 tiles fit the 26e6-pixel cap, so ground just seen is painted again. In the profile about two thirds of a 2.4× tile is `detailedGround`, noise worked out pixel by pixel in JavaScript.
+4. **The first map open is one frame of 3.0 s on A and 6.0 s on B.** Building the landscape is 2.8 s and 4.3 s of it. More than half of the build in the profile is `inside`, a point-in-polygon test with no bounding-box check first. The whole-map overview adds 0.5 s (A) and 1.6 s (B) when first needed.
+5. **Fighters painted live lead every fight of 40, the siege and the town:** on A 0.24 ms a body and 0.2 ms a head. The bodies cost as much as the heads, and no task covered them. Path strings are parsed again on every paint: `parse` keeps only its first 4,000 strings, and strings made for moving limbs can fill it. `tone` builds a text key for every shade.
+6. **At 200, AI and separation lead** (A: 3.9 ms simulation, smooth; B: 9.2). Separation keys its grid with text, `"x,y"`, nine lookups a fighter.
+7. **Ground is small** (0.2–1.4 ms) and **the art pools rarely evict** (at most 92 MB on A and 73 MB on B). B evicted nothing. A evicted 136 pictures, all from the `shared` pool once it reached its 400-entry limit. The map's tiles are the largest cache (98 MB).
+
+**How far to trust the numbers.**
+- **B's first half was disturbed.** The same town walk drew in 22.9 ms early and 8.5 ms near the end, and single steps stalled for 200–1,400 ms. Its later scenes are the fair ones: a 40 fight at 66–89 fps (its display goes to 90 Hz), town 76. Its Small (22 fps) and siege (9 fps) were measured only in the disturbed half and must be repeated.
+- **The scenes with 80 and 200 parties and the armies overstate the cost.** They run 24 game hours a second; Fast, the quickest map speed, runs 4. A slow frame then has to run up to ten steps. In real play a frame runs one: about 3 ms of sight and 3 ms of party simulation at 200 parties on A, about 9 and 5 on B, plus the drawing's own sight checks.
+- **Some map scenes had the campaign clock running and some did not** (`map-fit` and `map-cold`), probably from taps on the screen. A's river scene has a 17 s gap with no long frame, probably the screen going off: its 24.4 fps is not real (its frames were 16.8 ms).
+- `counts` are averaged over the warm-up as well as the measured part.
 
 ### Recorded yardsticks (not Phase 16 measurements)
 
@@ -37,11 +55,12 @@ Headless Chromium's software painting and the synthetic 4× CPU slowdown (812×3
 ## 2. Decisions and boundaries (D-P16)
 
 - **D-P16a — scope (owner, 2026-12-23; revised the same day):** only the six areas in §1 (the five first chosen and world map drawing). P16-00 is diagnostics the owner can run on the phone (Debug → Performance) with a report to send back; it and final acceptance are supporting work, not game features. The phone results set the order of P16-01 to P16-06.
+- **D-P16h — the phone reports' revision (owner, 2026-12-24):** the game should run smoothly on both a flagship and an entry-level phone, with no loss of quality or simulation. The owner asked the agent to work out where and how, and to adapt this phase. So the order changed, P16-00b was added, P16-02 covers the live body as well as the head, P16-03 the party simulation, P16-04 separation, and P16-06 may use a worker for the map's own painting. D-P16b, c and d are unchanged.
 - **D-P16g — phone results first (owner, 2026-12-23):** where the phone and headless numbers disagree, the phone wins. Each optimization task adds a session-only A/B switch so the owner can compare old and new on the phone. Phone runs stay the owner's, deferred per PENDING-CHECKS, and are never claimed by an agent.
 - **D-P16b — no loss (owner):** no lower backing scale/DPR, texture size, art detail, animation cadence, number of units, effects, sight rules, timing, AI behaviour, hitboxes, physics, layouts or camera. No reducing effects or using Busy's existing reduced/quantized drawing in additional cases. Do not remove Original or change any player's settings. Runtime canvases and paths generated by the existing art are allowed; no new shipped raster assets.
 - **D-P16c — exact gameplay (implementation contract):** for identical starting state, simulation dt sequence, inputs, and RNG seed, simulation state, target/tie decisions, RNG consumption, events and outcomes agree frame by frame. Render-only work must not touch gameplay state. No change to MAX_DT, retarget clocks, campaign tick schedule, battle caps, spawn placement, save schema or balances. A genuine separate bug is recorded, not silently fixed here.
 - **D-P16d — exact art intent:** same vectors, palette, composition, geometry, occlusion, layering and animated states. Pixel comparisons use deterministic draw time, backing and camera. Minor platform-only antialias variation with no perceptible change is documented and independently reviewed; missing details, clipping, seams, frozen blinks/talk/current, visible softness or altered depth are failures. If an exact cache cannot draw a particular pose or transform, use the existing painter for it.
-- **D-P16e — evidence before default:** alternatives can remain Debug-only or be rejected if slower or less faithful. No shader/engine migration, worker rewrite, global simulation rewrite or new player options. No fixed FPS guarantee; see §3. No new graphics gate against the owner's deferred manual playtesting (PENDING-CHECKS), but automated fidelity and deterministic checks are mandatory. Record actual phone checks as pending, never claim them done.
+- **D-P16e — evidence before default:** alternatives can remain Debug-only or be rejected if slower or less faithful. No shader/engine migration, worker rewrite (except P16-06 step 5, D-P16h), global simulation rewrite or new player options. No fixed FPS guarantee; see §3. No new graphics gate against the owner's deferred manual playtesting (PENDING-CHECKS), but automated fidelity and deterministic checks are mandatory. Record actual phone checks as pending, never claim them done.
 - **D-P16f — no saves/content changes:** caches, indexes, counters and comparison switches are runtime/session-only; no migration, fixture updates to legitimize altered gameplay, asset pipeline changes or gameplay-data tuning.
 - **Out:** HUD/DOM, menu/portrait responsiveness, generalized map terrain indexing, autosave, WebGL/WebGPU conversion and any other audit suggestions. A small supporting refactor within one of the six (e.g. separating sight's existing terrain modifiers or caching field paths) is allowed, but not a separate optimization project. Existing portraits' cache is a reference, not a portrait redesign.
 
@@ -54,7 +73,7 @@ Headless Chromium's software painting and the synthetic 4× CPU slowdown (812×3
 5. For gameplay, the existing `tests/golden-battles.test.js` and `tests/helpers/golden.js` are already a frame-by-frame contract. Keep golden fixtures unchanged. Add focused A/B tests against the reference algorithm, including candidate order, ties and RNG counts. Extended golden comparisons should include target IDs, guards, threatSince, swing contacts, formation slot, arrows, HP, positions, routing and results where existing digest omits them. Same seed and exact dt and input, not a real-time rendered run. If a collision or AI answer differs, stop and diagnose before benchmarking.
 6. Required: `npm test`, `npm run lint`, task browser specs (both desktop and phone). Shared render/cache/UI infrastructure changes also require the full relevant browser suite under AGENTS.md. Run required checks again at merge. Run slow cases that are touched; if a run exceeds the owner's time budget, record the exact deferred command and question, not a pass. Existing failures tested once alone and recorded per AGENTS.md.
 7. **Working performance gates (provisional, not claims):** at least a repeatable reduction of the task's isolated cost (aim 15% for head rendering, map sight, map drawing, combat queries or field ground; cache task targets bounded memory and no recurring thrash, not a fixed FPS gain). Aim for no >5% regression in median active-frame time or >10% in frame p95 on any matched representative scene outside measurement noise. If spread hides an effect, more controlled short samples or report inconclusive. Require no new visible regression or deterministic divergence regardless of speed. If target missed but a smaller repeatable win is safe, record the result for integrator; if neutral/worse, keep the old default and record why. Never win by dropping visual/gameplay work.
-8. **Integrated working targets:** phone4x, 40 small field about 25 FPS, 40 open about 45, 40 forest about 40, 200 open about 35, siege 60 about 35 are aspirational relative to historical numbers; rebase to P16-00's measured baseline. Spend effort on frame p95/p99 and stutter under dense crowds, panning/zooming, cold cache and long sessions. No target overrides fidelity or real hardware evidence.
+8. **Working targets on the phones (D-P16h; aims, not promises), in the P16-00b suite after it settles:** A (flagship) holds its 60 Hz in every scene, with frame p95 under 17 ms, panning included. B (entry level) keeps frame p95 under 33 ms in every scene and under 17 ms where it already manages 60. No frame over 100 ms on either after the first map open. The first map open takes under 0.5 s on A and 1 s on B when the build had time to run ahead. **Headless targets, for comparing builds only:** phone4x, 40 small field about 25 FPS, 40 open about 45, 40 forest about 40, 200 open about 35, siege 60 about 35 are aspirational relative to historical numbers; rebase to P16-00's measured baseline. Spend effort on frame p95/p99 and stutter under dense crowds, panning/zooming, cold cache and long sessions. No target overrides fidelity or real hardware evidence.
 
 ## 4. Tasks, readiness and merge order
 
@@ -63,15 +82,27 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 | ID | Task | Size | Needs | Readiness |
 |---|---|---|---|---|
 | P16-00 | Phone diagnostics: find where the time goes | M–L | none | Done (9.2.3) |
-| P16-01 | Byte-aware graphics caches | M | P16-00 | Ready after P16-00 |
-| P16-02 | The painted head, cached independently | M–L | P16-01 | Ready after dependencies |
-| P16-03 | Sight context, one pass for the map | M | P16-00 | Ready after P16-00 |
-| P16-04 | Exact spatial queries for combat AI | L | P16-00 | Ready after P16-00 |
-| P16-05 | Static battlefield ground and paths | M–L | P16-01 | Ready after dependencies |
-| P16-06 | The world map, drawn faster | M–L | P16-01 (P16-03 if both edit render.js) | Ready after dependencies |
-| P16-T | Integrated speed and equivalence | M | P16-01 through P16-06 | Ready after dependencies |
+| P16-00b | Trustworthy phone runs; the save protected during tests | S | P16-00 | Ready |
+| P16-01 | Byte-aware graphics caches | M | P16-02, P16-06 | Ready after dependencies |
+| P16-02 | Live figures: less repeated work, then the head cache | M–L | P16-00b | Ready after P16-00b |
+| P16-03 | Sight once a pass, and the party simulation | M | P16-00b | Ready after P16-00b |
+| P16-04 | Separation, then exact spatial queries for combat AI | L | P16-00b | Ready after P16-00b |
+| P16-05 | Static battlefield ground and paths | M–L | P16-01 | Held: only if ground leads after the rest |
+| P16-06 | The world map: first open and tiles | L | P16-03 | Ready after dependencies |
+| P16-T | Integrated speed and equivalence | M | P16-00b to P16-04, P16-06 (P16-05 if done) | Ready after dependencies |
 
-Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 → 03 → 04 → 05 → T. **The order after 00 is provisional:** the integrator re-orders 02 to 06 by where the phone report says the time goes (the largest share of frame time on the scenes the owner cares about first), and records the reason. P16-06 comes early because the map is the slowdown already known on the phone. P16-01 is early to give new head/ground caches a budget and instrumentation, not because it has the highest predicted gain. P16-03 and P16-04 can work in separate lanes after 00 subject to `npm run agents` and exact file ownership; do not run heavy benchmarks concurrently. P16-02 and P16-05 must not overlap if they both edit battle.js/kit.js. P16-03 and P16-06 both edit render.js and the map: serialize them. The integrator may move a ready independent task earlier. See each Brief and AGENTS-WORKFLOW §3, no unrestricted parallelism.
+**Order, set by the phone reports (D-P16g, D-P16h): 00b → 03 → 06 → 02 → 04 → 01 → T; 05 held.**
+
+| # | Task | Why here |
+|---|---|---|
+| 1 | P16-00b | It protects the owner's save during a test and makes the next reports comparable. Small. |
+| 2 | P16-03 | The largest steady cost on the map on both phones, every frame, at every zoom. The trial was about 20 times faster with the same answers. Low risk. |
+| 3 | P16-06 | The worst stutters on both phones: panning, and 3–6 s for the first map open. |
+| 4 | P16-02 | Leads small fights, sieges and towns; matters most on B. |
+| 5 | P16-04 | Leads at 200; A is smooth already, B is not. The highest risk to the simulation, so it goes after the easy wins. |
+| 6 | P16-01 | Bounds memory once the new caches exist. |
+
+**The owner's phones between tasks (short, not a gate):** after 00b, one scene each on B, Small 40 and Siege 60; after 06 and after 04, the Quick test on both. P16-T asks for the Full test on both. P16-03 and P16-04 touch different files and may run side by side, and so may P16-02 and P16-06, subject to `npm run agents`; do not run heavy benchmarks at the same time. P16-03 and P16-06 both edit render.js: one after the other.
 
 ---
 
@@ -112,7 +143,31 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 ---
 
-### P16-01 · Byte-aware graphics caches (M) — Needs P16-00
+### P16-00b · Trustworthy phone runs (S) — Needs P16-00
+
+**Outcome.** A phone test cannot touch the owner's save, and two runs on the same phone agree.
+
+**Build.**
+- **Protect the save (first).** `input.js` saves the campaign when the page is hidden (`onHidden` → `CL.save.write`), and `autosave` runs as days pass. During a map or town test that writes the *test's* campaign over the real save. While a test runs, no save is written from it: `CL.save.write` skips, as it does while the Art gallery is open, and the real campaign is restored before anything can be saved again.
+- **Hidden or interrupted.** If the page is hidden during a scene, mark the scene "interrupted", leave it out of the comparisons and run it once more when the page is back. Ask for a screen wake lock while a test runs, where the browser has one.
+- **Same work every time.** Ignore taps, keys and the stick on the game while a scene runs (Stop still works). Map scenes say whether the campaign clock runs: "still" scenes keep it stopped, "travel" scenes run it at Fast.
+- **Real travel scenes.** Add the map at 2.4× with 80 and with 200 parties at Fast (4 hours a second). Keep the 24-hour stress scenes under the name "stress".
+- **Settling.** Repeat the first scene at the end of each suite and print both. If they differ by more than 20%, the report says so at the top. Warm-up counts are kept apart from measured ones.
+- Report the display's refresh rate (the median frame of an idle second), so 60 and 90 Hz phones are read correctly.
+
+**Tests.** `tests/perf-suite.test.js`: hiding the page during a map, town and battle scene leaves the stored save byte for byte the same; an interrupted scene is marked and repeated; input is ignored; the clock is still in still scenes; counts exclude the warm-up. Browser `perf-suite.spec.js`, both projects.
+
+**Save.** None (it stops a wrong write).
+
+**Brief.** Own `js/perf.js`, the guard in `js/save.js`, small hooks in `js/input.js`, and their tests. No optimization.
+
+**Done.** Not started.
+
+---
+
+### P16-01 · Byte-aware graphics caches (M) — Needs P16-02 and P16-06
+
+**Moved later (2026-12-24).** The art pools held at most 92 MB on phone A and 73 MB on B. B evicted nothing; A evicted 136 pictures, all from the `shared` pool at its 400-entry limit. So this is mainly a safeguard for long sessions. Check the `shared` limit first: a count that evicts small map pictures is the one place it may also save time. It comes after the head cache and the tile cap exist, and sets the budget for all of them together.
 
 **Outcome.** Cache the same art at the same effective resolution, within measured pixel-memory budgets. Avoid repeated recreation of expensive canvases and unbounded growth across zooms, hero looks, fields and modes.
 
@@ -137,15 +192,20 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 ---
 
-### P16-02 · The painted head, cached independently (M–L) — Needs P16-01
+### P16-02 · Live figures: less repeated work, then the head cache (M–L) — Needs P16-00b
 
 **Outcome.** Use the exact same painted head in live figures, especially in the 40-fighter and Small fields where active attacks are drawn live. Same blinking, talk, accessories, face fit and body weapon animation. Original and high-detail portrait routes remain unchanged.
+
+**Added from the phone reports (2026-12-24): bodies as well as heads.** The live body costs as much as the head, so this task covers the whole live figure. Build in this order, measuring after each:
+1. **Less repeated work, same drawing calls.** Keep every *authored* path parsed: today `parse` stops keeping paths after 4,000 strings, and strings built for moving limbs can fill that. Give built strings their own small store, or build their commands directly without text. Make `tone` find a shade without building a text key. Count what else is rebuilt each paint (gradients, look objects) and reuse it where its inputs are the same. A counting canvas must see exactly the same calls and values in the same order, so the picture cannot change.
+2. **The head cache** as specified below.
+3. **Rigid body parts** (helmet, torso, shield, weapon) only if 1 and 2 leave live figures leading, and only where a part's drawing depends on nothing but its look and direction. Limbs stay drawn live. No pose is rounded and no frame is dropped: every swing stays as smooth as now.
 
 **Build.**
 - `figures.js` figure sets scale, facing mirror, hit/stagger transform, body bob/seat, then the storybook body coordinate transform; `head` calls V02 head in that local coordinate space. Cache the *head painter output* (not a whole unit or a new low-res sprite) around its existing anchor. Preserve original z-order with neck, body, limbs and weapon; ensure back/side/left (mirrored) geometry and mounted transforms match. Measure effective device scale using the current transform incl. K/KY, figure scale, device backing and zoom; production cache must not undersample either axis, and must preserve smoothing/compositing. Use safe padding/bounds for tall plumes/crowns, long hair, helmets, hoods/beards and masks. Where an exact transform/alpha/composite or box cannot be handled safely, use direct painter.
 - Split static head work and dynamic parts based on actual dependencies rather than guesses. V02 eyes compute blink from !P.reduced and sin(P.t*1.3 + seed)>0.985; mouth reads P.talk or L.talk >0.15; anchor/debug flags and fit toggles affect the painting. Cache exact finite states (open/closed eye, talking/non-talking etc., or compose dynamic overlays in the original order); retain the very same predicate/timing and phase. Check every time-dependent component, including any hair/headgear/plume/marking animation. Never disable a blink or smooth an attack by introducing more quantization; keep the existing whole-pose bake when it already applies.
 - Key by all visually significant values consumed by head/design/features: full normalized appearance (identity alone is not enough), skin/hair/beard/eyes, facial proportions/expression, gender/age/seed as relevant, equipment/helmet/headwear/crown/realm dyes, direction, art and any dynamic state + effective bake resolution and fit options. Use one canonical signature derived from actual appearance; do not base it only on troop ID/seed or assume mutable look objects never change. Avoid heavy JSON hashing per unit per frame; memoize only with tested invalidation/revision. Hero swapping loadout, roster portrait (P14-FIXES), named lord/companion, tournament kit, and Debug inspector changes must redraw immediately. Preserve differing faces and heading.
-- Reuse P16-01's dedicated budget pool; lazy first appearance, optionally budgeted prewarm common faces if it improves cold frame p95 without forcing lower resolution or blocking battle start. Track independent head cache hit/miss and direct fallback counts in the benchmark. Keep the original live painter callable as a test oracle/unsupported-context fallback including Node mock canvas, and for inspect/debug anchor overlays if safer.
+- Use a pool of its own with an entry limit and counted bytes (P16-01 comes later and takes it into the shared budget); lazy first appearance, optionally budgeted prewarm common faces if it improves cold frame p95 without forcing lower resolution or blocking battle start. Track independent head cache hit/miss and direct fallback counts in the benchmark. Keep the original live painter callable as a test oracle/unsupported-context fallback including Node mock canvas, and for inspect/debug anchor overlays if safer.
 - Restrict production change to head component use. Do not alter whole-pose discretization (WALK_FRAMES 6, ACT_FRAMES 3/Busy) or expand Busy. No art-file changes or new sprite assets.
 
 **Tests and acceptance.**
@@ -155,15 +215,21 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 **Save.** None.
 
-**Brief.** Own `js/art/figures-v02.js`, `js/art/figures.js`, limited `js/art/battle.js`/town callers if needed, and head cache tests. Read P14-03, P14-FIXES, P14-T in Phase 14 plan/validation. Use P16-01 API; do not redesign portrait system or tune animations.
+**Brief.** Own `js/art/figures-v02.js`, `js/art/figures.js`, limited `js/art/battle.js`/town callers if needed, and head cache tests. Read P14-03, P14-FIXES, P14-T in Phase 14 plan/validation. Use the existing `G.cached` API; do not redesign portrait system or tune animations.
 
 **Done.** Not started.
 
 ---
 
-### P16-03 · Sight context, one pass for the map (M) — Needs P16-00
+### P16-03 · Sight once a pass, and the party simulation (M) — Needs P16-00b
 
 **Outcome.** Stop rebuilding visibility sources/rules and terrain modifier inputs for every party while keeping the exact current sight and last-seen behaviour. Improve idle/travel and late campaign with many detachments and holdings. Same fog paint, markers, scout warnings and encounters.
+
+**Added from the phone reports (2026-12-24).** Build in this order, one commit each:
+1. **Rules and sources once a pass** (`rules`, `sources`, `isNight`, the source's ground), as the Build below says. This is where nearly all the time is.
+2. **The drawing uses it too.** `shown` for the parties, the edge markers and the fog in one `drawWorld` share one context. It replaces most of what the report calls `map.parties`. Mark sight apart in the drawing (`map.shown`), so the phone report shows what is left.
+3. **Look up a party's ground only when it can matter.** Check the distance first against the source's largest possible radius; read `terrainAt` only for a party inside it. The answer is the same because the forest factor is then applied exactly as today (when a tuned factor is above 1, take it into the largest radius).
+4. **Party simulation** (`map.partiesSim`, 1.5–2.3 ms a step on A): profile `runSteps`, `chooseTarget` and `spatial.near`, and remove repeated table reads and allocations only. The order parties act in, the steps, the RNG calls and every choice stay the same. A seeded trace of 30 days at 10, 80 and 200 parties (positions, targets, `seenAt`, contacts and RNG count each step) must match the reference exactly; record it before changing anything.
 
 **Build.**
 - A render-pass or stable simulation-pass scoped, read-only visibility context built from the full current campaign, day, rules/tuning and source objects. Build sources once per stable pass (company, each qualifying holding, own detachment), evaluate rules once, company range once; precompute source terrain/high ground and night modifier, and target terrain when read for a given party. Keep the company cap after all modifiers (not after a partial product), multiplication order and exact inclusive distance rules with map aspect. Preserve the NPC-specific night/forest defaults separately; don't conflate player range vs NPC detection or player hiding/visibility. No coordinate rounding or fixed fog approximation.
@@ -184,16 +250,20 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 ---
 
-### P16-04 · Exact spatial queries for combat AI (L) — Needs P16-00
+### P16-04 · Separation, then exact spatial queries for combat AI (L) — Needs P16-00b
 
 **Outcome.** Faster large fights, especially dense melee, archers and cavalry, without altering who's chosen, who reacts or who is hit. Existing simulation timing and exact seeded outcomes remain unchanged.
+
+**Added from the phone reports (2026-12-24): separation first.** `units.separate` leads the profile at 200 and is the easiest to prove. Before the queries below:
+- Give its grid number keys (or reused arrays) instead of text, and work out `bounds()` and masses once a step. Keep the same cells, the same visiting order and the same arithmetic, because units move during the pass and a different order gives a different fight.
+- `scripts/p16-trace.js` must match on all four battles. This replaces the line below that leaves separation unchanged.
 
 **Build order inside this task (commit and test each):**
 1. **Allocation/search pass:** `opponentsOf` frequently builds hero/allies/wagon arrays; remove unnecessary spreads, filter/map/min transient arrays from hot searches, and repeated distance computations in `enemyTarget`. Preserve exact selection, target eligibility, hero-alone test at current positions, nearest overall (wagon included as today) and nearest non-wagon for wagon's pull (Infinity when none). Candidate score remains distance minus preference; preserve strictly-less tie checks, screening, wounds, archers, isolated hero and wagon exceptions. Cache distances in one search only; no approximation or altering RNG order. Measure this pass before adding an index.
 2. **Exact local queries:** first target the bounded searches `resolveSwing` (range + arc + nearest-first stable order), `groups.shouldGuard` (range uses opponent reach × SHIELD_LOOKOUT; maximum reach conservative, exact phase/arc tests), `braceAgainst` (BRACE.reach with first qualifying original order), `coverFor` (formation-dependent reach must have proven conservative bound; first blocker order). Reuse existing `units.proximity`/spatial helpers as precedents, not a blindly shared snapshot. Query candidates with conservative cell bounds; narrow phase is identical distance, arc, alive, routing, formation, swing, shield and wagon checks. No coarser radius or replacing exact floats with approximate distances.
 3. **Nearest/weighted targeting** (only after the previous part passes): exact nearest-neighbour with expanding cell rings and a proven lower bound for all unseen cells, or indexed local candidate search bounded by the exact nearest + current preferenceRange (wagon special-case considered irrespective of radius). Always return same first-of-equals list order; preserve trait filtering, focus points, objective.pick, riderTarget and special siege/contest cases. If exact pruning cannot be proved for weighted or special targets, retain full linear scan for that call. No need to index every search for task completion if profiling shows no benefit.
 - Choose numeric or collision-safe cell keys over repeated string allocation if beneficial; use a separate battle index with stable insertion/list ordinal, not world map's aspect grid. Cell boundaries include exact query edge when narrow phase needs it; handle negative/edge coordinates, equal distances, large radius and no candidates. Reuse scratch storage only when non-reentrant and preserve caller iteration; no shared scratch corruption when hit triggers another scan.
-- **Sequential update contract:** `combat.update` updates hero, marks line, then ally/enemy AI in order, separates units, updates projectiles, then morale, reinforcement, etc. During AI a fighter can move, be pushed/knocked by a strike, change guard/routing/target/die, dismount, be touched by a special mechanic; the next query sees live state. The grid must be kept synchronized at every position mutation (including direct writes outside units.move), insertion/reinforcement, death/removal and any state used as an indexed filter, or scope/rebuild only at places with proven immutable positions, or fall back to reference. Do not change simulation order, move all AIs simultaneously, update guards/targets less often, or rely on an index built once at start of frame. Keep arrow grid and separation unchanged unless required and equivalence is separately proved. Death can be filtered live; prefer spatial-only membership with current narrow-phase state reads. Avoid stale cached heroAlone, foe lists or distances across calls.
+- **Sequential update contract:** `combat.update` updates hero, marks line, then ally/enemy AI in order, separates units, updates projectiles, then morale, reinforcement, etc. During AI a fighter can move, be pushed/knocked by a strike, change guard/routing/target/die, dismount, be touched by a special mechanic; the next query sees live state. The grid must be kept synchronized at every position mutation (including direct writes outside units.move), insertion/reinforcement, death/removal and any state used as an indexed filter, or scope/rebuild only at places with proven immutable positions, or fall back to reference. Do not change simulation order, move all AIs simultaneously, update guards/targets less often, or rely on an index built once at start of frame. Keep the arrow grid unchanged unless required and equivalence is separately proved (separation: see the step added above). Death can be filtered live; prefer spatial-only membership with current narrow-phase state reads. Avoid stale cached heroAlone, foe lists or distances across calls.
 - Tests: implement simple full-list oracle in test harness, reference/optimized paths behind a session-only comparison control if helpful (production opt-in only after exact test). No new gameplay tuning knobs; no changes to data/save.
 - Keep reference behavior under empty list, no hero, routing enemies, multiple waves/reserves, changing lists, wagon/escort, reinforcements, shared battles, sieges, horse charge and braced squares, drill/tournament targets, formation frontage and shield pressure. Compare RNG calls including guard reactions/accuracy; a different tie or visitation order can change later combat even if current win rate is similar.
 
@@ -211,7 +281,9 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 ---
 
-### P16-05 · Static battlefield ground and paths (M–L) — Needs P16-01
+### P16-05 · Static battlefield ground and paths (M–L) — Held
+
+**Held (2026-12-24).** Ground takes 0.2–1.4 ms a frame on both phones. Start this only if the phone report after P16-04 shows ground among the top stages; otherwise P16-T records it as not needed.
 
 **Outcome.** Render the entire weathered/generated field and the fixed/Original fields at current quality, with less repeated static drawing where measured. Preserve every flower, brush mark, bank, water animation, prop, obstacle and depth rule. No field geometry or rules change.
 
@@ -237,15 +309,18 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 ---
 
-### P16-06 · The world map, drawn faster (M–L) — Needs P16-01 (and P16-03 if both edit render.js)
+### P16-06 · The world map: first open and tiles (L) — Needs P16-03
 
 **Outcome.** The Weathered (MAP-LAB) world map opens faster and pans, zooms and travels more smoothly on a phone, with the same picture. Original places keep their own path. MAP-LAB recorded 19 fps on phone 4× at every zoom (24 before), about 1.3 s the first time the map opens, and about twice the memory; the owner accepted that for later (D-ML). This task is that later.
 
-**Build** (measure each step with the P16-00 map scenes; keep only what is faster and identical):
-- **First open.** `createLandscape` generates the whole landscape (about 29,000 trees, farms, lanes, groves) and the base in one go on the first map frame. Split the generation into steps run while the title, new-game or load screen is idle, or in small budgeted slices before the map is first shown, with the same seed and the same result. No change to what is generated.
-- **Tile baking.** Tiles are painted at device resolution in the middle of a frame when the view reaches new ground (the long frames when panning and zooming). Bake the tiles the camera is heading for during spare frame time (a per-frame time budget), keep the visible ones first, and keep the same tile key, scale and resolution. Review tile size at DPR 3 (256/512 logical) against draw-call count and bake spike size; never a lower resolution. A tile that is not ready is painted directly as today, not replaced by a blurrier stand-in, unless the owner approves a fallback after seeing it (an A/B switch, an owner question in PENDING-CHECKS).
-- **What is drawn over the land every frame.** Settlement and site bodies, castles and cottages drawn as vectors each frame: cache their static bodies per zoom step and device scale (flags, smoke, siege marks, quest marks and the holder's colours stay live and in the same order). Label placement: reuse the last placement while the camera, zoom and label set are unchanged. Fog: reuse its path while the sight sources and camera are unchanged (P16-03 provides the sources). Ships and flags keep their animation.
-- **Memory.** The landscape tile cache (26e6 pixels now) and the overview join P16-01's budgets, measured for DPR 3 phones; no growing cache over repeated map → battle → map trips.
+**Build** (rewritten from the phone reports, 2026-12-24; one commit each, each measured, only what is faster and identical kept):
+1. **Cheaper first open, same landscape.** Give each forest, area and field a bounding box and test it before `inside`; do the same for roads and rivers in `distLine`; stop building small arrays for every pixel in `baseColor`. The random calls stay in the same order. A hash of the base's pixels and of every tree, farm, lane, grove and relief record must equal today's.
+2. **Cheaper tiles, same pixels.** `detailedGround` works out its noise for every pixel: reuse the lattice values along a row and drop the per-pixel closures. Sort the trees, fields and marks into map squares once, so `paint` looks at the tile's own instead of filtering whole lists; keep their order. Every tile's pixels must equal today's.
+3. **Build it before it is needed.** Run the landscape's build and the overview in small slices while the title, new-game, load or town screen is up (at most about 4 ms a frame), and finish it at once if the map opens first. The result must be the same as in one go.
+4. **Paint tiles ahead of the camera.** In spare frame time, paint the next ring in the direction of travel or panning, visible ones first. A tile that is not ready is painted at once, as today: never a blurrier stand-in.
+5. **Away from the main thread, if 1 to 4 are not enough.** One tile is one piece of work, so spare time alone cannot hide 30 ms on a phone. Two ways, in this order: split a tile's painting into rows and layers over several frames; or build the landscape and paint tiles in a worker with `OffscreenCanvas`, falling back to today's path where the browser lacks it. This changes D-P16e's "no worker rewrite" for this one file only. The worker must give pixels equal to the main thread's in the same browser, or it does not ship.
+6. **The tile cache.** Size it to what is seen: at least the visible tiles and one ring at every zoom. Today 7× keeps 9. Try smaller tiles at high zoom before raising the 26e6-pixel cap, because B has 4 GB; record the bytes. This task owns the tile cap (P16-01 then takes it into its totals).
+7. **What is drawn over the land every frame.** `map.places` is 2 ms on A and 5 on B at fit: keep the static bodies of settlements and sites per zoom step and scale. Flags, smoke, siege and quest marks and the holder's colours stay live and in the same order. Labels and fog are 0.1–0.6 ms: leave them alone.
 - **Original places:** measure its terrain layer in the same scenes; touch it only if a step above applies unchanged.
 - An A/B switch in Debug → Performance turns each new map path off for the phone comparison.
 
@@ -263,7 +338,7 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 ---
 
-### P16-T · Integrated speed and equivalence (M) — Needs P16-01 to P16-06
+### P16-T · Integrated speed and equivalence (M) — Needs P16-00b to P16-04 and P16-06
 
 **Outcome.** All retained optimizations validated together on the same live build. A short owner-readable comparison of gains and remaining costs; no claim of actual-device improvement until owner tests. No extra optimization scope.
 
@@ -289,6 +364,8 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 | Spatial query changes AI tie/order/RNG | Ordered conservative candidate search, live mutation synchronization, frame-by-frame oracle and untouched golden files. |
 | Stale sight shows or hides an enemy wrongly | Pass-scoped context, exact day/terrain/cap, fresh context for mutations, full original special cases. |
 | Map first open or tile prewarm changes the picture or the landscape | Same seed and generation checked against one-go generation; same tile keys and scales; direct painting when a tile is not ready; fallbacks only with the owner's yes. |
+| A phone run is disturbed (other apps, the screen, taps) | P16-00b: input ignored, interruptions marked, the first scene repeated at the end. |
+| A worker paints the map differently | Pixels compared in the same browser; today's path stays as the fallback and the default if they differ. |
 | Phone and headless disagree | The phone report wins (D-P16g); A/B switches let the owner compare on the device. |
 | Tiles are slower or create seams | P15-04 comparison retained; profile real frames; preserve direct mode; never lower density to make tiles fast. |
 | Cache limit increases stutter or exceeds memory | Account actual pixel dimensions, bounded pools, lifecycle releases, cold/warm hit/miss/eviction and peak stats. |
