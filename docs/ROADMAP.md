@@ -292,8 +292,8 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
   - ✅ (9.0.0) P15-T Acceptance: parity on generated fields at 30 seeds inside the band, Prototype G and the campaign bots through generated fields, speed against P15-00 at every size on both profiles; the owner's plays in the pending checks
   - ✅ (9.1.0) MAP-LAB The owner-approved procedural world map (World Map Graphics Lab v7) for Places → Weathered: woods, relief, coasts, farms, lanes and little houses drawn in code; two closer zoom steps (4.2× and 7×); your company as your own hero, mounted when you have a horse. Replaces P14-11's weathered map; phone speed to be optimised later
   - ✅ (9.2.0) UX-DOCK A fixed campaign dock (Town, Road, Company, Hero, Journal), a compact illustrated town landing with More in town pages, and a separate Company overview with the portrait roster; a paused battle opens read-only overviews and returns to the same moment
-   - **Phase 16, the same game at more frames** (specified in 9.2.1, 2026-12-23; not started): phone diagnostics first, then the owner's six FPS priorities (the world map added), keeping graphics and gameplay unchanged. [Plan and task Briefs](PHASE-16-PLAN.md), [validation](PHASE-16-VALIDATION.md).
-   - ⬜ P16-00 Phone diagnostics: Debug → Performance suites, stage profiler and a report to send back
+   - **Phase 16, the same game at more frames** (specified in 9.2.1, 2026-12-23; P16-00 done in 9.2.3): phone diagnostics first, then the owner's six FPS priorities (the world map added), keeping graphics and gameplay unchanged. [Plan and task Briefs](PHASE-16-PLAN.md), [validation](PHASE-16-VALIDATION.md).
+   - ✅ (9.2.3) P16-00 Phone diagnostics: Debug → Performance (Quick and Full suites, stage profiler, copy/download report, A/B switches), the headless phone suite, exact battle trace and frozen art captures
    - ⬜ P16-01 Byte-aware graphics caches
    - ⬜ P16-02 Independently cached painted heads
    - ⬜ P16-03 Shared exact map sight calculations

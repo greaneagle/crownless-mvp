@@ -7373,13 +7373,13 @@ Next: the night run (asked), the owner's M7, then 7.0.0 at merge. The night run 
 
 ---
 
-## Phase 16 — The same game at more frames (specified 2026-12-23; not started)
+## Phase 16 — The same game at more frames (specified 2026-12-23; P16-00 done in 9.2.3)
 
-The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same day made P16-00 phone diagnostics and added world map drawing as P16-06 (D-P16g: the phone report sets the order after P16-00). The canonical detailed specifications, Build, Save, Tests/acceptance, file ownership, Needs, Briefs and Done paragraphs are in [PHASE-16-PLAN.md](PHASE-16-PLAN.md) §4 (the same approach as Phase 15). Do not implement from these summaries alone. Results are folded into [PHASE-16-VALIDATION.md](PHASE-16-VALIDATION.md) on merge. No reduced graphics, animations, battle size, AI, gameplay, rules or timing; no fixture changes to bless differences. No new task is done yet.
+The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same day made P16-00 phone diagnostics and added world map drawing as P16-06 (D-P16g: the phone report sets the order after P16-00). The canonical detailed specifications, Build, Save, Tests/acceptance, file ownership, Needs, Briefs and Done paragraphs are in [PHASE-16-PLAN.md](PHASE-16-PLAN.md) §4 (the same approach as Phase 15). Do not implement from these summaries alone. Results are folded into [PHASE-16-VALIDATION.md](PHASE-16-VALIDATION.md) on merge. No reduced graphics, animations, battle size, AI, gameplay, rules or timing; no fixture changes to bless differences. P16-00 is done (9.2.3); the owner's phone report sets the order of the rest.
 
 | Task | Size | Needs | Ready? |
 |---|---|---|---|
-| P16-00 | M–L | none | Ready |
+| P16-00 | M–L | none | Done (9.2.3) |
 | P16-01 | M | P16-00 | After Needs |
 | P16-02 | M–L | P16-01 | After Needs |
 | P16-03 | M | P16-00 | After Needs |
@@ -7389,7 +7389,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | P16-T | M | P16-01 through P16-06 | After Needs |
 
 ### P16-00 · Phone diagnostics: find where the time goes (M–L)
-**Brief.** A Debug → Performance section: a stage profiler (on only during a test), Quick (about 3 min) and Full (about 12 min) suites of fixed short battle, map and town scenes, one-scene buttons, a report with device and settings to copy or download, the last five kept on the device, and session-only A/B switches for later tasks. `scripts/phone-suite.js` runs the same suite headless; fix `bench-browser.js`'s surface isolation; make the exact battle trace and frozen art references the later tasks compare against. No optimization. **Done:** not started.
+**Brief.** A Debug → Performance section: a stage profiler (on only during a test), Quick (about 3 min) and Full (about 12 min) suites of fixed short battle, map and town scenes, one-scene buttons, a report with device and settings to copy or download, the last five kept on the device, and session-only A/B switches for later tasks. `scripts/phone-suite.js` runs the same suite headless; fix `bench-browser.js`'s surface isolation; make the exact battle trace and frozen art references the later tasks compare against. No optimization. **Done:** 9.2.3, 2026-12-24. Debug → Performance (Quick 10 scenes, Full 26), `scripts/phone-suite.js`, the `bench-browser.js` fix, `scripts/p16-trace.js` with `tests/fixtures/p16/trace.json`, and `scripts/p16-capture.js`. Details in PHASE-16-PLAN's P16-00 Done paragraph; the headless baseline in PHASE-16-VALIDATION.
 
 ### P16-01 · Byte-aware graphics caches (M)
 **Brief.** Extend the common art cache with per-pool and coordinated raw-pixel byte budgets, statistics and tested eviction/invalidation; preserve scales, working sets and visual fidelity. Read PHASE-16-PLAN §4 for all affected caches and memory checks. **Done:** not started.

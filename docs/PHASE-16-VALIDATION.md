@@ -2,7 +2,7 @@
 
 _Planned 2026-12-23. See [PHASE-16-PLAN.md](PHASE-16-PLAN.md), particularly §3. No new measurements or task tests have been run as part of this specification; all rows below are to be filled at merge. Historical numbers are in Phase 14 and 15 validation and MAP-LAB's record, not a 9.2.x baseline._
 
-## P16-00 — Phone diagnostics and baseline (not run)
+## P16-00 — Phone diagnostics and baseline (9.2.3, headless baseline run; phone report pending)
 
 **The owner's phone reports.** Paste each copied Debug → Performance report here as it arrives (build, date, device and settings are in its first lines), with the integrator's reading of where the time goes and the task order it sets.
 
@@ -10,23 +10,88 @@ _Planned 2026-12-23. See [PHASE-16-PLAN.md](PHASE-16-PLAN.md), particularly §3.
 |---|---|---|---|---|---|
 | Pending | — | — | — | — | — |
 
-**Headless, the same suite** (`scripts/phone-suite.js`):
+**Headless, the same suite** (`scripts/phone-suite.js`), recorded at merge from the change note:
+- **Headless baseline (Quick suite).**
+  - Command: `node scripts/phone-suite.js --suite quick --profiles desktop,phone4x`.
+  - Run 2026-12-23 at the branch's head (9.2.2 code plus P16-00), Windows 10, 12 cores, headless Chromium 156. Settings: Balanced, painted, weathered, battle size 150, Large, map speed Fast. Each scene was warmed 3 s, then measured 10 s, one sample each.
+  - The raw reports are in `docs/graphics-demo/p16/baseline/` (git-ignored).
+  - Phone4x is the phone profile (812×375, DPR 3, canvas 1325×745) with the CPU slowed 4×:
 
-Record reference commit/build, test date, OS/CPU/GPU/browser/version, profile (viewport/DPR/throttle), Sharpness, art and effects settings, battle cap/actual visible and live counts, seed, camera/zoom, input and fixed-dt trace where applicable, route/day and number of parties/holdings/detachments, warm-up, sample duration and count, instrumentation status, run order and other load. Record headless software/compositor limitations. Save raw JSON, frozen screenshots and traces locally in ignored locations (give commands, paths and reproduction instructions below); do not ship raster assets.
+  | Scene (phone4x) | FPS | Frame p50/p95/p99 ms | Sim / draw ms | Top stages (ms a frame) |
+  |---|---:|---|---|---|
+  | Battle 40, open (Large) | 30.8 | 33/50/50 | 2.0 / 7.3 | live figures 2.8, heads 1.5, ground 1.1 |
+  | Battle 40, Small | 11.5 | 100/117/133 | 3.5 / 26.5 | live figures 10.2, heads 8.9, baked 2.5 (17 live heads a frame) |
+  | Battle 40, mounted hero | 29.3 | 33/50/50 | 2.2 / 7.4 | live figures 2.8, heads 1.6, ground 1.0 |
+  | Battle 200, open | 23.1 | 50/50/50 | 6.9 / 6.6 | AI 3.7, separation 2.2, baked 1.7 |
+  | Siege 60 | 25.4 | 33/50/50 | 2.9 / 10.0 | heads 3.5, live figures 3.5, AI 1.4 |
+  | Map at fit | 26.9 | 33/50/50 | 0.0 / 17.0 | map parties 8.5, places 3.6, fog 3.0 |
+  | Map 2.4×, panning | 2.0 | 600/1317/1317 | 0.0 / 477 | tile bakes 297 (5 a frame), land 158 |
+  | Map 7×, panning | 1.3 | 950/1100/1100 | 0.0 / 757 | land 504, tile bakes 236 |
+  | First map open (cold) | 19.7 after | 50/50/67 | — | first frame 7,056 ms draw: build 4,643, land 1,669, tile bakes 728 |
+  | Town walk | 17.2 | 50/67/67 | 0.2 / 11.3 | heads 4.2, people 4.0, streets 2.2 |
 
-| Surface/scenario | Settings/size/zoom | Profile | FPS | Frame p50/p95/p99 ms | >16.7/>33 ms | Sim avg/p95 ms | JS draw avg/p95 ms | Cold time ms | Notes/commit |
-|---|---|---|---|---|---|---|---|---|---|
-| Baseline pending | — | — | — | — | — | — | — | — | — |
+  - Desktop (1280×720) holds 60 fps on every battle and on map fit, cold and town. The panning map drops to 50.7 fps (p99 83 ms) at 2.4× and 46.4 (p99 117 ms) at 7×. The cold open's first frame takes 1,612 ms.
+- **What the baseline points at (provisional; the owner's phone report decides, D-P16g):**
+  - The panning map is by far the worst. Tiles are painted mid-frame, and at 7× the 26e6-pixel cap holds only 14 tiles, so a circle re-paints them. The first open takes about 7 s on phone4x. Both are P16-06, with the cap under P16-01.
+  - Live heads dominate the Small field, sieges and towns (P16-02).
+  - AI and separation lead at 200 (P16-04).
+  - The parties layer leads the map at fit (part sight, P16-03).
+  - The scene pans about a screen a second at 7×, faster than most play: a stress, not typical.
+- Equivalence references:
+  - `node scripts/p16-trace.js` checks four battles against `tests/fixtures/p16/trace.json`, recorded on this branch from 9.2.2 gameplay. The battles, each 1/60 s a step:
 
-| Cache/pool | Scene/profile | Entries | Raw pixel bytes est. current/peak | Hits/misses/evictions | Warm/cold/rebuild ms | JS heap (separate) |
-|---|---|---|---|---|---|---|
-| Baseline pending | — | — | — | — | — | — |
+    | Battle | Frames | Seed |
+    |---|---|---|
+    | mixed 40 | 1,800 | 1640 |
+    | mixed 200 | 2,400 | 16200 |
+    | archers 100 | 1,800 | 16100 |
+    | siege 60 (charging) | 1,800 | 1660 |
 
-| Equivalence reference | Seeds/steps/scene | Command or capture recipe | Expected digest/capture location |
-|---|---|---|---|
-| Golden battles unchanged; additional references pending | — | — | — |
+  - `tests/p16-trace.test.js` checks them, and that the battle with the profiler on is the same.
+  - `node scripts/p16-capture.js <label>` takes 11 scenes × desktop and phone into `docs/graphics-demo/p16/<label>/` (git-ignored):
 
-Record exact scenario/command and the implementation of new harness flags. Start from the commands in P16-00; do not claim a result for a matrix row that was not run.
+    | Group | Scenes |
+    |---|---|
+    | Heads at 1.5× | `heads-40`, `mounted` |
+    | Fields | `field-open`, `field-forest`, `field-small`, `battle-200`, `siege` |
+    | Map | `map-fit`, `map-2.4`, `map-7` |
+    | Town | `town` |
+
+  - `--compare <a> <b>` lists the pixel differences and writes diff images. Two runs of this branch: 22 of 22 identical.
+- Checks: listed under Validation.
+
+**Cache pools, phone4x Quick run** (estimated raw pixel MB at the end of each scene; the pools accumulate across the run; JS heap 61 MB throughout):
+
+| Scene | Entries | shared MB | battle MB | field-pieces MB | Map tiles (MB) | Hits/misses/evictions in the scene |
+|---|---:|---:|---:|---:|---|---|
+| Battle 40, open | 117 | 1.6 | 1.9 | 0.3 | 23 (24.5) | battle 4,336/4/0 |
+| Battle 40, Small | 246 | 1.6 | 4.8 | 0.9 | 23 (24.5) | battle 2,002/95/0 |
+| Battle 200 | 372 | 1.6 | 7.7 | 1.4 | 23 (24.5) | battle 21,812/1/0 |
+| Siege 60 | 396 | 1.6 | 8.2 | 1.4 | 23 (24.5) | battle 5,120/0/0 |
+| Map 2.4×, panning | 480 | 10.6 | 8.2 | 1.4 | 87 (98.2) | shared 76/12/0 |
+| Map 7×, panning | 485 | 14.1 | 8.2 | 1.4 | 14 (98.8) | shared 17/1/0 |
+| Town walk | 494 | 20.4 | 8.2 | 1.4 | 20 (21.3) | shared 1,566/0/0 |
+
+No pool evicted anything in the run. Map tiles have their own 26e6-pixel cap, outside the shared pools.
+
+**Checks at merge**
+- `npm test`: 1,410 of 1,410 passed (1,398 before, plus 12 new). `npm run lint`: main's 2 old warnings, 16 infos, no new ones. The type check is clean.
+- The Debug-related browser specs passed, 66 of 66 on desktop and phone: perf-suite, battle-size, layout, appearance-inspector, p14-acceptance, dock and startup.
+- The full browser suite (owner's yes, 2026-12-24): 500 passed, 13 skipped, 3 failed in 21.4 min. Each failure was run once alone:
+  - `archery.spec.js:63` (desktop) passed alone: flaky under load.
+  - `gear.spec.js:106` (desktop and phone) fails alone on `main` too. The stat help now adds "+8.6% blows land", which the test's expected text lacks. It was already there before P16-00; noted, not fixed.
+- `tests/perf-suite.test.js` (6 tests):
+  - Off, the profiler reads no clock and keeps nothing.
+  - The marks balance.
+  - A whole Full suite in Node puts back exactly the campaign, the game fields, the battle size, Math.random, the settings and the map camera.
+  - The report has every field and its text one line a scene.
+  - Five reports are kept, none in the save.
+  - Stop works. Tests start only from the map or a town.
+- `tests/p16-trace.test.js` (6 tests).
+- `tests/browser/perf-suite.spec.js`, desktop and phone, 4 of 4 passed:
+  - A scene runs from the button, everything comes back, and the panel reopens on the report.
+  - Copy and Download give the report.
+  - The map drawing test, map stress and the battle benchmark still work.
 
 ## Per-task measurements
 

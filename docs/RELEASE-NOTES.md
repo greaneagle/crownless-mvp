@@ -1,3 +1,27 @@
+## v9.2.3 — Phone diagnostics: Debug → Performance (P16-00) · 2026-12-24
+
+### New
+- **Debug → Performance** (for testing): a Quick test (about 3 minutes) and a Full test (about 7 minutes) play short fixed scenes:
+  - battles of 40 (Large, Small, the hero mounted, forest, river and village fields, a fixed field, two zooms), 100 archers and 200, and a siege of 60;
+  - the map at fit, 2.4×, 4.2× and 7×, with 80 and 200 parties and with the four armies, and the first map open;
+  - a walk through Stonebridge's streets, and a battle → map → town → battle round trip.
+- Each test measures where every frame's time goes: in battle, the ground, scenery, figures, heads, effects and the HUD; on the map, land tiles, new tiles being painted, fog, places, parties and labels; in town, the streets and the people.
+- Copy results gives a short text report to paste in chat. Download results saves the full detail. The last five reports stay on the device, never in the save.
+- Your campaign is put back exactly after every test. One button per scene repeats a single scene.
+- The switches to compare old and new (session-only) list the existing baked ground switch. Each later optimization adds its own.
+### Changed
+- Nothing in play.
+### Under the hood
+- `js/perf.js`: the stage profiler (on only while a test measures a frame), the counters, the scenes, the report and the panel.
+- Marks only, no logic change: `js/main.js` (the frame), `combat.js`, `render.js`, `parties.js`, `town.js`, `art/battle.js`, `art/figures.js` (every head), `art/town.js` and `art/map-landscape.js` (tile bakes, the first open's build, the overview, ships).
+- `art/kit.js` keeps each cache pool's hits, misses and evictions and reports its estimated bytes.
+- `scripts/phone-suite.js` runs the same suite headless and writes the same report.
+- `scripts/bench-browser.js`: the surface samples are isolated. Live numbers are taken first, with fps from the real elapsed time. The field-only samples have the battle frozen and the main loop not drawing, and everything is restored in `finally`.
+- Exact references for P16-02 to P16-06:
+  - `scripts/p16-trace.js` and `tests/fixtures/p16/trace.json` hold four seeded battles hashed frame by frame, with a checkpoint every 60 frames.
+  - `scripts/p16-capture.js` takes frozen-time captures and compares two sets, writing diff images.
+  - The golden fixtures are unchanged.
+
 ## v9.2.2 — Phase 16 revised: phone diagnostics first, and the map · 2026-12-23
 
 ### Under the hood

@@ -62,7 +62,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 | ID | Task | Size | Needs | Readiness |
 |---|---|---|---|---|
-| P16-00 | Phone diagnostics: find where the time goes | M–L | none | Ready |
+| P16-00 | Phone diagnostics: find where the time goes | M–L | none | Done (9.2.3) |
 | P16-01 | Byte-aware graphics caches | M | P16-00 | Ready after P16-00 |
 | P16-02 | The painted head, cached independently | M–L | P16-01 | Ready after dependencies |
 | P16-03 | Sight context, one pass for the map | M | P16-00 | Ready after P16-00 |
@@ -75,7 +75,7 @@ Suggested merge order: 00 → (the owner's phone report) → 01 → 06 → 02 �
 
 ---
 
-### P16-00 · Phone diagnostics: find where the time goes (M–L) — Ready
+### P16-00 · Phone diagnostics: find where the time goes (M–L) — Done (9.2.3)
 
 **Outcome.** A Debug → **Performance** section the owner can run on a real phone in a few taps. It plays short fixed scenes, measures where each frame's time goes, and gives one report to copy or download and send back. The same suite runs headless from a script, so the agent's numbers and the phone's line up. No optimization ships in this task. The phone results decide the order of P16-01 to P16-06 (§4).
 
