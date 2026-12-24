@@ -161,7 +161,14 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/perf.js`, the guard in `js/save.js`, small hooks in `js/input.js`, and their tests. No optimization.
 
-**Done.** Not started.
+**Done (branch `claude/p16-00b-trustworthy-runs`).**
+- **The save.** Starting a test saves the campaign as it stands. Until the test is over, `CL.save.write` and `autosave` refuse. The older Debug map stress test had the same fault and is covered too.
+- **Interruptions.** A hidden page or an upright phone marks the scene, which is played once more; a second interruption is only marked. The screen is asked to stay on where the browser allows it.
+- **Input.** The player's own taps and keys never reach the game during a test. The Debug button, its panel (Stop test) and Escape still work.
+- **The clock** stands still in still map scenes. `map-travel-80` (also in Quick) and `map-travel-200` move the parties at Fast, 4 hours a second; they run the parties' simulation and sight, not the daily upkeep. The older crowded scenes are labelled as a stress.
+- **Settling.** Quick and Full end with their first scene again. The report's second line says Steady, or NOT STEADY when the work a frame differs by more than 20%.
+- **Counts** leave the warm-up out. A pause no longer counts against a scene's fps (the likely cause of phone A's 24 fps on the river).
+- **The display's rate** is each scene's shortest frames (the 5th percentile), not an idle second as planned: phone B changed its rate during the run.
 
 ---
 

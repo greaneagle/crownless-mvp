@@ -411,7 +411,7 @@
     const s = CL.game.mapStress;
     if (!s || CL.game.mode !== 'map') return;
     const c = CL.campaign;
-    const hours = Math.min(dt, 0.1) * STRESS_HOURS_PER_SECOND;
+    const hours = Math.min(dt, 0.1) * (s.rate ?? STRESS_HOURS_PER_SECOND); // P16-00b: Performance's travel scenes run at Fast
     for (const p of c.parties) p.ignoreUntil = 1e9; // nobody comes for the player: the test never stops
     c.day += hours / 24;
     CL.parties.tick(c, hours);
