@@ -2080,6 +2080,8 @@
         overview: Boolean(overview),
         lastDraw,
       }),
+      /** P16-01: the pixels kept beside the tiles: the base picture and the overview. */
+      fixedPixels: () => base.width * base.height + (overview ? overview.width * overview.height : 0),
     };
   }
 
@@ -2230,6 +2232,7 @@
     idle,
     options,
     stats: () => current?.value?.stats() || null,
+    fixedPixels: () => current?.value?.fixedPixels() ?? null,
     reset: () => {
       current = null;
     },

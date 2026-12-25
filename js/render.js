@@ -326,7 +326,8 @@
 
   // ---- The terrain layer (W-02): the static ground drawn once per zoom step, then copied each frame ----
 
-  const terrainLayers = new Map(); // scale → layer, one per zoom step (a pinch crosses steps back and forth)
+  // One per zoom step (a pinch crosses steps back and forth). P16-01: counted with the other pictures (js/art/kit.js).
+  const terrainLayers = () => CL.gfx.pool('map-layers');
   let terrainLayersOf = null; // the map they were drawn for
   let terrainLayersIn = null; // and the look (P14-11: 'weathered' or 'original')
   const LAYER_MAX_PX = 4096; // a canvas side limit that phones accept
@@ -349,12 +350,12 @@
     const k = Math.min(step * backing, LAYER_MAX_PX / e.w, LAYER_MAX_PX / e.h);
     const variant = CL.gfx.worldmap.variantOf();
     if (terrainLayersOf !== m || terrainLayersIn !== variant) {
-      terrainLayers.clear(); // one look's layers at a time: they are large
+      terrainLayers().clear(); // one look's layers at a time: they are large
       terrainLayersOf = m;
       terrainLayersIn = variant;
     }
-    const kept = terrainLayers.get(k);
-    if (kept) return kept;
+    const kept = terrainLayers().get(k);
+    if (kept) return { k, canvas: kept };
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(e.w * k);
     canvas.height = Math.round(e.h * k);
@@ -367,11 +368,9 @@
     } finally {
       ctx = main;
     }
-    const made = { k, canvas };
-    if (terrainLayers.size >= 6) terrainLayers.delete(terrainLayers.keys().next().value); // oldest first
-    terrainLayers.set(k, made);
+    terrainLayers().set(k, canvas, 6);
     CL.diag?.log('info', 'Map terrain layer drawn', { step, look: variant, scale: k, size: `${canvas.width}×${canvas.height}` });
-    return made;
+    return { k, canvas };
   }
 
   /**

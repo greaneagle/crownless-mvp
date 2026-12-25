@@ -117,7 +117,7 @@ test('the battle keeps its own cache pool: a town draw never trims its frames', 
   sandbox.document = { createElement: () => ({ width: 0, height: 0, getContext: () => fakeCtx() }) };
   const G = CL.gfx;
   for (let i = 0; i < 1200; i++) G.cached(`u:test${i}`, 1, 4, 4, 0, 0, () => {}, 3000, 'battle');
-  for (let i = 0; i < 500; i++) G.cached(`tree:${i}`, 1, 4, 4, 0, 0, () => {});
+  for (let i = 0; i < 500; i++) G.cached(`tree:${i}`, 1, 4, 4, 0, 0, () => {}, 400);
   const s = G.cacheStats();
   assert.equal(s.pools.battle, 1200, 'the battle keeps its 1,200 frames');
   assert.equal(s.pools.shared, 400, 'the shared pool keeps its own limit');

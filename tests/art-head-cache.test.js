@@ -134,7 +134,7 @@ test('only a live figure keeps its head: a bake, a portrait and the original art
 });
 
 test('twice as fine as the screen, and never more than its share of memory', () => {
-  const { V, F, made, heads } = game();
+  const { CL, V, F, made, heads } = game();
   const L = look();
   for (const s of [0.4, 1.26, 3, 5]) {
     made.length = 0;
@@ -143,6 +143,6 @@ test('twice as fine as the screen, and never more than its share of memory', () 
     assert.ok(fine > 1.9 && fine < 2.2, `${s}: ${fine}`);
   }
   for (let i = 0; i < 900; i++) V.keptHead(pen({ a: 3, b: 0, c: 0, d: 2.625 }), look({ skin: `#${(0x100000 + i * 257).toString(16)}` }), F(L), 'down', {});
-  assert.ok(heads().bytes <= V.headCache.bytes * 1.05, `${heads().bytes}`);
+  assert.ok(heads().bytes <= CL.gfx.BUDGET.heads, `${heads().bytes}`);
   assert.ok(heads().entries >= 40);
 });

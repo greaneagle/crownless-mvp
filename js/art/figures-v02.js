@@ -351,7 +351,7 @@
   // ---- The head, kept (P16-02) ----
 
   /** The switch (Debug → Performance) and the counts: painted from the kept image, or straight. */
-  const headCache = { on: true, fine: 2, bytes: 24e6, hits: 0, direct: 0 };
+  const headCache = { on: true, fine: 2, hits: 0, direct: 0 };
   // The box round any head with anything on it, in v0.7 units: tests/browser/head-cache.spec.js checks nothing reaches its edge.
   const BOX = { x: -31, y: -121, w: 63, h: 73 };
   const FLAT = 0.875; // the storybook body's height to its width (G.fig.KY / G.fig.K)
@@ -378,11 +378,10 @@
       return head(ctx, L, F, face, P);
     }
     const k = 2 ** (Math.round(Math.log2(sx * headCache.fine) * 8) / 8); // a camera still zooming keeps its images
-    const most = Math.max(40, Math.floor(headCache.bytes / (BOX.w * k * BOX.h * FLAT * k * 4)));
     const img = G.cached(headKey(L, F, face, P), k, BOX.w, BOX.h * FLAT, -BOX.x, -BOX.y * FLAT, (c) => {
       c.scale(1, FLAT);
       head(c, L, F, face, P);
-    }, most, 'heads');
+    }, 3000, 'heads'); // P16-01: its bytes are the limit (js/art/kit.js BUDGET)
     headCache.hits++;
     CL.perf?.count('heads.kept');
     ctx.drawImage(img, BOX.x, BOX.y, img.width / k, img.height / k / FLAT);

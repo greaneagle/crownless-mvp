@@ -613,83 +613,149 @@
   }
 
   /**
-   * Small offscreen-canvas caches for repeated drawings (trees and peaks on the map, soldiers' frames).
-   * P14-03: each pool keeps its own limit, so the battle's 3,000 frames are never trimmed to the town's
-   * 400 by a town or map draw, nor the other way round: 'shared' (the default) and 'battle'.
+   * Small offscreen-canvas caches for repeated drawings (trees and peaks on the map, soldiers' frames), and
+   * the ground pictures other files keep (`pool`). P14-03: each pool keeps its own limit, so the battle's
+   * frames are never trimmed by a town or map draw, nor the other way round.
+   * P16-01: the limit is the pixels held (width × height × 4 bytes: an estimate of the memory, not the
+   * GPU's own count), since pictures differ a hundredfold in size. Each pool has its budget, and all of them
+   * together TOTAL: over it, the picture unused for longest goes first, whichever pool it is in, so what is on
+   * screen stays. Nothing is ever made smaller or softer to fit; a picture let go is painted again when needed,
+   * and one already handed out stays whole. The newest is always kept, even alone over its budget.
+   * Outside this count, each with its own cap: the Weathered map's tiles (js/art/map-landscape.js CAP),
+   * finished portraits (js/art/portrait/rig.js FINAL_BYTES) and their image texts (js/art/ui.js URL_BYTES).
    */
+  const MB = 1048576;
+  // Measured with scripts/p16-memory.js: one scene draws with at most 18 MB on a phone at Sharp and 65 MB on a
+  // 1920×1080 screen at twice the pixels, so the total holds a town, a map and a battle there (about 150 MB) with room over; a phone never reaches it.
+  const BUDGET = {
+    total: 192 * MB,
+    shared: 128 * MB, // the map's small pictures and the towns (60 MB a town on that large screen)
+    battle: 64 * MB, // fighters' frames (36 MB at most in one scene)
+    'field-pieces': 24 * MB,
+    heads: 24 * MB,
+    'field-ground': 64 * MB, // only with Debug's baked ground
+    'map-layers': 64 * MB, // the Original map's painted ground, about 21 MB a zoom step
+    other: 24 * MB,
+  };
   const pools = new Map();
-  const poolOf = (name) => {
-    let p = pools.get(name);
-    if (!p) {
-      p = new Map();
-      pools.set(name, p);
-    }
-    return p;
-  };
+  let clock = 0; // each use's number: the smallest is the picture unused for longest
+  let held = 0; // bytes in all the pools, and the most since the last reset
+  let heldPeak = 0;
   const cacheCount = { hits: 0, misses: 0 }; // P11-00: for Debug → Battle benchmark
-  const poolCount = new Map(); // P16-00: each pool's hits, misses and evictions (Debug → Performance)
-  const countOf = (name) => {
-    let n = poolCount.get(name);
-    if (!n) {
-      n = { hits: 0, misses: 0, evictions: 0 };
-      poolCount.set(name, n);
+  const noCount = () => ({ hits: 0, misses: 0, evictions: 0 }); // P16-00: per pool (Debug → Performance)
+
+  /** One named pool (made on first use): `get` and `set` a canvas by its id, least recently used first out. */
+  function pool(name) {
+    let p = pools.get(name);
+    if (p) return p;
+    const entries = new Map(); // id → { c, bytes, at }, the least recently used first
+    const drop = (id, e) => {
+      entries.delete(id);
+      p.bytes -= e.bytes;
+      held -= e.bytes;
+    };
+    p = {
+      entries,
+      bytes: 0,
+      peak: 0,
+      count: noCount(),
+      get(id) {
+        const e = entries.get(id);
+        if (!e) {
+          cacheCount.misses++;
+          p.count.misses++;
+          return null;
+        }
+        cacheCount.hits++;
+        p.count.hits++;
+        e.at = ++clock;
+        entries.delete(id);
+        entries.set(id, e);
+        return e.c;
+      },
+      set(id, c, max = Infinity) {
+        const was = entries.get(id);
+        if (was) drop(id, was);
+        const e = { c, bytes: (c.width || 0) * (c.height || 0) * 4, at: ++clock };
+        entries.set(id, e);
+        p.bytes += e.bytes;
+        held += e.bytes;
+        const budget = BUDGET[name] ?? BUDGET.other;
+        while (entries.size > 1 && (entries.size > max || p.bytes > budget)) p.evict();
+        while (held > BUDGET.total && evictOldest(e));
+        p.peak = Math.max(p.peak, p.bytes);
+        heldPeak = Math.max(heldPeak, held);
+        return c;
+      },
+      evict() {
+        const [id, e] = entries.entries().next().value;
+        drop(id, e);
+        p.count.evictions++;
+      },
+      clear() {
+        held -= p.bytes;
+        p.bytes = 0;
+        entries.clear();
+      },
+    };
+    pools.set(name, p);
+    return p;
+  }
+
+  /** Let go of the picture unused for longest in any pool, never `keep`. False when there is no other. */
+  function evictOldest(keep) {
+    let from = null;
+    let at = Infinity;
+    for (const p of pools.values()) {
+      const e = p.entries.size ? p.entries.values().next().value : null;
+      if (e && e !== keep && e.at < at) [from, at] = [p, e.at];
     }
-    return n;
-  };
+    from?.evict();
+    return Boolean(from);
+  }
+
   /**
    * Draw `paint(ctx)` (a drawing anchored at 0,0 inside a box of w×h around it, ox/oy from its
-   * top-left to the anchor) once per pixel scale `k`, then reuse the image.
+   * top-left to the anchor) once per pixel scale `k`, then reuse the image. `max`: the most pictures
+   * its pool may hold (a guard for the bookkeeping; the bytes are the real limit, BUDGET).
    */
-  function cached(key, k, w, h, ox, oy, paint, max = 400, pool = 'shared') {
-    const caches = poolOf(pool);
+  function cached(key, k, w, h, ox, oy, paint, max = 3000, name = 'shared') {
+    const p = pool(name);
     const id = `${key}@${k.toFixed(2)}`;
-    let c = caches.get(id);
-    const pc = countOf(pool);
-    if (c) {
-      cacheCount.hits++;
-      pc.hits++;
-      // Most recently used last, so the oldest is the one dropped when the cache is full.
-      caches.delete(id);
-      caches.set(id, c);
-    } else {
-      cacheCount.misses++;
-      pc.misses++;
-      c = root.document.createElement('canvas');
-      c.width = Math.max(1, Math.ceil(w * k));
-      c.height = Math.max(1, Math.ceil(h * k));
-      const cx = c.getContext('2d');
-      cx.setTransform(k, 0, 0, k, ox * k, oy * k);
-      paint(cx);
-      caches.set(id, c);
-      while (caches.size > max) {
-        caches.delete(caches.keys().next().value); // the least recently used first
-        pc.evictions++;
-      }
-    }
-    return c;
+    const kept = p.get(id);
+    if (kept) return kept;
+    const c = root.document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w * k));
+    c.height = Math.max(1, Math.ceil(h * k));
+    const cx = c.getContext('2d');
+    cx.setTransform(k, 0, 0, k, ox * k, oy * k);
+    paint(cx);
+    return p.set(id, c, max);
   }
   function dropCaches() {
     for (const p of pools.values()) p.clear();
   }
   /**
-   * P11-00: the bake cache's size and its hits and misses since the page loaded (or since `reset`).
-   * P16-00: `byPool`, each pool's entries, estimated bytes (width × height × 4), hits, misses and evictions.
+   * P11-00: the caches' size and their hits and misses since the page loaded (or since `reset`).
+   * P16-00: `byPool`, each pool's entries, estimated bytes, hits, misses and evictions. P16-01: the most
+   * bytes each and all held, and their budgets. `reset` starts the counts and peaks again, not what is held.
    */
   function cacheStats(reset = false) {
-    const sizes = Object.fromEntries([...pools].map(([name, p]) => [name, p.size]));
+    const sizes = {};
     const byPool = {};
     for (const [name, p] of pools) {
-      let bytes = 0;
-      for (const c of p.values()) bytes += (c.width || 0) * (c.height || 0) * 4;
-      byPool[name] = { entries: p.size, bytes, ...countOf(name) };
+      sizes[name] = p.entries.size;
+      byPool[name] = { entries: p.entries.size, bytes: p.bytes, peakBytes: p.peak, budget: BUDGET[name] ?? BUDGET.other, ...p.count };
     }
-    const out = { entries: Object.values(sizes).reduce((a, b) => a + b, 0), pools: sizes, byPool, hits: cacheCount.hits, misses: cacheCount.misses };
+    const out = { entries: cacheSize(), pools: sizes, byPool, bytes: held, peakBytes: heldPeak, budget: BUDGET.total, hits: cacheCount.hits, misses: cacheCount.misses };
     if (reset) {
       Object.assign(cacheCount, { hits: 0, misses: 0 });
-      poolCount.clear();
+      for (const p of pools.values()) Object.assign(p, { count: noCount(), peak: p.bytes });
+      heldPeak = held;
     }
     return out;
   }
+  const cacheSize = () => [...pools.values()].reduce((n, p) => n + p.entries.size, 0);
 
   /**
    * P14-01 (D-P14b): the one place every renderer asks which art to draw: `figures` 'painted' or 'original'
@@ -740,6 +806,8 @@
     cached,
     cacheStats,
     dropCaches,
-    cacheSize: () => [...pools.values()].reduce((n, p) => n + p.size, 0),
+    cacheSize,
+    pool,
+    BUDGET,
   });
 })(typeof window !== 'undefined' ? window : globalThis);
