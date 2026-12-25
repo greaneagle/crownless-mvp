@@ -270,7 +270,15 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - `map-draw.spec.js` "ready before the map opens" was changed. It took 1.5 s without a new tile as the end of painting, and failed about 1 time in 30 under heavy load on this branch (none in 80 on `main`). The time until the opening view is ready was measured the same on both (73 to 77 frames). It now waits for the overview, which comes only after that view, and still allows no late tile: 60 of 60 under the same kind of load.
 - Not run: the full browser suite (no shared UI changed), `tests/slow/battle-parity.test.js` (no battle rule changed), a real phone or a real 90 Hz screen.
 
-### P16-08 — One clean main menu (not run)
+### P16-08 — One clean main menu (9.9.0, 2026-12-25)
+
+- `tests/browser/main-menu.spec.js`: 7 tests on desktop and phone: scripts held back, each button with and without a save, New game's question, keyboard order, Main menu and Continue, a save that can't be stored, a damaged save at the largest text, and the picture.
+- All Node tests in two groups: 1,466 of 1,466. `npm run lint`: the 2 old warnings only.
+- Full browser suite in two halves at once: 512 passed, 13 skipped, 15 failed. `gear.spec.js:106` failed at both sizes, a known old failure. The other 13 passed alone with one worker, on this branch and on `main`.
+- One of those was more than load: "a town in the painted figures asks for no image" (`art.spec.js`) failed 20 of 32 times under load here and 0 of 32 on `main`. The game asks for the same faces at the same moment on both, as the settlement screen opens; the test forgot earlier requests before that screen had ended its own, and the slower old menu hid it. The test now waits for them to end, and still allows none from the town: 60 of 60 under load.
+- A menu frame, headless phone profile slowed 4×: 13.9 → 0.2 ms median, 153 → 0.6 ms p95. The picture takes 95 ms once and 3.8 MB.
+- Looked at by the agent at 1280×720 and 812×375 (normal and largest text), with and without a save: nothing cut off or overlapping.
+- Not run: `tests/slow/battle-parity.test.js` (no battle rule changed), a real phone.
 
 ### P16-09 — A loading screen (not run)
 

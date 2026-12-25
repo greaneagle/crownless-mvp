@@ -7388,8 +7388,8 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | P16-05 | M–L | P16-01 | Held |
 | P16-06 | L | P16-03 | Done (9.4.0) |
 | P16-07 | M | P16-01, P16-06 | Done (9.8.0) |
-| P16-08 | M | none | Ready |
-| P16-09 | M–L | P16-07, P16-08 | After Needs |
+| P16-08 | M | none | Done (9.9.0) |
+| P16-09 | M–L | P16-07, P16-08 | Ready |
 | P16-T | M | P16-00b to P16-04, P16-06 to P16-09 | After Needs |
 
 ### P16-00 · Phone diagnostics: find where the time goes (M–L)
@@ -7420,7 +7420,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 **Brief.** Add zoom scenes to Debug → Performance, give tiles painted ahead only the time a 60, 90 or 120 Hz screen leaves, never paint a whole view of tiles or small pictures in one frame of a zoom, and prepare the next zoom step at rest. The settled picture is unchanged. The map may be slightly soft while zooming (D-P16j, the owner's yes). **Done:** 9.8.0.
 
 ### P16-08 · One clean main menu (M)
-**Brief.** Remove the old "Prepare Party" page that shows while the scripts load. One main menu on its own drawn background: Continue, New game, Load game, Settings, How to play; and a way back to it. No save change. **Done:** not started.
+**Brief.** Remove the old "Prepare Party" page that shows while the scripts load. One main menu on its own drawn background: Continue, New game, Load game, Settings, How to play; and a way back to it. No save change. **Done:** 9.9.0.
 
 ### P16-09 · A loading screen: the map and the faces made ready (M–L)
 **Brief.** After Continue, New game or Load, a progress screen finishes the land, the opening view and most painted faces, within a time limit and today's memory caps; later faces show an empty frame and then the painted face, not the basic one first. **Done:** not started.

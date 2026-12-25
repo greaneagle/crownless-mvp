@@ -1,3 +1,11 @@
+## v9.9.0 — One clean main menu (P16-08) · 2026-12-25
+
+### Changed
+- **One clean main menu.** The old "Prepare Party" page is gone. The game opens on its own menu: Continue, New game, Load game, Settings and How to play, over a new picture. Under Continue you see whose game it is, the day and the place.
+- **Main menu in Settings.** During a campaign, Settings has a button back to the main menu. It saves your game first. It is not there in a battle, or while a choice waits for your answer.
+### Under the hood
+- The menu's picture is drawn in code once and kept, so nearly all the time on the menu is free for loading (P16-09).
+
 ## v9.8.0 — Smooth map zoom (P16-07) · 2026-12-25
 
 ### Changed

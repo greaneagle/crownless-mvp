@@ -100,8 +100,8 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 | P16-05 | Static battlefield ground and paths | M–L | P16-01 | Held: only if ground leads after the rest |
 | P16-06 | The world map: first open and tiles | L | P16-03 | Done (9.4.0) |
 | P16-07 | Smooth map zoom, and painting ahead at the screen's own rate | M | P16-01, P16-06 | Done (9.8.0) |
-| P16-08 | One clean main menu | M | none | Ready |
-| P16-09 | A loading screen: the map and the faces made ready | M–L | P16-07, P16-08 | After Needs |
+| P16-08 | One clean main menu | M | none | Done (9.9.0) |
+| P16-09 | A loading screen: the map and the faces made ready | M–L | P16-07, P16-08 | Ready |
 | P16-T | Integrated speed and equivalence | M | P16-00b to P16-04, P16-06 to P16-09 (P16-05 if done) | After Needs |
 
 **Order, set by the phone reports (D-P16g, D-P16h): 00b → 03 → 06 → 02 → 04 → 01 → 07 → 08 → 09 → T; 05 held.**
@@ -459,7 +459,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own the title parts of `index.html`, its styles, `screenFor`/`changeMode` for the title in `js/ui.js`, the title's buttons in `js/input.js`, `js/menu-nav.js`, a new code-drawn background, and tests. Read `docs/ART-STYLE.md` and the UX-DOCK entry. No change to the creator, the town or the dock.
 
-**Done (version at merge).** Until the scripts are ready `index.html` shows only the name and "Loading…" (`data-loading` on `#stage`), where the menu then opens. The menu is one list in `#titleExtras`; `changeMode` puts `#primaryBtn`, the save's line (`#titleSave`) and `#secondaryBtn` at its head, so the ids and what they do are as before. `CL.ui.front()` is true on the menu, and on the creator and Load game opened from it: there the HUD's panel is hidden and `render.draw` paints only `js/art/menu.js`, a picture drawn once and kept (3.8 MB), with banners, smoke and gulls that stop with Reduced effects. "Main menu" in Settings is `CL.ui.toMainMenu()`: it saves first and stays if the save can't be stored. **Decision:** it is hidden in battles, and also on the encounter, ransom, conquest, grant and ending screens, so that leaving is no way out of a choice. Load game keeps today's Save & export screen under the title "Load game". A menu frame on the 4× slowed phone profile: 13.9 → 0.2 ms.
+**Done (9.9.0).** Until the scripts are ready `index.html` shows only the name and "Loading…" (`data-loading` on `#stage`), where the menu then opens. The menu is one list in `#titleExtras`; `changeMode` puts `#primaryBtn`, the save's line (`#titleSave`) and `#secondaryBtn` at its head, so the ids and what they do are as before. `CL.ui.front()` is true on the menu, and on the creator and Load game opened from it: there the HUD's panel is hidden and `render.draw` paints only `js/art/menu.js`, a picture drawn once and kept (3.8 MB), with banners, smoke and gulls that stop with Reduced effects. "Main menu" in Settings is `CL.ui.toMainMenu()`: it saves first and stays if the save can't be stored. **Decision:** it is hidden in battles, and also on the encounter, ransom, conquest, grant and ending screens, so that leaving is no way out of a choice. Load game keeps today's Save & export screen under the title "Load game". A menu frame on the 4× slowed phone profile: 13.9 → 0.2 ms.
 
 ---
 
