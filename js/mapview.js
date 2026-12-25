@@ -203,6 +203,18 @@
     return out;
   }
 
+  /** P16-09: draw with the camera where the map will open, then put it back. */
+  function atOpening(fn) {
+    const was = { ...state };
+    restore();
+    centre(true);
+    try {
+      fn();
+    } finally {
+      Object.assign(state, was);
+    }
+  }
+
   /** Once per frame: on entering the map look at the party; resume following when a journey starts. */
   function update(dt) {
     const g = CL.game;
@@ -290,7 +302,7 @@
     levels,
     toScreen,
     toMap,
-    visibleRect, openingView,
+    visibleRect, openingView, atOpening,
     clamp,
     panBy,
     zoomAt,

@@ -224,18 +224,27 @@
     return url(`p|${lookKey(L)}|${opts?.helm ?? 1}`, size, size, (ctx) => portrait(ctx, 0, 0, size, L, opts));
   }
 
+  /** P16-09: the empty frame a face shows in until it is painted. */
+  const frameUrl = (L, size) => url(`f|${G.realm(L.realm || 'neutral').color}`, size, size, (ctx) => G.portrait.frame(ctx, 0, 0, size, L));
+
   /**
    * P14-10: anyone's portrait as an image URL by Settings → Art: the painted face (js/art/portrait/rig.js) when
-   * its records are in, the bust otherwise. `role` one of G.v02.ROLES; `headwear` 'worn' or 'bare' (a crown or a
+   * its records are in, an empty frame while they load (P16-09), the bust if they fail or are slow. `role` one of G.v02.ROLES; `headwear` 'worn' or 'bare' (a crown or a
    * circlet stays); `context` 'menu', 'dialogue' or 'list'; `onSettle` is called once when records it waited for
-   * are in. `paint` false gives the bust without asking for any record (a list's rows before they are seen).
-   * Returns { src, state }: state 'painted', 'loading', 'error' or 'bust'.
+   * are in. `paint` false asks for no record (a list's rows before they are seen): the face if it is finished, else the frame.
+   * Returns { src, state }: state 'painted', 'waiting', 'loading', 'error' or 'bust'.
    */
   function portraitFor(L, size = 64, { role = 'local', headwear = 'worn', context = 'menu', onSettle, paint = true } = {}) {
     if (paint && G.portrait && G.art.style().figures === 'painted') {
-      const src = G.portrait.url(L, size, { role, headwear, context, onSettle });
+      const opts = { role, headwear, context, onSettle };
+      const src = G.portrait.url(L, size, opts);
       if (src) return { src, state: 'painted' };
+      if (G.portrait.last() === 'loading' && !G.portrait.slow(L, size, opts)) return { src: frameUrl(L, size), state: 'loading' };
       return { src: portraitUrl(L, size, { helm: headwear !== 'bare' }), state: G.portrait.last() === 'loading' ? 'loading' : 'error' };
+    }
+    if (G.portrait && G.art.style().figures === 'painted') {
+      const opts = { role, headwear, context };
+      return G.portrait.ready(L, size, opts) ? { src: G.portrait.url(L, size, opts), state: 'painted' } : { src: frameUrl(L, size), state: 'waiting' };
     }
     return { src: portraitUrl(L, size, { helm: headwear !== 'bare' }), state: 'bust' };
   }

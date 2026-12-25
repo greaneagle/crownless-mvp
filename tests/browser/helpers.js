@@ -40,7 +40,9 @@ function fixtureExpect(set, file) {
  * Prepare a page before the game loads: storage contents, settings, a seeded Math.random.
  * `storage` is written once per test (a reload keeps what the game saved since).
  */
-async function prepare(page, { storage = {}, settings = {}, seed = 1234 } = {}) {
+async function prepare(page, { storage = {}, settings = {}, seed = 1234, loading = false } = {}) {
+  // P16-09: the loading screen, and faces painted ahead, only where a test is about them (`loading: true`).
+  if (!loading) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => Object.assign(window.Crownless?.loading?.options || {}, { screen: false, ahead: false })));
   await page.clock.install({ time: START_TIME });
   await page.addInitScript(
     ({ storage, settings, seed }) => {

@@ -696,6 +696,7 @@
       cv.dataset.portrait = paint(x, () => {
         if (cv.isConnected) draw();
       });
+      if (cv.dataset.portrait === 'loading') setTimeout(() => cv.isConnected && cv.dataset.portrait === 'loading' && draw(), CL.gfx.portrait.SLOW + 20); // P16-09: the bust after all
     };
     draw();
     return cv;
@@ -716,7 +717,7 @@
   let pumping = false;
   function pumpFaces() {
     const end = performance.now() + 8;
-    while (faceQueue.length && performance.now() < end) faceQueue.shift()();
+    while (faceQueue.length && performance.now() < end && !CL.loading.active()) faceQueue.shift()(); // P16-09: the loading screen paints first, in its own order
     pumping = faceQueue.length > 0;
     if (pumping) requestAnimationFrame(pumpFaces);
   }
@@ -742,9 +743,10 @@
         )
       : null;
   /**
-   * Put a portrait of look `L` into `img` (size CSS px): the bust at once, then the painted face when
-   * Settings → Art says Painted (CL.gfx.ui.portraitFor). `lazy` (lists) waits until the row is seen.
-   * `data-portrait` says what it shows: 'painted', 'loading', 'error' or 'bust' (a test hook).
+   * Put a portrait of look `L` into `img` (size CSS px): the painted face when Settings → Art says Painted,
+   * after an empty frame if it is not ready (P16-09), else the bust (CL.gfx.ui.portraitFor). `lazy` (lists)
+   * waits until the row is seen. `data-portrait` says what it shows: 'painted', 'waiting', 'loading',
+   * 'error' or 'bust' (a test hook).
    */
   const faceTickets = new WeakMap();
   function faceImg(img, L, size, { lazy = false, ...opts } = {}) {
@@ -755,26 +757,63 @@
       if (img.getAttribute('src') !== r.src) img.src = r.src;
       img.dataset.portrait = r.state;
     };
-    const paint = () =>
-      put(
-        CL.gfx.ui.portraitFor(L, size, {
-          ...opts,
-          onSettle: () => {
-            if (img.isConnected && current()) queueFace(() => img.isConnected && current() && paint());
-          },
-        }),
-      );
+    const again = () => {
+      if (img.isConnected && current()) queueFace(() => img.isConnected && current() && paint());
+    };
+    const paint = () => {
+      put(CL.gfx.ui.portraitFor(L, size, { ...opts, onSettle: again }));
+      if (img.dataset.portrait === 'loading') setTimeout(() => img.dataset.portrait === 'loading' && again(), CL.gfx.portrait.SLOW + 20); // P16-09: the bust after all
+    };
     if (!lazy || !faceSight) {
       paint();
       return img;
     }
-    put(CL.gfx.ui.portraitFor(L, size, { ...opts, paint: false })); // the bust until the row is seen
+    put(CL.gfx.ui.portraitFor(L, size, { ...opts, paint: false })); // P16-09: the face if it is ready, else an empty frame until the row is seen
+    if (img.dataset.portrait === 'painted') return img;
     if (CL.gfx.art.style().figures === 'painted') {
       img._paintFace = () => current() && paint();
       faceSight.observe(img);
     }
     return img;
   }
+
+  // ---- P16-09: the faces the menus will show, for js/loading.js: the same looks, sizes and options as they use ----
+
+  const FACE = {
+    hero: [[80, {}], [96, { headwear: 'bare', context: 'list' }], [96, { headwear: 'bare', context: 'dialogue' }], [84, {}]], // the sheet, Company, a talk, the Journal
+    companion: [64, {}],
+    soldier: [64, { role: 'guard', context: 'list' }],
+    contact: [48, { headwear: 'bare', context: 'list' }],
+    speaker: [72, { headwear: 'worn', context: 'dialogue' }],
+    lord: [64, { headwear: 'bare', context: 'list' }],
+  };
+  const FIRST_SOLDIERS = 6; // what the list shows first (three rows on a phone): the rest wait for the lords' turn
+  /** Which faces to make ready, in groups, the most wanted first (`need`: the loading screen waits for these). */
+  function facesNeeded(c) {
+    const face = (L, [size, opts], more) => ({ L, size, opts: { role: 'local', headwear: 'worn', context: 'menu', ...opts, ...more } });
+    const hero = heroPortraitLook(c);
+    const own = FACE.hero.map((f) => ({ ...face(hero, f, { role: 'hero' }), canvas: true }));
+    for (const id of [c.companion?.id, ...(c.retinue || []).map((r) => r.id)]) if (CL.content.table('companions')[id]) own.push(face(CL.gfx.fig.companionLook(id, companySide()), FACE.companion));
+    const soldiers = c.roster.filter((s) => s.portrait).map((s) => face(CL.gfx.ui.soldierLook(s, companySide()), FACE.soldier));
+    const here = [];
+    const talks = [];
+    for (const n of c.world.location ? CL.town.peopleOf(c.world.location) : []) {
+      if (n.action === 'leave' || !CL.story.test(n.visible)) continue;
+      const { look, role } = talkAppearance(n);
+      if (!look) continue;
+      here.push(face(look, FACE.contact, { role }));
+      talks.push(face(look, FACE.speaker, { role }));
+    }
+    const lords = Object.keys(c.people || {}).map((pid) => face(CL.gfx.ui.lordLook(c, pid), FACE.lord));
+    return [
+      { id: 'hero', need: true, faces: own },
+      { id: 'town', need: true, faces: here }, // on the town's own screen, the first you see
+      { id: 'company', need: true, faces: [...soldiers.slice(0, FIRST_SOLDIERS), ...talks] },
+      { id: 'others', faces: [...soldiers.slice(FIRST_SOLDIERS), ...lords] },
+    ];
+  }
+  /** What those faces depend on: plan them again when it changes. */
+  const facesSig = (c) => JSON.stringify([c.world.location, c.roster.length, c.roster.at(-1)?.id, c.companion?.id, (c.retinue || []).length, companySide(), c.equipment, c.character, window.devicePixelRatio]);
 
   function talkAppearance(n) {
     const dialogue = n.dialogue || n.id;
@@ -804,7 +843,7 @@
     const { look: L, role } = talkAppearance(n);
     img.classList.toggle('hidden', !L);
     if (L) {
-      faceImg(img, L, 72, { role, headwear: 'worn', context: 'dialogue' });
+      faceImg(img, L, FACE.speaker[0], { role, ...FACE.speaker[1] });
       if (inspectCharacters) {
         $('#talkOptions').prepend(el('button', { type: 'button', textContent: 'Inspect appearance', onclick: () => openAppearanceInspector(n.name, L, role) }));
       }
@@ -873,8 +912,11 @@
     $('#pasteBox').open = false;
     message(r.migrated ? 'Old save converted and loaded.' : 'Save imported.');
     if (!CL.campaign.character) changeMode('create');
-    else if (CL.party.currentSettlement()) CL.town.enterPlace();
-    else changeMode('map');
+    else {
+      if (CL.party.currentSettlement()) CL.town.enterPlace();
+      else changeMode('map');
+      CL.loading.open(); // P16-09
+    }
   }
 
   // ---- Contracts board ----
@@ -2711,7 +2753,7 @@
   function companionPic(id) {
     if (!CL.content.table('companions')[id]) return document.createTextNode('');
     const img = Object.assign(document.createElement('img'), { className: 'portrait small companionPic', alt: '' });
-    return faceImg(img, CL.gfx.fig.companionLook(id, companySide()), 64, { lazy: true }); // P14-10
+    return faceImg(img, CL.gfx.fig.companionLook(id, companySide()), FACE.companion[0], { lazy: true }); // P14-10
   }
 
   function renderCompanion() {
@@ -3327,7 +3369,7 @@
     return (c && (CL.allegiance?.sworn?.(c) || CL.allegiance?.serves?.(c))) || 'player';
   };
   // P14-10: a soldier's own face, painted by Settings → Art once their row is seen.
-  const portraitImg = (s, cls = 'portrait') => (s.portrait ? faceImg(el('img', { className: cls, alt: '' }), CL.gfx.ui.soldierLook(s, companySide()), 64, { role: 'guard', context: 'list', lazy: true }) : null);
+  const portraitImg = (s, cls = 'portrait') => (s.portrait ? faceImg(el('img', { className: cls, alt: '' }), CL.gfx.ui.soldierLook(s, companySide()), FACE.soldier[0], { ...FACE.soldier[1], lazy: true }) : null);
   /** A troop's small figure (P10-G5): in the recruit screens, the troop tree and the soldiers' cards. */
   const troopImg = (id, side, cls = 'troopFig') => el('img', { className: cls, src: CL.gfx.ui.troopUrl(id, side), alt: '' });
 
@@ -3829,7 +3871,7 @@
         if (service) {
           const label = landmarks.find((o) => o.look === service[0])?.label || service[1];
           const { look, role } = talkAppearance(contact.person);
-          if (look) b.append(faceImg(el('img', { className: 'portrait contactPortrait', alt: '' }), look, 48, { role, headwear: 'bare', context: 'list', lazy: true }));
+          if (look) b.append(faceImg(el('img', { className: 'portrait contactPortrait', alt: '' }), look, FACE.contact[0], { role, ...FACE.contact[1], lazy: true }));
           const namePlate = contact.person.short || contact.name.replace(/ the .+$/i, '');
           b.append(el('span', {}, el('b', { textContent: label }), el('small', { textContent: namePlate }), el('small', { className: 'contactService', textContent: service[2] })));
         } else {
@@ -4394,7 +4436,7 @@
   function lordPics(c, pid) {
     const box = Object.assign(document.createElement('span'), { className: 'lordPics' });
     const img = Object.assign(document.createElement('img'), { className: 'portrait small', alt: '' });
-    box.append(faceImg(img, CL.gfx.ui.lordLook(c, pid), 64, { headwear: 'bare', context: 'list', lazy: true })); // P14-10
+    box.append(faceImg(img, CL.gfx.ui.lordLook(c, pid), FACE.lord[0], { ...FACE.lord[1], lazy: true })); // P14-10
     const h = CL.houses?.houseOf(c, pid);
     const arms = h && CL.gfx.ui.houseArms(c, h);
     if (arms) box.append(armsPic(arms, h));
@@ -5181,6 +5223,8 @@
     font: (px, opts) => CL.settings.font(px, opts),
     openSettings,
     front,
+    facesNeeded,
+    facesSig,
     toMainMenu,
     closeSettings,
     bindSettings,

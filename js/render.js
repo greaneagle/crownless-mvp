@@ -880,6 +880,17 @@
     ctx.restore();
   }
 
+  /** P16-09, behind the loading screen: draw the map as it will open (0), then the screen itself (1), so nothing is left for their first frame. */
+  function warm(what) {
+    ctx.setTransform(backing, 0, 0, backing, 0, 0);
+    if (what === 0) CL.mapView.atOpening(drawWorld);
+    else draw();
+  }
+  /** P16-09: the main menu's picture, behind the loading screen. */
+  function cover() {
+    ctx.setTransform(backing, 0, 0, backing, 0, 0);
+    CL.gfx.menu.draw(ctx, backing, performance.now() / 1000, Boolean(CL.settings?.get('reducedEffects')));
+  }
   function draw() {
     const g = CL.game;
     ctx.setTransform(backing, 0, 0, backing, 0, 0);
@@ -943,5 +954,5 @@
     }
   }
 
-  CL.render = { BUSY, busyBattle, bodyAlpha, init, fit, draw, setBackingScale, backingScale: () => backing, questName };
+  CL.render = { BUSY, busyBattle, bodyAlpha, init, fit, draw, warm, cover, setBackingScale, backingScale: () => backing, questName };
 })(typeof window !== 'undefined' ? window : globalThis);

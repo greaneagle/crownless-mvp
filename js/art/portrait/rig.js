@@ -1080,6 +1080,30 @@
   const lookKey = (L) => JSON.stringify(L, (k, v) => (k === 'realm' && v && typeof v === 'object' ? v.color : v));
   const keyOf = (L, size, opts, k) => `${lookKey(L)}|${opts.context || 'menu'}|${opts.headwear || 'worn'}|${opts.role || ''}|${faceMode(opts)}|${opts.fit !== false}|${opts.guides || ''}|${size}|${k}`;
 
+  const keyFor = (L, size = 96, opts = {}) => keyOf(L, size, opts, DPR());
+  /** P16-09: is it finished already? (Asks for nothing.) */
+  const ready = (L, size = 96, opts = {}) => finals.has(keyFor(L, size, opts));
+
+  // P16-09: a face on its way shows an empty frame; the bust only when it fails or takes longer than SLOW ms.
+  const SLOW = 1500;
+  const asked = new Map(); // key → when it was first found loading
+  const clockNow = () => (root.performance ? root.performance.now() : Date.now());
+  function slow(L, size, opts) {
+    const key = keyFor(L, size, opts);
+    if (!asked.has(key)) {
+      if (asked.size > 400) asked.clear();
+      asked.set(key, clockNow());
+    }
+    return clockNow() - asked.get(key) >= SLOW;
+  }
+  /** The empty frame: the realm's backdrop alone. */
+  function frame(ctx, x, y, w, L) {
+    ctx.save();
+    ctx.translate(x, y);
+    backdrop(ctx, w, L);
+    ctx.restore();
+  }
+
   /** A finished portrait (`size` CSS px square at the screen's scale, on the realm's backdrop), or null while loading or failed. */
   function canvas(L, size = 96, opts = {}) {
     const k = DPR();
@@ -1098,6 +1122,7 @@
     if (paint(ctx, size, size, L, opts) !== 'ready') return null;
     const entry = { canvas: face, bytes: px * px * 4, url: null };
     finals.set(key, entry);
+    asked.delete(key);
     finalBytes += entry.bytes;
     while (finalBytes > FINAL_BYTES && finals.size > 1) {
       const [oldest, e] = finals.entries().next().value;
@@ -1126,7 +1151,7 @@
   }
   /**
    * G.ui.portrait's painted twin, at (x, y), w wide: the finished painted portrait when its records are in,
-   * today's bust otherwise (loading, failed, or missing), with `onSettle` to redraw when they come.
+   * an empty frame while they load (P16-09), the bust when they fail or are slow to come, with `onSettle` to redraw when they come.
    */
   function draw(ctx, x, y, w, L, opts = {}) {
     const c = canvas(L, w, opts);
@@ -1134,10 +1159,12 @@
       ctx.drawImage(c, x, y, w, w);
       return 'ready';
     }
-    G.ui.portrait(ctx, x, y, w, L, { helm: opts.headwear !== 'bare' });
+    const loading = lastState === 'loading';
+    if (loading && !slow(L, w, opts)) frame(ctx, x, y, w, L);
+    else G.ui.portrait(ctx, x, y, w, L, { helm: opts.headwear !== 'bare' });
     // P14-08: what the loader said: 'loading' only when a request is in flight (onSettle will come);
     // 'error' after a recent failure or for a missing record (a later open asks again).
-    return lastState === 'loading' ? 'loading' : 'error';
+    return loading ? 'loading' : 'error';
   }
 
   /** P14-10: what the last paint found ('ready', 'loading' or 'error'), for a caller of `url` or `canvas` that got null. */
@@ -1155,5 +1182,5 @@
     scalpEnvelopes.clear();
   }
 
-  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), HEADS: Object.keys(HEADS), BASES: ['oval', 'man', 'old-woman', 'old-man'], PARTS, FINAL_BYTES, BASE_FACES, faces: 'studies', plan, features, covering, paint, canvas, url, draw, last, status, clear };
+  G.portrait = { PLANE, STUDIES: Object.keys(STUDY), HEADS: Object.keys(HEADS), BASES: ['oval', 'man', 'old-woman', 'old-man'], PARTS, FINAL_BYTES, BASE_FACES, faces: 'studies', plan, features, covering, paint, canvas, url, keyFor, ready, SLOW, slow, frame, draw, last, status, clear };
 })(typeof window !== 'undefined' ? window : globalThis);
