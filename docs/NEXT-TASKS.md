@@ -7387,7 +7387,10 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | P16-04 | L | P16-00b | Done (9.6.0) |
 | P16-05 | M–L | P16-01 | Held |
 | P16-06 | L | P16-03 | Done (9.4.0) |
-| P16-T | M | P16-00b to P16-04, P16-06 | Ready |
+| P16-07 | M | P16-01, P16-06 | Ready (step 3 waits for D-P16j) |
+| P16-08 | M | none | Ready |
+| P16-09 | M–L | P16-07, P16-08 | After Needs |
+| P16-T | M | P16-00b to P16-04, P16-06 to P16-09 | After Needs |
 
 ### P16-00 · Phone diagnostics: find where the time goes (M–L)
 **Brief.** A Debug → Performance section: a stage profiler (on only during a test), Quick (about 3 min) and Full (about 12 min) suites of fixed short battle, map and town scenes, one-scene buttons, a report with device and settings to copy or download, the last five kept on the device, and session-only A/B switches for later tasks. `scripts/phone-suite.js` runs the same suite headless; fix `bench-browser.js`'s surface isolation; make the exact battle trace and frozen art references the later tasks compare against. No optimization. **Done:** 9.2.3, 2026-12-24. Debug → Performance (Quick 10 scenes, Full 26), `scripts/phone-suite.js`, the `bench-browser.js` fix, `scripts/p16-trace.js` with `tests/fixtures/p16/trace.json`, and `scripts/p16-capture.js`. Details in PHASE-16-PLAN's P16-00 Done paragraph; the headless baseline in PHASE-16-VALIDATION.
@@ -7412,6 +7415,15 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 
 ### P16-06 · The world map: first open and tiles (L)
 **Brief.** The same landscape and tile pixels for less work (bounding boxes, row noise, marks sorted by square), built ahead while menus are up, tiles painted ahead of the camera, then split or painted in a worker if still needed, a tile cache that holds the view and one ring at every zoom, and cached static settlement and site bodies. Same picture by frozen captures; A/B switch for the phone. **Done:** 9.4.0.
+
+### P16-07 · Smooth map zoom, and painting ahead at the screen's own rate (M)
+**Brief.** Add zoom scenes to Debug → Performance, give tiles painted ahead only the time a 60, 90 or 120 Hz screen leaves, never paint a whole view of tiles or small pictures in one frame of a zoom, and prepare the next zoom step at rest. The settled picture is unchanged. Softness while zooming needs the owner's yes (D-P16j). **Done:** not started.
+
+### P16-08 · One clean main menu (M)
+**Brief.** Remove the old "Prepare Party" page that shows while the scripts load. One main menu on its own drawn background: Continue, New game, Load game, Settings, How to play; and a way back to it. No save change. **Done:** not started.
+
+### P16-09 · A loading screen: the map and the faces made ready (M–L)
+**Brief.** After Continue, New game or Load, a progress screen finishes the land, the opening view and most painted faces, within a time limit and today's memory caps; later faces show an empty frame and then the painted face, not the basic one first. **Done:** not started.
 
 ### P16-T · Integrated speed and equivalence (M)
 **Brief.** Repeat baseline for the integrated game, compare same-seed simulation and exact frozen pictures, full test tiers, memory/frame tails and owner-phone routes. Record measured gains, fallback paths and pending checks. **Done:** not started.

@@ -10,6 +10,8 @@ _Planned 2026-12-23. See [PHASE-16-PLAN.md](PHASE-16-PLAN.md), particularly §3.
 |---|---|---|---|---|---|
 | 2026-12-24 21:13 | 9.2.3 | Full (6.9 min) | **A**: Android flagship (Asus Zenfone), Chrome 159, 8 cores, 8 GB, canvas 1306×734; Balanced, painted, weathered, 130, Large, Relaxed | Battle: live figures, heads, AI. Map: tile bakes, parties (mostly sight), sight. Town: heads, people | 00b, 03, 06, 02, 04, 01; 05 held |
 | 2026-12-24 21:47 | 9.2.3 | Full (6.8 min) | **B**: entry level (a Motorola, the owner thinks a G37), Chrome 148, 8 cores, 4 GB, canvas 1440×810; Balanced, painted, weathered, 150, Large, Normal | The same, two to three times slower; its first half disturbed | the same |
+| 2026-12-25 10:01 | 9.7.0 | Full (7.3 min) | **A**, as above, canvas 1392×783, 60 Hz | Battle: live figures, AI at 200. Map: tiles ahead, places. Town: people. 59 to 60 fps throughout | 07, 08, 09, T; 05 not needed |
+| 2026-12-25 10:05 | 9.7.0 | Full (7.3 min) | **B**, as above, canvas 1277×718, 90 Hz | The same stages; about 89 fps, but 70 to 87 while the map moves and 50 on the Small field | the same |
 
 Each cell: fps · frame p95 ms · simulation / draw ms a frame. Scenes in the order they ran. How to read them, and which are not reliable (B's first half, A's river, the stress scenes): [PHASE-16-PLAN.md](PHASE-16-PLAN.md) §1, "What the owner's phones showed".
 
@@ -246,6 +248,12 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - Field-only JS and separate forced-paint measures; actual live frame times:
 - Cache memory, cold/warm, motion, resize and zoom:
 - Tests, failures, open items and pending owner checks:
+
+### P16-07 — Smooth map zoom (not run)
+
+### P16-08 — One clean main menu (not run)
+
+### P16-09 — A loading screen (not run)
 
 ## P16-T — Integrated acceptance (not run)
 
