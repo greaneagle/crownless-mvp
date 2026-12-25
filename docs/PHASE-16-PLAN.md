@@ -294,7 +294,13 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/combat.js`, `js/groups.js`, `js/units.js` (new distinct battle-spatial helper if needed, index.html/types and Node loader only if adding a script; coordinate if overlapping), new combat-query tests and exact trace helpers. Read `js/formations.js`, `js/styles.js`, `js/objective.js`, `js/morale.js`, `js/assault.js` to identify mutable callers; avoid changing them unless needed for correctness and listed in change note. This task must not be mixed with a combat balance change.
 
-**Done.** Not started.
+**Done (branch `claude/p16-04-combat-queries`).**
+- **Separation.** Its grid is kept from step to step and uses number keys. Same squares, same order of visits, same arithmetic. Units spread very wide use the old way.
+- **Walls.** An obstacle too far off on one axis is passed over before any distance is worked out, and a unit that touched nothing is not checked again. This was most of the siege's cost, for every step a fighter takes, so it is done here with separation.
+- **Searches (step 1).** The company's side is one shared list, not a copy for every enemy that looks. An enemy works out each distance once a search. A fighter's distance to its target is worked out once before it moves. Places on Follow are counted once for the company, dropped the moment a soldier falls, and asked for only by those who go to them.
+- **Bounded searches (step 2).** `resolveSwing`, `shouldGuard` and `braceAgainst` have a cheap test on the squared distance before the exact one, with a margin, so no answer changes. No live index: after step 1 these searches are a few percent of the step, and an index would have to follow every move, push and death.
+- **Nearest-target index (step 3): not done**, for the same reason. Full scans stay.
+- **Proof.** Ten recorded battles (P16-00's four and six new ones), and the plain versions beside the new ones in `tests/combat-spatial.test.js`.
 
 ---
 
