@@ -301,7 +301,7 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
    - ✅ (9.6.0) P16-04 Separation, then exact spatial combat queries
    - ⬜ P16-05 Static battlefield rendering at the same detail (held: ground is a small share on the phones)
    - ✅ (9.4.0) P16-06 The world map: first open and tiles, settlement bodies
-   - ⬜ P16-07 Smooth map zoom, and painting ahead at the screen's own rate
+   - ✅ (9.8.0) P16-07 Smooth map zoom, and painting ahead at the screen's own rate
    - ⬜ P16-08 One clean main menu
    - ⬜ P16-09 A loading screen: the map and the faces made ready
    - ⬜ P16-T Integrated frame-time, memory, picture and gameplay acceptance

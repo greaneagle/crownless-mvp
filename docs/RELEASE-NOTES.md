@@ -1,3 +1,11 @@
+## v9.8.0 — Smooth map zoom (P16-07) · 2026-12-25
+
+### Changed
+- **Zooming the world map is smooth.** While you zoom, the map may look a little soft and small details come in just after; at rest it is exactly the picture it was.
+### Under the hood
+- Tiles are painted ahead at the screen's own rate (60, 90 or 120 Hz), and the next zoom step is prepared while the map rests.
+- Debug → Performance has two zooming scenes and a switch for the old way.
+
 ## v9.7.1 — Phase 16 grows: map zoom, main menu, loading screen (docs only) · 2026-12-25
 
 ### Under the hood

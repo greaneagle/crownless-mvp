@@ -99,7 +99,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 | P16-04 | Separation, then exact spatial queries for combat AI | L | P16-00b | Done (9.6.0) |
 | P16-05 | Static battlefield ground and paths | M–L | P16-01 | Held: only if ground leads after the rest |
 | P16-06 | The world map: first open and tiles | L | P16-03 | Done (9.4.0) |
-| P16-07 | Smooth map zoom, and painting ahead at the screen's own rate | M | P16-01, P16-06 | Ready |
+| P16-07 | Smooth map zoom, and painting ahead at the screen's own rate | M | P16-01, P16-06 | Done (9.8.0) |
 | P16-08 | One clean main menu | M | none | Ready |
 | P16-09 | A loading screen: the map and the faces made ready | M–L | P16-07, P16-08 | After Needs |
 | P16-T | Integrated speed and equivalence | M | P16-00b to P16-04, P16-06 to P16-09 (P16-05 if done) | After Needs |
@@ -420,7 +420,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/art/map-landscape.js`, the picture scales in `js/art/worldmap.js`, the map part of `js/render.js`, the one `idle` line in `js/main.js`, the new scenes in `js/perf.js`, and tests. Read P16-06's and P16-01's Done paragraphs first. Do not change the camera, the gestures, the zoom steps, or which places and parties show.
 
-**Done (branch `claude/p16-07-map-zoom`; waiting for the merge).**
+**Done (9.8.0).**
 - Two Performance scenes zoom fit → 2.4× → 7× → fit over Stonebridge, `map-zoom-cold` and `map-zoom`; reports count `softFrames`.
 - While the zoom changes, no land tile is painted inside the frame. The nearest kept tiles stand in, over the overview, and the true ones are painted in the spare time, middle first. Only tiles a zoom left missing may have a stand-in: what a pan brings in is painted in full, as before.
 - The overview (134 ms of work, about 4.5 MB) is now painted early: after the opening view in a town, first of all on the map. Without it the first zoom out showed flat land.
