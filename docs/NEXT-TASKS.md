@@ -1,6 +1,6 @@
 # Crownless — Task specifications after 2.0
 
-_Written 2026-11-18 at build 2.0.0; **reviewed and corrected the same day against commit c66d94c** (NEXT-PLAN §11); **Phase 8 re-specified 2026-11-20 at build 2.23.0** (NEXT-PLAN §5, §11 items 21–28); **Phase 12 specified 2026-11-28 at 5.19.0** (at the very end; its design in `PHASE-12-ROADMAP.md`); **Phase 11 specified 2026-11-26 at 5.0.0** (near the end of this file; its design in `PHASE-11-PLAN.md`). The detailed companion to [`NEXT-PLAN.md`](NEXT-PLAN.md): one specification per task, in the design's ticket format (design Part 2 §26.8), shortened to what a developer needs. NEXT-PLAN gives the order, readiness, schema steps and the owner's decisions; this file gives what each task is._
+_Written 2026-11-18 at build 2.0.0; **reviewed and corrected the same day against commit c66d94c** (NEXT-PLAN §11); **Phase 8 re-specified 2026-11-20 at build 2.23.0** (NEXT-PLAN §5, §11 items 21–28); **Phase 17 planned 2026-12-25 at 9.10.2** (an index at the very end; in full in `PHASE-17-PLAN.md`); **Phase 12 specified 2026-11-28 at 5.19.0** (its design in `PHASE-12-ROADMAP.md`); **Phase 11 specified 2026-11-26 at 5.0.0** (near the end of this file; its design in `PHASE-11-PLAN.md`). The detailed companion to [`NEXT-PLAN.md`](NEXT-PLAN.md): one specification per task, in the design's ticket format (design Part 2 §26.8), shortened to what a developer needs. NEXT-PLAN gives the order, readiness, schema steps and the owner's decisions; this file gives what each task is._
 
 **How to read a task:**
 - **Readiness:**
@@ -7427,3 +7427,164 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 
 ### P16-T · Integrated speed and equivalence (M)
 **Brief.** Repeat baseline for the integrated game, compare same-seed simulation and exact frozen pictures, full test tiers, memory/frame tails and owner-phone routes. Record measured gains, fallback paths and pending checks. **Done:** 9.10.1.
+
+---
+
+## Phase 17 — The first hour (planned 2026-12-25; not started)
+
+The owner asked for a better first hour after the playtest review ([PLAYTEST-REVIEW-2026-12-25.md](PLAYTEST-REVIEW-2026-12-25.md)): a first quest that is more intuitive, guides the player into the game and the world, and can be skipped (D-P17b), with a task for every other issue except the game's name (D-P17a). The canonical detailed specifications, with Problem, Outcome, Build, Save, Edges, Tests and acceptance, Out and Brief, are in [PHASE-17-PLAN.md](PHASE-17-PLAN.md) §6 to §10; the new first hour beat by beat is its §4, the targets its §3, the owner's open questions its §2.2. Do not implement from these summaries alone. Results are folded into [PHASE-17-VALIDATION.md](PHASE-17-VALIDATION.md) on merge.
+
+| Task | Size | Needs | Ready? |
+|---|---|---|---|
+| P17-00 | S–M | none | Ready |
+| P17-01 | M | none | Ready |
+| P17-02 | M | P17-00 | Ready after P17-00 |
+| P17-03 | S–M | P17-00 | Ready after P17-00 |
+| P17-04 | M | P17-02 | Ready after P17-02 |
+| P17-05 | M–L | P17-00 | Ready after P17-00 |
+| P17-06 | L | P17-02 to P17-05 | Specified |
+| P17-07 | M | P17-00 | Ready after P17-00 (question 4 for the parry only) |
+| P17-08 | L | P17-02, P17-05, P17-06, P17-07 | Specified |
+| P17-09 | L | P17-06, P17-13 | Specified |
+| P17-10 | L | P17-08, P17-09, P17-12 | Specified |
+| P17-11 | S–M | P17-02, P17-10 | Specified |
+| P17-12 | M | none | Ready (question 11 for the speed only) |
+| P17-13 | S–M | none | Ready |
+| P17-14 | S–M | none | After question 2 |
+| P17-15 | M | none | Ready |
+| P17-16 | M | P17-00 to P17-15 | Owner gate, question 10 |
+| P17-17 | L | P17-16 | Specified |
+| P17-18 | L | none | Ready (question 5 for the stopgap) |
+| P17-19 | M–L | P17-07, P17-18 | Specified |
+| P17-20 | M | P17-19 | After question 1 |
+| P17-21 | L | none | After question 3 |
+| P17-22 | L | P17-14, P17-15 | Specified |
+| P17-23 | M | P17-15 | Specified |
+| P17-24 | M | P17-15 | Ready after P17-15 |
+| P17-25 | M–L | P17-24 | Specified |
+| P17-26 | M | P17-05 | Ready after P17-05 |
+| P17-27 | M | none | After question 6 |
+| P17-28 | L | P17-22 | Specified |
+| P17-29 | M–L | none | Ready |
+| P17-30 | L | P17-29 | After question 7 |
+| P17-31 | M | none | Ready |
+| P17-32 | S–M | none | Ready |
+| P17-33 | S–M | none | Facts ready; the rest after question 8 |
+| P17-34 | M | P17-32 | After question 9 |
+| P17-35 | M | P17-16 | Specified; devices need the owner |
+| P17-36 | M | P17-16 | Question 10 |
+| P17-T | M–L | all accepted tasks | Owner gate |
+
+### P17-00 · Measure the first hour (S–M)
+**Brief.** A script plays the opening in all six kingdoms at desktop and phone size and records every card, overlap, tap, word and second of the first fight. No change to the game. **Done:** not started.
+
+### P17-01 · Broken words and wrong facts (M)
+**Brief.** Fix "null", wrong plurals, cut names, wrong labels and faces, the tournament words at the mill, tolls from a band you hunt and scenes hidden behind windows; a browser test that reads every screen for them. **Done:** not started.
+
+### P17-02 · A guide that never gets in the way (M)
+**Brief.** One card or one battle prompt at a time, placed clear of its target, the hero, foes and controls; each step waits until it is done, names only what is on screen, and has *Not now*; a checklist on the map and in the Journal. **Done:** not started.
+
+### P17-03 · The goal always in view (S–M)
+**Brief.** The map frames the company and the goal inside the area no panel covers, in all six kingdoms and at every size; arrows stay clear of panels; the player's own zoom is never changed. **Done:** not started.
+
+### P17-04 · Three ways into the game (M)
+**Brief.** A quick start with a recommended captain; creation in four short steps; *Show me how to play*, *Just the story* or *Skip the opening*, for everyone; leaving the guide or skipping at any point, always reaching the same state. **Done:** not started.
+
+### P17-05 · A village to begin in (M–L)
+**Brief.** A small walkable green for each kingdom's start village, so the game begins in a place and not in a menu; the menu stays one tap away. **Done:** not started.
+
+### P17-06 · The Missing Driver, told clearly (L)
+**Brief.** The first quest rewritten: the giver comes to you, three short lines say who, where and why, the witness joins, two neighbours are hired, the ride shows who rules and who is at war, and the letter scene is seen. **Done:** not started.
+
+### P17-07 · Small fights that last (M)
+**Brief.** Fights of about five a side get 30 to 60 seconds of contact and real decisions; big battles unchanged; the timed parry taught or removed (question 4). **Done:** not started.
+
+### P17-08 · Learn on the green, then fight (L)
+**Brief.** A harmless drill on the green (walk, strike, block, order), each waiting for the player; then a first fight in a mill yard of its own, one robber and then two. **Done:** not started.
+
+### P17-09 · The first day in town (L)
+**Brief.** The road and the first town: friend and foe on the map, the letter and why it matters, then food, gear, hiring and a job in any order, each with *Show me*. **Done:** not started.
+
+### P17-10 · The first week (L)
+**Brief.** A first job that suits a small company, fight or Simulate explained once, one order from the overview, the first bill, a page of what you could become, and four roads to choose from. **Done:** not started.
+
+### P17-11 · Hints after the guide (S–M)
+**Brief.** The 30 hint cards cut, shortened or folded into the guide; *First steps* can be read and repeated; hints set to All, Few or Off. **Done:** not started.
+
+### P17-12 · Safe waiting, quicker roads, plain risks (M)
+**Brief.** Waiting warns and stops before food or wages run out; odds also said in five plain words; a quicker map on an empty road (question 11). **Done:** not started.
+
+### P17-13 · Recruits and quest people, easy to judge (S–M)
+**Brief.** Each recruit shows a role, strengths, wage and what they become; people with a quest, payment or news come first, with one mark. **Done:** not started.
+
+### P17-14 · Readable letters (S–M)
+**Brief.** Three samples of lettering, the owner picks, then one title face and one reading face everywhere. **Done:** not started.
+
+### P17-15 · One bar, and the right controls (M)
+**Brief.** One bar with one name for each screen; touch controls only after a touch; *click* or *tap* by the input used. **Done:** not started.
+
+### P17-16 · First-hour acceptance (M)
+**Brief.** The measurements again, the owner's play on PC and phone, and five watched newcomers. Owner gate M11. **Done:** not started.
+
+### P17-17 · Six kingdoms, six openings (L)
+**Brief.** The same shape and letter, but a first scene, helper, ground and small choice of its own for each kingdom. **Done:** not started.
+
+### P17-18 · Storming a fort (L)
+**Brief.** No blows through walls, orders that make sense at ladders, safe waiting, a foothold on the wall, and a prepared attack that can win. **Done:** not started.
+
+### P17-19 · Honest odds (M–L)
+**Brief.** The quoted odds right within 10 points for every size of army, every battle size and for sieges. **Done:** not started.
+
+### P17-20 · Difficulty (M)
+**Brief.** Story, Captain and Veteran, honest in the odds, Captain identical to today. Only if the owner reopens D-P12j. **Done:** not started.
+
+### P17-21 · Sound (L)
+**Brief.** Hits, blocks, falls, crowds, places and music, with a licence for each recording if the owner allows them. **Done:** not started.
+
+### P17-22 · The desktop layout (L)
+**Brief.** Hero, Company, town and trade use a wide screen: everything to compare in view, a company of 20 on one page. **Done:** not started.
+
+### P17-23 · The phone's whole screen (M)
+**Brief.** The whole width of a phone, controls off the field, and large text that leaves two thirds of the height for content. **Done:** not started.
+
+### P17-24 · Keys, colours and holding (M)
+**Brief.** Rebinding, shapes as well as colours for friend and foe, hold or press for Block, and an option for slower fights. **Done:** not started.
+
+### P17-25 · Gamepad (M–L)
+**Brief.** The whole game with a common gamepad, on P17-24's action table. **Done:** not started.
+
+### P17-26 · Visual polish (M)
+**Brief.** Messages off the small map, cut labels, names under the hero, hard forest edges, stray turf, empty villages, the archery contest's own display. **Done:** not started.
+
+### P17-27 · Land worth owning (M)
+**Brief.** A first village that changes how you play: recruits, a home, a voice, and fairer income. **Done:** not started.
+
+### P17-28 · Realm screens you can read (L)
+**Brief.** A map of powers, one list of what needs you, family trees and a small table of diplomacy, before the long lists. **Done:** not started.
+
+### P17-29 · A real ending (M–L)
+**Brief.** Full-screen endings with what became of the people you met and your company's roll; the opening's people return on the way. **Done:** not started.
+
+### P17-30 · Ambitions and epilogues (L)
+**Brief.** One ambition at a time, with steps, an epilogue and a hall of past captains; a look at what levels 10 to 30 open. **Done:** not started.
+
+### P17-31 · Lighter portraits (M)
+**Brief.** At most about 10 MB of portraits in the first hour, with the same faces. **Done:** not started.
+
+### P17-32 · Offline play and a clean release (S–M)
+**Brief.** A deploy folder with only the game, offline play after one visit, a description for shared links, and lint that passes from the main folder. **Done:** not started.
+
+### P17-33 · Credits and art records (S–M)
+**Brief.** A complete record of every shipped part's source, true credits, and the owner's words on AI-made sources. **Done:** not started.
+
+### P17-34 · Saves and feedback for testers (M)
+**Brief.** From a build the owner names, saves keep working; *Send feedback* copies a report and sends nothing by itself. **Done:** not started.
+
+### P17-35 · Other browsers and devices (M)
+**Brief.** The opening, a battle, the map and saves in Firefox and Safari's engine, and a list of real devices tried. **Done:** not started.
+
+### P17-36 · Watched plays (M)
+**Brief.** Scripts and sheets for two more rounds of outside players; the late game reached by hand at least once. **Done:** not started.
+
+### P17-T · Acceptance (M–L)
+**Brief.** The first hour measured again, all suites, Phase 16's speed, and each review issue closed with proof. Owner gate M12. **Done:** not started.

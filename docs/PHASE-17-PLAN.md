@@ -21,7 +21,7 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 
 | Step | Today | What goes wrong |
 |---|---|---|
-| Creation | One long page: kingdom, name, look, origin, strengths. *Begin* is always active | No recommended first choice. Nothing says what the origins mean for play |
+| Creation | One long page: kingdom, name, look, origin, strengths. *Begin* is always active | No recommended first choice. Each origin tells its story and its edge, but not which one suits a first game |
 | Arrival | The village **menu**: a panel of buttons. Only the eight capitals and free cities can be walked (`data/town_hubs.js`) | The first thing the game shows is a list, not a place. Moving is first tried in a real fight |
 | The ask | A card says to talk to the quest giver. She explains, and you choose | Good writing, but one long speech. She is labelled "Traveller" in her own village, and two replies do the same thing |
 | Hiring | A card: "Enlist men" | It covers the *Recruit soldiers* button (PT-04). With the witness, the Farmhand already has three men and is still offered money for more |
@@ -353,7 +353,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 **Build.**
 1. **Quick start.** The first screen offers *Start with a recommended captain* and *Make my own*. The recommended kingdom and origin are chosen by measurement (`scripts/early-game.js`: fewest early defeats, shortest first ride), not by taste.
 2. **Make my own** in four short steps with *Back* and *Next*: kingdom and origin; name and look; strengths; how to begin. The live portrait stays visible. *Begin* appears on the last step. Everything has a sensible value already.
-3. **Plain meanings.** Each origin says what it changes in play: company, purse, horse, difficulty of the first days. Each kingdom says in one line how it fights.
+3. **Plain meanings.** Each origin already has its story and its `edge` (`data/origins.js`). Put the edge first, in plain words, and say how hard its first days are. Each kingdom says in one line how it fights.
 4. **How to begin**, one of three:
 
 | Choice | Words | What it does |
@@ -415,7 +415,7 @@ It is not offered in the middle of a fight.
 
 ### P17-06 · The Missing Driver, told clearly (L) — Needs P17-02 to P17-05
 
-**Problem.** The first quest is good but not intuitive. Who is missing, why you, and where to go arrive in one speech. The steps are cards. Some lines are wrong for some origins. And nothing introduces the world.
+**Problem.** The first quest is good but not intuitive. Who is missing, why you, and where to go arrive in one speech. The steps are cards. Some lines are wrong for some origins. And nothing introduces the world. All six kingdoms share it word for word but for names (PT-14); P17-17 changes that later.
 
 **Outcome.** Chapter 1 of §4, beats 1 to 4, 6, 7 and 9. A new player can say who is missing, where he is and who rules here.
 
@@ -451,7 +451,7 @@ It is not offered in the middle of a fight.
 
 ### P17-07 · Small fights that last (M) — Needs P17-00
 
-**Problem.** A seven against four fight was a 12-second walk and about five seconds of contact (PT-10). Every player's first ten fights are this size. Large battles are already good.
+**Problem.** A seven against four fight was a 12-second walk and about five seconds of contact (PT-10). The first fight of all is as short (PT-02). Every player's first ten fights are this size. Large battles are already good.
 
 **Outcome.** A fight of about five a side has 30 to 60 seconds of contact and two or three real decisions, and Simulate still tells the truth.
 
@@ -558,7 +558,7 @@ It is not offered in the middle of a fight.
 **Outcome.** Chapter 3 of §4. After one job, the player has fought, commanded, paid the bill, and knows four ways on.
 
 **Build.**
-1. **A first job that suits you.** On your first visit the board holds one hunt or delivery within a day's ride that a company of your size should win (about two chances in three or better by the game's own odds). It uses the normal rules and pay.
+1. **A first job that suits you.** On your first visit the board holds one hunt within a day's ride that a company of your size should win (about two chances in three or better by the game's own odds). It uses the normal rules and pay. If you take other work, steps 3 and 4 wait for your next fight.
 2. **Reading the board.** Once: distance, days, pay, risk.
 3. **The choice.** At the band, one card explains the options and says the odds in words: "You should win this, and may lose one or two." *Simulate* is explained as "let your captain-at-arms handle it".
 4. **Command.** In this fight, after the lines meet, a prompt offers the overview (Tab, M or the button). The battle freezes there, as it does today. You give one order and return. This lesson can be passed.

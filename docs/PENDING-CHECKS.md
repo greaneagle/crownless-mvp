@@ -9,6 +9,19 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
+**Planned Phase 17 owner checks (nothing built yet; the builds are recorded at merge).** The manual-play deferral stands until the owner answers question 10 of `docs/PHASE-17-PLAN.md` §2.2. M11 replaces M8's play below, whose opening is about to change.
+
+| Run | What to look for |
+|---|---|
+| P17-06 · A new game, *Show me how to play*, up to the mill; any kingdom, then a second one | Could you say who is missing, where to go and who rules here? Which line did you skip? Did you ever look for a button? |
+| P17-08 · The drill and the first fight, on a PC and on a phone | Did each lesson wait for you? Did anything cover the fight? Too long, too short? Then lose it once on purpose. |
+| P17-16 (M11) · The whole first hour on a PC and on a phone; the three ways in; skip in the middle; then five newcomers, watched | The moments in the plan's P17-16; every "wait, what?" and where. |
+| P17-14, P17-22, P17-28 · Samples and mock-ups | Pick one before it is built. |
+| P17-18 · One prepared siege, fought | Did the soldiers do what you ordered? Did you know why you won or lost? |
+| P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
+| P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
+| P17-06, P17-07, P17-19, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |
+
 **Planned Phase 16 owner checks (not implemented; candidate build to be recorded by the integrator).** These are future routes, not measured results; keep existing manual-play deferral. The P16-00 run is the one exception the owner asked for: it comes right after P16-00 merges, since its report sets the order of the rest. The others need not run before P16-T. P16-05 may require an earlier real-device comparison before enabling a disputed tile backend.
 
 | Run | What to look for |
