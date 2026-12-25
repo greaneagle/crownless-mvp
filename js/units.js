@@ -75,6 +75,16 @@
     return dx * f[0] + dy * f[1] > Math.hypot(dx, dy) * minDot;
   }
 
+  /**
+   * P16-04: is b surely further from a than r, by the squares alone? The cheap test before the exact
+   * distance: a hair's margin leaves every close call to the exact one, so no answer changes.
+   */
+  function beyond(a, b, r) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    return dx * dx + dy * dy > r * r * 1.000001;
+  }
+
   /** 'windup' | 'active' | 'recovery' | null */
   function swingPhase(u) {
     return CL.profile.phaseOf(u); // the unit's own timing (P11-01)
@@ -139,14 +149,26 @@
 
   /** Is (x, y) inside obstacle o grown by pad? Rectangles grow with rounded corners, matching collision. */
   function inside(o, x, y, pad = 0) {
-    if (o.shape === 'circle') return Math.hypot(x - o.x, y - o.y) < o.r + pad;
+    // P16-04: a gap on one axis alone settles it (a distance is never less than either of its parts).
+    if (o.shape === 'circle') {
+      const [cx, cy, r] = [x - o.x, y - o.y, o.r + pad];
+      if (cx >= r || cx <= -r || cy >= r || cy <= -r) return false;
+      return Math.hypot(cx, cy) < r;
+    }
     const dx = Math.max(o.x - x, 0, x - (o.x + o.w));
+    if (dx > 0 && dx >= pad) return false;
     const dy = Math.max(o.y - y, 0, y - (o.y + o.h));
+    if (dy > 0 && dy >= pad) return false;
     return Math.hypot(dx, dy) < pad || (dx === 0 && dy === 0);
   }
 
   /** Would a unit standing at (x, y) overlap any obstacle? */
-  const blocked = (x, y) => obstaclesNear(x, y).some((o) => inside(o, x, y, UNIT_RADIUS));
+  const blocked = (x, y) => touches(x, y, UNIT_RADIUS);
+  function touches(x, y, pad) {
+    const near = obstaclesNear(x, y);
+    for (let i = 0; i < near.length; i++) if (inside(near[i], x, y, pad)) return true;
+    return false;
+  }
 
   /**
    * Push a unit out of every obstacle it overlaps (so movement slides along edges). Repeats a few
@@ -154,16 +176,25 @@
    */
   function resolveObstacles(u) {
     for (let pass = 0; pass < 4; pass++) {
-      resolveOnce(u);
-      if (!obstaclesNear(u.x, u.y).some((o) => inside(o, u.x, u.y, UNIT_RADIUS - 0.01))) return;
+      // P16-04: nothing touched and nothing clamped: the check below could only say the same.
+      if (!resolveOnce(u) || !touches(u.x, u.y, UNIT_RADIUS - 0.01)) return;
     }
   }
 
+  // P16-04: this far off on one axis an obstacle can't touch a unit (a hair over, so rounding never decides it).
+  const CLEAR = UNIT_RADIUS + 1e-6;
+
+  /** One pass over the obstacles near a unit. Returns whether it moved the unit. */
   function resolveOnce(u) {
-    for (const o of obstaclesNear(u.x, u.y)) {
+    const [wasX, wasY] = [u.x, u.y];
+    const near = obstaclesNear(u.x, u.y);
+    for (let i = 0; i < near.length; i++) {
+      const o = near[i];
       if (o.shape === 'circle') {
         const dx = u.x - o.x;
         const dy = u.y - o.y;
+        const far = o.r + CLEAR;
+        if (dx > far || dx < -far || dy > far || dy < -far) continue;
         const d = Math.hypot(dx, dy);
         const min = o.r + UNIT_RADIUS;
         if (d >= min) continue;
@@ -171,6 +202,7 @@
         u.x = o.x + nx * min;
         u.y = o.y + ny * min;
       } else {
+        if (u.x > o.x + o.w + CLEAR || u.x < o.x - CLEAR || u.y > o.y + o.h + CLEAR || u.y < o.y - CLEAR) continue;
         const cx = clamp(u.x, o.x, o.x + o.w);
         const cy = clamp(u.y, o.y, o.y + o.h);
         const dx = u.x - cx;
@@ -194,8 +226,14 @@
         }
       }
     }
-    u.x = clamp(u.x, bounds().minX, bounds().maxX);
-    u.y = clamp(u.y, bounds().minY, bounds().maxY);
+    keepIn(u, bounds());
+    return u.x !== wasX || u.y !== wasY;
+  }
+
+  /** Keep a unit inside the arena's movement bounds. */
+  function keepIn(u, b) {
+    u.x = clamp(u.x, b.minX, b.maxX);
+    u.y = clamp(u.y, b.minY, b.maxY);
   }
 
   /**
@@ -252,23 +290,113 @@
   const charging = (u) => mounted(u) && (u.overrun > 0 || (u.momentum || 0) >= CHARGE_THROUGH);
   const passesThrough = (u, v) => u.team !== v.team && (charging(u) || charging(v));
 
+  // P16-04: separation's grid, kept from step to step: `heads` holds the first unit (its index + 1) of each
+  // SPACING-sized square over the living units' own box, `next` the one after it in the same square, in
+  // the list's order. Only the squares used are cleared again.
+  const MAX_CELLS = 1 << 20; // a wider box than this (8 MB) uses the plain Map below
+  let heads = new Int32Array(1 << 14);
+  let next = new Int32Array(256);
+  let cellAt = new Int32Array(256);
+  let free = true; // the scratch is one step's at a time
+
   /**
    * One separation step over the living units. A uniform grid with SPACING-sized cells means each
    * unit only checks its own and neighbouring cells, so the cost grows with the number of units, not
    * with every pair. Returns how many pairs were pushed apart.
+   * P16-04: units move during the pass, so the order of the visits is part of the fight: each unit in
+   * the list's order, then the squares column by column, then each square's units in the list's order.
    * @param {Unit[]} units @returns {number}
    */
   function separate(units) {
-    const live = units.filter((u) => u?.alive);
-    if (live.length < 2) return 0;
+    const live = [];
+    for (const u of units) if (u?.alive) live.push(u);
+    const n = live.length;
+    if (n < 2) return 0;
+    let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const u of live) {
+      x0 = Math.min(x0, u.x);
+      x1 = Math.max(x1, u.x);
+      y0 = Math.min(y0, u.y);
+      y1 = Math.max(y1, u.y);
+    }
+    const left = Math.floor(x0 / SPACING);
+    const top = Math.floor(y0 / SPACING);
+    const cols = Math.floor(x1 / SPACING) - left + 1;
+    const rows = Math.floor(y1 / SPACING) - top + 1;
+    if (!free || !(cols * rows <= MAX_CELLS)) return separateFar(live); // also a position that isn't a number
+    free = false;
+    try {
+      if (heads.length < cols * rows) heads = new Int32Array(cols * rows);
+      if (next.length < n) [next, cellAt] = [new Int32Array(n * 2), new Int32Array(n * 2)];
+      // Last to first, so that each square's chain runs in the list's order.
+      for (let i = n - 1; i >= 0; i--) {
+        const k = (Math.floor(live[i].x / SPACING) - left) * rows + Math.floor(live[i].y / SPACING) - top;
+        cellAt[i] = k;
+        next[i] = heads[k];
+        heads[k] = i + 1;
+      }
+      let pushes = 0;
+      const moved = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        const u = live[i];
+        const cx = Math.floor(u.x / SPACING) - left; // where it stands now: earlier pairs may have moved it
+        const cy = Math.floor(u.y / SPACING) - top;
+        for (let gx = Math.max(0, cx - 1); gx <= cx + 1 && gx < cols; gx++) {
+          for (let gy = Math.max(0, cy - 1); gy <= cy + 1 && gy < rows; gy++) {
+            for (let e = heads[gx * rows + gy]; e; e = next[e - 1]) {
+              if (e - 1 <= i || !shovePair(u, live[e - 1], i, e - 1)) continue; // each pair once
+              moved[i] = 1;
+              moved[e - 1] = 1;
+              pushes++;
+            }
+          }
+        }
+      }
+      const b = bounds();
+      for (let i = 0; i < n; i++) if (moved[i]) settle(live[i], b);
+      return pushes;
+    } finally {
+      for (let i = 0; i < n; i++) heads[cellAt[i]] = 0;
+      free = true;
+    }
+  }
+
+  /** Push two overlapping units apart (the lighter one more). False when they don't touch, or ride through. */
+  function shovePair(u, v, i, j) {
+    let dx = v.x - u.x;
+    let dy = v.y - u.y;
+    if (dx >= SPACING || dx <= -SPACING || dy >= SPACING || dy <= -SPACING) return false; // too far on one axis alone
+    let d = Math.hypot(dx, dy);
+    if (d >= SPACING || passesThrough(u, v)) return false; // charging riders ride through
+    if (d < 1e-6) {
+      const a = (i * GOLDEN + j * 1.3) % (Math.PI * 2);
+      [dx, dy, d] = [Math.cos(a), Math.sin(a), 1];
+    }
+    const shove = (SPACING - Math.min(d, SPACING)) * PUSH;
+    const [nx, ny] = [dx / d, dy / d];
+    const [mu, mv] = [mass(u), mass(v)];
+    u.x -= nx * shove * (mv / (mu + mv));
+    u.y -= ny * shove * (mv / (mu + mv));
+    v.x += nx * shove * (mu / (mu + mv));
+    v.y += ny * shove * (mu / (mu + mv));
+    return true;
+  }
+
+  /** After the shoving: inside the arena, and a crowd never squeezes anyone into a wall. */
+  function settle(u, b) {
+    keepIn(u, b);
+    resolveObstacles(u);
+  }
+
+  /** The same step for units spread wider than the kept grid: the squares in a Map. @param {Unit[]} live */
+  function separateFar(live) {
     const cellOf = (v) => Math.floor(v / SPACING);
     const grid = new Map();
     live.forEach((u, i) => {
       const k = `${cellOf(u.x)},${cellOf(u.y)}`;
-      const entry = { u, i };
       const bucket = grid.get(k);
-      if (bucket) bucket.push(entry);
-      else grid.set(k, [entry]);
+      if (bucket) bucket.push(i);
+      else grid.set(k, [i]);
     });
     const moved = new Set();
     let pushes = 0;
@@ -277,34 +405,15 @@
       const cy = cellOf(u.y);
       for (let gx = cx - 1; gx <= cx + 1; gx++) {
         for (let gy = cy - 1; gy <= cy + 1; gy++) {
-          for (const { u: v, i: j } of grid.get(`${gx},${gy}`) || []) {
-            if (j <= i || passesThrough(u, v)) continue; // each pair once; charging riders ride through
-            let dx = v.x - u.x;
-            let dy = v.y - u.y;
-            let d = Math.hypot(dx, dy);
-            if (d >= SPACING) continue;
-            if (d < 1e-6) {
-              const a = (i * GOLDEN + j * 1.3) % (Math.PI * 2);
-              [dx, dy, d] = [Math.cos(a), Math.sin(a), 1];
-            }
-            const shove = (SPACING - Math.min(d, SPACING)) * PUSH;
-            const [nx, ny] = [dx / d, dy / d];
-            const [mu, mv] = [mass(u), mass(v)];
-            u.x -= nx * shove * (mv / (mu + mv));
-            u.y -= ny * shove * (mv / (mu + mv));
-            v.x += nx * shove * (mu / (mu + mv));
-            v.y += ny * shove * (mu / (mu + mv));
-            moved.add(u).add(v);
+          for (const j of grid.get(`${gx},${gy}`) || NONE) {
+            if (j <= i || !shovePair(u, live[j], i, j)) continue;
+            moved.add(u).add(live[j]);
             pushes++;
           }
         }
       }
     });
-    for (const u of moved) {
-      u.x = clamp(u.x, bounds().minX, bounds().maxX);
-      u.y = clamp(u.y, bounds().minY, bounds().maxY);
-      resolveObstacles(u); // a crowd never squeezes anyone into a wall
-    }
+    for (const u of moved) settle(u, bounds());
     return pushes;
   }
 
@@ -340,7 +449,11 @@
   }
 
   /** Does a flying arrow at (x, y) hit cover that stops arrows (trees, walls, crates)? */
-  const arrowBlocked = (x, y) => obstaclesNear(x, y).some((o) => o.blocksArrows !== false && inside(o, x, y));
+  function arrowBlocked(x, y) {
+    const near = obstaclesNear(x, y);
+    for (let i = 0; i < near.length; i++) if (near[i].blocksArrows !== false && inside(near[i], x, y)) return true;
+    return false;
+  }
 
   /** Distance from (px, py) to the segment a–b. */
   function segDist(px, py, ax, ay, bx, by) {
@@ -381,8 +494,9 @@
     if (Math.abs(dx) + Math.abs(dy) < 0.5) return;
     if (u.role !== 'hero') [vx, vy] = steer(u, vx, vy); // the player steers the hero
     const speed = u.speed * groundFactor(u.x, u.y);
-    u.x = clamp(u.x + vx * speed * dt, bounds().minX, bounds().maxX);
-    u.y = clamp(u.y + vy * speed * dt, bounds().minY, bounds().maxY);
+    const b = bounds();
+    u.x = clamp(u.x + vx * speed * dt, b.minX, b.maxX);
+    u.y = clamp(u.y + vy * speed * dt, b.minY, b.maxY);
     resolveObstacles(u);
     if (!isCommitted(u)) u.face = faceFromVector(vx, vy);
     u.anim += dt * 6;
@@ -412,6 +526,7 @@
     separate,
     makeUnit,
     inArc,
+    beyond,
     swingPhase,
     isCommitted,
     aim,

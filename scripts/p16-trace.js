@@ -6,6 +6,7 @@
 // unchanged (tests/fixtures/golden/); this one is tests/fixtures/p16/trace.json.
 //   node scripts/p16-trace.js            compare with the recorded trace (prints the first difference)
 //   node scripts/p16-trace.js --write    record it (only on purpose, from unchanged gameplay code)
+//   node scripts/p16-trace.js --write-more   the same, for P16-04's six (combat-trace.json)
 //   node scripts/p16-trace.js --frames <scenario> <from> <to>   print those frames' fighters, to diagnose
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -22,11 +23,26 @@ const SCENARIOS = {
   'archers-100': { size: 100, frames: 1800, seed: 16100, scenario: 'archers' },
   'siege-60': { size: 60, frames: 1800, seed: 1660, siege: true },
 };
+/**
+ * P16-04: six more battles for the searches the four above reach less: horse against squares, the wagon's
+ * escort, changing formations and orders, a land's Small field, uneven frames, and a hero who moves,
+ * strikes, guards and can fall. Recorded from 9.5.0's code before P16-04 (combat-trace.json).
+ */
+const MORE_FILE = path.join(__dirname, '..', 'tests', 'fixtures', 'p16', 'combat-trace.json');
+const MORE = {
+  'cavalry-100': { size: 100, frames: 900, seed: 16401, scenario: 'cavalry', orders: 'charge' },
+  'squares-80': { size: 80, frames: 1500, seed: 16402, scenario: 'cavalry', orders: 'charge', drill: ['square', 'wall', 'wedge', 'line'] },
+  'escort-60': { size: 60, frames: 1200, seed: 16403, wagon: true },
+  'small-land-40': { size: 40, frames: 1200, seed: 16404, land: [110.5, 95, 0], small: true, uneven: true },
+  'hero-60': { size: 60, frames: 1200, seed: 16405, orders: 'charge', play: true },
+  'siege-play-40': { size: 40, frames: 1200, seed: 16406, siege: true, play: true, uneven: true },
+};
+const DTS = [1 / 60, 1 / 30, 1 / 144, 1 / 50, 0.05];
 const FACE = { up: 1, down: 2, left: 3, right: 4 };
 
 /** One scenario's game, set up as Debug → Performance does (God mode, the company following). */
 function setup(name) {
-  const sc = SCENARIOS[name];
+  const sc = SCENARIOS[name] || MORE[name] || JSON.parse(name);
   const base = mulberry(sc.seed);
   const rng = { calls: 0 };
   const random = () => {
@@ -35,14 +51,32 @@ function setup(name) {
   };
   const { CL } = loadGame({ seed: sc.seed, random });
   CL.combat.setActiveCap(sc.size);
-  CL.combat.startBattle(CL.debugTools.benchDef(sc.size, sc.siege ? { scenario: 'siege' } : { scenario: sc.scenario || 'mixed' }));
+  const def = CL.debugTools.benchDef(sc.size, sc.siege ? { scenario: 'siege' } : { scenario: sc.scenario || 'mixed' });
+  if (sc.wagon) def.objective = 'wagon';
+  if (sc.land) def.mapDef = CL.arena.fromSite(CL.site.at(...sc.land), 5, sc.size, { small: Boolean(sc.small) });
+  CL.combat.startBattle(def);
   const g = CL.game;
-  g.godMode = true;
+  g.godMode = !sc.play;
   g.hold = {};
   g.joystick = { x: 0, y: 0 };
   // The company follows the hero (Debug → Performance); in the siege it charges, so the walls are fought over.
-  for (const grp of ['infantry', 'archer', 'cavalry']) g.orders[grp] = sc.siege ? 'charge' : 'follow';
+  for (const grp of ['infantry', 'archer', 'cavalry']) g.orders[grp] = sc.orders || (sc.siege ? 'charge' : 'follow');
   return { CL, g, rng, sc };
+}
+
+/** P16-04: the scripted player: orders and formations that change, and a hero who moves, strikes and guards. */
+function act(CL, g, sc, frame) {
+  if (sc.drill && frame % 200 === 20) {
+    const k = Math.floor(frame / 200);
+    CL.formations.set(g, sc.drill[k % sc.drill.length], true, 'infantry');
+    for (const grp of ['infantry', 'archer', 'cavalry']) g.orders[grp] = ['hold', 'charge', 'follow'][k % 3];
+  }
+  if (sc.play) {
+    const a = Math.floor(frame / 45) * 1.7;
+    g.joystick = { x: 0.6 + 0.4 * Math.cos(a), y: Math.sin(a) };
+    if (frame % 25 === 0) CL.combat.queueAttack();
+    g.blockHeld = frame % 200 > 150;
+  }
 }
 
 /** One fighter's numbers, in a fixed order (NaN and undefined as -1). */
@@ -79,8 +113,10 @@ function trace(name, watch = null, { profile = false } = {}) {
   const checkpoints = [];
   let frame = 0;
   for (; frame < sc.frames && g.mode === 'battle'; frame++) {
-    CL.combat.update(DT);
+    act(CL, g, sc, frame);
+    CL.combat.update(sc.uneven ? DTS[(frame * 7) % DTS.length] : DT);
     const nums = [frame, rng.calls, g.kills || 0, g.arrows.length];
+    if (g.wagon) nums.push(g.wagon.hp, g.wagon.x, g.wagon.y);
     for (const u of [g.hero, ...g.allies, ...g.enemies]) if (u) nums.push(...unitRow(u));
     for (const a of g.arrows) nums.push(a.x, a.y);
     h.update(new Uint8Array(Float64Array.from(nums).buffer));
@@ -91,11 +127,11 @@ function trace(name, watch = null, { profile = false } = {}) {
   return { frames: frame, digest: h.digest('hex'), checkpoints, summary: { mode: g.mode, kills: g.kills || 0, allies: alive(g.allies), enemies: alive(g.enemies), fallen: [...g.allies, ...g.enemies].filter((u) => !u.alive).length, arrows: g.arrows.length, rngCalls: rng.calls } };
 }
 
-const all = () => Object.fromEntries(Object.keys(SCENARIOS).map((k) => [k, trace(k)]));
-const recorded = () => JSON.parse(fs.readFileSync(FILE, 'utf8'));
+const all = (list = SCENARIOS) => Object.fromEntries(Object.keys(list).map((k) => [k, trace(k)]));
+const recorded = (file = FILE) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 /** The first difference between a fresh trace and the recorded one, or null. */
-function compare(name, fresh = trace(name), want = recorded().scenarios[name]) {
+function compare(name, fresh = trace(name), want = recorded(MORE[name] ? MORE_FILE : FILE).scenarios[name]) {
   if (fresh.digest === want.digest) return null;
   const i = fresh.checkpoints.findIndex((c, k) => c !== want.checkpoints[k]);
   return { scenario: name, window: i < 0 ? 'after the last checkpoint' : `frames ${i * EVERY} to ${i * EVERY + EVERY - 1}`, fresh: fresh.summary, recorded: want.summary };
@@ -110,6 +146,10 @@ if (require.main === module) {
       console.log(`frame ${f} · rng ${calls} · kills ${g.kills || 0}`);
       for (const u of [g.hero, ...g.allies, ...g.enemies]) if (u?.alive) console.log(`  ${unitRow(u).map((x) => (Number.isInteger(x) ? x : x.toFixed(3))).join(' ')}`);
     });
+  } else if (args.includes('--write-more')) {
+    const scenarios = all(MORE);
+    fs.writeFileSync(MORE_FILE, `${JSON.stringify({ recorded: 'P16-04, from the code before it (9.5.0), scripts/p16-trace.js --write-more', dts: DTS, every: EVERY, scenarios }, null, 1)}\n`);
+    for (const [k, v] of Object.entries(scenarios)) console.log(k, v.frames, 'frames', v.digest.slice(0, 16), JSON.stringify(v.summary));
   } else if (args.includes('--write')) {
     fs.mkdirSync(path.dirname(FILE), { recursive: true });
     const scenarios = all();
@@ -117,7 +157,7 @@ if (require.main === module) {
     for (const [k, v] of Object.entries(scenarios)) console.log(k, v.frames, 'frames', v.digest.slice(0, 16), JSON.stringify(v.summary));
   } else {
     let bad = 0;
-    for (const k of Object.keys(SCENARIOS)) {
+    for (const k of [...Object.keys(SCENARIOS), ...Object.keys(MORE)]) {
       const d = compare(k);
       if (d) bad++;
       console.log(d ? `DIFFERS ${JSON.stringify(d)}` : `same ${k}`);
@@ -126,4 +166,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { SCENARIOS, trace, compare, recorded, FILE };
+module.exports = { SCENARIOS, MORE, MORE_FILE, setup, act, DT, DTS, unitRow, trace, compare, recorded, FILE };

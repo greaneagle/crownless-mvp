@@ -5,7 +5,7 @@
   'use strict';
   const CL = root.Crownless;
   const { rand, dist, normalize } = CL.util;
-  const { ARC, makeUnit, inArc, swingPhase, isCommitted, aim, move, push } = CL.units;
+  const { ARC, makeUnit, beyond, inArc, swingPhase, isCommitted, aim, move, push } = CL.units;
   const P = CL.profile; // P11-01: each fighter's timing, cooldown, arc and targets come from its profile
 
   // Time from one melee attack start to the next (archers use their troop's ranged.cooldown): each
@@ -178,7 +178,22 @@
 
   const game = () => CL.game;
   // The wagon of an escort ambush (P7-11, js/objective.js) is one more thing for the enemy to go for.
-  const opponentsOf = (u) => (u.team === 'enemy' ? (game().wagon?.alive ? [game().hero, ...game().allies, game().wagon] : [game().hero, ...game().allies]) : game().enemies);
+  // P16-04: the company's side is one list, built again when it changes (someone joins, the wagon burns, a new
+  // step), not copied for every enemy that looks. A changed list is a new one, so a search under way keeps its own.
+  const side = { hero: null, allies: null, n: 0, wagon: null, all: [] };
+  function opponentsOf(u) {
+    const g = game();
+    if (u.team !== 'enemy') return g.enemies;
+    const wagon = g.wagon?.alive ? g.wagon : null;
+    if (side.allies !== g.allies || side.n !== g.allies.length || side.hero !== g.hero || side.wagon !== wagon) {
+      side.hero = g.hero;
+      side.allies = g.allies;
+      side.n = g.allies.length;
+      side.wagon = wagon;
+      side.all = wagon ? [g.hero, ...g.allies, wagon] : [g.hero, ...g.allies];
+    }
+    return side.all;
+  }
   /**
    * The nearest living one of a list (the first of equals, as a stable sort would give). One pass, no
    * sort: with 150 fighters the sort was a quarter of the battle's cost (P9-B1).
@@ -793,6 +808,7 @@
     }
     sound('down', target, source);
     target.alive = false;
+    CL.groups.fallen(); // P16-04: the ranks close up at once
     target.ground = true;
     target.downAt = g.t;
     target.swing = null;
@@ -901,7 +917,7 @@
     // P11-05: who is in reach and in the arc, nearest first; the second and later take less.
     const near = [];
     for (const v of opponentsOf(u)) {
-      if (!v?.alive || u.swing.hit.includes(v.id)) continue;
+      if (!v?.alive || beyond(u, v, u.reach) || u.swing.hit.includes(v.id)) continue;
       const d = dist(u, v);
       if (d > u.reach || !(u.swing.dir ? alongArc(u, v, u.swing.dir, d, arc) : inArc(u, v, arc))) continue;
       near.push([d, v]);
@@ -1051,6 +1067,7 @@
     u.guard = !broken(u) && (CL.groups.shouldGuard(u, opponentsOf(u)) || (u.team === 'ally' && CL.formations.guard(game(), u, opponentsOf(u))));
     if (!target) return;
     const p = u.role === 'archer' ? AI.archer : AI.melee;
+    const gap = dist(u, target); // P16-04: once; good until the step below moves them
     let dest = target;
     let goal = p.chase;
 
@@ -1060,7 +1077,7 @@
     const given = u.team === 'ally' ? CL.divisions.orderOf(game(), u) : game().enemyOrders?.[u.role];
     const home = tether == null ? null : given === 'hold' ? { x: u.holdX, y: u.holdY } : given === 'follow' && u.team === 'ally' ? CL.groups.followSlot(game(), u) : null;
     const inLeash = home ? dist(home, target) < tether + (u.reach || 40) + 6 : false;
-    if (u.team === 'enemy' && game().enemyOrders?.[u.role] === 'hold' && (home ? !inLeash : dist(u, target) >= p.holdEngage)) {
+    if (u.team === 'enemy' && game().enemyOrders?.[u.role] === 'hold' && (home ? !inLeash : gap >= p.holdEngage)) {
       // P9-B4: an enemy on Hold (its plan) keeps its place until the company comes within reach.
       dest = { x: u.holdX, y: u.holdY };
       goal = 5;
@@ -1069,16 +1086,18 @@
       const cmd = CL.divisions.orderOf(game(), u);
       if (cmd === 'follow') {
         // Loose ranks around the hero (V2-08a); break ranks to fight anything close.
-        dest = u.companion ? game().hero : home || CL.groups.followSlot(game(), u);
-        goal = u.companion ? p.followGoal : 6;
         // P11-14: on Follow a formed soldier breaks off for what comes as close as it always did (75 px) and goes
         // back to its place after; the strict leash is Hold's (the line held back while the hero fought: parity veterans).
-        if (dist(u, target) < CL.objective.reach(game(), target, p.followEngage * CL.traits.engage(u))) {
+        if (gap < CL.objective.reach(game(), target, p.followEngage * CL.traits.engage(u))) {
           dest = target;
           goal = p.followFight;
+        } else {
+          // P16-04: their place is worked out only when they go to it.
+          dest = u.companion ? game().hero : home || CL.groups.followSlot(game(), u);
+          goal = u.companion ? p.followGoal : 6;
         }
       } else if (cmd === 'hold') {
-        if (home ? inLeash : dist(u, target) < CL.objective.reach(game(), target, p.holdEngage * CL.traits.engage(u))) {
+        if (home ? inLeash : gap < CL.objective.reach(game(), target, p.holdEngage * CL.traits.engage(u))) {
           dest = target;
           goal = p.holdFight;
         } else {
@@ -1093,7 +1112,7 @@
         goal = 5;
       }
     }
-    if (u.morale === 'fallback' && dist(u, target) > fireRange(u) + 10) {
+    if (u.morale === 'fallback' && gap > fireRange(u) + 10) {
       // Falling back (V2-08b): give ground toward their own side, fighting only what reaches them.
       dest = CL.morale.fallbackPoint(game(), u);
       goal = 30;
@@ -1113,7 +1132,7 @@
     // P9-B5: a climber keeps climbing: up and off the ladder before anything else.
     const top = CL.assault?.ladderTop(game(), u);
     if (top) [dest, goal, backFrom] = [top, 0, null];
-    const d = dist(u, dest);
+    const d = dest === target ? gap : dist(u, dest);
     const was = home && given === 'hold' ? dist(u, home) : null; // P11-13: the leash (below)
     if (backFrom || (plan?.keep && dest === target && d < goal - CL.styles.OPEN.keepBack)) {
       // Step back: from the foot soldier at an archer, or to the edge it keeps.
@@ -1133,7 +1152,7 @@
       if (u.raider && !CL.objective.sprung(game())) u.speed *= CL.objective.WAGON.lurk; // P7-T: lie in wait for the front to close
       // P8-06b: on the walls, the way across is through a ladder or the gate; some attackers carry the ram.
       const post = CL.assault?.ramPost(game(), u) || (dest === target ? CL.assault?.holdWall(game(), u, target) : null);
-      const to = post && dest === target && dist(u, target) > fireRange(u) + 40 ? post : dest;
+      const to = post && dest === target && gap > fireRange(u) + 40 ? post : dest;
       const via = CL.arena.wayThrough(game().battleMap, u.x, u.y, to.x, to.y) || to;
       if (!CL.assault?.waitAtLadder(game(), u, via)) move(u, via.x - u.x, via.y - u.y, dt); // P9-B5: two on a ladder at a time
       u.speed = s;
@@ -1164,6 +1183,11 @@
     }
   }
 
+  const away = []; // enemyTarget's distances, one search's at a time (it calls nothing that searches again)
+
+  /** B-01: has the hero no standing soldier of theirs close by? @param {any} g @param {Unit} h */
+  const heroAlone = (g, h) => h.alive && !g.allies.some((a) => a.alive && !a.routing && !beyond(a, h, ENEMY.aloneRadius) && Math.hypot(a.x - h.x, a.y - h.y) < ENEMY.aloneRadius);
+
   /**
    * B-01: who an enemy goes for. The nearest, unless someone exposed is not much further: an archer, a
    * badly wounded soldier, or the hero with none of the company close by.
@@ -1171,18 +1195,28 @@
    */
   function enemyTarget(u) {
     const g = game();
-    const foes = opponentsOf(u).filter((v) => v?.alive);
-    if (!foes.length) return null;
+    const foes = opponentsOf(u);
     const h = g.hero;
-    const heroAlone = h?.alive && !g.allies.some((a) => a.alive && !a.routing && Math.hypot(a.x - h.x, a.y - h.y) < ENEMY.aloneRadius);
     let best = null;
     let score = Number.POSITIVE_INFINITY;
-    const nearest = Math.min(...foes.map((v) => dist(u, v)));
-    for (const v of foes) {
+    // P16-04: each distance once a search; the nearest of all, and of all but the wagon (for its pull).
+    let nearest = Number.POSITIVE_INFINITY;
+    let nearestMan = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < foes.length; i++) {
+      const v = foes[i];
+      if (!v?.alive) continue;
       const d = dist(u, v);
+      away[i] = d;
+      if (d < nearest) nearest = d;
+      if (d < nearestMan && !v.wagon) nearestMan = d;
+    }
+    for (let i = 0; i < foes.length; i++) {
+      const v = foes[i];
+      if (!v?.alive) continue;
+      const d = away[i];
       // The escort's wagon (P7-11) is worth going a long way round for.
       if (v.wagon) {
-        const pull = CL.objective.enemyPull(u, v, Math.min(...foes.filter((f) => !f.wagon).map((f) => dist(u, f))));
+        const pull = CL.objective.enemyPull(u, v, nearestMan);
         if (d - pull < score) [best, score] = [v, d - pull];
         continue;
       }
@@ -1191,7 +1225,7 @@
       // P11-14: an archer behind a formed line is no easy mark: the line is in the way.
       if (v.role === 'archer') pull = v.screened ? -CL.formations.SCREEN.penalty : Math.max(pull, ENEMY.prefer.archer);
       if (v.hp < v.maxhp * ENEMY.woundedAt) pull = Math.max(pull, ENEMY.prefer.wounded);
-      if (v === h && heroAlone) pull = Math.max(pull, ENEMY.prefer.heroAlone);
+      if (v === h && heroAlone(g, h)) pull = Math.max(pull, ENEMY.prefer.heroAlone);
       if (d - pull < score) [best, score] = [v, d - pull];
     }
     return best;
@@ -1674,9 +1708,15 @@
     P?.begin('battle.hero');
     updateHero(h, dt);
     markLine(g);
+    side.allies = null; // P16-04: the company's list afresh each step (opponentsOf)
     P?.end('battle.hero');
     P?.begin('battle.ai');
-    for (const u of [...g.allies, ...g.enemies]) ai(u, dt);
+    CL.groups.keepRanks(true);
+    try {
+      for (const u of [...g.allies, ...g.enemies]) ai(u, dt);
+    } finally {
+      CL.groups.keepRanks(false);
+    }
     P?.end('battle.ai');
     P?.begin('battle.separate');
     CL.units.separate([h, ...g.allies, ...g.enemies]); // bodies: crowd, but never stack on one spot
@@ -1821,6 +1861,8 @@
   }
 
   CL.combat = {
+    opponentsOf, // P16-04: these two for tests/combat-spatial.test.js
+    enemyTarget,
     CLIMB,
     SADDLE,
     aimSigma,
