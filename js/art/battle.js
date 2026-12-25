@@ -207,9 +207,10 @@
   }
 
   // The box a unit is baked in, from its feet, in figure units: [left, up, right, down].
-  const BOX = { foot: [20, 50, 20, 8], horse: [26, 62, 26, 8] };
+  const BOX = { foot: [20, 50, 20, 8], horse: [26, 62, 26, 8], fallen: [30, 18, 30, 12] };
   const MUZZLE = 33; // how far a horse's head reaches, before it
   const PLUME = 65; // and a rider's crest or plume, above it
+  const FALLEN_HEAD = 42; // how far a fallen fighter's head, or its plume, lies from the middle of the box
   const WIDE = { crossbow: 22, arbalest: 22, longaxe: 22, spear: 22, lance: 22, pike: 22 }; // a held crossbow's arms, a long shaft's butt: to either side
   const SPARE = { greataxe: 12, longaxe: 13 }; // round a weapon's tip: a broad axe head's, or 6
   /**
@@ -235,6 +236,26 @@
   }
 
   /**
+   * Draw a fighter's image with its feet at 0,0, baked on first use: `box` around the feet times `f`, and
+   * `over()` more on each side (both [left, up, right, down]). The extra is whole pixels of the image, so
+   * everything inside the box stays exactly where it was; worked out once for each image, not each frame.
+   */
+  function stamp(ctx, key, kq, box, f, over, paint) {
+    let extra = battle.over.get(key);
+    if (!extra) {
+      extra = over().map((v) => Math.ceil(v * f * kq));
+      battle.over.set(key, extra);
+    }
+    const [l, up, r, down] = extra;
+    const [w, h] = [(box[0] + box[2]) * f, (box[1] + box[3]) * f];
+    const [pw, ph] = [Math.ceil(w * kq), Math.ceil(h * kq)];
+    const [nw, nh] = [pw + l + r, ph + up + down];
+    const img = G.cached(key, kq, (nw - 0.01) / kq, (nh - 0.01) / kq, box[0] * f + l / kq, box[1] * f + up / kq, paint, BAKE_MAX, 'battle');
+    const [sx, sy] = [w / pw, h / ph];
+    ctx.drawImage(img, -box[0] * f - l * sx, -box[1] * f - up * sy, nw * sx, nh * sy);
+  }
+
+  /**
    * A unit as an image, baked once per look, facing, step and scale (a standing or walking soldier). In a
    * big battle (`act`), a blow, a draw and a raised shield are baked too, a few steps to each phase; the
    * real phase still decides which step is shown, so a blow is never drawn late or early by more than a
@@ -251,23 +272,10 @@
     const Qa = act ? { atk: P.atk ? { phase: P.atk.phase, k: (q(P.atk.k) + 0.5) / ACT_FRAMES } : null, guard: P.guard, draw: P.draw > 0.05 ? (q(P.draw) + 0.5) / ACT_FRAMES : 0, shot: P.shot > 0 ? 0.6 : 0, broken: P.broken, press: 0, stagger: 0 } : {};
     const posed = () => ({ ...P, ...Qa, hit: 0, reduced: true, t: 0, move: step >= 0 ? 1 : 0, walk: step >= 0 ? ((step + 0.5) * Math.PI * 2) / WALK_FRAMES : 0, scale: FIG });
     const box = cav ? BOX.horse : BOX.foot;
-    const [w, h] = [(box[0] + box[2]) * FIG, (box[1] + box[3]) * FIG];
-    // The extra sides are whole pixels of the image, so everything inside the box stays exactly where it was.
-    // Worked out once for each image, not each frame.
-    let over = battle.over.get(key);
-    if (!over) {
-      over = reachOver(u, L, posed(), box).map((v) => Math.ceil(v * FIG * kq));
-      battle.over.set(key, over);
-    }
-    const [l, up, r, down] = over;
-    const [pw, ph] = [Math.ceil(w * kq), Math.ceil(h * kq)];
-    const [nw, nh] = [pw + l + r, ph + up + down];
-    const img = G.cached(key, kq, (nw - 0.01) / kq, (nh - 0.01) / kq, box[0] * FIG + l / kq, box[1] * FIG + up / kq, (c) => {
+    stamp(ctx, key, kq, box, FIG, () => reachOver(u, L, posed(), box), (c) => {
       ring(c, u);
       body(c, u, L, posed());
-    }, BAKE_MAX, 'battle');
-    const [sx, sy] = [w / pw, h / ph];
-    ctx.drawImage(img, -box[0] * FIG - l * sx, -box[1] * FIG - up * sy, nw * sx, nh * sy);
+    });
     if (P.hit > 0 && !P.reduced) {
       ctx.globalAlpha = 0.45 * P.hit;
       ctx.fillStyle = '#fff6e6';
@@ -458,16 +466,33 @@
     }
   }
 
+  /** `reachOver` for the fallen, lying to `dir` (js/art/figures.js `fallen`): the head, and the weapon beside it. */
+  function fallenOver(L, dir) {
+    const s = L.scale || 1;
+    const wide = WIDE[L.weapon] || 0;
+    const need = [0, 0, 0, 0];
+    const [ahead, beside] = dir < 0 ? [0, 1] : [2, 3];
+    need[ahead] = FALLEN_HEAD;
+    need[beside] = wide - 2 * dir;
+    const tip = G.fig.weaponTip(L, { face: 'right' });
+    if (tip) {
+      const spare = SPARE[L.weapon] || 6;
+      need[ahead] = Math.max(need[ahead], -tip.y * s - 6 + spare);
+      need[beside] = Math.max(need[beside], tip.x * s - 2 * dir + spare);
+    }
+    return need.map((v, i) => Math.max(0, v - BOX.fallen[i]));
+  }
+
   /** A fallen unit: lying still and faded (no blood), baked once per look and side it fell to. */
   function fallen(ctx, u, alpha, k) {
     const L = lookOf(battle, u);
     const dir = u.face === 'left' ? -1 : 1;
     const kq = Math.round(k * 10) / 10;
     const art = battle.art ? { art: battle.art, role: L.paintedRole } : null;
-    const img = G.cached(`f:${battle.art || 'o'}|${L.key}|${dir}|${kq}`, kq, 60, 30, 30, 18, (c) => G.fig.fallen(c, 0, 0, L, 1, dir, art), BAKE_MAX, 'battle');
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.drawImage(img, u.x - 30, u.y + 4 - 18, 60, 30);
+    ctx.translate(u.x, u.y + 4);
+    stamp(ctx, `f:${battle.art || 'o'}|${L.key}|${dir}|${kq}`, kq, BOX.fallen, 1, () => fallenOver(L, dir), (c) => G.fig.fallen(c, 0, 0, L, 1, dir, art));
     ctx.restore();
   }
 

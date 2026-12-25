@@ -1,5 +1,5 @@
 // A fighter's baked image (js/art/battle.js `baked`) is never cut off by its box: no painted pixel on its
-// edge, in every facing, walk step and pose, on horse and on foot, with every weapon, in both arts.
+// edge, in every facing, walk step and pose, on horse, on foot and fallen, with every weapon, in both arts.
 const { test, expect, open, game } = require('./helpers');
 
 /** Bake every troop (or a fighter with every weapon item) in every pose; the images with paint on an edge. */
@@ -19,12 +19,14 @@ function sweep(CL, { figures, what }) {
   const real = G.cached;
   const seen = new Set();
   const cut = new Set();
+  let fallen = 0;
   let label = '';
   let k = 1;
   G.cached = (key, ...rest) => {
     const img = real(key, ...rest);
-    if (!key.startsWith('u:') || seen.has(key)) return img;
+    if (!/^[uf]:/.test(key) || seen.has(key)) return img;
     seen.add(key);
+    if (key[0] === 'f') fallen++;
     const x = img.getContext('2d');
     const [w, h] = [img.width, img.height];
     const sides = { left: [0, 0, 1, h], top: [0, 0, w, 1], right: [w - 1, 0, 1, h], bottom: [0, h - 1, w, 1] };
@@ -55,6 +57,10 @@ function sweep(CL, { figures, what }) {
             now += 50;
             u.x += i % 2 ? -5 : 5;
           }
+          if (pose !== 'stand') continue;
+          Object.assign(u, { alive: false, ground: true, downAt: g.t });
+          label = `${name}, fallen, ${face}, ×${k}`;
+          G.battle.draw(ctx, g, { x: 280, y: 280, w: 40, h: 40 }, k);
         }
   };
   const troops = Object.entries(CL.content.table('troops')).filter(([, t]) => t.role !== 'hero');
@@ -75,7 +81,7 @@ function sweep(CL, { figures, what }) {
         bake('mercenary', id, { duelist: 'Tess' });
       }
   g.mode = 'result';
-  return { images: seen.size, cut: [...cut] };
+  return { images: seen.size, fallen, cut: [...cut] };
 }
 
 for (const figures of ['painted', 'original'])
@@ -85,5 +91,6 @@ for (const figures of ['painted', 'original'])
       await open(page);
       const r = await game(page, sweep, { figures, what });
       expect(r.images).toBeGreaterThan(1000);
+      expect(r.fallen).toBeGreaterThan(80);
       expect(r.cut).toEqual([]);
     });
