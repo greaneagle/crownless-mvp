@@ -189,8 +189,8 @@
     const t = tpl(p.template);
     const hunting = t.kind === 'lord' && CL.allegiance?.hunted(c, t.faction); // after a defection, its lords ride you down (P8-04)
     if ((!hostileTo(c, t) && !hunting) || !playerOnMap(c) || now(c) < p.ignoreUntil) return false;
-    if (!p.questTag && CL.story?.openingOn(c)) return false; // P13-06: until the handoff the world's parties let the company pass
     if (!CL.sight.partySees(c, p, now(c), sightRules ?? undefined)) return false; // P7-04: night, ground, forest, size, Hide
+    if (!p.questTag && CL.story?.openingOn(c)) return false; // P13-06: until the handoff the world's parties let the company pass
     if (p.questTag) return !p.camp; // a story ambush springs whatever the odds; a camp waits to be found
     if (p.ambush) return dist(p, c.world) <= AMBUSH_RANGE; // lies still on the escort road and springs as you pass
     return A().troopsPower(p.troops) >= (CL.tuning?.get('pursuit.ratio') ?? CHASE_RATIO) * A().playerPower(c);
@@ -529,11 +529,12 @@
     const grid = options.grid ? CL.spatial.build(all) : null;
     const r0 = reach();
     for (const a of all) {
-      if (!c.parties.includes(a) || a.questTag || a.ambush || tpl(a.template).kind !== 'bandit' || CL.reinforce?.locked(a)) continue;
+      if (a.questTag || a.ambush || tpl(a.template).kind !== 'bandit' || !c.parties.includes(a) || CL.reinforce?.locked(a)) continue;
       for (const b of grid ? CL.spatial.near(grid, a.x, a.y, r0) : all) {
         const kb = tpl(b.template).kind;
-        if (b === a || b.questTag || b.escortTo || !c.parties.includes(b) || (kb !== 'caravan' && kb !== 'patrol' && kb !== 'detachment' && kb !== 'lord') || CL.reinforce?.locked(b)) continue;
-        if (sweptDist(a, b) > CONTACT) continue;
+        if (b === a || b.questTag || b.escortTo || (kb !== 'caravan' && kb !== 'patrol' && kb !== 'detachment' && kb !== 'lord')) continue;
+        if (sweptDist(a, b) > CONTACT) continue; // P16-03: the distance before the list searches
+        if (!c.parties.includes(b) || CL.reinforce?.locked(b)) continue;
         if (kb === 'detachment') {
           // One of your detachments meets a band (P7-05): its own fight, its soldiers' fates recorded once.
           if (CL.detachments.fight(c, b, a, now(c)) === a || !c.parties.includes(a)) break;
@@ -583,7 +584,7 @@
       const fa = tpl(a.template).faction;
       for (const b of grid ? CL.spatial.near(grid, a.x, a.y, r0) : patrols) {
         const fb = tpl(b.template).faction;
-        if (!patrols.includes(b) || fa >= fb || CL.realm.relation(c, fa, fb) !== 'peace' || sweptDist(a, b) > CONTACT) continue;
+        if (fa >= fb || sweptDist(a, b) > CONTACT || !patrols.includes(b) || CL.realm.relation(c, fa, fb) !== 'peace') continue;
         CL.realm.incident(c, fa, fb, { x: b.x, y: b.y }, now(c));
       }
     }
@@ -604,7 +605,7 @@
     for (const a of patrols) {
       for (const b of grid ? CL.spatial.near(grid, a.x, a.y, r0) : patrols) {
         const [fa, fb] = [tpl(a.template).faction, tpl(b.template).faction];
-        if (fa >= fb || !CL.realm.atOdds(c, fa, fb) || sweptDist(a, b) > CONTACT) continue;
+        if (fa >= fb || sweptDist(a, b) > CONTACT || !CL.realm.atOdds(c, fa, fb)) continue;
         // A skirmish, not a war: the loser loses a man or two and falls back home, the winner at
         // most one, so the border fights never strip either kingdom's roads of patrols.
         const aWins = A().next(c) < A().worldOdds(a.troops, b.troops, A().troopsPower(a.troops), A().troopsPower(b.troops)); // P12-27: the world's own odds

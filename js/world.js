@@ -136,7 +136,7 @@
 
   /** Is (x, y) within `width` map units of a polyline? */
   function nearLine(x, y, line, width, k = aspect()) {
-    for (let i = 1; i < line.length; i++) if (distToSegment(x, y, ...line[i - 1], ...line[i], k) <= width) return true;
+    for (let i = 1; i < line.length; i++) if (distToSegment(x, y, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1], k) <= width) return true;
     return false;
   }
 

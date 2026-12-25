@@ -13,11 +13,11 @@
 
   const CELL = 10; // map units
 
-  const key = (cx, cy) => `${cx},${cy}`;
+  const key = (cx, cy) => cx * 65536 + cy; // one number a cell (a map has at most 100 × 100: js/content.js checkWorld)
 
   /**
    * @template {{ x: number, y: number }} T
-   * @param {T[]} items @param {number} [cell] @returns {{ cell: number, aspect: number, cells: Map<string, number[]>, items: T[] }}
+   * @param {T[]} items @param {number} [cell] @returns {{ cell: number, aspect: number, cells: Map<number, number[]>, items: T[] }}
    */
   function build(items, cell = CELL) {
     const cells = new Map();
@@ -32,7 +32,7 @@
 
   /**
    * Everything that may lie within `range` of (x, y), in the order the grid was built from.
-   * @template T @param {{ cell: number, aspect: number, cells: Map<string, number[]>, items: T[] }} grid
+   * @template T @param {{ cell: number, aspect: number, cells: Map<number, number[]>, items: T[] }} grid
    * @param {number} x @param {number} y @param {number} range @returns {T[]}
    */
   function near(grid, x, y, range) {
@@ -46,7 +46,7 @@
         if (list) for (const i of list) found.push(i);
       }
     }
-    found.sort((a, b) => a - b);
+    if (found.length > 1) found.sort((a, b) => a - b);
     return found.map((i) => grid.items[i]);
   }
 
