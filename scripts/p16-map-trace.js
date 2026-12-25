@@ -86,7 +86,7 @@ function trace(name, count = DAYS) {
       seen.chases += c.parties.filter((p) => p.chasing != null).length;
       h.update(`${met}|${rng.calls}|${JSON.stringify(c.parties)}\n`);
     }
-    h.update(JSON.stringify(c));
+    h.update(JSON.stringify({ ...c, contentVersion: null })); // the build's own number is no part of the world
     days.push(h.copy().digest('hex').slice(0, 16));
   }
   return { digest: h.digest('hex'), days, summary: { ...seen, days: Math.round(c.day - from), parties: c.parties.length, rngCalls: rng.calls } };

@@ -253,7 +253,13 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/sight.js`, the map drawing call sites in `js/render.js`, limited sight-related callers in `js/parties.js`/`world.js`/`scout.js` only if sharing a stable pass; tests above. P16-01 owns render.js lifecycle/cache edits; if it edits the same file, serialize. Do not alter world movement or story.
 
-**Done.** Not started.
+**Done (branch `claude/p16-03-sight-pass`).**
+- **`CL.sight.view(c, day)`** is one pass's sight: the numbers, the sources and the ground under each are read once, and `sees(p)` answers as before, to the bit. It is made for one simulation step (the look and the scout's warning) or one drawn frame (fog, parties, edge arrows) or one tap, and never kept. Standalone calls make a fresh one.
+- **Ground only when it matters:** a party's ground is read only where the forest decides. A party looking for you is first ruled out by distance.
+- **Simulation:** grid cells have number keys, the kingdom check builds no lists, and the distance is checked before the list searches. Order, steps, dice and choices are unchanged.
+- **Proof:** `scripts/p16-map-trace.js` recorded 30 days at 10, 80 and 200 parties before the change (chases, contacts, a held fort, two patrols, the four armies). All 30 days are identical after it. `npm test` replays the first four.
+- **New marks:** `map.shown` (sight while drawing), `sight.views`, `sight.ground`.
+- **No A/B switch:** the answers are equal, so there is nothing to compare by eye.
 
 ---
 
