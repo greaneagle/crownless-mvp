@@ -1,3 +1,15 @@
+## v9.2.5 — Trustworthy phone runs (P16-00b) · 2026-12-25
+
+### Fixed
+- **A performance test can no longer overwrite your save.** Before, locking the phone or switching apps during a map or town test could save the test's campaign over yours. Your campaign is now saved when a test starts, and nothing is saved until it ends. The same fault in Debug's map stress test is fixed.
+### Changed
+- During a performance test the screen stays on where the browser allows it, and taps on the game do nothing. Debug → Stop test, or Escape, ends it.
+- A scene the phone interrupts is marked and played again.
+- Quick and Full end by repeating their first scene, and the report says whether the phone was steady.
+- Two new scenes: the map with 80 and with 200 parties at the Fast map speed. Quick has the first.
+### Under the hood
+- A pause no longer lowers a scene's fps, warm-up counts are kept apart, and each scene shows the display's refresh rate. Report format 2.
+
 ## v9.2.4 — Phase 16 adapted to the phone reports · 2026-12-25
 
 ### Under the hood
