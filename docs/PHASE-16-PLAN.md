@@ -508,7 +508,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Integration, measurement and documentation only. Bring main in, run required checks, record validation and remaining bottlenecks; only fix regressions directly caused by Phase 16 on the appropriate branch. Integrator assigns version and folds change note. No engine migration or new art gate.
 
-**Done.** Not started.
+**Done (version at merge; the phones pending).** 9.10.0 against 9.2.5, the last build before any optimization. The game is the same: 96 random battles and 12 weeks on the map frame by frame (`scripts/p16-exact.js`), 40 seeds of each encounter, and whole campaigns in both arts. So are the pictures, apart from the kept heads, the smaller map tiles at 7× and one pixel of the soft zoom, all accepted in their own tasks. Headless, every scene is as fast or faster once settled: battles by about 10 to 35%, map panning two to five times on the slowed profile. The one cost is painting ahead in the first seconds after the map opens, in place of a stall of about 3 seconds. Pictures kept: at most 39 MB on the phone profile, 192 MB on a large screen. P16-05 is not needed. No game code changed; one test that P16-09's timing had made unsteady was corrected. The full tables are in PHASE-16-VALIDATION. What remains is the owner's Full test on both phones.
 
 ## 5. Risks and what we will not do
 
