@@ -5,6 +5,8 @@
  * on the phone and pastes back. Nothing here changes gameplay, timing or what is drawn: the marks only
  * read the clock, and a scene puts the campaign, the game state, the battle size and the camera back
  * exactly afterwards. Nothing is saved but the last five reports, on the device (never in the save).
+ * P16-00b: while a test runs no save is written, taps and keys on the game are ignored, a scene the phone
+ * interrupted is marked and played once more, and a suite ends with its first scene again (had the phone settled?).
  * The same suite runs headless from scripts/phone-suite.js. Loads right after core.js. */
 (function (root) {
   'use strict';
@@ -79,7 +81,9 @@
    * Every scene: `id`, a short `label`, `kind` (battle, map, town), `quick` (in the Quick test), and what it
    * sets up. Battles: `size`, `land` (a generated field from the land at that spot) or `fixed` (the
    * benchmark's grown open field), `small` (the one-screen field), `scenario` (debug.js benchDef's),
-   * `siege`, `zoom` (battle zoom). Map: `zoom` ('fit' or a number), `pan`, `parties`, `armies`, `cold`.
+   * `siege`, `zoom` (battle zoom). Map: `zoom` ('fit' or a number), `pan`, `parties`, `armies`, `cold`,
+   * `travel` (the parties at the Fast map speed; without it, `parties` runs a day a second: a stress).
+   * New scenes go at the end: a scene's place gives its seed.
    */
   const SCENES = [
     { id: 'battle-open-40', label: 'Battle 40 mixed, open field (Large)', kind: 'battle', quick: true, size: 40, land: 'open' },
@@ -101,16 +105,19 @@
     { id: 'battle-zoom-1.5', label: 'Battle 40, zoom 1.5×', kind: 'battle', size: 40, land: 'open', zoom: 1.5 },
     { id: 'map-4.2', label: 'Map 4.2×, still', kind: 'map', zoom: 4.2 },
     { id: 'map-4.2-pan', label: 'Map 4.2×, panning', kind: 'map', zoom: 4.2, pan: true },
-    { id: 'map-parties-80', label: 'Map 2.4×, 80 parties moving', kind: 'map', zoom: 2.4, pan: true, parties: 80 },
-    { id: 'map-parties-200', label: 'Map 2.4×, 200 parties moving', kind: 'map', zoom: 2.4, pan: true, parties: 200 },
-    { id: 'map-armies', label: 'Map 2.4×, the four armies', kind: 'map', zoom: 2.4, pan: true, parties: 40, armies: true },
+    { id: 'map-parties-80', label: 'Map 2.4×, 80 parties (stress: a day a second)', kind: 'map', zoom: 2.4, pan: true, parties: 80 },
+    { id: 'map-parties-200', label: 'Map 2.4×, 200 parties (stress: a day a second)', kind: 'map', zoom: 2.4, pan: true, parties: 200 },
+    { id: 'map-armies', label: 'Map 2.4×, the four armies (stress: a day a second)', kind: 'map', zoom: 2.4, pan: true, parties: 40, armies: true },
     { id: 'trip-battle-cold', label: 'Round trip 1: battle 40 (art caches cold)', kind: 'battle', size: 40, land: 'open', trip: true, dropCaches: true },
     { id: 'trip-map', label: 'Round trip 2: map 2.4×', kind: 'map', zoom: 2.4, pan: true, trip: true },
     { id: 'trip-town', label: 'Round trip 3: town walk', kind: 'town', town: 'stonebridge', trip: true },
     { id: 'trip-battle-warm', label: 'Round trip 4: battle 40 again (warm)', kind: 'battle', size: 40, land: 'open', trip: true },
+    { id: 'map-travel-80', label: 'Map 2.4×, 80 parties at Fast speed', kind: 'map', quick: true, zoom: 2.4, pan: true, parties: 80, travel: true },
+    { id: 'map-travel-200', label: 'Map 2.4×, 200 parties at Fast speed', kind: 'map', zoom: 2.4, pan: true, parties: 200, travel: true },
   ];
   const TIMES = { quick: { warm: 3, seconds: 10 }, full: { warm: 3, seconds: 12 } };
   const SEED = 16000; // each scene's Math.random seed: SEED + its index in SCENES
+  const SETTLED = 0.2; // the first scene's work a frame, played again at the end, may differ by this much
   const PAN_PERIOD = 12; // seconds for the map camera's circle (about a screen a second at 7×)
 
   const sceneById = (id) => SCENES.find((s) => s.id === id) || null;
@@ -118,7 +125,7 @@
   /** The estimated time of a suite, in seconds (setup included), for the buttons. */
   const estimate = (suite) => {
     const t = TIMES[suite === 'full' ? 'full' : 'quick'];
-    return suiteScenes(suite).length * (t.warm + t.seconds + 1.5);
+    return (suiteScenes(suite).length + 1) * (t.warm + t.seconds + 1.5);
   };
 
   /** Mulberry32 (as the tests' loader): each scene's fixed seed. */
@@ -195,10 +202,16 @@
     const list = opts.scenes ? opts.scenes.map(sceneById).filter(Boolean) : one ? [one] : suiteScenes(suite);
     if (!list.length) return false;
     const t = TIMES[suite === 'full' ? 'full' : 'quick'];
+    if (CL.campaign?.character) CL.save.write(); // P16-00b: the campaign as it stands; nothing is saved until the test is over
+    const queue = list.map((def) => ({ def }));
+    const settle = !one && !opts.scenes;
+    if (settle) queue.push({ def: list[0], again: true });
     run = {
       suite: one ? `one:${one.id}` : opts.scenes ? 'custom' : suite,
-      queue: list.slice(),
-      total: list.length,
+      queue,
+      total: queue.length,
+      held: false,
+      wake: null,
       rows: [],
       warm: opts.warm ?? t.warm,
       seconds: opts.seconds ?? t.seconds,
@@ -210,7 +223,44 @@
       fromUi: Boolean(opts.fromUi),
     };
     CL.diag.log('info', 'Performance test started', { suite: run.suite, scenes: list.map((s) => s.id) });
+    keepAwake();
     return true;
+  }
+
+  /** Keep the screen on while a test runs, where the browser can (asked again when the page comes back). */
+  function keepAwake() {
+    const r = run;
+    const ask = root.navigator?.wakeLock?.request?.('screen');
+    ask?.then?.(
+      (lock) => {
+        if (run === r) r.wake = lock;
+        else lock.release?.();
+      },
+      () => {}, // refused (a low battery): the test runs anyway
+    );
+  }
+
+  /** From js/input.js: the phone broke into the scene (the page hidden). It is marked, and played once more. */
+  function interrupt(why) {
+    if (run?.scene && !run.scene.interrupted) run.scene.interrupted = why;
+  }
+
+  /** From js/input.js: held upright, a test waits; the scene it broke into is played again. @param {boolean} on */
+  function hold(on) {
+    if (!run) return;
+    run.held = on;
+    if (on) interrupt('the phone was turned upright');
+  }
+
+  // While a test runs, the player's own taps and keys never reach the game (they would walk the map or start
+  // the clock). The Debug button and its panel still work, for Stop; so does Escape. Script events pass.
+  const BLOCKED = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown'];
+  function blockInput(e) {
+    if (!run || !e.isTrusted) return;
+    if (e.type === 'keydown' && e.key === 'Escape') stop('stopped');
+    else if (e.target?.closest?.('#cheatPanel, #cheatBtn')) return;
+    e.stopImmediatePropagation();
+    if (e.cancelable) e.preventDefault();
   }
 
   /** Stop: put everything back; with `why`, the rows so far still make a report (marked stopped). */
@@ -225,7 +275,8 @@
       prof.unbalanced++;
       stack.length = 0;
     }
-    if (!run) return;
+    if (!run || run.held) return;
+    if (run.scene?.interrupted) run.next = true;
     if (run.next) {
       run.next = false;
       if (run.scene) endScene();
@@ -237,6 +288,7 @@
     // A paused battle (the player's pause) holds the scene's clock: nothing is measured while it waits.
     if (s.def.kind === 'battle' && (g.paused || g.overview)) {
       s.began += dt * 1000;
+      if (s.measureBegan != null) s.measureBegan += dt * 1000; // or the wait would count against the fps
       prof.on = false;
       return;
     }
@@ -252,6 +304,7 @@
       s.phase = 'measure';
       s.measureBegan = now();
       s.cacheAt = cacheNow();
+      counts = new Map(); // the warm-up's counts stay out of the measured part's
     }
     if (s.phase === 'measure' && t >= s.warm + s.seconds) {
       if (s.def.kind === 'battle' && g.mode === 'battle') CL.party.endBattle(true); // a practice battle: the hook below takes it
@@ -313,7 +366,7 @@
 
   const blankAcc = () => ({ frames: [], sim: [], draw: [], stages: new Map(), gauges: new Map(), slowest: { ms: 0, stage: null, stageMs: 0 } });
 
-  function beginScene(def) {
+  function beginScene({ def, retry = false, again = false }) {
     const was = run.was;
     const g = CL.game;
     Math.random = was.random; // set up with the real one restored first, then the scene's seed
@@ -321,10 +374,10 @@
     CL.combat.setActiveCap(was.cap);
     g.mapStress = null;
     g.contactParty = null;
-    Object.assign(g, { travel: null, waiting: false, paused: false, overview: false, joystick: { x: 0, y: 0 }, attackHeld: false });
+    Object.assign(g, { travel: null, waiting: false, waitPlan: null, paused: false, overview: false, joystick: { x: 0, y: 0 }, attackHeld: false });
     Math.random = mulberry(SEED + SCENES.indexOf(def));
     counts = new Map();
-    const s = { def, began: now(), phase: run.warm > 0 ? 'warm' : 'measure', warm: run.warm, seconds: run.seconds, acc: blankAcc(), warmAcc: blankAcc(), firstFrame: null, prevWorst: null, endedEarly: null, cacheAt: null, measureBegan: null, info: {} };
+    const s = { def, retry, again, interrupted: null, began: now(), phase: run.warm > 0 ? 'warm' : 'measure', warm: run.warm, seconds: run.seconds, acc: blankAcc(), warmAcc: blankAcc(), firstFrame: null, prevWorst: null, endedEarly: null, cacheAt: null, measureBegan: null, info: {} };
     if (s.phase === 'measure') {
       s.measureBegan = now();
       s.cacheAt = cacheNow();
@@ -340,7 +393,7 @@
       run.next = true;
     }
     const n = run.total - run.queue.length;
-    CL.ui.message(`Performance test: ${n} of ${run.total}, ${def.label}…`);
+    CL.ui.message(`Performance test: ${n} of ${run.total}, ${def.label}… Leave the phone be; Debug → Stop test ends it.`);
     g.messageUntil = now() + (s.warm + s.seconds + 2) * 1000;
   }
 
@@ -384,7 +437,7 @@
         const p = CL.parties.spawn(c, ids[k % ids.length]);
         [p.x, p.y] = CL.world.clampToMap(Math.random() * b.w, Math.random() * b.h, 2);
       }
-      g.mapStress = { parties: def.parties, days: 0 }; // a day a second (debug.js stressFrame)
+      g.mapStress = { parties: def.parties, days: 0, ...(def.travel ? { rate: CL.settings.MAP_SPEEDS.fast } : {}) }; // else a day a second (debug.js stressFrame)
     }
     if (g.mode !== 'map') CL.ui.changeMode('map');
     const zoom = def.zoom === 'fit' ? V.fitZoom() : def.zoom === 'player' ? run.was.camera.zoom : def.zoom;
@@ -429,6 +482,8 @@
         V.state.cy = b.h / 2 + Math.sin(a) * b.h * 0.3;
         V.clamp();
       }
+      // The campaign's own clock stands still in every map scene; only `parties` scenes move time (stressFrame).
+      Object.assign(g, { travel: null, waiting: false, waitPlan: null });
       for (const p of CL.campaign.parties) p.ignoreUntil = 1e9; // nobody comes for the player while it runs
       g.contactParty = null;
     } else if (def.kind === 'town' && g.mode === 'town' && g.town && !g.town.walkTo) {
@@ -503,15 +558,18 @@
       pools[name] = { entries: p.entries, MB: MB(p.bytes), hits: p.hits - was.hits, misses: p.misses - was.misses, evictions: p.evictions - was.evictions };
     }
     const heap = /** @type {any} */ (root.performance)?.memory?.usedJSHeapSize;
-    const cnt = Object.fromEntries([...counts].map(([k, v]) => [k, r2(v / Math.max(1, f.length + s.warmAcc.frames.length))]).filter(([, v]) => v > 0));
+    const cnt = Object.fromEntries([...counts].map(([k, v]) => [k, r2(v / Math.max(1, f.length))]).filter(([, v]) => v > 0));
     const wf = s.warmAcc.frames;
     return {
       id: s.def.id,
       label: s.def.label,
       kind: s.def.kind,
+      again: s.again,
+      interrupted: s.interrupted,
       seconds: r1(elapsed),
       frames: f.length,
       fps: elapsed > 0 ? r1(f.length / elapsed) : 0,
+      displayHz: f.length ? Math.round(1000 / Math.max(1, pct(f, 0.05))) : null, // the display's own beat: its shortest frames
       frameP50: pct(f, 0.5),
       frameP95: pct(f, 0.95),
       frameP99: pct(f, 0.99),
@@ -546,6 +604,11 @@
       s.info.zoom = CL.camera.zoomOf(g);
     }
     run.rows.push(rowOf(s));
+    if (s.interrupted && !s.retry) {
+      run.queue.unshift({ def: s.def, again: s.again, retry: true });
+      run.total++;
+      keepAwake(); // a hidden page loses its lock
+    }
     run.scene = null;
     if (g.mode === 'battle') {
       g.practice = null; // leave the battle without a result screen
@@ -589,14 +652,27 @@
     };
   }
 
+  /** Had the phone settled? The first scene's work a frame against the same scene at the end. */
+  function settling(rows) {
+    const good = rows.filter((r) => !r.interrupted && !r.endedEarly);
+    const last = good.find((r) => r.again);
+    const first = last && good.find((r) => r.id === last.id && !r.again);
+    if (!first) return null;
+    const [a, b] = [r2(first.simMs + first.drawMs), r2(last.simMs + last.drawMs)];
+    const change = r2(Math.abs(a - b) / Math.max(0.01, Math.min(a, b)));
+    return { id: first.id, firstMs: a, lastMs: b, firstFps: first.fps, lastFps: last.fps, change, steady: change <= SETTLED };
+  }
+  const settleText = (t) => `${t.steady ? 'Steady' : 'NOT STEADY: run it again when the phone is idle'}: ${t.id} took ${t.firstMs} ms a frame first, ${t.lastMs} at the end (${t.firstFps} and ${t.lastFps} fps)`;
+
   function finish(why) {
     const r = run;
     if (r.scene) endScene();
     prof.on = false;
     stack.length = 0;
     restore(r.was);
-    run = null;
-    const report = { kind: 'crownless-perf', format: 1, suite: r.suite, stopped: why, minutes: r1((now() - r.began) / 60000), unbalanced: prof.unbalanced, ...header(), rows: r.rows };
+    run = null; // only now may the game save again: the real campaign is back
+    r.wake?.release?.()?.catch?.(() => {});
+    const report = { kind: 'crownless-perf', format: 2, suite: r.suite, stopped: why, minutes: r1((now() - r.began) / 60000), unbalanced: prof.unbalanced, ...header(), settle: settling(r.rows), rows: r.rows };
     lastReport = report;
     remember(report);
     CL.diag.log('info', 'Performance test', { suite: r.suite, stopped: why, rows: r.rows.map((x) => `${x.id} ${x.fps} fps p95 ${x.frameP95}`) });
@@ -626,13 +702,14 @@
       `Switches: ${sw}`,
       'scene | fps | frame p50/p95/p99 ms | over 16.7/33/100 | sim/draw ms | top stages ms a frame | slowest | counts | cache | heap',
     ];
+    if (rep.settle) lines.splice(1, 0, settleText(rep.settle));
     for (const r of rep.rows) {
       const cnt = Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(' ');
       const gg = Object.entries(r.gauges).map(([k, v]) => `${k} ${v.mean}`).join(' ');
       const cache = `${r.cache.entries ?? '–'} entries${r.cache.landscapeTiles != null ? `, map tiles ${r.cache.landscapeTiles} (${r.cache.landscapeMB} MB)` : ''}`;
       const first = r.first && r.id === 'map-cold' ? ` | first open: draw ${r.first.drawMs} ms (${r.first.stages.map((x) => `${x.stage} ${x.ms}`).join(', ')})` : '';
       lines.push(
-        `${r.id} | ${r.fps} | ${r.frameP50}/${r.frameP95}/${r.frameP99} | ${r.over16}/${r.over33}/${r.over100} | ${r.simMs}/${r.drawMs} | ${r.top.map((x) => `${x.stage} ${x.ms}`).join(', ') || '–'} | ${r.slowest.ms} ms in ${r.slowest.stage || '–'} | ${[gg, cnt].filter(Boolean).join(' ') || '–'} | ${cache} | ${r.heapMB ?? '–'} MB${r.warm.frames ? ` | warm-up worst ${r.warm.worstMs} ms` : ''}${first}${r.endedEarly ? ` | ENDED EARLY: ${r.endedEarly}` : ''}`,
+        `${r.id}${r.again ? ' (again)' : ''} | ${r.fps}${r.displayHz ? ` of ${r.displayHz}` : ''} | ${r.frameP50}/${r.frameP95}/${r.frameP99} | ${r.over16}/${r.over33}/${r.over100} | ${r.simMs}/${r.drawMs} | ${r.top.map((x) => `${x.stage} ${x.ms}`).join(', ') || '–'} | ${r.slowest.ms} ms in ${r.slowest.stage || '–'} | ${[gg, cnt].filter(Boolean).join(' ') || '–'} | ${cache} | ${r.heapMB ?? '–'} MB${r.warm.frames ? ` | warm-up worst ${r.warm.worstMs} ms` : ''}${first}${r.endedEarly ? ` | ENDED EARLY: ${r.endedEarly}` : ''}${r.interrupted ? ` | INTERRUPTED (${r.interrupted}): do not compare` : ''}`,
       );
     }
     return lines.join('\n');
@@ -711,8 +788,8 @@
     if (!box) return;
     const rep = lastReport;
     box.innerHTML = rep
-      ? `<p class="cheatNote">${esc(rep.suite)} · ${esc(rep.build)} · ${esc(rep.date.slice(0, 16).replace('T', ' '))}${rep.stopped ? ` · stopped (${esc(rep.stopped)})` : ''}</p><ul class="perfRows">${rep.rows
-          .map((r) => `<li><b>${esc(r.label)}</b>: ${r.fps} fps · p50/p95/p99 ${r.frameP50}/${r.frameP95}/${r.frameP99} ms · ${r.over33} over 33 ms · ${r.top.map((x) => `${esc(x.stage)} ${x.ms}`).join(', ') || '–'}${r.endedEarly ? ` · <i>${esc(r.endedEarly)}</i>` : ''}</li>`)
+      ? `<p class="cheatNote">${esc(rep.suite)} · ${esc(rep.build)} · ${esc(rep.date.slice(0, 16).replace('T', ' '))}${rep.stopped ? ` · stopped (${esc(rep.stopped)})` : ''}</p>${rep.settle ? `<p class="cheatNote">${esc(settleText(rep.settle))}</p>` : ''}<ul class="perfRows">${rep.rows
+          .map((r) => `<li><b>${esc(r.label)}${r.again ? ' (again)' : ''}</b>: ${r.fps} fps · p50/p95/p99 ${r.frameP50}/${r.frameP95}/${r.frameP99} ms · ${r.over33} over 33 ms · ${r.top.map((x) => `${esc(x.stage)} ${x.ms}`).join(', ') || '–'}${r.endedEarly ? ` · <i>${esc(r.endedEarly)}</i>` : ''}${r.interrupted ? ` · <i>interrupted: ${esc(r.interrupted)}</i>` : ''}</li>`)
           .join('')}</ul>`
       : '<p class="cheatNote">No results yet.</p>';
     for (const b of doc.querySelectorAll('[data-perf="copy"], [data-perf="download"]')) b.disabled = !rep;
@@ -741,6 +818,7 @@
     const doc = root.document;
     const sel = doc.querySelector('#perfScene');
     if (!sel) return;
+    for (const type of BLOCKED) root.addEventListener(type, blockInput, { capture: true, passive: false });
     sel.innerHTML = SCENES.map((s) => `<option value="${s.id}">${esc(s.label)}</option>`).join('');
     const quick = doc.querySelector('[data-perf="quick"]');
     const full = doc.querySelector('[data-perf="full"]');
@@ -787,6 +865,8 @@
     start,
     stop,
     running,
+    interrupt,
+    hold,
     frameStart,
     frameEnd,
     battleDone,

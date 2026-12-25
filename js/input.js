@@ -653,6 +653,7 @@
     const coarse = root.matchMedia?.('(pointer: coarse)');
     const onHidden = () => {
       releaseAll();
+      if (CL.perf?.running()) return CL.perf.interrupt('the page was hidden'); // P16-00b: the scene runs again; the real save stays
       CL.ui.autoPause('page hidden');
       // Phones may close a hidden tab without warning: keep what happened on the map since the last
       // settlement. (A battle in progress isn't part of the save; it is fought again on return.)
@@ -666,8 +667,10 @@
     const checkOrientation = () => {
       const portrait = Boolean(coarse?.matches) && root.innerHeight > root.innerWidth;
       CL.ui.showRotatePrompt(portrait);
+      CL.perf?.hold(portrait); // P16-00b: a test waits, and runs its scene again
       if (portrait) {
         releaseAll();
+        if (CL.perf?.running()) return;
         CL.ui.autoPause('portrait orientation');
       }
     };

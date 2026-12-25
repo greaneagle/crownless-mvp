@@ -74,3 +74,42 @@ test('the older Debug measures still work: map drawing, map stress and the battl
   await waitMode(page, 'result', 30_000);
   expect(await game(page, (CL) => CL.game.result.practice.rows.map((r) => r.cap))).toEqual([40]);
 });
+
+test('P16-00b: a hidden page and stray taps during a test leave the save and the campaign alone', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  await toMap(page);
+  await openPerformance(page);
+  await game(page, (CL) => Object.assign(CL.perf.TIMES.quick, { warm: 0.5, seconds: 8 }));
+  const before = await game(page, (CL) => JSON.stringify(CL.campaign));
+  await page.locator('#perfScene').selectOption('map-travel-80');
+  await press(page, page.locator('[data-perf="one"]'));
+  await expect.poll(() => game(page, (CL) => CL.campaign.parties.length)).toBeGreaterThan(79);
+  const saved = await game(page, (CL) => localStorage.getItem(CL.save.KEY));
+  expect(JSON.parse(saved).day).toBe(JSON.parse(before).day);
+  // A tap on the map and on a button: nothing happens (a real pointer, not a script's click).
+  const box = await page.locator('#game').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.5);
+  const wait = await page.locator('#waitBtn').boundingBox();
+  await page.mouse.click(wait.x + wait.width / 2, wait.y + wait.height / 2);
+  expect(await game(page, (CL) => [CL.game.travel, CL.game.mode, CL.perf.running()])).toEqual([null, 'map', true]);
+  // The phone locks: the page is hidden, as the browser says it.
+  const hide = (on) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, on);
+  await hide(true);
+  expect(await game(page, (CL) => localStorage.getItem(CL.save.KEY))).toBe(saved);
+  await hide(false);
+  await expect(page.locator('#perfResults')).toContainText('interrupted: the page was hidden', { timeout: 40_000 });
+  const rep = await game(page, (CL) => CL.perf.last());
+  expect(rep.rows.map((r) => [r.id, r.interrupted])).toEqual([['map-travel-80', 'the page was hidden'], ['map-travel-80', null]]);
+  expect(await game(page, (CL) => JSON.stringify(CL.campaign))).toBe(before);
+  expect(await game(page, (CL) => localStorage.getItem(CL.save.KEY))).toBe(saved);
+  // Taps work again, and Escape ends a test.
+  await press(page, page.locator('[data-perf="one"]'));
+  await expect.poll(() => game(page, (CL) => CL.perf.running())).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => game(page, (CL) => [CL.perf.running(), CL.perf.last().stopped])).toEqual([false, 'stopped']);
+});

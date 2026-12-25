@@ -806,6 +806,11 @@
       CL.diag.log('info', 'Save skipped: the Art gallery is open');
       return false;
     }
+    // P16-00b: while a Debug test plays its own campaign (Performance, the map stress test), the real save is left alone.
+    if (CL.perf?.running() || CL.game?.mapStress) {
+      CL.diag.log('info', 'Save skipped: a Debug test is running');
+      return false;
+    }
     if (CL.save.stale) {
       CL.ui?.message?.('This game is open in another tab. Reload this page to carry on here.');
       return false;
@@ -839,7 +844,7 @@
    */
   function autosave() {
     const c = CL.campaign;
-    if (!c?.character) return false;
+    if (!c?.character || CL.perf?.running() || CL.game?.mapStress) return false; // P16-00b: a test's days are not the campaign's
     if (CL.save.lastSavedDay == null) CL.save.lastSavedDay = c.day;
     if (c.day - CL.save.lastSavedDay < AUTOSAVE_DAYS) return false;
     return write();
