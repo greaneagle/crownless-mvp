@@ -173,6 +173,11 @@ for (const figures of ['painted', 'original']) {
     });
     await open(page, { settings: { artFigures: figures } });
     await newGame(page);
+    // P16-08: the settlement's own screen asks for its people's faces as it opens: let those end first.
+    for (let n = -1; n !== asked.length; ) {
+      n = asked.length;
+      await page.waitForTimeout(500);
+    }
     asked.length = 0; // P14-08: the creator's preview paints the face it begins with (its vector records)
     await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
     await waitMode(page, 'town');

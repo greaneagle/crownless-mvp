@@ -292,6 +292,7 @@
     unknownIds,
     parse,
     importText,
+    resetTransient,
     hasPreImport,
     restorePreImport,
   };

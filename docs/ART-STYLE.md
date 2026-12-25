@@ -163,6 +163,10 @@ A new obstacle look is a branch in `obstacle()` and a name in the maps' comment 
 - **Life:** smoke from chimneys, banners, a child at the well, gulls over water, hens in the northern and salt towns. The light follows the campaign's hour (`nightOf`).
 - **To add a town:** lay out its footprints in the data as before. To give a building more character, add a `spec`.
 
+## The main menu (`js/art/menu.js`)
+
+One scene made of the kit's own pieces, painted once and kept (`G.cached`, pool `menu`). Its left third stays quiet and dark, for the menu. Only `life()` moves; add nothing there that costs much, since the menu's time is for loading.
+
 ## The world map (`js/art/worldmap.js`)
 
 `terrain(ctx, map, extent, k)` draws the land into the renderer's cached layer (one per zoom step): grass, fields, the sea, areas, forests, hills, waters and crossings, roads. The renderer still decides what shows, where and when, and draws the labels and badges; the module draws:
