@@ -5,7 +5,8 @@
 // docs/graphics-demo/p16/<label>/<profile>/ (git-ignored, as the graphics demo's).
 //   node scripts/p16-capture.js <label> [--scenes heads-40,mounted,...] [--profiles desktop,phone]
 //     --zoomed: a map scene is reached by zooming, frame by frame as the game does, then left at rest (P16-07)
-//     --places original: the map's older look; --root <dir>: another checkout's game (its parent, say)
+//     --places original, --figures original: the older looks; --root <dir>: another checkout's game (its parent, say)
+//     --off figures.keptHeads,map.smallTiles: with those of Debug → Performance's switches off (P16-T)
 //   node scripts/p16-capture.js --compare <labelA> <labelB>    pixel differences, scene by scene, and diff images
 const fs = require('node:fs');
 const path = require('node:path');
@@ -48,7 +49,7 @@ const SCENES = {
   'map-7-fells': { map: 7, at: [279, 12] },
 };
 
-async function shoot(browser, profile, label, names, { zoomed = false, places = null } = {}) {
+async function shoot(browser, profile, label, names, { zoomed = false, places = null, figures = null, off = [] } = {}) {
   const ctx = await browser.newContext(PROFILES[profile]);
   const page = await ctx.newPage();
   await page.addInitScript((settings) => {
@@ -66,7 +67,7 @@ async function shoot(browser, profile, label, names, { zoomed = false, places = 
       localStorage.clear();
       localStorage.setItem('crownless_settings', JSON.stringify(settings));
     }
-  }, places ? { ...SETTINGS, artSetting: places } : SETTINGS);
+  }, { ...SETTINGS, ...(places && { artSetting: places }), ...(figures && { artFigures: figures }) });
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   const mode = (m) => page.waitForFunction((x) => window.Crownless?.game?.mode === x, m, { timeout: 60_000 });
   await mode('title');
@@ -80,6 +81,12 @@ async function shoot(browser, profile, label, names, { zoomed = false, places = 
   await page.locator('#primaryBtn', { hasText: 'Leave' }).dispatchEvent('click'); // on the phone the Logs button covers it
   await mode('map');
   await page.waitForTimeout(1500);
+  const missing = await page.evaluate((ids) => {
+    const found = window.Crownless.perf.SWITCHES.filter((w) => ids.includes(w.id));
+    for (const w of found) w.set(false);
+    return ids.filter((id) => !found.some((w) => w.id === id));
+  }, off);
+  if (missing.length) throw new Error(`No such switch: ${missing.join(', ')}`);
   // Stop the main loop (it asks for its next frame each time) and freeze the clock for drawing.
   const snap = await page.evaluate(() => {
     window.requestAnimationFrame = () => 0;
@@ -269,7 +276,7 @@ async function main() {
     if (!label || label.startsWith('--')) throw new Error('Give a label: node scripts/p16-capture.js <label>');
     const names = opt('--scenes') ? opt('--scenes').split(',') : Object.keys(SCENES);
     const profiles = opt('--profiles') ? opt('--profiles').split(',') : Object.keys(PROFILES);
-    for (const p of profiles) await shoot(browser, p, label, names, { zoomed: args.includes('--zoomed'), places: opt('--places') });
+    for (const p of profiles) await shoot(browser, p, label, names, { zoomed: args.includes('--zoomed'), places: opt('--places'), figures: opt('--figures'), off: opt('--off')?.split(',') || [] });
   } finally {
     await browser.close();
     server.kill();

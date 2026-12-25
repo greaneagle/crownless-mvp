@@ -30,15 +30,27 @@ const openPortrait = (page) =>
       }),
   );
 
-test('the street, a battle and the map ask for no vector record', async ({ page }) => {
-  const seen = watch(page);
-  await open(page);
-  await newGame(page);
-  // UX-DOCK: the town's contact portraits load their records too; wait until they settle.
+/**
+ * UX-DOCK: the town's contact portraits load their records too; wait until they are all painted and nothing
+ * more is asked for. P16-T: a quiet moment alone is not enough: a record let go before its face is painted
+ * is asked for again.
+ */
+async function townFaces(page, seen) {
+  await page.waitForFunction(() => {
+    const faces = [...document.querySelectorAll('#stage img.contactPortrait')];
+    return faces.length > 0 && faces.every((f) => f.dataset.portrait === 'painted');
+  }, null, { timeout: 20_000 });
   for (let n = -1; n !== seen.records.length; ) {
     n = seen.records.length;
     await page.waitForTimeout(750);
   }
+}
+
+test('the street, a battle and the map ask for no vector record', async ({ page }) => {
+  const seen = watch(page);
+  await open(page);
+  await newGame(page);
+  await townFaces(page, seen);
   seen.records.length = 0; // P14-08: the creator's preview paints the face it begins with
   await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
   await waitMode(page, 'town');
@@ -59,11 +71,7 @@ test('a portrait fetches its records on its first open and reuses them on the se
   const seen = watch(page);
   await open(page);
   await newGame(page);
-  // UX-DOCK: the town's contact portraits load their records too; wait until they settle.
-  for (let n = -1; n !== seen.records.length; ) {
-    n = seen.records.length;
-    await page.waitForTimeout(750);
-  }
+  await townFaces(page, seen);
   seen.records.length = 0; // P14-08: the creator's preview paints the face it begins with
   const first = await openPortrait(page);
   expect(first.w).toBeGreaterThan(0);
