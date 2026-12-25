@@ -34,7 +34,7 @@
 
   // ---- Per battle ----
 
-  let battle = null; // { g, looks, track, dust, allySide, enemySide, last }
+  let battle = null; // { g, looks, track, dust, over, allySide, enemySide, last }
 
   /** The sides' colours: yours (your realm when sworn or serving, else your own banner) and the foe's. */
   function sides(g) {
@@ -53,7 +53,7 @@
   function state(g) {
     if (!battle || battle.g !== g || battle.id !== g.battleId || battle.map !== g.battleMap) {
       const roster = new Map((CL.campaign?.roster || []).map((s) => [s.id, s]));
-      battle = { g, id: g.battleId, map: g.battleMap, looks: new WeakMap(), roster, track: new WeakMap(), dust: [], last: performance.now(), ...sides(g) };
+      battle = { g, id: g.battleId, map: g.battleMap, looks: new WeakMap(), roster, track: new WeakMap(), dust: [], over: new Map(), last: performance.now(), ...sides(g) };
     }
     return battle;
   }
@@ -185,13 +185,15 @@
   /** Can this pose be a baked frame (nothing in it but standing or walking)? */
   const still = (P) => !P.atk && !P.guard && !P.hit && !(P.draw > 0.05) && !(P.shot > 0) && !P.broken && !P.stagger;
 
+  /** What a unit rides, if anything; and the pose of the rider on it (always in profile, as the horse). */
+  const horseOf = (u, L) => mounted(u) && (u.mount || L.mount);
+  const riderPose = (u, P) => ({ ...P, face: u.face === 'left' || u.face === 'right' ? u.face : P.hface, mounted: true });
+
   /** Draw a unit's body (figure, or horse and rider) at 0,0 in the current transform. */
   function body(ctx, u, L, P) {
-    const horse = mounted(u) && (u.mount || L.mount);
-    if (horse) {
-      const sideFace = u.face === 'left' || u.face === 'right' ? u.face : P.hface;
-      G.fig.horse(ctx, 0, 0, { ...horse, cloth: L.realm }, P, () => G.fig.figure(ctx, 0, 0, L, { ...P, face: sideFace, mounted: true }));
-    } else G.fig.figure(ctx, 0, 0, L, P);
+    const horse = horseOf(u, L);
+    if (horse) G.fig.horse(ctx, 0, 0, { ...horse, cloth: L.realm }, P, () => G.fig.figure(ctx, 0, 0, L, riderPose(u, P)));
+    else G.fig.figure(ctx, 0, 0, L, P);
   }
 
   /** The team ring under the feet: blue for yours, red for theirs, gold for the hero. */
@@ -202,6 +204,55 @@
     ctx.strokeStyle = hero ? TEAM.hero : TEAM[u.team] || TEAM.enemy;
     ellipse(ctx, 0, 0, cav ? 17 : 11, cav ? 6 : 4.2);
     ctx.stroke();
+  }
+
+  // The box a unit is baked in, from its feet, in figure units: [left, up, right, down].
+  const BOX = { foot: [20, 50, 20, 8], horse: [26, 62, 26, 8], fallen: [30, 18, 30, 12] };
+  const MUZZLE = 33; // how far a horse's head reaches, before it
+  const PLUME = 65; // and a rider's crest or plume, above it
+  const FALLEN_HEAD = 42; // how far a fallen fighter's head, or its plume, lies from the middle of the box
+  const WIDE = { crossbow: 22, arbalest: 22, longaxe: 22, spear: 22, lance: 22, pike: 22 }; // a held crossbow's arms, a long shaft's butt: to either side
+  const SPARE = { greataxe: 12, longaxe: 13 }; // round a weapon's tip: a broad axe head's, or 6
+  /**
+   * How much more than its BOX a pose needs on each side, so nothing is cut off: the horse's muzzle, a rider's
+   * crest, and a lance, spear, pike or long blade wherever this pose holds it. Only what is needed: a box for
+   * the longest thrust round every soldier would hold several times the pixels.
+   */
+  function reachOver(u, L, P, box) {
+    const horse = horseOf(u, L);
+    const Q = horse ? riderPose(u, P) : P;
+    const wide = WIDE[L.weapon] || 0;
+    const need = [wide, horse ? PLUME : 0, wide, 0];
+    if (horse) need[Q.face === 'left' ? 0 : 2] = MUZZLE;
+    const tip = G.fig.weaponTip(L, Q);
+    if (tip) {
+      const s = L.scale || 1;
+      const spare = SPARE[L.weapon] || 6;
+      [-tip.x, -tip.y, tip.x, tip.y].forEach((v, i) => {
+        need[i] = Math.max(need[i], v * s + spare);
+      });
+    }
+    return need.map((v, i) => Math.max(0, v - box[i]));
+  }
+
+  /**
+   * Draw a fighter's image with its feet at 0,0, baked on first use: `box` around the feet times `f`, and
+   * `over()` more on each side (both [left, up, right, down]). The extra is whole pixels of the image, so
+   * everything inside the box stays exactly where it was; worked out once for each image, not each frame.
+   */
+  function stamp(ctx, key, kq, box, f, over, paint) {
+    let extra = battle.over.get(key);
+    if (!extra) {
+      extra = over().map((v) => Math.ceil(v * f * kq));
+      battle.over.set(key, extra);
+    }
+    const [l, up, r, down] = extra;
+    const [w, h] = [(box[0] + box[2]) * f, (box[1] + box[3]) * f];
+    const [pw, ph] = [Math.ceil(w * kq), Math.ceil(h * kq)];
+    const [nw, nh] = [pw + l + r, ph + up + down];
+    const img = G.cached(key, kq, (nw - 0.01) / kq, (nh - 0.01) / kq, box[0] * f + l / kq, box[1] * f + up / kq, paint, BAKE_MAX, 'battle');
+    const [sx, sy] = [w / pw, h / ph];
+    ctx.drawImage(img, -box[0] * f - l * sx, -box[1] * f - up * sy, nw * sx, nh * sy);
   }
 
   /**
@@ -219,13 +270,12 @@
     const pose = act ? `${P.atk ? `${P.atk.phase}${q(P.atk.k)}` : ''}${P.guard ? 'g' : ''}${P.draw > 0.05 ? `d${q(P.draw)}` : ''}${P.shot > 0 ? 's' : ''}${P.broken ? 'b' : ''}` : '';
     const key = `u:${battle.art || 'o'}|${L.key}|${face}|${step}|${u.team}|${pose}|${kq}`; // P14-03: the style first
     const Qa = act ? { atk: P.atk ? { phase: P.atk.phase, k: (q(P.atk.k) + 0.5) / ACT_FRAMES } : null, guard: P.guard, draw: P.draw > 0.05 ? (q(P.draw) + 0.5) / ACT_FRAMES : 0, shot: P.shot > 0 ? 0.6 : 0, broken: P.broken, press: 0, stagger: 0 } : {};
-    const [w, h, ox, oy] = cav ? [52, 70, 26, 62] : [40, 58, 20, 50];
-    const img = G.cached(key, kq, w * FIG, h * FIG, ox * FIG, oy * FIG, (c) => {
+    const posed = () => ({ ...P, ...Qa, hit: 0, reduced: true, t: 0, move: step >= 0 ? 1 : 0, walk: step >= 0 ? ((step + 0.5) * Math.PI * 2) / WALK_FRAMES : 0, scale: FIG });
+    const box = cav ? BOX.horse : BOX.foot;
+    stamp(ctx, key, kq, box, FIG, () => reachOver(u, L, posed(), box), (c) => {
       ring(c, u);
-      const Q = { ...P, ...Qa, hit: 0, reduced: true, t: 0, move: step >= 0 ? 1 : 0, walk: step >= 0 ? ((step + 0.5) * Math.PI * 2) / WALK_FRAMES : 0, scale: FIG };
-      body(c, u, L, Q);
-    }, BAKE_MAX, 'battle');
-    ctx.drawImage(img, -ox * FIG, -oy * FIG, w * FIG, h * FIG);
+      body(c, u, L, posed());
+    });
     if (P.hit > 0 && !P.reduced) {
       ctx.globalAlpha = 0.45 * P.hit;
       ctx.fillStyle = '#fff6e6';
@@ -416,16 +466,33 @@
     }
   }
 
+  /** `reachOver` for the fallen, lying to `dir` (js/art/figures.js `fallen`): the head, and the weapon beside it. */
+  function fallenOver(L, dir) {
+    const s = L.scale || 1;
+    const wide = WIDE[L.weapon] || 0;
+    const need = [0, 0, 0, 0];
+    const [ahead, beside] = dir < 0 ? [0, 1] : [2, 3];
+    need[ahead] = FALLEN_HEAD;
+    need[beside] = wide - 2 * dir;
+    const tip = G.fig.weaponTip(L, { face: 'right' });
+    if (tip) {
+      const spare = SPARE[L.weapon] || 6;
+      need[ahead] = Math.max(need[ahead], -tip.y * s - 6 + spare);
+      need[beside] = Math.max(need[beside], tip.x * s - 2 * dir + spare);
+    }
+    return need.map((v, i) => Math.max(0, v - BOX.fallen[i]));
+  }
+
   /** A fallen unit: lying still and faded (no blood), baked once per look and side it fell to. */
   function fallen(ctx, u, alpha, k) {
     const L = lookOf(battle, u);
     const dir = u.face === 'left' ? -1 : 1;
     const kq = Math.round(k * 10) / 10;
     const art = battle.art ? { art: battle.art, role: L.paintedRole } : null;
-    const img = G.cached(`f:${battle.art || 'o'}|${L.key}|${dir}|${kq}`, kq, 60, 30, 30, 18, (c) => G.fig.fallen(c, 0, 0, L, 1, dir, art), BAKE_MAX, 'battle');
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.drawImage(img, u.x - 30, u.y + 4 - 18, 60, 30);
+    ctx.translate(u.x, u.y + 4);
+    stamp(ctx, `f:${battle.art || 'o'}|${L.key}|${dir}|${kq}`, kq, BOX.fallen, 1, () => fallenOver(L, dir), (c) => G.fig.fallen(c, 0, 0, L, 1, dir, art));
     ctx.restore();
   }
 
