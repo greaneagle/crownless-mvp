@@ -1,0 +1,217 @@
+{
+ "recorded": "P16-04, from the code before it (9.5.0), scripts/p16-trace.js --write-more",
+ "dts": [
+  0.016666666666666666,
+  0.03333333333333333,
+  0.006944444444444444,
+  0.02,
+  0.05
+ ],
+ "every": 60,
+ "scenarios": {
+  "cavalry-100": {
+   "frames": 900,
+   "digest": "da4f4c7b92749600910f1145f23c7c924740d9aafa0f26b4a91a34020c50f5c9",
+   "checkpoints": [
+    "2c677fb35a04942a",
+    "bf55f58e97f9acfe",
+    "0e50cab7647c2abe",
+    "3a86895e9db55449",
+    "12fa4e2e609aabeb",
+    "795a4f2006aecc4d",
+    "91816ed0cce4b192",
+    "320b6a6c23019fda",
+    "6d208766bcfb2409",
+    "d4e860090b97898e",
+    "62bdca518427d3dd",
+    "a5b5bd25bea6532c",
+    "52061b1a9d5cc28e",
+    "2d5013e0cfd9a3fd",
+    "da4f4c7b92749600"
+   ],
+   "summary": {
+    "mode": "battle",
+    "kills": 50,
+    "allies": 47,
+    "enemies": 49,
+    "fallen": 97,
+    "arrows": 0,
+    "rngCalls": 6638
+   }
+  },
+  "squares-80": {
+   "frames": 1500,
+   "digest": "767afe08197996b6b1a0cd329a2d1241892501c0e1f3beb74932a1c952777f77",
+   "checkpoints": [
+    "523f3ad47ecedff6",
+    "c6cd66381fa5d834",
+    "1eb9fbbd7304b0bc",
+    "714d2eb44e8a5d9b",
+    "6d688550f4b19397",
+    "2ccf2eca151d7b22",
+    "c3a284384dd6773d",
+    "7aea94f975f38c3a",
+    "5e0e8445841fe734",
+    "9db045c2a3d573c4",
+    "2903782f3561b4a3",
+    "3e64336e5cf70de7",
+    "238f234fb3f13d9b",
+    "59e4de51d8cc76fa",
+    "e9cffdad16bcca9e",
+    "61ab08d5e521b1bf",
+    "7a061e68697f6ab5",
+    "c630d70684e16cde",
+    "f82d91695bb9904a",
+    "87d097885130c46d",
+    "8c6be510c4028a1a",
+    "90bdfdb44f9b0f47",
+    "106822d7ba8d0495",
+    "b4cb5ca47706618b",
+    "767afe08197996b6"
+   ],
+   "summary": {
+    "mode": "battle",
+    "kills": 42,
+    "allies": 37,
+    "enemies": 39,
+    "fallen": 71,
+    "arrows": 0,
+    "rngCalls": 7833
+   }
+  },
+  "escort-60": {
+   "frames": 1200,
+   "digest": "fecfb155191b6b240582d6801f9a757acb1ca4f0526e45de19c17f1a43143a66",
+   "checkpoints": [
+    "09b473405bfea261",
+    "419ce53692438230",
+    "eb5ff1abc5b04ca8",
+    "c682ea7fc2c877a4",
+    "30a979265328daf5",
+    "69c792a8bb5cbbc1",
+    "c9e1176bc94838b3",
+    "dce7a967cdcae201",
+    "b6048ab716383e0c",
+    "fc7f4faf201f6f0f",
+    "e4148cdd8e900198",
+    "1c086a9a73c60f57",
+    "f997de68f959a454",
+    "28f649f1a5683c07",
+    "4aaaab267d22f6f8",
+    "2da6675c714fcfd6",
+    "cf9b1764db27a4ba",
+    "8c50c973b8c2bdb6",
+    "d4960afec5df1523",
+    "fecfb155191b6b24"
+   ],
+   "summary": {
+    "mode": "battle",
+    "kills": 33,
+    "allies": 28,
+    "enemies": 28,
+    "fallen": 60,
+    "arrows": 12,
+    "rngCalls": 5519
+   }
+  },
+  "small-land-40": {
+   "frames": 1200,
+   "digest": "33e0c33bb3929b7ffd517358ecb850437013d72622e123ccf4a28dddced522c4",
+   "checkpoints": [
+    "d07599c02aa5a866",
+    "fe22ab41e9342262",
+    "0c0927231c561e93",
+    "e153f7e2b49b3cd2",
+    "d138c8b8f92427a0",
+    "fa11924373f7e7e2",
+    "2bd8bc4d8596407b",
+    "40aff439837b7d83",
+    "54ad300e89ec4c00",
+    "12128e27090e96bd",
+    "3c429855b60a602a",
+    "4e23c0de7e49dd44",
+    "df300bb6b4d1466f",
+    "f26c0e2622fdc5ce",
+    "65664a9248f49bcc",
+    "60e0daf71b165204",
+    "447a0a4ac9decff1",
+    "2ef4f1d6379526bf",
+    "1f56268ac3cc9c4e",
+    "33e0c33bb3929b7f"
+   ],
+   "summary": {
+    "mode": "battle",
+    "kills": 32,
+    "allies": 18,
+    "enemies": 20,
+    "fallen": 59,
+    "arrows": 6,
+    "rngCalls": 5332
+   }
+  },
+  "hero-60": {
+   "frames": 1200,
+   "digest": "90e610ad75af30878e47c45807ad1abc9561e8259da60d5a6e3a43b2ae18f5e9",
+   "checkpoints": [
+    "a09deff8eaf8f021",
+    "6f1cddbb177d34eb",
+    "fd8a9b7dd2f04b79",
+    "e86ba3328ba5e341",
+    "8ddea8c6d789052d",
+    "de05fd0d29238b38",
+    "af568b510e49fdc2",
+    "c1870bff7f81647e",
+    "69d1edad769419fe",
+    "6b1c0d12058873af",
+    "7cfcbeedebb3012b",
+    "3800f217f76e0e12",
+    "c5d7eba9b461d389",
+    "3b14d1555d1927da",
+    "993ef7d00b1572e8",
+    "80c54d92c3fa322a",
+    "c4305e50dfbc69a3",
+    "fd95a7b02190733e",
+    "47f9d778ebb4ca7d",
+    "90e610ad75af3087"
+   ],
+   "summary": {
+    "mode": "battle",
+    "kills": 8,
+    "allies": 28,
+    "enemies": 28,
+    "fallen": 21,
+    "arrows": 1,
+    "rngCalls": 4741
+   }
+  },
+  "siege-play-40": {
+   "frames": 860,
+   "digest": "73ea50758474522421ce003ee568a96ce4d59067197b3dcf4c7ac91f0a3c6c65",
+   "checkpoints": [
+    "44d0fdb28a6d342b",
+    "650915196ab9e09a",
+    "e60c32a9faf19f72",
+    "e60acabbb506b5f0",
+    "3fbeae31b032be68",
+    "b477d4640adc8496",
+    "29268154bec3b360",
+    "12d7e6ee29fba4f4",
+    "a776138c7adf80a2",
+    "23a1d721e477b9ea",
+    "c591d10789ba056a",
+    "514ae60e3919ceda",
+    "a693fd51057442fa",
+    "d3e6a2aac261ca91"
+   ],
+   "summary": {
+    "mode": "result",
+    "kills": 6,
+    "allies": 0,
+    "enemies": 14,
+    "fallen": 26,
+    "arrows": 4,
+    "rngCalls": 2895
+   }
+  }
+ }
+}
