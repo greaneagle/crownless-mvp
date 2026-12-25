@@ -1,3 +1,11 @@
+## v9.3.0 — The world map with many parties (P16-03) · 2026-12-25
+
+### Changed
+- **The world map runs faster**, most of all with many parties about. What you see, who sees you, and what every party does are exactly the same.
+### Under the hood
+- Sight is worked out once a step and once a frame, not once a party. Party searches use number keys and check the distance first.
+- `scripts/p16-map-trace.js` and `tests/fixtures/p16/map-trace.json`: thirty recorded days of the world map, which every later change must live again exactly.
+
 ## v9.2.5 — Trustworthy phone runs (P16-00b) · 2026-12-25
 
 ### Fixed

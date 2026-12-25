@@ -85,10 +85,10 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 | P16-00b | Trustworthy phone runs; the save protected during tests | S | P16-00 | Done (9.2.5) |
 | P16-01 | Byte-aware graphics caches | M | P16-02, P16-06 | Ready after dependencies |
 | P16-02 | Live figures: less repeated work, then the head cache | M–L | P16-00b | Ready |
-| P16-03 | Sight once a pass, and the party simulation | M | P16-00b | Ready |
+| P16-03 | Sight once a pass, and the party simulation | M | P16-00b | Done (9.3.0) |
 | P16-04 | Separation, then exact spatial queries for combat AI | L | P16-00b | Ready |
 | P16-05 | Static battlefield ground and paths | M–L | P16-01 | Held: only if ground leads after the rest |
-| P16-06 | The world map: first open and tiles | L | P16-03 | Ready after dependencies |
+| P16-06 | The world map: first open and tiles | L | P16-03 | Ready |
 | P16-T | Integrated speed and equivalence | M | P16-00b to P16-04, P16-06 (P16-05 if done) | Ready after dependencies |
 
 **Order, set by the phone reports (D-P16g, D-P16h): 00b → 03 → 06 → 02 → 04 → 01 → T; 05 held.**
@@ -253,7 +253,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/sight.js`, the map drawing call sites in `js/render.js`, limited sight-related callers in `js/parties.js`/`world.js`/`scout.js` only if sharing a stable pass; tests above. P16-01 owns render.js lifecycle/cache edits; if it edits the same file, serialize. Do not alter world movement or story.
 
-**Done (branch `claude/p16-03-sight-pass`).**
+**Done (9.3.0).**
 - **`CL.sight.view(c, day)`** is one pass's sight: the numbers, the sources and the ground under each are read once, and `sees(p)` answers as before, to the bit. It is made for one simulation step (the look and the scout's warning) or one drawn frame (fog, parties, edge arrows) or one tap, and never kept. Standalone calls make a fresh one.
 - **Ground only when it matters:** a party's ground is read only where the forest decides. A party looking for you is first ruled out by distance.
 - **Simulation:** grid cells have number keys, the kingdom check builds no lists, and the distance is checked before the list searches. Order, steps, dice and choices are unchanged.

@@ -297,7 +297,7 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
    - ✅ (9.2.5) P16-00b Trustworthy phone runs, the save protected during tests
    - ⬜ P16-01 Byte-aware graphics caches
    - ⬜ P16-02 Live figures: less repeated work, then the head cache
-   - ⬜ P16-03 Sight once a pass, and the party simulation
+   - ✅ (9.3.0) P16-03 Sight once a pass, and the party simulation
    - ⬜ P16-04 Separation, then exact spatial combat queries
    - ⬜ P16-05 Static battlefield rendering at the same detail (held: ground is a small share on the phones)
    - ⬜ P16-06 The world map: first open and tiles, settlement bodies

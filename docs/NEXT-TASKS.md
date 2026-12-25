@@ -7383,10 +7383,10 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | P16-00b | S | P16-00 | Done (9.2.5) |
 | P16-01 | M | P16-02, P16-06 | After Needs |
 | P16-02 | M–L | P16-00b | Ready |
-| P16-03 | M | P16-00b | Ready |
+| P16-03 | M | P16-00b | Done (9.3.0) |
 | P16-04 | L | P16-00b | Ready |
 | P16-05 | M–L | P16-01 | Held |
-| P16-06 | L | P16-03 | After Needs |
+| P16-06 | L | P16-03 | Ready |
 | P16-T | M | P16-00b to P16-04, P16-06 | After Needs |
 
 ### P16-00 · Phone diagnostics: find where the time goes (M–L)
@@ -7402,7 +7402,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 **Brief.** First keep every authored path parsed and find shades without text keys, with exactly the same canvas calls. Then cache identical V02 head art in live figures, preserving transforms, fit, facing, eye blink, talk, gear and every dynamic state. Use a pool of its own; direct fallback for unsafe cases. Compare frozen direct/cached images and dense small/mounted fight frames. **Done:** not started.
 
 ### P16-03 · Sight once a pass, and the party simulation (M)
-**Brief.** Build sight sources/rules/modifiers once per stable pass; preserve exact player/NPC sight, memories, terrain, quest and army exceptions and fog picture; no stale context. The drawing shares the pass. Then remove repeated work from the party simulation, proved by an exact 30-day trace. Test against the full reference and measure crowded map scenarios. **Done:** not started.
+**Brief.** Build sight sources/rules/modifiers once per stable pass; preserve exact player/NPC sight, memories, terrain, quest and army exceptions and fog picture; no stale context. The drawing shares the pass. Then remove repeated work from the party simulation, proved by an exact 30-day trace. Test against the full reference and measure crowded map scenarios. **Done:** 9.3.0.
 
 ### P16-04 · Separation, then exact spatial queries for combat AI (L)
 **Brief.** First separation with number keys, in the same order and with the same arithmetic. Then remove duplicate allocations and use conservative spatial queries with ordered, live candidates, exact rules and preserved RNG. No slower AI ticks, stale grid, changed target or hit order. Pass differential tests and unchanged frame-by-frame golden traces. **Done:** not started.

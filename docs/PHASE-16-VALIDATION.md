@@ -152,13 +152,23 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - Exact gameplay/golden checks:
 - Tests, failures, open items and pending owner checks:
 
-### P16-03 — Sight context (not run)
+### P16-03 — Sight once a pass, and the party simulation (9.3.0, 2026-12-25)
 
-- Sight source/rule/terrain call counts and stable context lifetime:
-- Direct vs shared-context shown/seenAt and NPC detection equality:
-- Map idle/travel, party counts, holdings/army/patrol, pan/zoom and stress measurements:
-- Fog/marker screenshots:
-- Tests, failures, open items and pending owner checks:
+- Thirty days at 10, 80 and 200 parties: identical to the recording made before the change.
+- Frozen captures of the map at fit, 2.4× and 7×, desktop and phone: identical.
+- `scripts/phone-suite.js --profiles phone4x` against `main` 9.2.5, two runs each, one after the other (headless, comparative only):
+
+| Scene | Measure | Before | After |
+|---|---|---|---|
+| Map at fit | fps | 21.9, 21.6 | 26.6, 27.4 |
+| Map at fit | parties, ms a frame | 10.5, 10.5 | 1.0, about 1 |
+| 200 parties at Fast | simulation, ms a frame | 70.5, 73.6 | 10.6, 14.9 |
+| 200 parties at Fast | fps | 4.9, 4.4 | 13, 10.6 |
+| 80 parties at Fast | fps | 0.6, 0.7 | 0.7, 0.7 (tile painting fills it: P16-06) |
+
+- `npm test`: 1,422 tests; three failed at first, because the new recording held the build number of the save. The number is left out now, the recording was made again from `main`'s old code, and the three pass.
+- `npm run lint`: the 2 old warnings only; types clean.
+- Browser, desktop and phone: sight, scout, world-map, map-camera, lords, detachments, realm and perf-suite: 70 passed, 2 skipped.
 
 ### P16-04 — Exact combat spatial queries (not run)
 
