@@ -586,7 +586,7 @@ Decisions marked **blocking** must be made before the named task starts. The oth
 | **D-P16g** | Phone results first | **Owner, 2026-12-23: decided.** P16-00 adds simple Debug tests the owner runs on the phone, with results to copy and send; where phone and headless numbers disagree, the phone wins; every optimization adds a session-only A/B switch for the phone comparison; the phone report sets the order of P16-01 to P16-06. | P16-00–06, P16-T |
 | **D-P16h** | Smooth on a flagship and an entry-level phone | **Owner, 2026-12-24, with two phone reports:** the game should run smoothly on both, without losing quality or simulation; work out where and how, and adapt Phase 16. The order and scope changes are the agent's, from the reports and a profile: map sight first, then the map's first open and tiles, live figures (bodies too), separation and AI, memory last, field ground held; a worker allowed for the map's painting only. | P16-00b–06, P16-T |
 | **D-P16i** | A smoother start and zoom | **Owner, 2026-12-25: decided.** Zooming the map must not stutter; one clean main menu instead of two; a loading screen that prepares the map and most faces. The details in the plan are the agent's. | P16-07–09 |
-| **D-P16j** | Soft while zooming | **Open: the owner's to decide.** May the map look slightly soft for a moment while it is zoomed, then sharpen? The agent recommends yes. | P16-07 |
+| **D-P16j** | Soft while zooming | **Owner, 2026-12-25: yes.** The map may look slightly soft for a moment while it is zoomed, then sharpens; at rest it is exactly as today. | P16-07 |
 
 ### D-P8b and D-P8c in full (owner, 2026-11-20: the defaults, accepted)
 

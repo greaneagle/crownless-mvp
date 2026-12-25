@@ -7387,7 +7387,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | P16-04 | L | P16-00b | Done (9.6.0) |
 | P16-05 | M–L | P16-01 | Held |
 | P16-06 | L | P16-03 | Done (9.4.0) |
-| P16-07 | M | P16-01, P16-06 | Ready (step 3 waits for D-P16j) |
+| P16-07 | M | P16-01, P16-06 | Ready |
 | P16-08 | M | none | Ready |
 | P16-09 | M–L | P16-07, P16-08 | After Needs |
 | P16-T | M | P16-00b to P16-04, P16-06 to P16-09 | After Needs |
@@ -7417,7 +7417,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 **Brief.** The same landscape and tile pixels for less work (bounding boxes, row noise, marks sorted by square), built ahead while menus are up, tiles painted ahead of the camera, then split or painted in a worker if still needed, a tile cache that holds the view and one ring at every zoom, and cached static settlement and site bodies. Same picture by frozen captures; A/B switch for the phone. **Done:** 9.4.0.
 
 ### P16-07 · Smooth map zoom, and painting ahead at the screen's own rate (M)
-**Brief.** Add zoom scenes to Debug → Performance, give tiles painted ahead only the time a 60, 90 or 120 Hz screen leaves, never paint a whole view of tiles or small pictures in one frame of a zoom, and prepare the next zoom step at rest. The settled picture is unchanged. Softness while zooming needs the owner's yes (D-P16j). **Done:** not started.
+**Brief.** Add zoom scenes to Debug → Performance, give tiles painted ahead only the time a 60, 90 or 120 Hz screen leaves, never paint a whole view of tiles or small pictures in one frame of a zoom, and prepare the next zoom step at rest. The settled picture is unchanged. The map may be slightly soft while zooming (D-P16j, the owner's yes). **Done:** not started.
 
 ### P16-08 · One clean main menu (M)
 **Brief.** Remove the old "Prepare Party" page that shows while the scripts load. One main menu on its own drawn background: Continue, New game, Load game, Settings, How to play; and a way back to it. No save change. **Done:** not started.
