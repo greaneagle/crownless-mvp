@@ -179,12 +179,24 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - `npm run lint`: the 2 old warnings only; types clean.
 - Browser, desktop and phone: sight, scout, world-map, map-camera, lords, detachments, realm and perf-suite: 70 passed, 2 skipped.
 
-### P16-04 — Exact combat spatial queries (not run)
+### P16-04 — Separation, then exact spatial queries for combat AI (9.6.0, 2026-12-25)
 
-- Allocation-only vs indexed search, chosen thresholds and full-scan fallback:
-- Query/index costs, candidate counts, sim and frame p95:
-- Golden digests, exact state/input/dt/RNG trace and differential oracle results:
-- Tests, failures, open items and pending owner checks:
+- Ten recorded battles, frame by frame: identical. The six new ones were recorded from 9.5.0's code before anything changed.
+- Sixty more random battles (20 to 200 fighters, foot, archers, horse, sieges, wagons, five formations, four land fields, even and uneven frames, with and without a fighting hero), 9.5.0 against this branch: 41,954 frames, 2,909 fallen, all identical, the dice included.
+- `tests/combat-spatial.test.js`: the plain versions written out and run beside the new ones, on random crowds, exact edges and shared spots, and in the middle of live battles.
+- `scripts/phone-suite.js --profiles phone4x`, 7 seconds a scene, against 9.5.0, two runs each, alternating (headless, comparative only):
+
+| Scene | Simulation, ms a frame, before | After | fps before | fps after |
+|---|---|---|---|---|
+| Battle 40, open field | 2.24, 2.21 | 1.31, 1.47 | 33, 32.4 | 34.4, 32.7 |
+| Battle 100, archers | 3.8, 4.32 | 1.93, 2 | 37.1, 32 | 40, 38.3 |
+| Battle 200, open field | 6.73, 8.02 | 3.65, 4.45 | 24.5, 20.4 | 27, 24.1 |
+| Siege 60 | 2.56, 3.2 | 1.46, 1.76 | 34.2, 28.7 | 35.2, 32 |
+
+- `npm test`'s files, run in two groups: 1,445 of 1,445; `npm run lint`: the 2 old warnings only, types clean.
+- Browser, desktop and phone: battle, battle-size, battle-share, battle-zoom, mounted, archery, assault, divisions and tourney: 63 passed, 2 skipped, 3 failed. The three (`archery.spec.js:63`, `battle-size.spec.js:37` and `:62`, desktop) wait on the clock and failed with many tests running at once; one at a time they pass, here and on `main`.
+- `tests/slow/battle-extras.test.js` fails ("the shield wall stands up to crossbows (0% vs 0%)"). It fails with the same message on `main` 9.5.0. Noted, not fixed.
+- Not run: `tests/slow/battle-parity.test.js` (26 to 45 minutes, needs the owner's yes). It compares win rates; the exact battles above are the stronger check.
 
 ### P16-06 — The world map: first open and tiles (9.4.0, 2026-12-25)
 

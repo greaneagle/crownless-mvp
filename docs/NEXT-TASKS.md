@@ -7384,7 +7384,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | P16-01 | M | P16-02, P16-06 | Ready |
 | P16-02 | M–L | P16-00b | Done (9.5.0) |
 | P16-03 | M | P16-00b | Done (9.3.0) |
-| P16-04 | L | P16-00b | Ready |
+| P16-04 | L | P16-00b | Done (9.6.0) |
 | P16-05 | M–L | P16-01 | Held |
 | P16-06 | L | P16-03 | Done (9.4.0) |
 | P16-T | M | P16-00b to P16-04, P16-06 | After Needs |
@@ -7405,7 +7405,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 **Brief.** Build sight sources/rules/modifiers once per stable pass; preserve exact player/NPC sight, memories, terrain, quest and army exceptions and fog picture; no stale context. The drawing shares the pass. Then remove repeated work from the party simulation, proved by an exact 30-day trace. Test against the full reference and measure crowded map scenarios. **Done:** 9.3.0.
 
 ### P16-04 · Separation, then exact spatial queries for combat AI (L)
-**Brief.** First separation with number keys, in the same order and with the same arithmetic. Then remove duplicate allocations and use conservative spatial queries with ordered, live candidates, exact rules and preserved RNG. No slower AI ticks, stale grid, changed target or hit order. Pass differential tests and unchanged frame-by-frame golden traces. **Done:** not started.
+**Brief.** First separation with number keys, in the same order and with the same arithmetic. Then remove duplicate allocations and use conservative spatial queries with ordered, live candidates, exact rules and preserved RNG. No slower AI ticks, stale grid, changed target or hit order. Pass differential tests and unchanged frame-by-frame golden traces. **Done:** 9.6.0.
 
 ### P16-05 · Static battlefield ground and paths (M–L)
 **Held:** ground takes 0.2–1.4 ms on the phones; start only if it leads after the rest. **Brief.** Measure exact static geometry and raster cache alternatives against direct ground painting, preserve all detail, current, depth order, field geometry, resolution and tile edges. Do not enable a disputed slower backend on headless-only evidence. **Done:** not started.

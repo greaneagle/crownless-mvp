@@ -1,3 +1,11 @@
+## v9.6.0 — Faster big battles and sieges (P16-04) · 2026-12-25
+
+### Changed
+- **Big battles and sieges run faster.** Every fighter moves, chooses and strikes exactly as before.
+### Under the hood
+- Keeping fighters apart takes about a third of the time it did, and walls are checked with far less work.
+- `scripts/p16-trace.js` has six more recorded battles (`tests/fixtures/p16/combat-trace.json`): horse, changing formations, the wagon's escort, a Small land field, a hero who fights, a siege.
+
 ## v9.5.0 — Smoother battles and towns (P16-02) · 2026-12-25
 
 ### Changed

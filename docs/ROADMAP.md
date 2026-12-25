@@ -298,7 +298,7 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
    - ⬜ P16-01 Byte-aware graphics caches
    - ✅ (9.5.0) P16-02 Live figures: less repeated work, then the head cache
    - ✅ (9.3.0) P16-03 Sight once a pass, and the party simulation
-   - ⬜ P16-04 Separation, then exact spatial combat queries
+   - ✅ (9.6.0) P16-04 Separation, then exact spatial combat queries
    - ⬜ P16-05 Static battlefield rendering at the same detail (held: ground is a small share on the phones)
    - ✅ (9.4.0) P16-06 The world map: first open and tiles, settlement bodies
    - ⬜ P16-T Integrated frame-time, memory, picture and gameplay acceptance
