@@ -1,0 +1,1306 @@
+# Crownless — Phase 17 plan, the first hour
+
+_Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after the playtest review of the same day ([PLAYTEST-REVIEW-2026-12-25.md](PLAYTEST-REVIEW-2026-12-25.md)). This is a specification: no code, data, tests or versions were changed for it. "PT-05" and the like are the review's issue numbers. File and line numbers are those of 9.10.2; find the function by name if a line has moved._
+
+**In short.** A new player should understand who needs help, where to go, how to fight and what this world is, by doing it and not by reading cards. Part A does that and comes first. Parts B to E hold a task for every other issue the review found.
+
+| Part | Tasks | What it is for |
+|---|---|---|
+| **A. The first hour** | P17-00 to P17-17 | A first quest that guides you into the game and the world, and can be skipped. Milestone **M11** |
+| **B. Battles worth fighting** | P17-18 to P17-21 | Sieges that can be won, honest odds, difficulty, sound |
+| **C. Screens and controls** | P17-22 to P17-26 | Desktop and phone layouts, rebinding, gamepad, polish |
+| **D. The long game** | P17-27 to P17-30 | Land worth owning, realm screens, an ending, ambitions |
+| **E. Ready for other people** | P17-31 to P17-36 | Downloads, offline play, credits, saves, browsers, watched plays |
+| **Acceptance** | P17-T | Everything together. Milestone **M12** |
+
+---
+
+## 1. The first hour today
+
+### What a new player meets
+
+| Step | Today | What goes wrong |
+|---|---|---|
+| Creation | One long page: kingdom, name, look, origin, strengths. *Begin* is always active | No recommended first choice. Nothing says what the origins mean for play |
+| Arrival | The village **menu**: a panel of buttons. Only the eight capitals and free cities can be walked (`data/town_hubs.js`) | The first thing the game shows is a list, not a place. Moving is first tried in a real fight |
+| The ask | A card says to talk to the quest giver. She explains, and you choose | Good writing, but one long speech. She is labelled "Traveller" in her own village, and two replies do the same thing |
+| Hiring | A card: "Enlist men" | It covers the *Recruit soldiers* button (PT-04). With the witness, the Farmhand already has three men and is still offered money for more |
+| The map | A card, and a mark on the hideout | On a phone the mark is under the status text or the bottom bar in two of six kingdoms, and five pixels above the bar in a third (PT-03) |
+| The first fight | Two robbers, in a tournament ring called "In the lists." | About five seconds of contact. Four lessons pass; none is practised (PT-02). Only the first card pauses the game (PT-01) |
+| After it | The driver hands over a sealed letter | The best line of the scene plays behind the Victory window |
+| Then | One map mark for the letter | **The guide stops.** Work, food, gear, normal hiring, Simulate, map speed, orders, ranks and the war are left to 30 hint cards and 22 help topics |
+
+### Why it feels unguided
+
+1. **It tells and does not wait.** Cards describe an action. Nothing checks that you did it, except the hiring step.
+2. **The cards fight the screen.** They cover the button, the place or the fighter they are about.
+3. **There is no visible list.** You see one instruction at a time and never how far along you are.
+4. **It never explains the world.** Who rules here, who is at war, and why a letter matters come late or not at all.
+5. **It ends too soon.** It teaches the rescue, not the life of a captain.
+6. **It cannot be refused.** *Skip the opening* is shown only on a device that has finished it once (D-P13i).
+
+### The code it starts from
+
+| Area | Start at | Note |
+|---|---|---|
+| The three first quests | `data/quests.js` q0 (line 25), q1, q2 | Stages with `guide`, `hold`, `mark`, `route`, `volunteers`, `scene`, `band.tutorial`, `skip`, `skipKeeps` |
+| The people of each opening | `data/factions.js` `story.opening` | Giver, witness, driver and hideout for all six kingdoms already exist |
+| Their words | `data/dialogue.js` `opening_giver`, `opening_driver`, `story_elder` | Origin lines are conditions inside each node |
+| Running it | `js/story.js` `opening`, `skipQuest`, `guide`, `hold`, `route` | `plain` is the bots' start and must keep working |
+| Cards and prompts | `js/tips.js` (`steps` at 203–260), `data/help.js` `C.tips`, `js/ui.js` `showTip`, `pointGuide`; `style.css` 259–266 | The card has one fixed place for each screen, whatever is under it |
+| The map camera | `js/mapview.js` `centre`, `follow`, `openingView`, `atOpening`, `edgeMarker` | Works on the whole 960×540 canvas and knows nothing about panels |
+| Practice bouts | `js/training.js` `practice`, `data/training.js` | Bouts, a range and a riding course already run on the battle engine, in towns |
+
+---
+
+## 2. Decisions
+
+### 2.1 Settled, and the agent's defaults
+
+| ID | Decision | Whose |
+|---|---|---|
+| **D-P17a** | Phase 17 is about the first hour, with a task for every issue of the review. **The game's name is left as it is for now, so it has no task.** This step is planning only: nothing is fixed yet | **Owner, 2026-12-25** |
+| **D-P17b** | The first quest must be more intuitive and guide the player into the game and the world. It must have a way to skip | **Owner, 2026-12-25** |
+| D-P17c | The skip is offered to **everyone**, at creation and at any point of the opening. This replaces D-P13i, where only a device that had finished the opening was offered it | Agent's reading of D-P17b |
+| D-P17d | The guide teaches **by doing**: a lesson waits until the player has done the thing, and every lesson has *Not now* | Agent's default |
+| D-P17e | The guide has three chapters: the rescue, the first day in town, the first week. Only the first holds the player in the village (as today). The rest is a list the player may do in any order or ignore | Agent's default |
+| D-P17f | The first fight is three robbers in two steps on a mill yard of its own, after a short drill in the village. Losing it stays harmless (D-P13g) | Agent's default |
+| D-P17g | The guide pays nothing: no crowns, XP or items for ticking a step. Lessons spend no game time and draw nothing from the campaign's random streams | Agent's default |
+| D-P17h | Phase 16's speed is kept. A task that draws more on the map or in battle runs `scripts/phone-suite.js` (Quick) before and after | Agent's default |
+| D-P17i | No new systems beyond the ones named here (as D-P12a) | Agent's default |
+| D-P17j | Part A comes first. Parts B to E start after M11, unless the owner picks one or §5 lists it as safe beside a Part A task | Agent's default |
+
+Kept from before: the village start (D-P13a), the sealed letter (D-P13b), q1 as the delivery (D-P13c), one flow for all origins (D-P13d), no capture after the first fight (D-P13g), old saves ignored (D-P10g, D-P11a) until question 9 is answered, art drawn in code or traced (D-P10k, D-P14a), gameplay and art in separate commits.
+
+### 2.2 Questions for the owner
+
+None of these blocks the core of the first hour (P17-00 to P17-06). Each task says which one it needs.
+
+| # | Question | The agent's recommendation | Needed by |
+|---|---|---|---|
+| 1 | Three difficulty choices? D-P12j says "no difficulty system" | Yes: Story, Captain, Veteran | P17-20 |
+| 2 | Which lettering? | Choose from three samples made in the task | P17-14 |
+| 3 | May recorded sounds be shipped, with a clear licence for each? Today every sound is made in code | Yes, for effects and music | P17-21 |
+| 4 | The timed parry has been a switched-off experiment since M1. Teach it or remove it? | Teach it as the hero's skill move | P17-07 |
+| 5 | Until storming a fort works, should an attack offer only *Simulate*? | Yes, as a stopgap, with corrected odds | P17-18 |
+| 6 | What should land mainly give: crowns, soldiers or influence? | Soldiers and influence first, modest crowns | P17-27 |
+| 7 | May a sandbox campaign end by choice, with an epilogue? | Yes, and you may always play on | P17-30 |
+| 8 | Some portrait parts were traced from AI-made pictures. How is that told to players, and are they redrawn? | Say it plainly in the credits now; redraw the base heads later | P17-33 |
+| 9 | From which build are saves kept? | From the first build given to outside testers | P17-34 |
+| 10 | May hand play resume for this phase? It has been deferred since 2026-12-01 | Yes. A first hour cannot be accepted by a script | P17-16, P17-36 |
+| 11 | May the map run faster by itself when nothing is near? D-P12g set Relaxed as the default | Yes, as an extra setting; Relaxed stays the default pace near others | P17-12 |
+
+---
+
+## 3. What "a good first hour" means
+
+Working targets, set by the agent. P17-00 measures today's values first. Two tries at a number, then keep the better and write down the rest (the standing rule).
+
+| Measure | Target |
+|---|---|
+| Taps from the main menu to the village, using the recommended start | 3 or fewer |
+| Taps to skip the opening, from anywhere in it | 2 or fewer |
+| Words in one speech or card | 25 or fewer; at most three speeches in a row without a choice |
+| Cards on screen at once | 1 |
+| A card covering what it names, the hero, a foe, the goal or a control in use | Never, in six kingdoms at 1280×720 and 812×375 |
+| A card naming a control that is not on screen | Never |
+| The goal visible when the map opens | Always, clear of every panel |
+| Contact time in the first fight | 30 to 60 seconds |
+| Each lesson done by the player, not only shown | Move, strike, block, one order |
+| A weak pilot's win in the first fight | At least 95 of 100 |
+| A new player knows who is missing, where to go and who rules here | Asked at M11, in their own words |
+
+**Rules for every Part A task.**
+- The bots' `plain` start and the three skip levels all reach the same story state (quests, letter, company, origin edge).
+- Guide text is written for someone who has never played this genre. No term is used before it is shown.
+- Every step works by mouse, keyboard and touch, with Larger text and with reduced effects.
+- Text says "click" or "tap" by the input last used, never both.
+- A closed page resumes at the same step.
+
+---
+
+## 4. The new first hour, beat by beat
+
+This is the target the tasks build together. Valedorn's people are used here; every kingdom has its own (`story.opening`). The words are drafts.
+
+### Chapter 1 · The Missing Driver (the village and the mill)
+
+| Beat | What happens | What you learn | Moves on when |
+|---|---|---|---|
+| 1. Arrival | You stand on the village green, not in a menu. Edda walks up to you and speaks | This is a place with people | She reaches you |
+| 2. The ask | "You carry a blade. Good. Hob drives our cart, and he never came home." "Robbers have him at the old mill. Tam saw three." "Take Tam and two of ours. I'll pay them. Bring Hob back." | Who, what, where, why you | You answer. *Who rules here?* and *What is this place?* are optional. *I have my own road* skips |
+| 3. Meet Tam | He waits by the empty cart, a short walk away, marked | Moving, and talking to someone | You talk to him. He joins, and your company goes from none to one |
+| 4. Two more | Two neighbours, each with a face, a weapon and one line | Hiring, and what a soldier costs a week | Both have joined. Skipped for the Farmhand, who brings two |
+| 5. The drill | Tam on the green: hit the post, raise your guard against his stick, call the others to you | Strike, block, one order | Each is done once. *I know this* ends it at once |
+| 6. The map | It opens with you and the mill both in view, and one line drawn between | Where you are, where to go | You click the mill |
+| 7. Look around | On the way Tam points out three things: the lord's town, the border, the other crown's land. One line each, and the map shows each | Who rules here and who is at war | They have been shown, or you tap on |
+| 8. The mill | A real yard: a mill, a cart, a fence. One robber outside, then two from the door | What you practised, for real | You win. If you lose, you are back in the village with nothing taken |
+| 9. Hob | A scene of its own, before any result window. He gives you the letter, and one piece of robbers' gear to wear | Rewards; wearing gear | You choose to carry the letter |
+
+### Chapter 2 · A Stranger's Wage (your first town)
+
+| Beat | What happens | What you learn |
+|---|---|---|
+| 10. The road | A friendly patrol passes and says so. A band is seen far off, and the game says whether it is stronger | Reading the map: friend, foe, danger, map speed |
+| 11. The letter | The town marks one person first. They know the seal and pay you | Quest people; the charter that both crowns quarrel over |
+| 12. Before you ride on | Four things, any order: buy food, wear something better, hire a soldier, take a job. Each has *Show me*, and is ticked when done | The town's four services |
+
+### Chapter 3 · First week (your first job)
+
+| Beat | What happens | What you learn |
+|---|---|---|
+| 13. A first job | The board always holds one that suits a small company | Contracts: distance, pay, risk |
+| 14. Fight or simulate | At the band, the choice is explained once, with the odds in words | Fight, Simulate, pay, retreat |
+| 15. Command | In this fight the overview opens once, frozen, and you give one order from it | The tactical view |
+| 16. The bill | Wounds, wages and food are each explained the first time they happen | Upkeep |
+| 17. What you could become | One page: captain, vassal, lord, ruler. Your rung, the next one, and what it takes | Why you play on |
+| 18. Your road | Four ways on, each a mark on the map: the letter's story, work for hire, serve a lord, the tournament | You choose. The guide ends and says so |
+
+**The list.** Chapters 1 to 3 show as a short checklist under the objective on the map, and in the Journal as *First steps*. Done steps are ticked. *Leave the guide* is always there.
+
+---
+
+## 5. Order, and what can run side by side
+
+| Task | Size | Needs | Ready? |
+|---|---|---|---|
+| P17-00 Measure the first hour | S–M | none | Ready |
+| P17-01 Broken words and wrong facts | M | none | Ready |
+| P17-02 A guide that never gets in the way | M | P17-00 | Ready after P17-00 |
+| P17-03 The goal always in view | S–M | P17-00 | Ready after P17-00 |
+| P17-04 Three ways into the game | M | P17-02 | Ready after P17-02 |
+| P17-05 A village to begin in | M–L | P17-00 | Ready after P17-00 |
+| P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | Specified |
+| P17-07 Small fights that last | M | P17-00 | Ready after P17-00 (question 4 for the parry only) |
+| P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | Specified |
+| P17-09 The first day in town | L | P17-06, P17-13 | Specified |
+| P17-10 The first week | L | P17-08, P17-09, P17-12 | Specified |
+| P17-11 Hints after the guide | S–M | P17-02, P17-10 | Specified |
+| P17-12 Safe waiting, quicker roads, plain risks | M | none | Ready (question 11 for the speed only) |
+| P17-13 Recruits and quest people, easy to judge | S–M | none | Ready |
+| P17-14 Readable letters | S–M | none | After question 2 |
+| P17-15 One bar, and the right controls | M | none | Ready |
+| P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Owner gate, question 10 |
+| P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
+| P17-18 Storming a fort | L | none | Ready (question 5 for the stopgap) |
+| P17-19 Honest odds | M–L | P17-07, P17-18 | Specified |
+| P17-20 Difficulty | M | P17-19 | After question 1 |
+| P17-21 Sound | L | none | After question 3 |
+| P17-22 The desktop layout | L | P17-14, P17-15 | Specified |
+| P17-23 The phone's whole screen | M | P17-15 | Specified |
+| P17-24 Keys, colours and holding | M | P17-15 | Ready after P17-15 |
+| P17-25 Gamepad | M–L | P17-24 | Specified |
+| P17-26 Visual polish | M | P17-05 | Ready after P17-05 |
+| P17-27 Land worth owning | M | none | After question 6 |
+| P17-28 Realm screens you can read | L | P17-22 | Specified |
+| P17-29 A real ending | M–L | none | Ready |
+| P17-30 Ambitions and epilogues | L | P17-29 | After question 7 |
+| P17-31 Lighter portraits | M | none | Ready |
+| P17-32 Offline play and a clean release | S–M | none | Ready |
+| P17-33 Credits and art records | S–M | none | Facts ready; the rest after question 8 |
+| P17-34 Saves and feedback for testers | M | P17-32 | After question 9 |
+| P17-35 Other browsers and devices | M | P17-16 | Specified; devices need the owner |
+| P17-36 Watched plays | M | P17-16 | Question 10 |
+| P17-T Acceptance (**M12**) | M–L | all accepted tasks | Owner gate |
+
+**Order for Part A:** 00, then 01, 02, 03, 04, 05, 06, 07, 08, 12, 13, 09, 10, 11, 14, 15, then 16. The owner sees the opening twice before M11: after P17-06 (is the story clear?) and after P17-08 (does the fight teach?).
+
+**After M11** the parts are independent. The suggested order is B, then E's P17-31 to P17-34, then C, then D, with P17-17 whenever the pattern of the opening is settled.
+
+**Side by side (D-AG1).** Most tasks touch `js/ui.js` and `style.css`, so **only one interface task is open at a time**. Pairs that keep apart:
+
+| Safe together | Why |
+|---|---|
+| P17-05 with P17-07 | Town data and `js/town.js` against `js/combat.js` |
+| P17-03 with P17-07 | `js/mapview.js` and `js/render.js` against `js/combat.js` |
+| P17-18 with P17-14 or P17-15 | `js/assault.js`, `js/arena.js`, `js/combat.js` against styles and navigation |
+| P17-21 with any task but P17-18 and P17-07 | `js/audio.js`, and small calls in combat |
+| P17-31 or P17-32 with any Part A task | Portrait data and loading; deploy and build files |
+
+**Before starting any of them** run `npm run agents`, and check the live branches' files.
+
+**Checks.** Each task runs `npm test`, `npm run lint` and its own browser specs on desktop and phone. A change to shared screens runs the full browser suite. `gate-d-campaigns` (about 41 minutes) and `battle-parity` (26 to 45 minutes) need the owner's yes each time: ask, or add them to [PENDING-CHECKS.md](PENDING-CHECKS.md).
+
+---
+
+## 6. Part A — The first hour
+
+### P17-00 · Measure the first hour (S–M) — Needs none
+
+**Problem.** The review timed two starts by hand. To know that the first hour got better, every kingdom has to be measured the same way before and after.
+
+**Outcome.** One command plays the opening in all six kingdoms on a desktop and a phone screen, and prints what a player would see and do.
+
+**Build.**
+1. `scripts/first-hour.js`, driven by real input through Playwright, as `tests/browser/opening-play.spec.js` does. Six kingdoms × 1280×720 and 812×375, the Farmhand and the Traveller. Seeded, on Claude's or Codex's own port.
+2. For each beat record: the screen; the visible words and their count; the rectangle of the card, the thing it names, the goal, the hero and the nearest foe; every overlap; whether the named control exists and can be pressed.
+3. For the fight record: seconds of walking and of contact, blows given, landed, blocked and taken, orders given, and whether each prompt came before or after its moment.
+4. Count taps from the menu to the village, to the map, to the fight and to the town.
+5. Print one table. Keep screenshots in an ignored folder, never in the repository.
+
+**Save.** None.
+
+**Tests and acceptance.** The script repeats its own result with the same seed. Its overlap list for 9.10.2 matches the review: the target covered in all six phone starts and two of six desktop ones. The "before" column of [PHASE-17-VALIDATION.md](PHASE-17-VALIDATION.md) is filled.
+
+**Out.** Any change to the game.
+
+**Brief.** Start from `scripts/opening-baseline.js`, `tests/browser/helpers.js` and `opening-play.spec.js`. Under 10 minutes for the whole run; if longer, split by kingdom. Run `npm test` and lint.
+
+---
+
+### P17-01 · Broken words and wrong facts (M) — Needs none
+
+**Problem.** Small errors tell a new player that the game is unfinished (PT-06 and the review's §7).
+
+**Outcome.** None of them is left, and a test stops them coming back.
+
+**Build.** Each row is one fix.
+
+| The player sees | Where | Do this |
+|---|---|---|
+| "null" on Party → Soldiers | `js/ui.js` `officersBlock` returns null into `replaceChildren` | Leave the block out when there is nothing to show. Look for the same pattern in every `replaceChildren` and `append` |
+| "7 Clansmans" | `js/autoresolve.js` 283 and 292 | Use the one `plural()` (`js/ui.js` 3172); move it where both can reach it |
+| "1 soldiers"; "4 men" on a phone and "4 soldiers" on desktop | `js/render.js` 620–621 | One word, soldiers, with its singular |
+| "1 battles", "1 victories", "1 kills", "about 1 days" | Soldier card; `js/party.js` `offerWords` and the lines near it | Singular |
+| "Tove of", "Rosa of", "Wenna of", "Serena of" | `js/ui.js` 3875 cuts at " the " | Give these people a `short` name in `data/town_hubs.js` (307, 408, 616, 836), and cut only a title that ends the name |
+| "In the lists." for the mill | `js/fields.js` 797 names the field `tourney_lists` | Say it only in a tournament. For the rescue use its own place, "At the old mill." (P17-08 gives it its own ground) |
+| "· the story decides it" on a fort; "Contract target 4" | Fort line; contract band | "Its lord will not talk until the war is settled"; "The band you were hired to find: 4" |
+| "Return to the March" after the ending; "Beyond the March" on any far land | `js/ui.js` 111; `data/help.js` 395 | "Back to the road"; "A new land". The March stays as the name of the region in lore and help. **The manifest's and the credits' title lines stay as they are (D-P17a)** |
+| "(test release) · AUTO-SAVES IN THIS BROWSER" always on screen | `index.html` footer | Move it to Settings and the save screen |
+| Edda, Old Brynja and Thora tagged "Traveller" | `js/story.js` 1004, the default tag | "Village elder", "Carter" and so on, from `story.opening`; the default becomes no tag |
+| Old Brynja and Goodwife Edda with young, masculine faces | `js/ui.js` `talkAppearance`; the opening people have no look | Give all 18 opening people a gender, an age and a face that fits, from existing parts |
+| "I'll see to it" and "Goodbye" side by side, doing the same | `js/ui.js` 672 | No added *Goodbye* when the conversation already has a way out |
+| A band you hunt "blocks the way" and takes a toll | `js/parties.js` 794; `data/world_parties.js` 98 | A contract's band knows why you came: its own line, no toll |
+| 14 enemies on one screen, "how many and how armed, unknown" on the next | `js/ui.js` 3135 against the encounter | Both read the same knowledge |
+| "Captured" after a lost archery contest | `js/tips.js` 81 | Only after a real capture |
+| The returned horse and a companion's line behind the Victory window | `scene` and remarks after a battle | Show them in the result, or after it closes |
+
+**Save.** None.
+
+**Tests and acceptance.**
+- A new `tests/browser/words.spec.js` opens every main screen, with one soldier and with many, on day 1 and on a later saved day. It fails on `null`, `undefined`, `NaN`, `[object`, a "1" before a plural, and a name ending in " of".
+- A Node test runs every troop's name through `plural()`.
+- A search test: no "Return to the March".
+
+**Out.** Rewriting the quest (P17-06). The game's name (D-P17a).
+
+**Brief.** One commit for words, one for the 18 faces (art). `tests/story.test.js`, `tests/tips.test.js`, `settlement`, `layout` and `opening` specs. The farmhand's purse speech is P17-06's.
+
+---
+
+### P17-02 · A guide that never gets in the way (M) — Needs P17-00
+
+**Problem.** The guide card has one fixed place on each screen (`style.css` 259–266). It covers *Recruit soldiers*, *Fight*, the goal on the map, and the fighters (PT-01, PT-04). It names Balanced, Simulate and Custom on a screen that has none of them. In battle only the first prompt pauses.
+
+**Outcome.** The guide points at things and never hides them. It asks for one thing at a time, waits until it is done, and always has a way out.
+
+**Build.**
+1. **Two shapes.** A *card* for quiet screens, and a one-line *prompt* at the top of the field for battle. A battle never shows a card.
+2. **Placement.** Give the card the rectangles to keep clear: what it points at, the goal, the hero, the controls in use. Try beside, above and below the target, then the free corners. If nothing fits, it becomes the one-line prompt. Draw a short pointer from the card to its target.
+3. **One at a time.** A queue: the guide first, then hints. A hint that has waited too long is dropped, not shown late.
+4. **It waits.** A step has `doneWhen`, a real event: a blow landed, a blow blocked, an order given, food bought. The step stays until then. After a while it adds one line of help. *Not now* passes it.
+5. **It never lies.** A step names its control by id. If that control is not on screen and pressable, the step is not shown. A test proves it for each step.
+6. **Pausing.** The first time a battle prompt appears, the fight slows almost to a stop until the player acts or taps on (the P17-08 drill makes this rare). Hint cards that open during fights today (`whiff`, `shieldPressure`, `riders`, `switch`, `draw`, `reserves`) become prompts, or wait for the result screen.
+7. **The checklist.** A small list under the objective on the map and in towns: this chapter's steps, ticked as they are done, folding to one line. The same list is in the Journal as *First steps*.
+8. **Click or tap** by the last input used.
+
+**Save.** `c.story.guide = { level, done }`, defaulted by `sanitize`. Seen hints stay on the device, as now.
+
+**Edges.** Larger text; a card open when the window is resized; the pane folded behind the dock; two steps finishing together; a step whose control disappears (the last volunteer is hired elsewhere); a reload in the middle.
+
+**Tests and acceptance.**
+- P17-00's script finds no overlap in any kingdom at either size, also at Larger text.
+- Node: queue order, `doneWhen`, dropped hints, resume after a reload.
+- Browser: each guide step shown on its real screen, with its control pressable. `controls`, `dock`, `opening`, `opening-play` and `startup` specs, then the full browser suite.
+
+**Out.** New lessons and new words (P17-06 to P17-10).
+
+**Brief.** `js/tips.js`, `CL.ui.showTip`, `hideTip`, `pointGuide`, `guideTarget`, the `#tipCard` styles, `js/journal.js` `glance`, and `js/render.js` for the marks. Extend the stage fields described at the head of `js/story.js`; do not make a second guide system. `tests/guide.test.js`, `tests/tips.test.js`.
+
+---
+
+### P17-03 · The goal always in view (S–M) — Needs P17-00
+
+**Problem.** The map centres on the company as if the whole 960×540 canvas were free. The status text, the dock and the zoom buttons cover its edges. At 812×375, Hrothgard's goal is under the text, Vessara's is under the dock, and Calder's is five pixels above it, so a tap opened *Company* (PT-03). *Centre* does not help.
+
+**Outcome.** When there is a goal, the map opens with you and the goal both visible and clear of every panel.
+
+**Build.**
+1. **The free area.** Measure the panels that are really on screen and give `js/mapview.js` the free rectangle. `centre`, `follow` and `edgeMarker` use it, so arrows for far places never hide under a panel either.
+2. **Framing.** `frame(points)` picks a centre and a zoom that show the company and the goal with room around both. Use it when the map opens with a new goal, when a quest step moves the goal, and on a second press of *Centre*.
+3. **The player's zoom is theirs.** Framing never saves `mapZoom`. Any pan or pinch ends it.
+4. If the goal is too far to frame at a readable zoom, keep the company in view and show the arrow with the place's name and distance.
+5. **The goal looks like a goal.** One clear mark, one size at every zoom, drawn above labels. A thin line shows the way on hover or first tap.
+6. A tap within a finger's width of the goal goes to the goal, and never through to a panel.
+7. **P16-06 to P16-09 kept:** `openingView` and `atOpening` must predict the same framing, so the loading screen prepares the right tiles.
+
+**Save.** None.
+
+**Tests and acceptance.** Six kingdoms × 1280×720, 812×375 and 667×375, at normal and Larger text: company and goal inside the free area, at least 24 pixels from every panel. `world-map` and `map-camera` specs. Exact map traces of Phase 16 still pass. Phone suite Quick: map scenes no slower.
+
+**Out.** The dock itself (P17-15). Map art.
+
+**Brief.** `js/mapview.js`, `drawEdgeMarkers` in `js/render.js`, `Centre` in `js/input.js`. Ready beside P17-07.
+
+---
+
+### P17-04 · Three ways into the game (M) — Needs P17-02
+
+**Problem.** Creation is one long page with nothing recommended. The skip is hidden from first-time players (D-P13i), and once the opening has begun it cannot be left.
+
+**Outcome.** A newcomer is in the village after three taps with a good start. A veteran is on the road just as fast. Nobody is trapped.
+
+**Build.**
+1. **Quick start.** The first screen offers *Start with a recommended captain* and *Make my own*. The recommended kingdom and origin are chosen by measurement (`scripts/early-game.js`: fewest early defeats, shortest first ride), not by taste.
+2. **Make my own** in four short steps with *Back* and *Next*: kingdom and origin; name and look; strengths; how to begin. The live portrait stays visible. *Begin* appears on the last step. Everything has a sensible value already.
+3. **Plain meanings.** Each origin says what it changes in play: company, purse, horse, difficulty of the first days. Each kingdom says in one line how it fights.
+4. **How to begin**, one of three:
+
+| Choice | Words | What it does |
+|---|---|---|
+| Show me how to play | "A rescue that teaches as you go. You can leave the guide at any time." | All of §4. The default on a new device |
+| Just the story | "The same rescue, without the lessons." | The quest and its marks; no drill, cards or checklist. The default once this device has finished the opening |
+| Skip the opening | "Begin after the rescue, with the letter and three soldiers." | Today's `skip` and `skipKeeps` |
+
+5. **Leaving in the middle.** *Leave the guide* (keep playing the quest) and *Skip the opening* are on the checklist, in the Journal, in the giver's conversation, and where the village holds you. Skipping asks once and says what you keep.
+6. **The same end from every point.** Skipping gives what is still missing and never twice:
+
+| Skipped at | You have | It adds |
+|---|---|---|
+| Creation, or before the ask | Nothing yet | Witness, two soldiers, letter, origin edge, 3 renown, 30 XP, q1 |
+| While gathering | One to three soldiers | The missing ones, then as above |
+| On the road, or after a loss | Three soldiers | Letter, edge, renown, XP, q1 |
+| After the fight | Most of it | The letter if not taken, then q1 |
+
+It is not offered in the middle of a fight.
+
+**Save.** `c.story.guide.level`. Each grant is guarded by a flag, as in D-P13g.
+
+**Edges.** Two taps on *Skip*; a reload between grants; a company already full; a wounded witness; the page closed on creation.
+
+**Tests and acceptance.** Node: skip at every stage for five origins × six kingdoms reaches one state, and a second skip changes nothing. Browser: three taps to the village; two taps to skip; *Back* keeps choices; each step fits 812×375 at Larger text without long scrolling. `tests/origins.test.js`, `tests/opening-validation.test.js`, `opening`, `startup` and `layout` specs; the full browser suite.
+
+**Out.** New origins or looks. Difficulty (P17-20 adds its choice to the last step).
+
+**Brief.** `#create` in `index.html`, `js/ui.js` around 2330 and 2706, `opening` and `skipQuest` in `js/story.js`, `q0.skip` and `skipKeeps` in `data/quests.js`, `openingDone` in `js/tips.js`. Rewrite D-P13i's tests, and say so in the change note.
+
+---
+
+### P17-05 · A village to begin in (M–L) — Needs P17-00
+
+**Problem.** The game begins in a menu. Villages cannot be walked: `data/town_hubs.js` has the eight capitals and free cities only. So the player's first step, first talk and first swing all happen in a fight or a panel. On the map a village is four small houses in an empty space.
+
+**Outcome.** You begin on a small green with people on it. It is a safe place to learn to move, and a picture of home.
+
+**Build.**
+1. **One village plan, six dresses.** A hub smaller than a town, about one and a half screens: a green with a well, four to six houses, a cart, a fence, a gate. Each culture's own houses, roofs and trees from the art kit. Marked `entry: 'streets'` while the opening runs.
+2. **Three spots the quest needs:** where the giver meets you, where the witness waits, and an open patch for the drill (P17-08).
+3. **People:** the giver, the witness, two volunteers and three or four neighbours with one line each about the place, the lord or the road. A child and a dog or hens if the kit has them.
+4. **The gate** leads to the map. While the quest holds you, the gate says why, in the giver's words, and offers the skip.
+5. **The menu stays.** *Village menu* is always one tap away, with every service, so nothing depends on walking.
+6. After the opening, start villages can still be walked. Other villages stay as they are.
+7. **First-step help:** arrow keys, WASD, a click or a tap to walk; the stick appears only after a touch (P17-15).
+
+**Save.** None (the town state is transient).
+
+**Edges.** Reduced effects; the smallest phone; a village raided or taken later (its menu's rules win); weather and night.
+
+**Tests and acceptance.** Every spot can be reached in all six, checked by a path test. Every person can be tapped at 812×375. `tests/town*.test.js` where they apply, `settlement` and `opening` specs, the assets test. `phone-suite` town scene no slower. Screenshots of all six for the owner.
+
+**Out.** Walking every village. Interiors. New art outside the kit.
+
+**Brief.** `js/town.js`, `data/town_hubs.js` (its comment at the top explains hubs), `js/art/town.js`, `js/art/kit.js`. Rules and layout in one commit, dressing in another. Safe beside P17-07.
+
+---
+
+### P17-06 · The Missing Driver, told clearly (L) — Needs P17-02 to P17-05
+
+**Problem.** The first quest is good but not intuitive. Who is missing, why you, and where to go arrive in one speech. The steps are cards. Some lines are wrong for some origins. And nothing introduces the world.
+
+**Outcome.** Chapter 1 of §4, beats 1 to 4, 6, 7 and 9. A new player can say who is missing, where he is and who rules here.
+
+**Build.**
+1. **The giver comes to you.** The first scene opens by itself. Three short lines, then your answer. Follow the words limit in §3.
+2. **Optional questions** give the world in single lines: *Who rules here?*, *What is this place?*, *Why me?* Asking them is never needed.
+3. **Meet the witness** by the empty cart. He joins in front of you, and the company count changes on screen.
+4. **Two volunteers**, each with a face, a weapon, one line about themselves and their weekly wage. The giver pays their fee, and the screen says so.
+5. **The Farmhand.** Two of your neighbours already stand beside you. The giver thanks them by name; no purse, no hiring. Each other origin gets one line that fits (`data/origins.js` `situation`). No line may contradict what the company holds.
+6. **The map and the ride.** The map opens framed (P17-03). On the road the witness says three lines, and the camera shows each thing for a moment: the town and its lord, the border, the other crown. A tap goes on. Not shown for *Just the story*.
+7. **One line for the wrong way** (today's `route`), then you are free to wander.
+8. **The driver's scene** comes before the result window, with a clear painted moment: he stands up, thanks you, and gives the letter. He says why it matters in one line: "Both crowns would kill for this seal."
+9. **A gift to wear.** One piece of the robbers' gear that this hero can use, with *Put it on*. It replaces part of today's loot, not adds to it.
+10. **The checklist** (P17-02) with seven steps. Each has a place to look when you are lost: tapping it shows where.
+
+**Save.** As today, plus the chapter's done steps in `c.story.guide.done`.
+
+**Edges.** Losing the fight; a volunteer refused; a reload at any step; the witness wounded; night; a player who leaves the conversation at once; the plain start for bots.
+
+**Tests and acceptance.**
+- Node: 30 starts (six kingdoms × five origins) reach the letter by the three choices of P17-04 with the same state, and no line contradicts the company.
+- A reading test: no guide speech over 25 words.
+- Browser: `opening-play.spec.js` rewritten to play it by real input, desktop and phone, with a reload at each step.
+- P17-00's script again: no overlaps, taps and words within §3.
+- `gate-d-campaigns` reaches this code: ask the owner, or add it to PENDING-CHECKS.
+- **The owner reads or plays it here**, before P17-08 builds on it.
+
+**Out.** The drill and the fight (P17-08). Different stories by kingdom (P17-17).
+
+**Brief.** `data/quests.js` q0, `data/dialogue.js` `opening_giver` and `opening_driver`, `data/factions.js` `story.opening`, `js/story.js`, `js/journal.js`. Write all six kingdoms' words in one pass, then read them aloud once. Commit the words apart from the code.
+
+---
+
+### P17-07 · Small fights that last (M) — Needs P17-00
+
+**Problem.** A seven against four fight was a 12-second walk and about five seconds of contact (PT-10). Every player's first ten fights are this size. Large battles are already good.
+
+**Outcome.** A fight of about five a side has 30 to 60 seconds of contact and two or three real decisions, and Simulate still tells the truth.
+
+**Build.**
+1. **Measure** contact time, walk time and the hero's part at 3v3, 5v5, 8v8 and 12v12 (`scripts/parity.js`, `duel-lab.js`).
+2. **Start closer** in small fights, so the walk is about four seconds.
+3. **A slower clash.** Try, one at a time: a short standoff as lines meet; fewer men striking one target at once; foes who step back when hurt; a leader who calls them in. Prefer behaviour to more health.
+4. **The hero matters but does not decide alone.** Clear wind-ups on enemy blows, so blocking is a choice.
+5. **The parry (question 4).** If taught: on by default, a visible cue, a small reward, and it joins the drill of P17-08. If removed: take out the setting and the code.
+6. **Keep big battles as they are.** Changes fade out by about 20 a side.
+
+**Save.** None.
+
+**Edges.** Lone hero; archers only; riders; the Small field; a duel or a tournament bout (unchanged); reinforcements arriving.
+
+**Tests and acceptance.** Contact 30–60 s at 5v5 over 40 seeds. Fought and simulated results within the B-01 aim: fought 5 to 15 points better. Large-battle results unchanged in the seeded trace of Phase 16. `tests/encounter.test.js`, `battle` and `prep` specs. `battle-parity` is long: ask first.
+
+**Out.** New weapons, troops or orders. Odds for big battles (P17-19).
+
+**Brief.** `js/combat.js` (`begin`, `enemyTarget`, `ai`), `js/groups.js`, `js/tuning.js` for the numbers, so each can be tried from Debug. Two tries a number.
+
+---
+
+### P17-08 · Learn on the green, then fight (L) — Needs P17-02, P17-05, P17-06, P17-07
+
+**Problem.** The first fight teaches move, strike, block and orders while the enemy is hitting you, and it is over in five seconds (PT-01, PT-02). It takes place in a tournament ring.
+
+**Outcome.** You practise where nobody can hurt you, then use it in a short fight that you win by what you learned.
+
+**Build.**
+1. **The drill**, on the green with the witness. Four small tasks, each waiting for you:
+
+| Task | Done when |
+|---|---|
+| "Walk to the post" | You stand by it |
+| "Hit it. Watch your swing: a miss costs time" | Two blows land |
+| "I'll swing slowly. Raise your guard" | One blow is blocked |
+| "Call them to you, then send them in" | *Follow*, then *Charge* are given |
+
+*I know this* ends it at once. No health is lost, no time passes, no skill is gained (D-P17g).
+
+2. **The mill yard.** A field of its own: the mill wall, a cart, a fence, room to move. In each kingdom it is dressed as the hideout named in `story.opening`: the waystation, the hut, the chapel, the boathouse, the saltworks. Use the built pieces of Phase 15.
+3. **The fight in two steps.** One robber outside, so you can fight him alone. When he falls or runs, two come from the door, one of them the leader with a shield. Your men wait for your order at the start of this step, and the prompt says so once.
+4. **Prompts, not cards**, one line at the top, only for a lesson not yet done. If you did it in the drill, the fight says nothing.
+5. **Prepare** is skipped here: one button, *Go in*.
+6. **Losing** is as D-P13g: back in the village, nothing taken. The second try offers one robber fewer, or to skip the fight.
+
+**Save.** Lessons done, in `c.story.guide.done`.
+
+**Edges.** A bow or a two-handed weapon in hand at the start; keyboard only; reduced effects; a hero who hangs back (the men do not win it without you in the first ten seconds); the witness falls (he is only wounded).
+
+**Tests and acceptance.**
+- A weak pilot (walks in, strikes slowly, never blocks) wins at least 95 of 100, for five origins. One that does the four things loses nobody in most runs.
+- Contact 30 to 60 seconds. Each lesson waited for its action in the browser, by mouse, keys and touch.
+- The drill leaves the campaign's random streams, day, health and XP untouched.
+- `battle`, `opening-play` specs; the six yards pass `CL.arena.check`.
+- **The owner plays this one** before chapter 2 is built.
+
+**Out.** A general tutorial mode. Archery and riding lessons: towns already have those (`js/training.js`).
+
+**Brief.** `band.tutorial` in `data/quests.js`, `steps` in `js/tips.js`, `g.fightSteps` in `js/combat.js`, `data/battle_maps.js`, `js/fields.js`, and `js/training.js` for a bout that costs nothing. Rules in one commit, the six yards' art in another.
+
+---
+
+### P17-09 · The first day in town (L) — Needs P17-06, P17-13
+
+**Problem.** After the rescue the guide stops. The first town is a page of services with no sign of which matter today.
+
+**Outcome.** Chapter 2 of §4. You deliver the letter, understand why it matters, and leave the town fed, armed and with work.
+
+**Build.**
+1. **The road to town.** When the first friendly and the first hostile party come into sight, one line each: who they are, whether they are stronger, and that you may ride around. Map speed is shown here once.
+2. **The letter.** The town page puts the letter's person first, with a mark. The scene pays you and explains the charter in three lines, with a small map of the two crowns' lands and the fort they both want.
+3. **Before you ride on:** four steps in any order, as a checklist.
+
+| Step | Show me | Ticked when |
+|---|---|---|
+| Buy food for five days | The market, the food row marked, how long it will last | You hold five days' food |
+| Wear something better | The gear screen, with better and worse shown plainly | Anything is equipped here. Already ticked if you wore the robbers' piece |
+| Hire a soldier | The recruit page, with what each is good at (P17-13) | One joins from the normal pool. Offered only if your purse can keep them a week |
+| Take a job | The board (P17-10 makes the first one suit you) | A contract is taken |
+
+4. *Show me* opens the right page and points. It never does the thing for you.
+5. The person who paid you says a short goodbye with the story's next name, so the caravan master is not a surprise.
+6. **You may just leave.** Nothing is locked. The list folds and stays in the Journal until chapter 3 ends.
+7. The money must work: after the wage, a player who buys food and hires one soldier can still pay the first week.
+
+**Save.** Steps in `c.story.guide.done`.
+
+**Edges.** Arriving at night or with services shut; a town at war or besieged; no recruits today; an empty purse; a second visit; the letter delivered before the list was seen.
+
+**Tests and acceptance.** Browser, desktop and phone, by real input: each step by *Show me* and without it, in any order. Node: ticks come from real events (`trade`, `recruit`, `contract`), money check for five origins in six kingdoms. P17-00's script extended to the town. `settlement`, `text-size` specs, the full browser suite.
+
+**Out.** New services, prices or rewards.
+
+**Brief.** `q1` in `data/quests.js`, `story_elder` `q1_deliver` in `data/dialogue.js`, the town page in `js/ui.js` around 3840–3900, `js/journal.js`.
+
+---
+
+### P17-10 · The first week: a job, a choice and the world (L) — Needs P17-08, P17-09, P17-12
+
+**Problem.** Contracts, Simulate, the tactical view, wages, wounds and ranks are explained in help pages or in cards that appear at odd moments. The game's best idea, that a captain can become a king, is never shown early.
+
+**Outcome.** Chapter 3 of §4. After one job, the player has fought, commanded, paid the bill, and knows four ways on.
+
+**Build.**
+1. **A first job that suits you.** On your first visit the board holds one hunt or delivery within a day's ride that a company of your size should win (about two chances in three or better by the game's own odds). It uses the normal rules and pay.
+2. **Reading the board.** Once: distance, days, pay, risk.
+3. **The choice.** At the band, one card explains the options and says the odds in words: "You should win this, and may lose one or two." *Simulate* is explained as "let your captain-at-arms handle it".
+4. **Command.** In this fight, after the lines meet, a prompt offers the overview (Tab, M or the button). The battle freezes there, as it does today. You give one order and return. This lesson can be passed.
+5. **The bill.** The first wound, the first wages and the first low food each get one short card when they happen, with where to see it.
+6. **What you could become.** A page in the Journal: captain, vassal, lord, ruler. It shows your rung, what the next one takes in real numbers, and *Show me where*. It uses `CL.tips.stage` and the real rules, so it is never wrong.
+7. **See it happen.** A messenger's line, when it is true: a lord nearby was given a village, or lost one. The world goes on without you.
+8. **Your road.** Four marks on the map: the letter's story, more work, a lord who hires, the next tournament. Choosing is only a mark; it closes nothing.
+9. **The end of the guide** says so in one line, and where help is.
+
+**Save.** Steps in `c.story.guide.done`; the chosen mark.
+
+**Edges.** The job's deadline passes; the band is beaten by someone else; the player ignores it all and rides away (the guide folds after a week); joining a lord before the first job.
+
+**Tests and acceptance.** Browser: the whole of chapter 3 by real input. Node: the first job exists in every kingdom for 40 seeds, with odds in the band; the four marks always exist; ranks' numbers match the rules. `tests/q1.test.js`, contract and journal tests, `world-map` and `battle` specs. Contracts change, so run `scripts/contract-lab.js`; `campaign-bots` is a slow file: run it alone.
+
+**Out.** New ranks, contracts or story.
+
+**Brief.** `js/contracts.js` `offersAt`, `makeOffer`; `js/ui.js` encounter (about 1490) and prepare screens; `js/journal.js`; `js/tips.js`. The economy may not move outside the noise of `scripts/economy-report.js`.
+
+---
+
+### P17-11 · Hints after the guide (S–M) — Needs P17-02, P17-10
+
+**Problem.** There are 30 hint cards of about 29 words each. Several now repeat the guide, and some arrive at a bad moment.
+
+**Outcome.** Fewer, shorter hints, each at the moment it helps, and easy to find again.
+
+**Build.**
+1. Go through all 30: keep, shorten to 25 words, fold into the guide, or retire. Write the table in the change note.
+2. A player who chose *Just the story* or *Skip* still gets a hint for each thing the guide would have taught, at its first use.
+3. No hint about something you cannot do yet.
+4. *First steps* in the Journal can be read again at any time, with *Show me* where the thing is possible. The drill can be repeated in any town's practice yard.
+5. Settings: Guide and hints: *All*, *Few* (only money, food and danger), *Off*.
+
+**Save.** The setting, on the device.
+
+**Tests and acceptance.** Node: every hint's `when` and words; no hint repeats a guide step already done. Browser: the three settings. `tests/tips.test.js`, `tests/guide.test.js`.
+
+**Out.** How to Play's topics, apart from wrong names.
+
+**Brief.** `data/help.js` `C.tips`, `js/tips.js`, Settings.
+
+---
+
+### P17-12 · Safe waiting, quicker roads, plain risks (M) — Needs none; question 11 for the speed
+
+**Problem.** A seven-day wait ran food to zero without a word (PT-21). A 5.6-hour ride took 23 real seconds with nothing to do (PT-22). A new player does not know what a 30% chance feels like.
+
+**Outcome.** The game never lets you starve by accident, empty roads pass quickly, and danger is said in plain words.
+
+**Build.**
+1. **Waiting.** The wait screen shows food and wages for the chosen time and says if either will run out. A running wait stops when food falls under one day, when wages cannot be paid, and when a wounded or awaited soldier is ready if that is what you waited for. You may go on on purpose.
+2. **Recruits.** *Wait for more men* says how long and what it will cost to feed the company until then.
+3. **The road (question 11).** A setting, *Quicker when the road is empty*: the map runs at Normal while no other party is in sight and nothing is due, and returns to the chosen speed when something appears. All parties keep the same game time, so nothing changes in the world.
+4. **Risk in words.** Encounters, contracts and the map's party card use the same five words for the odds, beside the number: *safe*, *likely*, *even*, *risky*, *you will probably lose*. In the first seven days the last one asks once more before a fight.
+5. Retreat's chance is shown with the same words.
+
+**Save.** None beyond the device setting.
+
+**Edges.** Waiting in a town with a market; besieged; no soldiers; followers' food; a chase that begins while the road runs fast (it must slow before contact).
+
+**Tests and acceptance.** Node: a wait never passes one day of food unasked; the world is identical after the same hours with the setting on and off (seeded). Browser: the warning, the stop, the words. The bots' waits (`waitNow`) unchanged unless they ask. `world-map` spec, `tests/clock.test.js`, `tests/upkeep.test.js`.
+
+**Out.** Changing speeds, food or odds.
+
+**Brief.** `js/world.js` 625–690 (`runWait`, `waitUpdate`, `beginWait`), `rate`, `js/clock.js`, `js/ui.js` wait and encounter screens, `js/upkeep.js` `foodDays`.
+
+---
+
+### P17-13 · Recruits and quest people, easy to judge (S–M) — Needs none
+
+**Problem.** Recruit buttons give a name and a price (PT-27). Oswin, who gives a main quest step at Eastwatch, is under *More people* (PT-29).
+
+**Outcome.** You can tell who to hire, and the person you came for is first.
+
+**Build.**
+1. **Each recruit:** a face, the role in one word, one line on what they are good and bad at, wage a week, and what they can become. A longer look on tap: gear, numbers, the upgrade path.
+2. **A hint from your company:** "You have no archers", when true.
+3. **Two empty states:** no men today, with when more come; and not enough money.
+4. **People.** Anyone with a quest step, a payment or news is first, with one mark, on the town page, in the streets and in *More people*. The mark and the Journal use the same words.
+5. The same order everywhere: quest, payment, news, services, others.
+
+**Save.** None.
+
+**Tests and acceptance.** Browser: each kingdom's first recruits at desktop and 812×375; Oswin first at Eastwatch during his step. Node: every troop has a line and a role; order of people. `settlement`, `text-size` specs, `scripts/recruit-lab.js` unchanged.
+
+**Out.** Troop balance and prices.
+
+**Brief.** The recruit page and `contacts` in `js/ui.js` (about 3860), `data/troops.js` for the lines, `CL.story.hasNews`.
+
+---
+
+### P17-14 · Readable letters (S–M) — Needs question 2
+
+**Problem.** In Pixelify Sans the C looks like an O: "OROWNLESS", "Oompany", "Oentre" (PT-16). The game mixes three kinds of lettering: pixel headings, the system's sans, and Georgia on the map and in Settings, over painted art (PT-17).
+
+**Outcome.** One face for titles that suits the painted look, one for reading, and no letter that can be mistaken.
+
+**Build.**
+1. Make three samples with openly licensed faces: the main menu, a town page, a soldier card, a battle and the map labels, at desktop and 812×375. Candidates to try: Alegreya, Almendra, IM Fell, Cinzel for titles only. Check every licence.
+2. The owner picks.
+3. Replace all three kinds. Set the sizes, weights and line heights once, in `style.css`. Text on the canvas uses the same faces.
+4. Keep the files small: only the letters needed, one or two weights. Text never jumps while a font loads.
+5. Update the credits' font line and `docs/ART-STYLE.md` §interface (Pixelify Sans is named there).
+
+**Save.** None.
+
+**Tests and acceptance.** `Il1 O0 C rn m` told apart at the smallest size. `text-size` and `layout` specs at all four sizes, then the full browser suite: nothing cut off. Screens before and after for the owner. First load no heavier than 60 KB more.
+
+**Out.** The name or the logo's drawing.
+
+**Brief.** `style.css` 651–720, `fonts/`, `ctx.font` in `js/render.js` and `js/art/*.js`.
+
+---
+
+### P17-15 · One bar, and the right controls (M) — Needs none
+
+**Problem.** *Party* and *Journal* are at the top; *Company*, *Hero* and *Journal* at the bottom (PT-18). On a PC the joystick and round buttons cover the field, and the text says "tap" (PT-19).
+
+**Outcome.** One way to each screen, with one name. A PC shows PC controls and a phone shows touch controls.
+
+**Build.**
+1. **One bar:** Town, Road, Company, Hero, Journal at the bottom, as today's dock. The top keeps only the moment's actions: Hide, Wait, Pause, Settings. *Party* goes; *Company* is the word everywhere, in help and hints too.
+2. Each has its key shown on desktop. The old keys keep working.
+3. **Debug and Logs** leave the top bar for players. They stay with `?dev` and in Settings → Report a problem.
+4. **Controls by input.** Start with the device's main pointer. Show the stick and round buttons after a touch, and hide them after a key or a mouse move. On desktop, a thin key strip in battle (Attack, Block, Orders, Overview) that can be turned off.
+5. **Words by input**, from one helper, for hints, help and buttons.
+
+**Save.** The device settings.
+
+**Edges.** Laptops with touch screens; a mouse on a tablet; switching in the middle of a fight (a held input is released); full-screen.
+
+**Tests and acceptance.** Browser: no two controls open the same screen; no touch controls after a mouse; both on a mixed device by last use; every screen reachable by keyboard. `dock`, `controls`, `battle`, `layout`, `startup` specs and the full browser suite.
+
+**Out.** Rebinding (P17-24), gamepad (P17-25), a new layout (P17-22).
+
+**Brief.** `#topRight` and `#campaignDock` in `index.html`, `js/input.js` (stick at 577, `coarse` at 660), `js/menu-nav.js`, `style.css`. Search all text for "Party", "tap" and "press".
+
+---
+
+### P17-16 · First-hour acceptance, milestone M11 (M) — Needs P17-00 to P17-15
+
+**Outcome.** The first hour is proved by numbers, then by people.
+
+**Build.**
+1. P17-00's script again, all kingdoms, both sizes. Fill the "after" column beside the "before".
+2. Play it by real input in the browser from the menu to the end of chapter 3, in two kingdoms, for each of the three ways in.
+3. `scripts/early-game.js`: defeats by day 3 and 7 for the careful and the casual pilot, against the review's 23% and 50%, 71% and 90%. No target is set; say what changed.
+4. **The owner plays** a new game on a PC and on a phone.
+5. **Five people who have never seen the game** play 45 minutes, watched, with no help (the review's §17 script). Note the moments:
+
+| Moment | Goal |
+|---|---|
+| Presses *Begin* | Under 5 minutes |
+| Knows where to go when the map opens | Under 30 seconds |
+| Says who is missing and who rules here | At the mill, when asked |
+| Strikes, blocks and orders on purpose | By the end of the first fight |
+| Takes a first job | Within the first half hour |
+| Can name one of their soldiers | At the end |
+| "Wait, what?" | Every time, and where |
+
+6. Fix what two or more people stumble on, once. Write down the rest.
+
+**Gate.** M11 is the owner's word, after 4 and 5. It also covers M8 (P13-T), which was never played.
+
+**Brief.** Needs question 10. If hand play stays deferred, merge the automated half, write 4 and 5 into PENDING-CHECKS, and do not call the first hour accepted.
+
+---
+
+### P17-17 · Six kingdoms, six openings (L) — Needs P17-16
+
+**Problem.** All six kingdoms open with the same scenes; only names and colours differ (PT-14). A second playthrough, or a friend's story, is the same.
+
+**Outcome.** The same shape and the same letter, but each kingdom has its own first scene, helper, ground and small choice.
+
+**Build.** Drafts, to be shown to the owner before writing in full.
+
+| Kingdom | First picture | The rescue's twist | What it shows of the place |
+|---|---|---|---|
+| Valedorn | An empty cart rolls home by itself | Edda wants justice, Tam wants revenge: let the last robber go or not | Lords and duty |
+| Aurelian | A ledger with one line missing | The waystation's old gate can be opened from the back with Julia's help | Law, roads and order |
+| Hrothmark | Snow, and tracks to read | Ulf follows blood in the snow; the robbers are cold and may give up | Clans and hard winters |
+| Vessaro | The cart found half sunk at the ferry | The chapel floods; you fight in the shallows | Trade, water and wages |
+| Ostrand | A bell rung for the missing | Ingrid is already fighting from the boathouse roof when you arrive | The sea and shield walls |
+| Saltreach | A council that argues over who pays | Someone sold the cart's route: Bettina suspects a neighbour | Contracts and salt |
+
+1. Each keeps the same stages, lessons, difficulty, rewards and end state.
+2. Each choice is remembered by one later line, not by a new system.
+3. The fight's ground is P17-08's yard with one feature of its own.
+
+**Save.** One flag for the choice.
+
+**Tests and acceptance.** P17-06's and P17-08's tests for all six, the win rate for each yard, the reading limit. The owner reads all six.
+
+**Brief.** Words first, all six, for approval. Then data. `data/factions.js`, `data/quests.js`, `data/dialogue.js`, `data/battle_maps.js`.
+
+---
+
+## 7. Part B — Battles worth fighting
+
+### P17-18 · Storming a fort (L) — Needs none; question 5 for the stopgap
+
+**Problem.** Fought attacks on a fort won 0 of 10 (PT-05), and the records show 0% since 6.13.0. Under the default *Follow*, the company stands at the wall and is speared through it. *Charge* lost 15 soldiers for 5. Help says the infantry go for the ladders by themselves (`data/help.js` 79).
+
+**Outcome.** A company that prepared well can take a fort by fighting, sees why it wins or loses, and its soldiers do what they are told.
+
+**Build.**
+1. **The stopgap, if the owner says yes:** until this is done an attack offers *Simulate* only (*Storm the walls* is hidden), with the odds the lab really shows.
+2. **See it first.** Record ten assaults: where each soldier stands, waits, climbs and dies, and by what.
+3. **No blows through walls.** A melee blow needs a clear line, unless both are at the same gap or on the walkway's edge. Archers on the wall still shoot.
+4. **Orders that make sense at a wall.** At the start: archers cover, infantry goes to the ladders in groups, a reserve waits out of reach. *Follow* near a wall means "use the ladder nearest me". *Charge* sends the next group, not everyone.
+5. **Waiting is safe.** Those who wait for a ladder stand back from the wall with shields up.
+6. **The top of the ladder.** The first men up hold a small place there, so others can follow. Tune climbing speed, the two-at-a-time rule and the defenders' answer.
+7. **The ram** brings a second way in, and it is worth the days it costs.
+8. **Say what is happening:** ladders held, gate at half, courtyard held for how long, and one line at the end on what decided it.
+9. Correct the help.
+
+**Save.** None.
+
+**Edges.** One, two and three ladders, with and without the ram; only archers; a hero with a pike or a horse; defending (it works today at 60% and must stay); battle sizes 40, 60 and 150; allies' sieges.
+
+**Tests and acceptance.** `parity.js --siege`, 20 seeds a setting. Working aim: an attack with full preparation and equal strength wins 40 to 60%; an unprepared one rarely. Within 10 points of the quoted odds after P17-19. No soldier idle within reach of the wall for more than three seconds. `tests/assault*.test.js`, `assault` and `sieges` specs. One siege played by hand for the owner.
+
+**Out.** New siege engines. Town streets as battlefields.
+
+**Brief.** `js/assault.js`, `js/arena.js` `assault` and `wayThrough`, `js/combat.js` `strike`, 1035, 1078–1160, `js/prep.js` 167–175, `js/divisions.js`. Levers in `js/tuning.js`. Two tries a number. The change note `p12-24.md` tells what was tried before (removed at its merge, still in the git history): read it first.
+
+---
+
+### P17-19 · Honest odds (M–L) — Needs P17-07, P17-18
+
+**Problem.** Small fights are quoted well. Large and siege fights are not (PT-09):
+
+| Fight | Quoted | Won |
+|---|---:|---:|
+| 49 v 64 at battle size 40 | 33% | 6 of 6 |
+| 49 v 64 at battle size 100 | 33% | 3 of 6 |
+| 55 v 60 veterans | 77% | 6 of 6 |
+| Storming a fort | 18% | 0 of 10 |
+
+A larger enemy loses its advantage when only part of it fits on the field. So **the battle size setting changes the difficulty**.
+
+**Outcome.** The number on screen is right within 10 points for every kind of fight, at every battle size.
+
+**Build.**
+1. Measure a grid: five strengths × four sizes of army × battle sizes 40, 100 and 200, with enough seeds to trust it. Start with short runs; the full grid may need the owner's yes.
+2. First try to make the fight itself fair at every size: the share of the field and reserves by strength (`js/reinforce.js`).
+3. Then correct what is left in the odds, using the battle size of this device.
+4. Sieges get their own curve from P17-18's results.
+5. Simulate must keep one answer for the same campaign on any device. If the quote uses the battle size, say which one the simulation uses.
+6. Show a range or a word where the number is uncertain (the five words of P17-12).
+
+**Save.** None. World battles between others keep today's rule.
+
+**Tests and acceptance.** Each cell within 10 points, or listed as open with its number. Small fights keep B-01's aim. `tests/autoresolve*.test.js`; `battle-parity` with the owner's yes.
+
+**Out.** Changing troop strengths.
+
+**Brief.** `js/autoresolve.js` (`winChance`, `oddsPower`, `BIG`, `wallsPower`), `js/reinforce.js`, `scripts/parity.js`. Do it once: it depends on P17-07 and P17-18 being final.
+
+---
+
+### P17-20 · Difficulty (M) — Needs P17-19 and question 1
+
+**Problem.** The repository's own bots show a careful pilot beaten in 23% of starts by day 3 and 50% by day 7; a casual one in 71% and 90% (PT-11). For others the late game may be too easy. There is nothing to choose.
+
+**Outcome.** Three choices with plain meanings, picked at the start and changeable later.
+
+**Build, if the owner reopens D-P12j.**
+
+| Choice | Words | Moves |
+|---|---|---|
+| Story | "Fights forgive. You see the tale." | Your side takes less harm, losses are lighter, defeat costs less, bands near you are smaller |
+| Captain | "The game as it was made." | Nothing. This is today's balance |
+| Veteran | "Every fight counts." | Foes are better led, losses heavier, prices sharper |
+
+1. A few multipliers in one table, read by the fight, the simulation **and the odds**, so the odds stay honest.
+2. Shown on the last step of creation (P17-04), in Settings, and in the Journal. A change is noted in the chronicle, with no scolding.
+3. No achievement or content is locked.
+
+**Save.** `c.difficulty`, *Captain* by default.
+
+**Tests and acceptance.** Captain is identical to today, seed for seed. Defeats by day 7 fall clearly on Story and rise on Veteran (`scripts/early-game.js`). Odds stay within P17-19's limit on all three.
+
+**Out.** Sliders, permadeath and ironman saves: later, if asked.
+
+**Brief.** `js/tuning.js` is Debug's store and not the place for this; make a small content table. `js/combat.js` `strike`, `js/autoresolve.js`, `js/party.js`.
+
+---
+
+### P17-21 · Sound (L) — Needs question 3
+
+**Problem.** The game has 14 effects and three loops, all made in code (PT-30). It is the weakest part of the production, and the review could not judge it by ear.
+
+**Outcome.** Hits feel like hits, big battles sound big, and each place has its own mood.
+
+**Build.**
+1. A list of sounds by importance: strike, block, wound, fall, bow, horse, war cry, order given, victory, defeat; then crowd noise by the number of fighters; then doors, coins, pages and clicks; then music for menu, map, town, battle and siege; then short voices.
+2. If recordings are allowed: a licence, source and author for every file in one table; small files; loaded when needed; today's made-in-code sounds as the fallback. If not: the same list, made better in code.
+3. Three to five variations for common sounds, so a melee is not one noise repeated.
+4. Mixing: the hero first, then danger to the hero, then the crowd. Never harsh at 200 fighters.
+5. Sound tells you things: a different ring for a good block; a horn when reserves come.
+6. Volumes for music, effects and voices. Captions for sounds that matter.
+
+**Save.** None beyond settings.
+
+**Tests and acceptance.** No sound breaks play when missing. Voices stay under the limit. Battle speed unchanged in the phone suite. First load no heavier; at most 3 MB in the first hour. **The owner listens**: only ears can accept this.
+
+**Out.** Full voice acting.
+
+**Brief.** `js/audio.js`, its callers in `js/combat.js`, the credits, `docs/ASSETS.md`. `tests/assets.test.js` guards pictures: extend it to sounds with their licence.
+
+---
+
+## 8. Part C — Screens and controls
+
+### P17-22 · The desktop layout (L) — Needs P17-14, P17-15
+
+**Problem.** On a 1280-pixel screen *Hero* and *Company* are one 540-pixel column with about 1,690 pixels of scrolling. Town, village and recruit screens are mostly empty (PT-15).
+
+**Outcome.** A PC player sees the hero, the gear and the comparison at once, and a whole company on one screen.
+
+**Build.**
+1. Three layouts by real width: phone (today's), middle, wide. One set of content; only the arrangement changes.
+2. **Hero, wide:** portrait and body on the left, worn gear in the middle, pack and comparison on the right.
+3. **Company, wide:** soldiers as a grid with faces, health and role; the chosen one's card beside it; filters on top.
+4. **Town, wide:** people and services on the left, the chosen service on the right, so hiring or buying needs no new page. A painted backdrop for each service from the kit (inn, market, hall, stable) where it is cheap.
+5. **Trade and gear:** compare on hover and on focus.
+6. Mouse wheel, arrow keys and Escape work the same in all.
+
+**Save.** None.
+
+**Tests and acceptance.** 1280×720, 1440×900, 1920×1080 and 2560×1440 at four text sizes: nothing cut off; Hero and a company of 20 with little or no scrolling at 1280×720. Phones look as before. The full browser suite. Mock-ups for the owner before the build.
+
+**Out.** New information or rules. The realm screens (P17-28).
+
+**Brief.** One screen a commit, *Hero* first. `style.css`, the render functions in `js/ui.js`. Existing ids stay, since many specs use them.
+
+---
+
+### P17-23 · The phone's whole screen (M) — Needs P17-15
+
+**Problem.** At 812×375 the picture uses 662 of 812 pixels, and fighters are tiny. With *Larger* text less than half of the Company screen's height is left for content (PT-24).
+
+**Outcome.** The game fills a phone held sideways, and large text stays usable.
+
+**Build.**
+1. Let the view be wider than 16:9: show more of the world at the sides, never stretch. Keep clear of notches and rounded corners (`safe-area` insets).
+2. Battle controls move into the new side space, off the field.
+3. In sheets, the bottom bar and the header fold away while scrolling and return on a small scroll back.
+4. With *Larger* text, tabs become a menu and rows stack, so content has at least two thirds of the height.
+5. Try a slightly closer camera in small fights on phones. **More of the field on a wide screen must not change the rules:** spawns, sight and the AI use the field, not the view.
+6. A check for one-handed reach of the main actions; no separate layout.
+
+**Save.** None.
+
+**Tests and acceptance.** 667×375, 812×375, 915×412 and a 4:3 tablet. Battle results identical by seed at each. Phase 16's phone suite: no slower, and canvas memory within its limits. `layout`, `text-size`, `battle`, `map-camera` specs and the full browser suite.
+
+**Out.** Portrait orientation.
+
+**Brief.** Everything that assumes 960×540: `js/core.js`, `js/camera.js`, `js/mapview.js`, `js/fullscreen.js`, `style.css` `#stage`. Search for `W` and `H` first and write the list in the change note.
+
+---
+
+### P17-24 · Keys, colours and holding (M) — Needs P17-15
+
+**Problem.** Keys cannot be changed (PT-20). On the small map and in the overview your men are green and teal dots and the enemy red ones, the hardest pair for the commonest colour blindness. Block must be held.
+
+**Outcome.** More people can play comfortably.
+
+**Build.**
+1. **Rebinding:** a table of actions in Settings, two keys each, clashes shown, *Reset*. Hints and buttons show your own keys. Non-English keyboards work by key position.
+2. **Shapes as well as colours:** friend, foe, ally and hero have different shapes everywhere a dot or ring is used, and a colour set of blue and orange can be chosen. Banners keep their colours.
+3. **Hold or press** for Block, and for drawing a bow.
+4. **Slower fights:** an option for 75% speed in battle, for those who need time. The result rules do not change.
+5. Look again at red and green text in gear comparison: add an arrow or a sign.
+
+**Save.** On the device.
+
+**Tests and acceptance.** Every action can be rebound and used; the shapes differ in a grey-scale screenshot. `controls`, `battle`, `text-size` specs. The seeded battle trace is identical with the options off.
+
+**Out.** Gamepad. Screen-reader play of battles.
+
+**Brief.** `js/input.js` (keys near 253), `js/settings.js`, dots in `js/art/battle.js` 441 and `js/render.js` 871.
+
+---
+
+### P17-25 · Gamepad (M–L) — Needs P17-24
+
+**Problem.** There is no gamepad support (PT-20). It is expected on a PC store, and needed on handheld PCs.
+
+**Outcome.** The whole game can be played with a common gamepad.
+
+**Build.** Stick to move, buttons for strike, block, orders and overview; a pointer or snap to towns and parties on the map; focus movement in menus through `js/menu-nav.js`; button pictures that match the pad, drawn in code; rumble as an option; plugging in and out in the middle of a fight pauses it.
+
+**Save.** On the device.
+
+**Tests and acceptance.** A pretend gamepad in the browser plays the opening from the menu to the town. The owner tries a real one, or it goes to PENDING-CHECKS.
+
+**Out.** Other controllers. Store features.
+
+**Brief.** After P17-24, so pads use the same action table.
+
+---
+
+### P17-26 · Visual polish (M) — Needs P17-05
+
+**Problem.** Small visual faults (review §7).
+
+**Build.** Art and layout only; no rule changes.
+
+| Fault | Do this |
+|---|---|
+| "Interrupted!" and other messages drawn over the small map; the banner over the group buttons in the overview | One reserved line for battle messages, clear of both |
+| "5 Second archers" cut off in Orders | Shorter names, or two lines |
+| "Your company" over town names; the hero hides villages | The label moves aside in `placeLabels`; the hero stands beside a place, not on it |
+| Forests with hard, straight edges | Soften the edge in `js/art/map-landscape.js`; keep P16-06's speed |
+| Stray squares of turf in the Hrothgard street | Find the patch in `js/art/town.js` or the hub's data |
+| A village is four small houses in an empty space | A little life around it: fields, a fence, smoke, a path. From P17-05's dressing |
+| The archery contest shows health and "Enemies 4 · Wave 1/1" | Score, arrows and time left |
+| Text on parchment and dark panels in different greys | One set of text colours |
+
+**Save.** None.
+
+**Tests and acceptance.** Before and after screenshots of each at both sizes, for the owner. Phone suite map and battle scenes no slower. Exact sight and simulation traces unchanged. `world-map`, `battle`, `tourney`, `layout` specs.
+
+**Brief.** One fault, one commit. If the forest edge costs speed, keep today's and write it down.
+
+---
+
+## 9. Part D — The long game
+
+### P17-27 · Land worth owning (M) — Needs question 6
+
+**Problem.** A village paid its lord 22 crowns a *week*, while contracts paid the bots about 54 a *day* (PT-23). The prize the whole game points to is worth less than half a day's work.
+
+**Outcome.** A first village changes how you play.
+
+**Build.** With the agent's recommendation (soldiers and influence first):
+1. A holding gives a few recruits a week for you alone, cheaper to keep.
+2. Food and healing at home for free, within limits.
+3. Standing with your liege and a voice when land is given.
+4. Income raised to roughly a third of a good week's contracts for a village, more for a fort and a town, after its costs.
+5. The page says in one line what this place gave you this week.
+6. Lords in the world play by the same rules, so their realms may grow richer: check it.
+
+**Save.** By `sanitize` defaults, if at all.
+
+**Tests and acceptance.** `scripts/landed.js` 60 days: no realm runs away or goes bankrupt. `economy-report.js`: a landed captain is better off than an unlanded one, but contracts still matter. `tests/fiefs*.test.js`, the `fiefs` spec. The slow file `world-sim` if the save grows.
+
+**Out.** New buildings.
+
+**Brief.** `js/fiefs.js` 40–60, `js/party.js` recruits, `js/upkeep.js`.
+
+---
+
+### P17-28 · Realm screens you can read (L) — Needs P17-22
+
+**Problem.** *Realms* is long lists of text (PT-28). The deepest part of the game is the least visible.
+
+**Outcome.** You see the state of the world at a glance and know what needs you.
+
+**Build.**
+1. **A map of powers:** who holds what, by colour and pattern, with wars and truces drawn between them.
+2. **What needs you:** one short list on top: petitions, summons, a siege, a holding in trouble. Each opens the place to act. Nothing there means "all quiet".
+3. **People:** a family tree for each house with faces, and a card for each lord: what they hold, what they think of you and why.
+4. **Diplomacy** as a small table of realms by realms, with one symbol each and words on tap.
+5. Old lists stay behind *All details*.
+6. A first visit shows three marks, not a text card.
+
+**Save.** None.
+
+**Tests and acceptance.** Late-game saves with many lords at desktop and 812×375: the first screen fits without scrolling. The colours pass P17-24's shapes rule. `realm`, `fiefs`, `text-size` specs. Drawing the map of powers costs nothing while closed.
+
+**Out.** New diplomacy.
+
+**Brief.** `#realmScreen` in `js/ui.js`; `js/realm.js`, `js/houses.js`, `js/diplomacy.js` for data. Mock-ups for the owner first.
+
+---
+
+### P17-29 · A real ending (M–L) — Needs none
+
+**Problem.** After 50 to 70 days of story you get one paragraph in a small box over a dimmed map (PT-12). The review also found few scenes between the second quest and the end.
+
+**Outcome.** The three endings are something to remember and to show to a friend.
+
+**Build.**
+1. A full-screen scene for each ending, drawn from existing parts in the storybook look, in three or four pictures with one or two lines each.
+2. **What became of them:** the giver, the witness and the driver of your opening, your companions, the lord of the fort. Lines depend on what you did.
+3. **Your company:** the roll of those who served and those who fell, from the chronicle, by name.
+4. **A summary you can keep:** days, battles, places, and one line about who you were. Copy as text.
+5. Then a clear choice: *Ride on* or *Main menu*. The world goes on.
+6. **On the way there:** the three people of the opening return once each in the middle of the story, in short scenes at steps that already exist.
+7. The end can be read again in the Journal.
+
+**Save.** The ending's facts, in the chronicle.
+
+**Tests and acceptance.** All three endings from six kingdoms, with a small and a large company, with and without companions; no empty names. `gate-d-campaigns` reaches it: ask first. The owner reads all three.
+
+**Out.** New endings. Sandbox epilogues (P17-30).
+
+**Brief.** `endings` in `data/quests.js` 217, `changeMode('ending')` in `js/ui.js` 110 and 4394, `js/chronicle.js`, `js/art/story.js`.
+
+---
+
+### P17-30 · Ambitions and epilogues (L) — Needs P17-29 and question 7
+
+**Problem.** After the story nothing says you are going anywhere (PT-13). The hero does not age, and no goal is ever reached.
+
+**Outcome.** You choose what your life was for, and the game knows when you have done it.
+
+**Build.**
+1. Five or six **ambitions**, one held at a time, changed freely: a crown of your own; one realm at peace; a house with an heir who holds land; the greatest company; riches and a quiet home; champion of every list. Only things the game can already do.
+2. Each has three steps shown in the Journal, in real numbers. The page *What you could become* (P17-10) leads into them.
+3. When it is reached: an epilogue with P17-29's pages, then *Ride on* or *End this tale*. An ended tale is kept in a small hall of past captains on the device.
+4. Middle rewards that people see: a title, a banner detail, a song in the tavern. No power.
+5. **Look at levels 10 to 30** while here: bots reach level 11 by day 60, and 99 is far beyond most campaigns. List what each level opens, and move one or two good things earlier if there is a gap.
+
+**Save.** The ambition and its steps; the hall, on the device.
+
+**Tests and acceptance.** Each ambition can be reached by a bot or a scripted campaign, and each epilogue has no empty names. Progress never goes wrong after losing land.
+
+**Out.** Ageing and death of the hero (a system: D-P17i).
+
+**Brief.** `js/story.js` conditions, `js/journal.js`, `js/chronicle.js`, `js/houses.js`, `js/crowns.js`.
+
+---
+
+## 10. Part E — Ready for other people
+
+### P17-31 · Lighter portraits (M) — Needs none
+
+**Problem.** One session loaded about 34 MB of data before compression, nearly all portraits. `hero.json` alone is 2.3 MB (PT-25). All records together are 44 MB in 86 files.
+
+**Outcome.** A first hour on a phone connection costs little, with the same faces.
+
+**Build.**
+1. Measure what a first hour loads, and which parts are ever drawn.
+2. Numbers with fewer decimals where no pixel changes at the largest size used. Remove hidden or empty paths.
+3. Split `hero.json` and other large records by part (hair, beard, headgear), loaded when chosen.
+4. Small faces in lists use a lighter record, or the drawn small face already kept.
+5. Ask for the faces of people you can meet now, not the whole kingdom.
+6. Keep P16-09's loading screen honest: it still waits only for what the next screen needs.
+
+**Save.** None.
+
+**Tests and acceptance.** Working aim: at most 10 MB before compression in the first hour. Frozen reference pictures identical, or no visible loss at 2× by the owner's eye. `tests/assets.test.js`, portrait and appearance tests, `startup` spec. No basic face appears first where P16-09 removed it.
+
+**Out.** New art.
+
+**Brief.** `art/vectors/`, `scripts/make-vector-index.js`, `js/art/portrait/`, `js/loading.js`. The shipped records are changed by a script that can run again, never by hand.
+
+---
+
+### P17-32 · Offline play and a clean release (S–M) — Needs none
+
+**Problem.** The game installs to a home screen but does not open without a connection (PT-26). The published site contains the whole repository: plans, notes and tools (`path: .` in `.github/workflows/deploy.yml`). A shared link has no description or picture. And `npm run lint` fails in the main folder when an agent's worktree lies inside `.claude/worktrees`.
+
+**Outcome.** The site holds only the game, works offline after one visit, and looks right when shared.
+
+**Build.**
+1. `scripts/make-site.js` copies a written list of folders into `_site`: `index.html`, `style.css`, `js`, `data`, `art/vectors`, `fonts`, icons and the manifest. The workflow uploads `_site`. A test fails when the page asks for a file that is not on the list.
+2. A service worker: the game's own files by version, portraits as they are used. A new version is offered, *Update now*, never in the middle of a fight. Never two versions mixed.
+3. A description and a share picture in `index.html`. The picture may not be a shipped raster if D-P10k forbids it: ask, or leave the picture out.
+4. Lint: leave out `.claude/worktrees` in `biome.json`.
+5. A short privacy page: what is kept on the device, and that nothing is sent. Check that it is true.
+
+**Save.** Untouched. A cleared cache must never clear saves.
+
+**Edges.** An update while two tabs are open; a full disk; the first visit cut off half way; opening the page from a file.
+
+**Tests and acceptance.** Browser: load, go offline, reload, play a fight, save, reload. The old version is gone after an update. The size of `_site` is written down. No document or tool is reachable in it.
+
+**Out.** Stores and packages (R-01 to R-03 stay deferred). Publishing itself needs the owner's word.
+
+**Brief.** Safe beside any other task. Do not push: the workflow is only proved when the owner publishes, so say so in the report.
+
+---
+
+### P17-33 · Credits and art records (S–M) — Facts need nothing; the rest question 8
+
+**Problem.** The in-game credits say there are no third-party fonts, but Pixelify Sans ships. Some portrait parts were traced from AI-made pictures, including base heads and feature donors (PT-07). `docs/ASSETS.md` does not say all of this.
+
+**Outcome.** What the game says about how it was made is true and complete.
+
+**Build.**
+1. **The record first:** every shipped record in `art/vectors` with its source, tool, date and licence, checked against `art/vectors/CATALOGUE.md` and `tools/stonebridge-art/pipeline/P14-09-SOURCES.md`. Where the source is unknown, write "unknown".
+2. **The credits:** the fonts and their licences, tools used, the people. Facts only.
+3. **After question 8:** the sentence about AI-made sources in the credits, in the owner's words. If parts are to be redrawn, a list in order: base heads, then feature donors, then hair and headgear. The redrawing is its own task.
+4. A licence for the repository is the owner's choice: prepare the question, choose nothing.
+5. A test: a shipped record or font without a source line fails.
+
+**Save.** None.
+
+**Tests and acceptance.** `tests/assets.test.js` extended. The owner approves the words.
+
+**Out.** The title line (D-P17a). Legal advice: the review's §13 lists what to ask, and whom.
+
+**Brief.** `data/help.js` 320–330, `docs/ASSETS.md`, `art/vectors/`.
+
+---
+
+### P17-34 · Saves and feedback for testers (M) — Needs P17-32 and question 9
+
+**Problem.** Old saves are ignored between versions. That is right for now, but a tester will not accept losing a 20-hour game. And there is no easy way to report a problem.
+
+**Outcome.** From a build the owner names, a saved game keeps working. Any tester can send a useful report in three taps.
+
+**Build.**
+1. **The promise**, written in one place: from build X, a save opens in every later version. AGENTS.md §2, D-P10g and D-P11a are changed by the owner's word, on that date and not before.
+2. A step for each change of the save's shape from then on, with one kept save from each version as a test. Nothing for saves before X.
+3. If a save cannot be opened, say why, keep the file and offer to export it.
+4. A reminder to export a copy after long play, and more than one save slot if it is cheap.
+5. **Send feedback:** in Settings and on the result screen. It gathers the build, day, place, device, settings and the last log lines, and adds the player's words. **It shows everything, copies it, and sends nothing by itself.** The save is attached only if asked.
+6. An error during play shows one quiet line with the same button.
+
+**Save.** A version step from build X.
+
+**Tests and acceptance.** Kept saves open in the next version. The report holds nothing private beyond what is shown. `load-save`, `save-export` specs.
+
+**Out.** Accounts, cloud saves, a server.
+
+**Brief.** `js/save.js`, `js/debug.js` (Logs already has most of the report), Settings.
+
+---
+
+### P17-35 · Other browsers and devices (M) — Needs P17-16
+
+**Problem.** Every check runs in Chromium. Firefox, Safari and iPhones are unknown.
+
+**Outcome.** A written list of what works where.
+
+**Build.**
+1. Firefox and WebKit projects in Playwright for the opening, a battle, the map, save and export. Not in every task's checks: at milestones.
+2. Fix what breaks. Where a browser is only slower, write the number.
+3. Real devices by the owner or testers: a Mac with Safari, an iPhone, a cheap Android, a small laptop, a large monitor. iPhones have tighter memory: use Phase 16's byte limits.
+4. A line in the README: supported, works, not tested.
+
+**Save.** None. Check that saves survive on Safari, which may clear a site's storage after a time without visits: warn there and suggest installing or exporting.
+
+**Tests and acceptance.** The three browsers pass the opening. Device rows in the validation, with who tested and when; empty rows stay empty.
+
+**Out.** Browsers without canvas or modern JavaScript.
+
+**Brief.** `playwright.config.js`. New browsers are a download: ask the owner before installing.
+
+---
+
+### P17-36 · Watched plays (M) — Needs P17-16 and question 10
+
+**Problem.** Nobody outside the project has been watched while playing. Long parts of the game have been reached only by bots.
+
+**Outcome.** The next plan starts from what people did, not from guesses.
+
+**Build.**
+1. A one-page script for whoever watches (from the review's §17), a sheet for the moments, and the seven questions.
+2. **Round 2:** five new people after M11's fixes. Never the same testers for a first hour.
+3. **Round 3:** 20 or more people at home for five hours over a week, with P17-34's feedback button.
+4. **By hand at least once, by anyone:** the main story to its end in two kingdoms; a fief; a marriage; a siege won; a crown.
+5. Results by issue, how many people met it, and what to do. Names of testers stay out of the repository.
+
+**Tests and acceptance.** The sheets are summarised in the validation. Issues met by a third or more become tasks.
+
+**Out.** Marketing.
+
+**Brief.** The agent writes the script, the sheet and the summary. People and invitations are the owner's.
+
+---
+
+### P17-T · Acceptance, milestone M12 (M–L) — Needs every accepted task
+
+**Build.**
+1. The first hour again, with P17-00's script: still within §3 after Parts B to E.
+2. The full Node and browser suites, and the slow files the phase touched (`gate-d-campaigns`, `battle-parity`, `campaign-bots`, `world-sim`), with the owner's yes for the long ones.
+3. Phase 16's phone suite: no scene slower than at 9.10.2 beyond noise.
+4. The review's 29 issues, one by one: fixed, partly, dropped, with proof (§11's table).
+5. Every open number from the time-boxed tuning, listed.
+6. **The owner's play**, on a PC and a phone. M12 is the owner's word.
+
+**Out.** Publishing, tagging and store pages, unless the owner asks in so many words.
+
+---
+
+## 11. Every issue and its task
+
+| Review | Issue | Task |
+|---|---|---|
+| PT-01 | Cards cover live combat | P17-02, P17-08 |
+| PT-02 | The first fight teaches nothing | P17-08 (and P17-07) |
+| PT-03 | First goal hidden on phones | P17-03 |
+| PT-04 | Cards cover the button they name | P17-02 |
+| PT-05 | Storming a fort | P17-18 |
+| PT-06 | "null" on the Party screen | P17-01 |
+| PT-07 | Credits and art records | P17-33 |
+| PT-08 | — | Left aside by the owner (D-P17a) |
+| PT-09 | Odds for large battles and sieges | P17-19 |
+| PT-10 | Small battles too short | P17-07 |
+| PT-11 | No difficulty choice | P17-20 |
+| PT-12 | The ending is one paragraph | P17-29 |
+| PT-13 | The sandbox has no finish | P17-30 |
+| PT-14 | Six kingdoms, one opening | P17-17 (and P17-06) |
+| PT-15 | Desktop wastes its screen | P17-22 |
+| PT-16 | The C reads as an O | P17-14 |
+| PT-17 | Three kinds of lettering | P17-14 |
+| PT-18 | Two navigation bars | P17-15 |
+| PT-19 | Touch controls on a PC | P17-15 |
+| PT-20 | No rebinding, no gamepad | P17-24, P17-25 |
+| PT-21 | Waiting starves you | P17-12 |
+| PT-22 | Slow travel | P17-12 |
+| PT-23 | Land barely pays | P17-27 |
+| PT-24 | Phone picture and large text | P17-23 |
+| PT-25 | Heavy portrait downloads | P17-31 |
+| PT-26 | No offline play | P17-32 |
+| PT-27 | Blind recruiting | P17-13 |
+| PT-28 | Realm screens are walls of text | P17-28 |
+| PT-29 | Quest people hard to find | P17-13 |
+| PT-30 | Sound | P17-21 |
+| §3 | Creation is one long page, nothing recommended | P17-04 |
+| §3, owner | The first quest is not guided enough; no skip for a new player | P17-04 to P17-11 |
+| §7 | Wrong and broken words; labels, faces, tolls, the Captured card, hidden scenes | P17-01 |
+| §7 | The Farmhand's purse | P17-06 |
+| §7 | Visual faults | P17-26 |
+| §8.1 | Timed parry undecided | P17-07 |
+| §8.4 | Services end in a list on a dark panel | P17-22 |
+| §8.6 | Few scenes after the second quest | P17-29 |
+| §8.7 | Land and politics unseen early | P17-10, P17-28 |
+| §9 | Plain warning of a likely defeat | P17-12 |
+| §9 | Trade is explained only in help | P17-09 (food), P17-11 |
+| §9 | Levels 10 to 30 | P17-30 |
+| §10 | The whole repository is published; no iPhone test | P17-32, P17-35 |
+| §11 | Colour-blind shapes, hold or press | P17-24 |
+| §13 | Font credit, privacy, share description | P17-32, P17-33 |
+| §14 | Save promise, feedback, other browsers | P17-34, P17-35 |
+| §17 | Watched plays, hand-played late game | P17-16, P17-36 |
+
+---
+
+## 12. Not in this phase
+
+- **The game's name** (D-P17a).
+- **Stores, packages, a demo, trailers, key art, achievements, cloud saves, age ratings** (R-01 to R-03 stay deferred until the owner says).
+- **Other languages.** The texts of Part A are kept in `data/`, so a later task can translate them.
+- **New systems:** ageing, new ranks, new troops, new siege engines (D-P17i).
+- **A one-handed phone layout,** and playing upright.
+- **More company stories** (veterans who speak, names on graves). A good idea from the review's §8.5, for a later phase.
