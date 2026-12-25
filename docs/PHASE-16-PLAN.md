@@ -82,11 +82,11 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 | ID | Task | Size | Needs | Readiness |
 |---|---|---|---|---|
 | P16-00 | Phone diagnostics: find where the time goes | M–L | none | Done (9.2.3) |
-| P16-00b | Trustworthy phone runs; the save protected during tests | S | P16-00 | Ready |
+| P16-00b | Trustworthy phone runs; the save protected during tests | S | P16-00 | Done (9.2.5) |
 | P16-01 | Byte-aware graphics caches | M | P16-02, P16-06 | Ready after dependencies |
-| P16-02 | Live figures: less repeated work, then the head cache | M–L | P16-00b | Ready after P16-00b |
-| P16-03 | Sight once a pass, and the party simulation | M | P16-00b | Ready after P16-00b |
-| P16-04 | Separation, then exact spatial queries for combat AI | L | P16-00b | Ready after P16-00b |
+| P16-02 | Live figures: less repeated work, then the head cache | M–L | P16-00b | Ready |
+| P16-03 | Sight once a pass, and the party simulation | M | P16-00b | Ready |
+| P16-04 | Separation, then exact spatial queries for combat AI | L | P16-00b | Ready |
 | P16-05 | Static battlefield ground and paths | M–L | P16-01 | Held: only if ground leads after the rest |
 | P16-06 | The world map: first open and tiles | L | P16-03 | Ready after dependencies |
 | P16-T | Integrated speed and equivalence | M | P16-00b to P16-04, P16-06 (P16-05 if done) | Ready after dependencies |
@@ -161,7 +161,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/perf.js`, the guard in `js/save.js`, small hooks in `js/input.js`, and their tests. No optimization.
 
-**Done (branch `claude/p16-00b-trustworthy-runs`).**
+**Done (9.2.5).**
 - **The save.** Starting a test saves the campaign as it stands. Until the test is over, `CL.save.write` and `autosave` refuse. The older Debug map stress test had the same fault and is covered too.
 - **Interruptions.** A hidden page or an upright phone marks the scene, which is played once more; a second interruption is only marked. The screen is asked to stay on where the browser allows it.
 - **Input.** The player's own taps and keys never reach the game during a test. The Debug button, its panel (Stop test) and Escape still work.

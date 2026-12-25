@@ -7380,11 +7380,11 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | Task | Size | Needs | Ready? |
 |---|---|---|---|
 | P16-00 | M–L | none | Done (9.2.3) |
-| P16-00b | S | P16-00 | Ready |
+| P16-00b | S | P16-00 | Done (9.2.5) |
 | P16-01 | M | P16-02, P16-06 | After Needs |
-| P16-02 | M–L | P16-00b | After Needs |
-| P16-03 | M | P16-00b | After Needs |
-| P16-04 | L | P16-00b | After Needs |
+| P16-02 | M–L | P16-00b | Ready |
+| P16-03 | M | P16-00b | Ready |
+| P16-04 | L | P16-00b | Ready |
 | P16-05 | M–L | P16-01 | Held |
 | P16-06 | L | P16-03 | After Needs |
 | P16-T | M | P16-00b to P16-04, P16-06 | After Needs |

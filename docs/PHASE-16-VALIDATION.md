@@ -125,6 +125,13 @@ No pool evicted anything in the run. Map tiles have their own 26e6-pixel cap, ou
   - Copy and Download give the report.
   - The map drawing test, map stress and the battle benchmark still work.
 
+## P16-00b — Trustworthy phone runs (9.2.5, 2026-12-25)
+
+- `npm test`: 1,416 of 1,416 (1,410 before, plus 6 new). `npm run lint`: the 2 old warnings only; types clean.
+- Browser, desktop and phone: perf-suite, controls, load-save, save-export, battle-size, startup, dock, layout, map-camera, world-map, portrait and battle. 173 passed, 5 skipped, 4 failed while the Node suite of another checkout ran on the same machine. Re-run without the other browser specs: all four passed (the new test's scene was also lengthened from 4 to 8 seconds). In that re-run `battle-size.spec.js:37` (desktop) failed once, then passed 3 of 3 alone.
+- `scripts/phone-suite.js --suite quick` (shortened, desktop): 12 rows, steady line shown.
+- Full browser suite on the branch: 500 passed, 13 skipped, 5 failed (23.4 min, with other work on the machine). Alone, `archery.spec.js:63`, `tourney.spec.js:113` and `portrait.spec.js:58` passed. `gear.spec.js:106` (both sizes) fails on `main` 9.2.4 too (the stat help's "+8.6% blows land", known since P16-00); noted, not fixed.
+
 ## Per-task measurements
 
 For P16-01 to P16-06, the integrator copies the task's change note into its section. Keep the parent and candidate run in each row; include repeat count/spread, not just fastest sample. Record cold and warm separately. For any proposed path that loses fidelity, is slower or inconclusive, record which fallback/default was kept and why. Preserve the baseline; never overwrite it with candidate results.
