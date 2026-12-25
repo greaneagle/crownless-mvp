@@ -193,6 +193,16 @@
     panBy(-dx * KEY_PAN * dt, -dy * KEY_PAN * dt);
   }
 
+  /** P16-06: what the map will show when it opens (`update` below), without moving the camera: { zoom, rect }. */
+  function openingView() {
+    const was = { ...state };
+    restore();
+    centre(true);
+    const out = { zoom: state.zoom, rect: visibleRect() };
+    Object.assign(state, was);
+    return out;
+  }
+
   /** Once per frame: on entering the map look at the party; resume following when a journey starts. */
   function update(dt) {
     const g = CL.game;
@@ -280,7 +290,7 @@
     levels,
     toScreen,
     toMap,
-    visibleRect,
+    visibleRect, openingView,
     clamp,
     panBy,
     zoomAt,

@@ -36,6 +36,14 @@ const SCENES = {
   'map-2.4': { map: 2.4 },
   'map-7': { map: 7 },
   town: { town: 'stonebridge' },
+  // P16-06: (after the rest, whose places give their seeds) other lands (mountains, marsh, coast, rivers) at the zooms between.
+  'map-1.6-fells': { map: 1.6, at: [279, 20] },
+  'map-2.4-coast': { map: 2.4, at: [177, 185] },
+  'map-4.2-fells': { map: 4.2, at: [100, 13] },
+  'map-4.2': { map: 4.2 },
+  'map-7-coast': { map: 7, at: [48, 190] },
+  'map-7-river': { map: 7, at: [110.5, 95] },
+  'map-7-fells': { map: 7, at: [279, 12] },
 };
 
 async function shoot(browser, profile, label, names) {
@@ -126,7 +134,7 @@ async function shoot(browser, profile, label, names) {
           if (g.mode !== 'map') CL.ui.changeMode('map');
           const V = CL.mapView;
           const town = CL.content.get('settlements', 'stonebridge'); // a town, its roads and parties in view
-          Object.assign(V.state, { following: false, zoom: sc.map === 'fit' ? V.fitZoom() : sc.map, cx: town.mapX + 4, cy: town.mapY + 2 });
+          Object.assign(V.state, { following: false, zoom: sc.map === 'fit' ? V.fitZoom() : sc.map, cx: sc.at ? sc.at[0] : town.mapX + 4, cy: sc.at ? sc.at[1] : town.mapY + 2 });
           V.clamp();
         } else if (sc.town) {
           c.day = Math.floor(c.day) + 13 / 24;
