@@ -54,9 +54,15 @@
       if (game.mode === 'title') {
         if (!CL.save.existed) game.newGame = true;
         if (game.newGame || !CL.campaign.character) ui.changeMode('create');
-        else if (party.currentSettlement()) CL.town.enterPlace();
-        else ui.changeMode('map');
-      } else if (game.mode === 'create') CL.character.begin(ui.creatorChoices());
+        else {
+          if (party.currentSettlement()) CL.town.enterPlace();
+          else ui.changeMode('map');
+          CL.loading.open(); // P16-09
+        }
+      } else if (game.mode === 'create') {
+        CL.character.begin(ui.creatorChoices());
+        CL.loading.open();
+      }
       else if (['company', 'hero', 'roster'].includes(game.mode)) CL.menuNav.back();
       else if (game.mode === 'character') {
         if (game.returnMode === 'hero') ui.changeMode('hero');
@@ -245,6 +251,7 @@
   function bindKeyboardAndMouse($, canvas) {
     const g = CL.game;
     root.addEventListener('keydown', (e) => {
+      if (CL.loading.active()) return; // P16-09: nothing behind the cover answers
       // Let form fields (character name, debug selects) receive keys normally.
       if (e.defaultPrevented || e.target.closest?.('input, select, textarea')) return;
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('#campaignDock button, #overlay button, #overlay summary')) return;

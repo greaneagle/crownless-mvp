@@ -2195,6 +2195,11 @@
         if (job) return true;
       }
     }
+    /** P16-09: how many pictures a view still needs. */
+    function missing(v) {
+      const g = plan(v.z, v.backing);
+      return g.overview ? Number(!overview) : span(v.b, g).filter(([i, j]) => !tiles.has(keyOf(i, j, g))).length + Number(options.soft && !overview);
+    }
     const painted = new Set();
     let lastDraw = null;
     function record(kind, level, scale) {
@@ -2208,6 +2213,7 @@
     return {
       drawTerrain,
       ahead,
+      missing,
       soft: () => soft,
       resting: () => Boolean(seen?.rest > 2),
       // P16-06: everything the tiles are painted from, for scripts/p16-map-land.js.
@@ -2329,9 +2335,36 @@
       if (r.done) Object.assign(l, { value: r.value, gen: null });
       else if (performance.now() >= until) return;
     }
-    if (mode !== 'settlement' && mode !== 'town') return; // no campaign yet to say where the map opens
+    if (mode !== 'settlement' && mode !== 'town' && !(mode === 'title' && CL.save?.existed && CL.campaign?.character)) return; // no campaign yet to say where the map opens
     const at = CL.mapView.openingView();
     l.value.ahead(until, { z: at.zoom / 2, backing, b: boxOf(at.rect, view) });
+  }
+  // P16-09: about how many steps the land takes (`gen.next`), for the loading bar only.
+  const LAND_STEPS = 1400;
+  let steps = 0;
+  let most = 0; // the pictures missing when the land was ready
+  /**
+   * P16-09: the loading screen's part of the map: the land, then what the map will open on, until the clock
+   * (`now`) reaches `until`. Returns how much is ready, 0 to 1.
+   */
+  function prepare(until, backing, now) {
+    const view = CL.world.VIEW,
+      l = landscapeOf(CL.world.map(), CL.content.table('settlements'), view);
+    if (!l.value) {
+      if (!l.steps) steps = most = 0;
+      while (!l.value) {
+        if (now() >= until) return 0.7 * Math.min(0.98, steps / LAND_STEPS);
+        const r = l.gen.next();
+        l.steps = ++steps;
+        if (r.done) Object.assign(l, { value: r.value, gen: null });
+      }
+    }
+    const at = CL.mapView.openingView(),
+      v = { z: at.zoom / 2, backing, b: boxOf(at.rect, view) };
+    if (now() < until) l.value.ahead(until, v);
+    const left = l.value.missing(v);
+    most = Math.max(most, left);
+    return left ? 0.7 + 0.3 * (1 - left / most) * 0.98 : 1;
   }
   function draw(ctx, map, V, backing, t = 0) {
     const view = CL.world.VIEW,
@@ -2389,6 +2422,7 @@
     draw,
     records: () => current?.value?.records() || null,
     idle,
+    prepare,
     options,
     easing,
     framePace,

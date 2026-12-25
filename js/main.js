@@ -64,6 +64,11 @@
           requestAnimationFrame(loop);
           return;
         }
+        if (CL.loading.active()) {
+          CL.loading.frame(); // P16-09: the map and the faces made ready; the game waits behind the cover
+          requestAnimationFrame(loop);
+          return;
+        }
         const P = CL.perf;
         P.frameStart(dt); // P16-00: Debug → Performance's scene, if one runs (the marks below cost nothing otherwise)
         const t0 = performance.now();
@@ -80,6 +85,7 @@
         CL.menuNav.update();
         CL.tips.tick(ts); // situation tips (low food, points to spend, wounded)
         if (CL.gfx.worldmap.variantOf() === 'weathered') CL.gfx.mapLandscape.idle(CL.game.mode, performance.now() - t0, CL.render.backingScale(), dt * 1000); // P16-06: map tiles before they are needed
+        CL.loading.idle(CL.game.mode); // P16-09: the faces still to paint
         P.end('draw');
         const t2 = performance.now();
         P.frameEnd(dt, t1 - t0, t2 - t1);

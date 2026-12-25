@@ -1,5 +1,5 @@
 // P14-10: portraits for everyone. With Figures Painted, Party's soldiers, the Realm's lords, the lord you
-// ask and whoever you talk to show their painted faces (the bust until the records are in); a list's rows
+// ask and whoever you talk to show their painted faces (an empty frame until the records are in, P16-09); a list's rows
 // are painted as they come into view, and a group of 20 soldiers shows 20 different faces. With Figures
 // Original, the busts, and no record is asked for. The time to open each screen is noted for the
 // validation file (P14-00's baseline: Party with 40 soldiers, 90 ms cold, 32 ms warm, on the desktop).
@@ -43,13 +43,13 @@ test('Party with 40 soldiers: the rows in view are painted first, and 20 soldier
   const levies = page.locator('#sheetTroops details.soldierGroup').filter({ hasText: 'Levy' });
   await expect(levies).toHaveCount(1);
   const pics = levies.locator('.soldierRow img.portrait');
-  await expect(pics.first()).toHaveAttribute('data-portrait', 'bust');
+  await expect(pics.first()).toHaveAttribute('data-portrait', 'waiting'); // P16-09: an empty frame, no longer the bust
   await levies.locator('summary').scrollIntoViewIfNeeded();
   await press(page, levies.locator('summary'));
   await expect(pics).toHaveCount(24);
-  // The first rows are in view: painted. The last is out of sight: still the bust.
+  // The first rows are in view: painted. The last is out of sight: still the empty frame.
   await painted(pics.first());
-  await expect(pics.last()).toHaveAttribute('data-portrait', 'bust');
+  await expect(pics.last()).toHaveAttribute('data-portrait', 'waiting');
   // Down the list: every row is painted as it comes into view.
   for (let i = 0; i < 24; i += 4) {
     await pics.nth(i).scrollIntoViewIfNeeded();
