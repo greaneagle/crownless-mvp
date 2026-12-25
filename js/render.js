@@ -884,6 +884,12 @@
     const g = CL.game;
     ctx.setTransform(backing, 0, 0, backing, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    if (CL.ui.front(g)) {
+      // P16-08: the main menu has a picture of its own; no map, town or HUD behind it.
+      CL.gfx.menu.draw(ctx, backing, performance.now() / 1000, Boolean(CL.settings?.get('reducedEffects')));
+      if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';
+      return;
+    }
     if (!g.menuBattle && g.town && ['town', 'talk', 'trade', 'contracts', 'saves', 'character', 'settlement', 'journal', 'ending'].includes(g.mode)) {
       drawTown();
       if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';

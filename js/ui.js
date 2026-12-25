@@ -111,7 +111,7 @@
       return { title: g.ending.title.toUpperCase(), text: g.ending.text, button: 'Return to the March' };
     }
     if (mode === 'saves') {
-      return { title: 'SAVE & EXPORT', text: '', button: 'Back' };
+      return { title: CL.game.savesReturn === 'title' ? 'LOAD GAME' : 'SAVE & EXPORT', text: '', button: 'Back' };
     }
     if (mode === 'contracts') {
       const s = CL.party.currentSettlement();
@@ -152,7 +152,7 @@
       title: 'CROWNLESS',
       // A save that could not be opened (SC-33, or W-05b's old world) is explained here, where it can't
       // be missed, as well as in the passing message.
-      text: CL.save.notice || 'Six kingdoms and the ruins of an empire. Choose where you begin and who you were, hire soldiers, take a side or none, and make a name.',
+      text: CL.save.notice || 'Six kingdoms and the ruins of an empire.',
       button: existed ? 'Continue' : 'New game',
       secondary: existed ? (g.confirmNew ? 'Erase save and start over?' : 'New game') : null,
     };
@@ -196,11 +196,40 @@
     requestAnimationFrame(fitHud); // the top-left panel and the message line move with the text
   }
 
+  /** P16-08: the screens before a game: the main menu, and the creator and Load game opened from it. */
+  const front = (g = CL.game) => ['title', 'create'].includes(g.mode) || (g.mode === 'saves' && g.savesReturn === 'title');
+
+  /** P16-08: whose game Continue opens: the hero, the day and the place ('' with none). */
+  function savedLine() {
+    const c = CL.save.existed ? CL.campaign : null;
+    if (!c?.character) return '';
+    const place = CL.party.currentSettlement();
+    return `${c.character.name} · Day ${CL.party.dayNumber(c.day)} · ${place ? place.name : 'On the road'}`;
+  }
+
+  /** P16-08: leave the campaign for the main menu: saved first, by the game's own rules; stays if it can't be. */
+  function toMainMenu() {
+    const g = CL.game;
+    if (!canLeave() || !CL.save.write()) return false;
+    closeSettings();
+    CL.portable.resetTransient();
+    Object.assign(g, { town: null, talk: null, placeMode: 'settlement', confirmNew: false });
+    CL.save.notice = null; // it was about the save this session began with
+    changeMode('title');
+    return true;
+  }
+  /** Not in a battle, nor while a choice waits for its answer (leaving must not be a way out of it). */
+  const STAY = ['battle', 'prepare', 'result', 'encounter', 'ransom', 'conquest', 'grant', 'ending'];
+  const canLeave = () => Boolean(CL.campaign?.character) && !front() && !CL.game.menuBattle && !STAY.includes(CL.game.mode) && !CL.perf?.running();
+
   function changeMode(mode) {
     const g = CL.game;
     const previous = g.mode;
     g.mode = mode;
+    if (mode !== 'title') g.confirmNew = false; // the question is asked anew each time
     $('#stage').dataset.mode = mode;
+    $('#stage').dataset.front = front() ? '1' : '';
+    delete $('#stage').dataset.loading;
     if (mode !== 'battle') $('#leavePracticeBtn').classList.add('hidden');
     else $('#leavePracticeBtn').classList.toggle('hidden', !g.encounterDef?.lesson);
     $('#stage').dataset.art = mode === 'town' ? 'storybook' : ''; // P11-12b/c: the storybook town HUD (P11-12d: every screen)
@@ -258,7 +287,8 @@
     $('#overlayText').textContent = screen.text;
     const townMenu = mode === 'settlement';
     const actions = $('#overlayActions');
-    actions.classList.toggle('hidden', townMenu || (!screen.button && !screen.secondary));
+    const titleMenu = mode === 'title';
+    actions.classList.toggle('hidden', townMenu || titleMenu || (!screen.button && !screen.secondary));
     if (townMenu) {
       $('#townHeroHeader').append($('#overlayTitle'), $('#secondaryBtn'));
       $('#townDescription').append($('#overlayText'));
@@ -266,7 +296,12 @@
     } else {
       $('#overlaySub').before($('#overlayTitle'));
       $('#overlaySub').after($('#overlayText'));
-      actions.append($('#primaryBtn'), $('#secondaryBtn'));
+      if (titleMenu) {
+        // P16-08: one list, in the order it is read: Continue and whose game it is, New game, then the rest.
+        $('#titleExtras').prepend($('#primaryBtn'), $('#titleSave'), $('#secondaryBtn'));
+        $('#titleSave').textContent = savedLine();
+        $('#titleSave').classList.toggle('hidden', !savedLine());
+      } else actions.append($('#primaryBtn'), $('#secondaryBtn'));
     }
     $('#primaryBtn').classList.toggle('hidden', !screen.button);
     if (screen.button) $('#primaryBtn').textContent = screen.button;
@@ -4890,6 +4925,7 @@
     $('#setTips').checked = s.tips;
     $('#setMapSpeed').value = s.mapSpeed;
     $('#packResult').textContent = '';
+    $('#mainMenuRow').classList.toggle('hidden', !canLeave()); // P16-08
     renderPacks();
     refreshFullscreen();
     showVolumes();
@@ -4933,6 +4969,7 @@
     };
     $('#settingsBtn').onclick = openSettings;
     $('#titleSettingsBtn').onclick = openSettings;
+    $('#mainMenuBtn').onclick = toMainMenu;
     $('#closeSettings').onclick = closeSettings;
     $('#doneSettings').onclick = closeSettings;
     $('#setMusic').oninput = () => {
@@ -5143,6 +5180,8 @@
     applyTextScale,
     font: (px, opts) => CL.settings.font(px, opts),
     openSettings,
+    front,
+    toMainMenu,
     closeSettings,
     bindSettings,
     bindArtDebug,

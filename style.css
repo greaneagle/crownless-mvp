@@ -147,8 +147,6 @@
 #pasteBox summary{cursor:pointer;min-height:calc(32px * var(--ui-grow))}
 #importResult.ok{color:#9fe0a5}
 #importResult ul{margin:4px 0;padding-left:calc(18px * var(--ui-scale))}
-#titleExtras{margin-top:8px}
-#titleExtras button{font-size:calc(13px * var(--ui-scale));background:none;border-color:#6d5a3a}
 
 /* 0.16.0 — walkable town */
 #stage[data-mode="town"] #blockBtn,#stage[data-mode="town"] #ordersBtn{display:none}
@@ -749,7 +747,6 @@ button,
   border-radius: 0;
   box-shadow: var(--ui-button);
 }
-#titleExtras button { background: transparent; border-color: var(--ui-edge); }
 #primaryBtn, .prepActions button.primary,
 #realmScreen .realmTabs button.on, .viewTabs button.active {
   background: var(--gold);
@@ -1048,3 +1045,47 @@ button,
   }
   #prep .townContactList .contactService { display: none; }
 }
+
+/* P16-08: the main menu, on a picture of its own (js/art/menu.js). Before the scripts are ready the same
+   place shows the name and "Loading" (data-loading), with nothing to press. */
+#stage[data-front="1"] #topLeft { visibility: hidden; }
+#stage[data-loading] #hud > :not(#overlay) { visibility: hidden; }
+#stage[data-front="1"] #overlay { background: none; }
+#stage[data-front="1"]:not([data-mode="title"]) #overlay { background: #0e142099; }
+#stage[data-mode="title"] #overlay { justify-content: flex-start; padding-left: 5%; }
+#stage[data-mode="title"] #version { left: auto; right: 10px; }
+#stage[data-mode="title"] #overlay > .modal {
+  width: min(44%, calc(340px * var(--ui-scale)));
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-align: left;
+}
+#stage[data-mode="title"] #overlayTitle {
+  border: 0;
+  margin: 0;
+  font-size: calc(clamp(34px, 4.8vw, 60px) * min(var(--ui-scale), 1.1));
+  line-height: 1;
+  white-space: nowrap;
+}
+#stage[data-mode="title"] #overlayText { margin: 6px 0 0; color: var(--ink); text-shadow: 1px 1px var(--ui-shadow); }
+#titleExtras { display: grid; gap: calc(8px * var(--ui-scale)); margin-top: calc(20px * var(--ui-scale)); }
+#titleExtras button {
+  margin: 0;
+  padding: calc(10px * var(--ui-scale)) calc(16px * var(--ui-scale));
+  text-align: left;
+  font-size: calc(clamp(15px, 1.5vw, 19px) * var(--ui-scale));
+}
+#titleExtras #titleSave { margin: calc(-2px * var(--ui-scale)) 0 calc(4px * var(--ui-scale)); color: var(--ink); text-shadow: 1px 1px var(--ui-shadow); }
+@media (max-height: 460px) {
+  /* A phone on its side: Continue across, then two and two. */
+  #stage[data-mode="title"] #overlay > .modal { width: min(66%, calc(420px * var(--ui-scale))); }
+  #titleExtras { grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+  #titleExtras button { padding: 8px 14px; }
+  #titleExtras #titleSave { margin: -2px 0 0; }
+  #titleExtras #secondaryBtn.hidden ~ #titleHelpBtn { grid-column: 1 / -1; }
+  #titleExtras #primaryBtn, #titleExtras #titleSave { grid-column: 1 / -1; }
+}
+#mainMenuRow { align-items: center; margin: 4px 0 8px; }
+#mainMenuRow .setNote { margin: 0; }
