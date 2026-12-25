@@ -358,4 +358,15 @@ Reference: 9.2.5 (`198741f`), the last build before any optimization, with the s
 - Full browser suite in two halves at once: 528 passed, 13 skipped, 9 failed. `gear.spec.js:106` (both sizes) is the known old failure. `archery.spec.js:34` and `:63`, `opening.spec.js:188`, `portraits.spec.js:33` and `text-size.spec.js:164` passed alone.
 - `portrait.spec.js:58` (both sizes) was not load: alone it failed 7 of 10 times here and 0 of 10 on 9.2.5. The test took a quiet 0.75 seconds for the end of the town's faces while they were still being painted; its own portrait then pushed a record out of the cache, which was fetched again. P16-09's timing brought it out. In the game as played the four faces are painted when the loading screen closes. The test now waits for the painted faces: 68 of 68, alone and under load.
 - Not run: `tests/slow/battle-parity.test.js` (26 to 45 minutes, needs the owner's yes; the exact battles above are the stronger check); a real phone; rotating the screen or changing its density during a run; `scripts/bench-browser.js` on the phone profiles, whose click on Leave is covered by the Logs button on both builds.
-- **Found, not from Phase 16:** riders' lances and horses' heads are cut off in battle at 9.2.5 too (`js/art/battle.js`, the box in `baked()`). Fixed apart, on `claude/rider-box-uncut-lances`, not merged at this writing.
+- **Found, not from Phase 16:** riders' lances and horses' heads are cut off in battle at 9.2.5 too (`js/art/battle.js`, the box in `baked()`). Fixed apart in 9.10.2, below.
+
+## FIX-RIDER-BOX — Lances, spears and the fallen drawn whole (9.10.2, 2026-12-25)
+
+Not a Phase 16 task: an older fault found in P16-T. A fighter's kept image (`js/art/battle.js`) grows only on the sides where its pose needs room, worked out once an image.
+
+- Pictures against 9.10.1, eight frozen scenes, both arts, desktop and phone: `siege` and `town` identical; the others differ at riders and spearmen (points, pennons, muzzles) and by rounding of 1 to 2 of 255 inside figures whose image has another size.
+- `tests/browser/baked-reach.spec.js`: every troop and weapon, facing, step and pose, standing and fallen, in both arts: no paint on an image's edge.
+- Speed on the phone profile slowed 4×, three clean pairs: battle 40 32.5 → 31.9 fps, mounted 32.2 → 31.5, battle 200 25.2 → 24.5, archers 100 36.8 → 36.5; p95 the same (33 and 50 ms).
+- The worst case, 149 fallen in view, forced painting: 33 → 37 ms a frame (two runs each).
+- Memory, phone: the battle pictures of a scene 1.9 → 2.2 MB at 40 and 3.2 → 3.7 at 200; at most 41.4 MB of pictures over the session (39.5 before).
+- All Node tests 1,474 of 1,474; lint: the 2 old warnings. Battle, art and performance browser specs, desktop and phone: 121 passed, 2 skipped, 1 failed (`archery.spec.js:63`, under load only: 6 of 6 alone). Not run: the full browser suite (no shared UI changed), a real phone.

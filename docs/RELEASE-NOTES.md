@@ -1,3 +1,8 @@
+## v9.10.2 — Lances and spears drawn whole (FIX-RIDER-BOX) · 2026-12-25
+
+### Changed
+- Riders' lances and horses' heads, foot soldiers' spears and pikes, and the heads and weapons of the fallen are no longer cut off in battle.
+
 ## v9.10.1 — The speed work checked together (P16-T) · 2026-12-25
 
 ### Under the hood
