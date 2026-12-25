@@ -1,3 +1,11 @@
+## v9.5.0 — Smoother battles and towns (P16-02) · 2026-12-25
+
+### Changed
+- **Battles and towns run smoother.** A fighter's painted head is kept as an image instead of being painted again every frame. Blinking, talking and every swing are as before.
+### Under the hood
+- Drawing a figure does less repeated work, with the same drawing calls.
+- Debug → Performance counts kept heads and has a switch to compare.
+
 ## v9.4.0 — The world map opens faster (P16-06) · 2026-12-25
 
 ### Changed

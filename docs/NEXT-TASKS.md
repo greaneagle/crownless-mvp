@@ -7381,8 +7381,8 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 |---|---|---|---|
 | P16-00 | M–L | none | Done (9.2.3) |
 | P16-00b | S | P16-00 | Done (9.2.5) |
-| P16-01 | M | P16-02, P16-06 | After Needs |
-| P16-02 | M–L | P16-00b | Ready |
+| P16-01 | M | P16-02, P16-06 | Ready |
+| P16-02 | M–L | P16-00b | Done (9.5.0) |
 | P16-03 | M | P16-00b | Done (9.3.0) |
 | P16-04 | L | P16-00b | Ready |
 | P16-05 | M–L | P16-01 | Held |
@@ -7399,7 +7399,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 **Brief.** Extend the common art cache with per-pool and coordinated raw-pixel byte budgets, statistics and tested eviction/invalidation; preserve scales, working sets and visual fidelity. Read PHASE-16-PLAN §4 for all affected caches and memory checks. **Done:** not started.
 
 ### P16-02 · Live figures: less repeated work, then the head cache (M–L)
-**Brief.** First keep every authored path parsed and find shades without text keys, with exactly the same canvas calls. Then cache identical V02 head art in live figures, preserving transforms, fit, facing, eye blink, talk, gear and every dynamic state. Use a pool of its own; direct fallback for unsafe cases. Compare frozen direct/cached images and dense small/mounted fight frames. **Done:** not started.
+**Brief.** First keep every authored path parsed and find shades without text keys, with exactly the same canvas calls. Then cache identical V02 head art in live figures, preserving transforms, fit, facing, eye blink, talk, gear and every dynamic state. Use a pool of its own; direct fallback for unsafe cases. Compare frozen direct/cached images and dense small/mounted fight frames. **Done:** 9.5.0.
 
 ### P16-03 · Sight once a pass, and the party simulation (M)
 **Brief.** Build sight sources/rules/modifiers once per stable pass; preserve exact player/NPC sight, memories, terrain, quest and army exceptions and fog picture; no stale context. The drawing shares the pass. Then remove repeated work from the party simulation, proved by an exact 30-day trace. Test against the full reference and measure crowded map scenarios. **Done:** 9.3.0.

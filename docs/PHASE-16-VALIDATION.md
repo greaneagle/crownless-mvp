@@ -144,13 +144,22 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - Screenshot equivalence and commands:
 - Tests, failures, open items and pending owner checks:
 
-### P16-02 — Painted head caching (not run)
+### P16-02 — Live figures: less repeated work, then the head cache (9.5.0, 2026-12-25)
 
-- Head cache signatures, states, resolution, fallback cases:
-- Direct vs optimized masks and pose/scale screenshots; differences:
-- Cold bake / warm head hit cost; live unit count, head hits and misses; whole-frame p95:
-- Exact gameplay/golden checks:
-- Tests, failures, open items and pending owner checks:
+- Step 1: 8,320 figures (40 troops, two looks each, four views, 13 poses, both arts) made exactly the same 4,038,504 drawing calls and values.
+- Step 2 is not pixel-identical: the image is scaled to the screen. At three scales the change is smaller than what a quarter of a pixel of movement makes, and the picture is as sharp (`tests/browser/head-cache.spec.js`). Frozen captures of five battles and Stonebridge, desktop and phone: only heads differ, and the two crops looked at (the 40-fighter battle and the town, desktop, enlarged three times) look the same.
+- No head, hair, beard or headwear reaches the edge of its box (browser spec). Every look, face and state in the test that shares a key is painted the same (`tests/art-head-cache.test.js`).
+- `scripts/phone-suite.js --profiles phone4x`, 7 seconds a scene, against P16-06, alternating (headless, comparative only):
+
+| Scene | Runs each | fps before | fps after |
+|---|---|---|---|
+| Battle 40, open field | 3 | 29.4–29.8 | 32.5–33.5 |
+| Battle 40, Small field | 3 | 14.0–14.2 | 16.3–16.6 |
+| Battle 40, mounted | 3 | 30.4–31.3 | 34.5–34.6 |
+| Town walk | 2 | 14.7 and 16.4 | 17.6 and 19.9 |
+
+- In the first two sets the mounted battle, run third, was slower with the change (27.9 and 29.4 before, 24.2 and 24.6 after). It did not happen again in nine later pairs (three alone, three after the Small battle, three in the same order), where it was faster each time. Taken as noise; the phone report should confirm it.
+- With P16-03 and P16-06 underneath: `npm test` 1,431 of 1,431; lint clean; the full browser suite 511 passed, 13 skipped, 2 failed (18.5 min). Both failures are `gear.spec.js:106` (desktop and phone), which also fails on plain `main`: its expected text lacks "+8.6% blows land". Noted, not fixed.
 
 ### P16-03 — Sight once a pass, and the party simulation (9.3.0, 2026-12-25)
 

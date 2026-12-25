@@ -296,7 +296,7 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
    - ✅ (9.2.3) P16-00 Phone diagnostics: Debug → Performance (Quick and Full suites, stage profiler, copy/download report, A/B switches), the headless phone suite, exact battle trace and frozen art captures
    - ✅ (9.2.5) P16-00b Trustworthy phone runs, the save protected during tests
    - ⬜ P16-01 Byte-aware graphics caches
-   - ⬜ P16-02 Live figures: less repeated work, then the head cache
+   - ✅ (9.5.0) P16-02 Live figures: less repeated work, then the head cache
    - ✅ (9.3.0) P16-03 Sight once a pass, and the party simulation
    - ⬜ P16-04 Separation, then exact spatial combat queries
    - ⬜ P16-05 Static battlefield rendering at the same detail (held: ground is a small share on the phones)
