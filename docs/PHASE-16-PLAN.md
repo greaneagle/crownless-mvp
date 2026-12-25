@@ -97,12 +97,12 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 | P16-02 | Live figures: less repeated work, then the head cache | M–L | P16-00b | Done (9.5.0) |
 | P16-03 | Sight once a pass, and the party simulation | M | P16-00b | Done (9.3.0) |
 | P16-04 | Separation, then exact spatial queries for combat AI | L | P16-00b | Done (9.6.0) |
-| P16-05 | Static battlefield ground and paths | M–L | P16-01 | Held: only if ground leads after the rest |
+| P16-05 | Static battlefield ground and paths | M–L | P16-01 | Not needed (P16-T): ground is a small share |
 | P16-06 | The world map: first open and tiles | L | P16-03 | Done (9.4.0) |
 | P16-07 | Smooth map zoom, and painting ahead at the screen's own rate | M | P16-01, P16-06 | Done (9.8.0) |
 | P16-08 | One clean main menu | M | none | Done (9.9.0) |
 | P16-09 | A loading screen: the map and the faces made ready | M–L | P16-07, P16-08 | Done (9.10.0) |
-| P16-T | Integrated speed and equivalence | M | P16-00b to P16-04, P16-06 to P16-09 (P16-05 if done) | Ready |
+| P16-T | Integrated speed and equivalence | M | P16-00b to P16-04, P16-06 to P16-09 (P16-05 if done) | Done (9.10.1) |
 
 **Order, set by the phone reports (D-P16g, D-P16h): 00b → 03 → 06 → 02 → 04 → 01 → 07 → 08 → 09 → T; 05 held.**
 
@@ -508,7 +508,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Integration, measurement and documentation only. Bring main in, run required checks, record validation and remaining bottlenecks; only fix regressions directly caused by Phase 16 on the appropriate branch. Integrator assigns version and folds change note. No engine migration or new art gate.
 
-**Done (version at merge; the phones pending).** 9.10.0 against 9.2.5, the last build before any optimization. The game is the same: 96 random battles and 12 weeks on the map frame by frame (`scripts/p16-exact.js`), 40 seeds of each encounter, and whole campaigns in both arts. So are the pictures, apart from the kept heads, the smaller map tiles at 7× and one pixel of the soft zoom, all accepted in their own tasks. Headless, every scene is as fast or faster once settled: battles by about 10 to 35%, map panning two to five times on the slowed profile. The one cost is painting ahead in the first seconds after the map opens, in place of a stall of about 3 seconds. Pictures kept: at most 39 MB on the phone profile, 192 MB on a large screen. P16-05 is not needed. No game code changed; one test that P16-09's timing had made unsteady was corrected. The full tables are in PHASE-16-VALIDATION. What remains is the owner's Full test on both phones.
+**Done (9.10.1; the phones pending).** 9.10.0 against 9.2.5, the last build before any optimization. The game is the same: 96 random battles and 12 weeks on the map frame by frame (`scripts/p16-exact.js`), 40 seeds of each encounter, and whole campaigns in both arts. So are the pictures, apart from the kept heads, the smaller map tiles at 7× and one pixel of the soft zoom, all accepted in their own tasks. Headless, every scene is as fast or faster once settled: battles by about 10 to 35%, map panning two to five times on the slowed profile. The one cost is painting ahead in the first seconds after the map opens, in place of a stall of about 3 seconds. Pictures kept: at most 39 MB on the phone profile, 192 MB on a large screen. P16-05 is not needed. No game code changed; one test that P16-09's timing had made unsteady was corrected. The full tables are in PHASE-16-VALIDATION. What remains is the owner's Full test on both phones.
 
 ## 5. Risks and what we will not do
 
