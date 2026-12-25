@@ -1,3 +1,12 @@
+## v9.7.0 — Steady memory in long sessions (P16-01) · 2026-12-25
+
+### Changed
+- **Long sessions stay within a set amount of memory for pictures.** Nothing is drawn smaller or softer: a picture unused for a long time is let go and painted again when it is needed.
+- The map's small pictures are no longer let go after 400 of them, so moving round the map on a phone repaints less.
+### Under the hood
+- `js/art/kit.js`: each pool is limited by its pixels (width × height × 4), all of them together by 192 MB. Debug → Performance reports now show the memory held, its peak and the pictures let go.
+- `scripts/p16-memory.js` prints what each scene uses and what is kept after it.
+
 ## v9.6.0 — Faster big battles and sieges (P16-04) · 2026-12-25
 
 ### Changed

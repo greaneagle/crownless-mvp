@@ -295,7 +295,7 @@ From the owner's v2.0 design (`Crownless_v2_0_Feature_and_Systems_Design_Part_1.
    - **Phase 16, the same game at more frames** (specified in 9.2.1, 2026-12-23; P16-00 done in 9.2.3): phone diagnostics first, then the owner's six FPS priorities (the world map added), keeping graphics and gameplay unchanged. [Plan and task Briefs](PHASE-16-PLAN.md), [validation](PHASE-16-VALIDATION.md).
    - ✅ (9.2.3) P16-00 Phone diagnostics: Debug → Performance (Quick and Full suites, stage profiler, copy/download report, A/B switches), the headless phone suite, exact battle trace and frozen art captures
    - ✅ (9.2.5) P16-00b Trustworthy phone runs, the save protected during tests
-   - ⬜ P16-01 Byte-aware graphics caches
+   - ✅ (9.7.0) P16-01 Byte-aware graphics caches
    - ✅ (9.5.0) P16-02 Live figures: less repeated work, then the head cache
    - ✅ (9.3.0) P16-03 Sight once a pass, and the party simulation
    - ✅ (9.6.0) P16-04 Separation, then exact spatial combat queries

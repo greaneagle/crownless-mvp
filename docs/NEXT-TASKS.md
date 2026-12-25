@@ -7381,13 +7381,13 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 |---|---|---|---|
 | P16-00 | M–L | none | Done (9.2.3) |
 | P16-00b | S | P16-00 | Done (9.2.5) |
-| P16-01 | M | P16-02, P16-06 | Ready |
+| P16-01 | M | P16-02, P16-06 | Done (9.7.0) |
 | P16-02 | M–L | P16-00b | Done (9.5.0) |
 | P16-03 | M | P16-00b | Done (9.3.0) |
 | P16-04 | L | P16-00b | Done (9.6.0) |
 | P16-05 | M–L | P16-01 | Held |
 | P16-06 | L | P16-03 | Done (9.4.0) |
-| P16-T | M | P16-00b to P16-04, P16-06 | After Needs |
+| P16-T | M | P16-00b to P16-04, P16-06 | Ready |
 
 ### P16-00 · Phone diagnostics: find where the time goes (M–L)
 **Brief.** A Debug → Performance section: a stage profiler (on only during a test), Quick (about 3 min) and Full (about 12 min) suites of fixed short battle, map and town scenes, one-scene buttons, a report with device and settings to copy or download, the last five kept on the device, and session-only A/B switches for later tasks. `scripts/phone-suite.js` runs the same suite headless; fix `bench-browser.js`'s surface isolation; make the exact battle trace and frozen art references the later tasks compare against. No optimization. **Done:** 9.2.3, 2026-12-24. Debug → Performance (Quick 10 scenes, Full 26), `scripts/phone-suite.js`, the `bench-browser.js` fix, `scripts/p16-trace.js` with `tests/fixtures/p16/trace.json`, and `scripts/p16-capture.js`. Details in PHASE-16-PLAN's P16-00 Done paragraph; the headless baseline in PHASE-16-VALIDATION.
@@ -7396,7 +7396,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 **Brief.** A test never writes its own campaign over the real save (today it can, if the page is hidden during a map or town scene). Interrupted scenes are marked and repeated, taps ignored, the campaign clock fixed per scene, real Fast-travel scenes with 80 and 200 parties added, and the first scene repeated at the end to show whether the phone had settled. No optimization. **Done:** not started.
 
 ### P16-01 · Byte-aware graphics caches (M)
-**Brief.** Extend the common art cache with per-pool and coordinated raw-pixel byte budgets, statistics and tested eviction/invalidation; preserve scales, working sets and visual fidelity. Read PHASE-16-PLAN §4 for all affected caches and memory checks. **Done:** not started.
+**Brief.** Extend the common art cache with per-pool and coordinated raw-pixel byte budgets, statistics and tested eviction/invalidation; preserve scales, working sets and visual fidelity. Read PHASE-16-PLAN §4 for all affected caches and memory checks. **Done:** 9.7.0.
 
 ### P16-02 · Live figures: less repeated work, then the head cache (M–L)
 **Brief.** First keep every authored path parsed and find shades without text keys, with exactly the same canvas calls. Then cache identical V02 head art in live figures, preserving transforms, fit, facing, eye blink, talk, gear and every dynamic state. Use a pool of its own; direct fallback for unsafe cases. Compare frozen direct/cached images and dense small/mounted fight frames. **Done:** 9.5.0.

@@ -136,13 +136,36 @@ No pool evicted anything in the run. Map tiles have their own 26e6-pixel cap, ou
 
 For P16-01 to P16-06, the integrator copies the task's change note into its section. Keep the parent and candidate run in each row; include repeat count/spread, not just fastest sample. Record cold and warm separately. For any proposed path that loses fidelity, is slower or inconclusive, record which fallback/default was kept and why. Preserve the baseline; never overwrite it with candidate results.
 
-### P16-01 — Byte-aware graphics caches (not run)
+### P16-01 — Byte-aware graphics caches (9.7.0, 2026-12-25)
 
-- Budget rationale / per-pool cap and scope:
-- Peak estimated pixel bytes, hit/miss/eviction and rebuild before/after:
-- Cold, warm and repeated-scene frame times:
-- Screenshot equivalence and commands:
-- Tests, failures, open items and pending owner checks:
+- Budgets, in MB: total 192; shared (map pictures, towns) 128; battle 64; field ground 64 (only with Debug's baked ground); Original map layers 64; field pieces 24; heads 24.
+- `scripts/p16-memory.js`, 20 scenes in a row (battles of several sizes, fields and zooms, maps, towns, and back), headless. "Before" is the same route with no limits:
+
+| Screen | Largest scene uses | Kept at most, no limits | Kept at most now | Let go |
+|---|---|---|---|---|
+| Phone, Balanced | 7.9 | 38.9 | the same: under every budget | 0 |
+| Phone, Sharp | 18.0 | 84.5 | 86.1 | 0 |
+| 1920×1080 at 2×, Sharp | 65.5 | 290.1 | 192.0 | 507 |
+| 1920×1080 at 2×, Sharp, Original art | 77.9 | not run | 191.9 | 487 |
+
+- The phone Sharp run was made with a 128 MB total; it reached 86, so 192 changes nothing for it. The Balanced run was not repeated with limits.
+- Two tries at the total. At 128 MB the large screen repainted about 14 pictures at every change between town and map; at 192 MB (shared 128) it repaints 0 to 5.
+- The trade-off on that large screen: a place not seen for a long while is painted again once on return (the Small battle after 11 other scenes: 123 pictures against 58 with no limits). Within one scene nothing is painted twice, as the largest scene is well under the total.
+- Outside this count, each with its own cap: Weathered map tiles 26e6 pixels (99 MB) and its base picture and overview (about 18 MB), finished portraits 24 MB, portrait records 10 MB, portrait image texts 24 MB; also one screen-sized fog canvas and a miniature per battlefield, kept only as long as its field. All are estimates from sizes, not the device's own count.
+- Pictures: `scripts/p16-capture.js`, 18 frozen scenes on desktop and phone, and 5 with Original art on both: 46 of 46 identical to 9.6.0.
+- Speed, `scripts/phone-suite.js --profiles phone4x`, 5 seconds a scene, two runs each, alternating (headless, comparative only): no difference beyond the spread.
+
+| Scene | p95 ms before | p95 ms after | draw ms before | draw ms after |
+|---|---|---|---|---|
+| Battle 40, open field | 50, 50 | 50, 50 | 7.9, 8.4 | 8.4, 8.0 |
+| Battle 40, Small field | 83.4, 83.4 | 83.3, 83.4 | 14.8, 14.6 | 15.5, 14.8 |
+| Map 4.2×, panning | 650, 633 | 633, 600 | 287, 338 | 310, 313 |
+| Town walk | 50.1, 50.1 | 50.1, 50.1 | 7.5, 7.4 | 7.7, 7.8 |
+
+- The 400-picture limit is not reached headless (126 at most in the full suite), so its gain is not measured here. The evidence is the owner's phone A report: 136 pictures repainted, all from that pool. A test holds 900 of them.
+- `tests/art-cache.test.js`: 11 tests. `npm test`'s files, run in two groups on the final code: 1,456 of 1,456; `npm run lint`: the 2 old warnings only, types clean.
+- The full browser suite, desktop and phone, in two halves at once: 505 passed, 13 skipped, 8 failed. Run one at a time, six of the eight pass (`archery.spec.js:34` and `:63`, `mounted.spec.js:54`, `look.spec.js:146`, `portrait.spec.js:58`, `scout.spec.js:5`). The other two are `gear.spec.js:106` on both sizes: its expected text lacks "blows land", as already noted on `main`. Not fixed here.
+- Not run: `tests/slow/battle-parity.test.js` (needs the owner's yes; no battle rule changed). No real phone, no device memory measured.
 
 ### P16-02 — Live figures: less repeated work, then the head cache (9.5.0, 2026-12-25)
 
