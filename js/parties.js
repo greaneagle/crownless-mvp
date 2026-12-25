@@ -41,6 +41,7 @@
   // start point and hours, and time saved up by far parties (not saved: it only shapes the steps).
   let stepGrid = null;
   let moved = new Map();
+  let sightRules = null; // P16-03: the sight numbers, read once for all the steps of one tick
   const banked = new WeakMap();
 
   // The world sim runs in steps inside a span of time the clock has already advanced, so it keeps
@@ -189,7 +190,7 @@
     const hunting = t.kind === 'lord' && CL.allegiance?.hunted(c, t.faction); // after a defection, its lords ride you down (P8-04)
     if ((!hostileTo(c, t) && !hunting) || !playerOnMap(c) || now(c) < p.ignoreUntil) return false;
     if (!p.questTag && CL.story?.openingOn(c)) return false; // P13-06: until the handoff the world's parties let the company pass
-    if (!CL.sight.partySees(c, p, now(c))) return false; // P7-04: night, ground, forest, size, Hide
+    if (!CL.sight.partySees(c, p, now(c), sightRules ?? undefined)) return false; // P7-04: night, ground, forest, size, Hide
     if (p.questTag) return !p.camp; // a story ambush springs whatever the odds; a camp waits to be found
     if (p.ambush) return dist(p, c.world) <= AMBUSH_RANGE; // lies still on the escort road and springs as you pass
     return A().troopsPower(p.troops) >= (CL.tuning?.get('pursuit.ratio') ?? CHASE_RATIO) * A().playerPower(c);
@@ -668,6 +669,7 @@
 
   function runSteps(c, steps, h, start) {
     try {
+      sightRules = CL.sight.rules();
       for (let i = 0; i < steps; i++) {
         simDay = start + ((i + 1) * h) / 24;
         ensure(c);
@@ -689,9 +691,10 @@
         resolveContacts(c);
         CL.detachments.step(c); // returning detachments that reach the company rejoin it (P7-05)
         CL.perf?.begin('map.sight');
-        CL.sight.look(c, simDay); // what the company sees now (P7-04)
+        const view = CL.sight.view(c, simDay); // P16-03: one sight for the look and the scout; nobody moves between them
+        CL.sight.look(c, simDay, view); // what the company sees now (P7-04)
         CL.perf?.end('map.sight');
-        if (playerOnMap(c)) CL.scout?.warn(c, simDay); // and what the scout says about it (P7-02)
+        if (playerOnMap(c)) CL.scout?.warn(c, simDay, view); // and what the scout says about it (P7-02)
         for (const p of c.parties) {
           if (CL.reinforce?.locked(p)) continue;
           if (wantsPlayer(c, p) && sweptToPlayer(c, p) <= CONTACT) {
@@ -703,6 +706,7 @@
       return null;
     } finally {
       stepGrid = null;
+      sightRules = null;
       moved = new Map();
     }
   }

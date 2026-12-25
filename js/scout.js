@@ -124,12 +124,12 @@
    * Each step on the map (js/parties.js): report hostile parties the company now sees, once for each
    * until WARN_EVERY days have passed. Returns the warnings given. @param {Campaign} c
    */
-  function warn(c, day = c.day) {
+  function warn(c, day = c.day, view = CL.sight.view(c, day)) {
     const s = get(c);
     if (!s || c.world.location) return [];
     const said = [];
     for (const p of c.parties || []) {
-      if (!threat(c, p) || !CL.sight.playerSees(c, p, day) || p.questTag) continue;
+      if (!threat(c, p) || !CL.sight.playerSees(c, p, day, view) || p.questTag) continue;
       if (typeof p.warnedAt === 'number' && day - p.warnedAt < WARN_EVERY) continue;
       p.warnedAt = day;
       const coming = p.chasing === 'player' || (p.tx != null && Math.hypot(p.tx - c.world.x, p.ty - c.world.y) < Math.hypot(p.x - c.world.x, p.y - c.world.y) - 1);
@@ -162,9 +162,10 @@
     const w = c.world;
     const hours = CL.world.estimateHours(target.x, target.y);
     const dangers = [];
+    const view = CL.sight.view(c);
     for (const p of c.parties || []) {
       if (!threat(c, p) || (target.type === 'party' && String(p.id) === String(target.id))) continue;
-      const at = CL.sight.shown(c, p);
+      const at = CL.sight.shown(c, p, c.day, view);
       if (!at || offTheWay(w.x, w.y, target.x, target.y, at.x, at.y) > DANGER_RADIUS) continue;
       dangers.push({ name: callThem(p), about: about(CL.parties.troopCount(p)), live: at.live });
     }
