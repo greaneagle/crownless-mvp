@@ -195,7 +195,14 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/art/kit.js`, the budget/lifecycle portions of `js/art/field.js`, `js/art/map-landscape.js`, `js/render.js`, `js/art/battle.js` only if needed, and new cache tests. Coordinate with P16-03 on render.js if needed; if overlapping, serialize. P16-02/05 build atop this cache API; no later task may change P16-01's caps without measuring the integrated set.
 
-**Done.** Not started.
+**Done.** (2026-12-25, `claude/p16-01-cache-bytes`; version at merge.)
+- `js/art/kit.js` counts each pool's pixels as pictures come and go. Each pool has a budget and all together 192 MB (`BUDGET`). Over a pool's budget its longest unused picture goes; over the total, the longest unused of any pool. The newest always stays, even alone over its budget, until the next one.
+- The `shared` limit of 400 pictures is gone: bytes (128 MB) are its limit. A guard of 3,000 stays on the count.
+- `G.pool(name)` lets other files keep ground pictures under the same count: the field's baked tiles (30 at most) and the Original map's layers (6 at most) moved there. The heads' own byte sum is now the pool's.
+- Reported apart, with their own caps: the Weathered map's tiles, base picture and overview; portraits.
+- Debug → Performance shows the memory held, its peak and the pictures let go. `scripts/p16-memory.js` measures the working set.
+- Budgets come from measured scenes: a phone at Sharp uses at most 18 MB in a scene and kept 86 MB over a long session, so it never lets anything go. A 1920×1080 screen at twice the pixels kept 290 MB and now stops at 192.
+- Same pictures (46 of 46 frozen scenes), same speed headless. The gain on phone A needs its report.
 
 ---
 
