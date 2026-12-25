@@ -1,3 +1,8 @@
+## v9.10.1 — The speed work checked together (P16-T) · 2026-12-25
+
+### Under the hood
+- The whole of Phase 16 was checked together against the game from before it: the same battles, the same world and the same pictures, at more frames.
+
 ## v9.10.0 — A loading screen (P16-09) · 2026-12-25
 
 ### Changed

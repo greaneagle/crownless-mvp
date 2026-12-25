@@ -241,13 +241,9 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - Memory: the same cap on tiles. The land is now in memory from the title screen on, not from the first map open.
 - `npm test` 1,426 of 1,426; lint clean. Browser specs map-draw, perf-suite, world-map, map-camera, sight, layout, text-size, art and startup: 132 passed, 7 skipped, 1 failed (`text-size.spec.js:183`, a timeout opening the page while other work ran); alone it passes on both sizes.
 
-### P16-05 — Static battlefield rendering (not run)
+### P16-05 — Static battlefield rendering (not needed)
 
-- Direct painter, old tile path, new alternatives and default/fallback choice:
-- Static geometry, river current, masks, seams and depth capture differences:
-- Field-only JS and separate forced-paint measures; actual live frame times:
-- Cache memory, cold/warm, motion, resize and zoom:
-- Tests, failures, open items and pending owner checks:
+- Never started. Ground takes 0.2 to 0.9 ms a frame on both phones at 9.7.0 (P16-T).
 
 ### P16-07 — Smooth map zoom (9.8.0, 2026-12-25)
 
@@ -304,18 +300,62 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - At 4× slowed the map takes nearly all of the 6 seconds, so few faces are ready and frames show first.
 - Not run: a real phone (the aims of 3 and 5 seconds are open until then), `tests/slow/battle-parity.test.js` (no battle rule changed).
 
-## P16-T — Integrated acceptance (not run)
+## P16-T — Integrated acceptance (9.10.1, 2026-12-25)
 
-| Scene/profile | Baseline commit and frame p95 / FPS | Integrated commit and frame p95 / FPS | Delta & repeat spread | Same workload, picture and gameplay? |
+Reference: 9.2.5 (`198741f`), the last build before any optimization, with the same Debug → Performance suite. Candidate: 9.10.0 (`6f5b32c`). Same computer, headless Chromium (it draws in software: comparative numbers, never the phones'). Old and new in turn, only while no other tests ran; a run that anything disturbed was thrown away and repeated.
+
+**The same game**
+- `node scripts/p16-exact.js <9.2.5 checkout>` (new): 96 random battles (20 to 200 fighters, sieges, wagons, horse, formations, lands, uneven frames, a fighting hero), 67,140 frames, 4,991 fallen: all identical, frame by frame, the dice included. 12 random weeks on the map with 10 to 140 parties, armies in half of them: all identical.
+- `scripts/parity.js 40` on both builds: byte for byte the same.
+- `scripts/render-only.js`'s parts (10 seeds of each fight, sieges, eight 15-day campaigns, four styles of play to day 8): 9.2.5 = 9.10.0, and Painted = Original.
+- The golden battles and the older recorded traces pass; no fixture was changed.
+
+**The same pictures** (`scripts/p16-capture.js`, 18 frozen scenes, desktop and phone)
+
+| Compared with 9.2.5 | Identical | The rest |
+|---|---|---|
+| Original art | 36 of 36 | |
+| Painted, with kept heads and smaller map tiles switched off (`--off`, new) | 35 of 36 | one pixel of the whole map by 1 of 255 (the soft zoom, P16-07) |
+| Painted, as shipped | 11 of 36 | heads (P16-02: up to 0.9% of the pixels) and the map at 7× (P16-06: at most 15 of 255 along curve edges), both as accepted then; no difference seen side by side at 3× |
+
+- Reached by zooming and left to rest, nine map views on both screens: land, towns and labels are the same as when opened there. Some standing parties face the other way, because a party faces where it last moved on the screen, and the two ways of taking the picture draw a different number of frames. The old build has no such mode to compare with.
+
+**Speed, phone profile with the processor slowed 4×** (two or three clean pairs each; the ranges are the runs)
+
+| Scene | fps 9.2.5 | fps 9.10.0 | p95 ms | p99 ms |
 |---|---|---|---|---|
-| Pending | — | — | — | — |
+| Battle 40, open field | 27.7–28 | 32.7–33.1 | 50 → 50 | 67 → 67 |
+| Battle 40, Small field | 15.4–15.5 | 17.9–18 | 100 → 83 | 100 → 100 |
+| Battle 40, mounted | 28.9–29.6 | 34.2–34.8 | 50 → 33 | 50 → 50 |
+| Battle 200, open field | 23.5–24 | 26.6–26.9 | 50 → 50 | 50–67 → 50 |
+| Siege 60 | 25.3–25.6 | 34.4–34.6 | 50 → 33 | 50–67 → 50 |
+| Battle 40, forest | 23.3–23.5 | 25.9–26.5 | 67 → 50 | 83–100 → 67 |
+| Battle 40, river | 30.3–31.1 | 35–35.1 | 33 → 33 | 50 → 50 |
+| Battle 40, village | 29.2–29.4 | 33.7–33.8 | 50 → 33 | 50 → 50 |
+| Battle 100, archers | 34.5–34.8 | 37.4–38.4 | 33 → 33 | 33 → 33 |
+| Town walk | 17–17.1 | 20.4–20.8 | 67 → 50 | 83 → 67 |
+| Whole map, settled | 24.3–24.5 | 28.5–28.9 | 50 → 50 | 50 → 50–67 |
+| Map 4.2×, still, settled | 25–25.1 | 27.7–27.8 | 50 → 50 | 50 → 67 |
+| Map 2.4×, panning | 0.8–0.9 | 4.4–4.9 | 1,400 → 533–550 | the same |
+| Map 7×, panning | 1–1.1 | 2–2.6 | 1,100–2,067 → 583–633 | the same |
+| First map open (cold) | 9.6–9.7 | 19.4–20.1 | 67 → 50–67 | 67 → 67–83 |
+| 200 parties at Fast | 0.7–0.8 | 2.8–3.4 | 1,450–1,500 → 717–833 | the same |
 
-- Exact seeded gameplay, RNG and golden fixture evidence:
-- Visual parity (settings, timestamps, camera, scale, screenshot diff/inspection):
-- Full suite, lint, browser desktop/phone result:
-- Rejected alternatives/regressions and rationale:
-- Real-device measurements: **pending, not inferred**. Owner routes go in PENDING-CHECKS after implementation, with actual candidate build/commands.
-- Deferred >20-minute checks: exact command, reason and what to inspect:
-- Final disposition (implemented/partial/rejected per task); version assigned at merge:
+- The simulation takes 35 to 50% less time in most battles, 20% less on the Small field; with 200 parties on the map about 75% less (74 → 17–22 ms).
+- **Desktop, not slowed** (two pairs): battles, the whole map and the town hold 60 fps on both. Map 2.4× panning 51 → 58 fps, p99 83 → 33 ms; 7× panning 46 → 52, p99 133–150 → 33; 200 parties 41 → 57, p99 117–133 → 33.
+- **Sharp** (two pairs, slowed): battle 40 19 → 22 fps, battle 200 15 → 16, siege 17 → 22, town 9.5 → 11.4.
+- **Original art** (slowed): the whole map 36 → 51 fps, map 2.4× 27 → 35 (one pair); battles and the town are level (town: three pairs, 20 → 20.2).
+- **Round trip** battle, map, town, battle (two pairs): each stop faster, the last battle as fast as the first (36).
+- **One cost:** in the first few seconds after the map opens, painting ahead takes about 6 ms a frame on the slowed profile: the whole map 23 → 21 fps, 4.2× 14.4 → 13.2 for that time. In exchange the old build's stall of about 3 seconds on that first open is gone. After it both views are faster than before.
+- What is left, by share: figures drawn live in small fights; places and fog on the map; painting new land while panning on a slow processor.
 
-Do not use the aspirational FPS targets in the plan as test results. A faster frame with fewer visible units, fewer effects or lower resolution is not an accepted optimization.
+**Memory** (`scripts/p16-memory.js`, 20 scenes in a row): phone, Balanced: 38.6 MB of pictures at most, none let go; 1920×1080 at 2×, Sharp: 192 MB, its limit. Map land beside that: up to 117 MB, under its own cap.
+
+**P16-05 (static battle ground): not needed.** Ground was 0.2 to 0.9 ms a frame on both phones at 9.7.0, 1.2 ms here on the slowed profile. It stays a Debug switch, off.
+
+**Checks**
+- All Node tests in two groups: 1,474 of 1,474. `npm run lint`: the 2 old warnings only.
+- Full browser suite in two halves at once: 528 passed, 13 skipped, 9 failed. `gear.spec.js:106` (both sizes) is the known old failure. `archery.spec.js:34` and `:63`, `opening.spec.js:188`, `portraits.spec.js:33` and `text-size.spec.js:164` passed alone.
+- `portrait.spec.js:58` (both sizes) was not load: alone it failed 7 of 10 times here and 0 of 10 on 9.2.5. The test took a quiet 0.75 seconds for the end of the town's faces while they were still being painted; its own portrait then pushed a record out of the cache, which was fetched again. P16-09's timing brought it out. In the game as played the four faces are painted when the loading screen closes. The test now waits for the painted faces: 68 of 68, alone and under load.
+- Not run: `tests/slow/battle-parity.test.js` (26 to 45 minutes, needs the owner's yes; the exact battles above are the stronger check); a real phone; rotating the screen or changing its density during a run; `scripts/bench-browser.js` on the phone profiles, whose click on Leave is covered by the Logs button on both builds.
+- **Found, not from Phase 16:** riders' lances and horses' heads are cut off in battle at 9.2.5 too (`js/art/battle.js`, the box in `baked()`). Fixed apart, on `claude/rider-box-uncut-lances`, not merged at this writing.
