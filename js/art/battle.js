@@ -261,6 +261,7 @@
       pf?.begin('figures.live');
       pf?.count('liveFigures');
       ring(ctx, u);
+      P.keep = true; // P16-02: its head from the kept image
       body(ctx, u, L, P);
       if (L.lord) pennant(ctx, u, t);
       pf?.end('figures.live');

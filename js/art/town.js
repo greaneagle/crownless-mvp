@@ -483,7 +483,7 @@
       const x = wellO.x + Math.cos(a) * (wellO.r + 34);
       const y = wellO.y + Math.sin(a) * (wellO.r + 20) * 0.6 + 4;
       const face = Math.abs(Math.cos(a + Math.PI / 2)) > 0.6 ? (Math.cos(a + Math.PI / 2) < 0 ? 'left' : 'right') : Math.sin(a + Math.PI / 2) < 0 ? 'up' : 'down';
-      items.push([y, () => G.fig.figure(ctx, x, y, G.fig.townLook('child', hub.id.length), { face, move: 1, walk: t * 12, t, scale: C.story ? STORY_FIG : 1, art, role: 'local' })]);
+      items.push([y, () => G.fig.figure(ctx, x, y, G.fig.townLook('child', hub.id.length), { face, move: 1, walk: t * 12, t, scale: C.story ? STORY_FIG : 1, art, keep: true, role: 'local' })]);
     }
     if (['hrothmark', 'ostrand', 'saltreach'].includes(C.culture)) {
       const house = hub.obstacles.find((o) => o.look === 'house');
@@ -644,7 +644,7 @@
       const L = art ? paintedLook(n, C.realm) : personLook(n, C.realm);
       items.push([n.y, () => {
         P?.begin('town.people');
-        G.fig.figure(ctx, n.x, n.y + 4, L, { face: n.face || 'down', walk: n.pace ? n.anim || tr.walk : tr.walk, move: tr.move, t: time + (n.x % 7), scale: C.story ? STORY_FIG : 1, art, role: PAINTED_ROLE[n.role] || 'local' });
+        G.fig.figure(ctx, n.x, n.y + 4, L, { face: n.face || 'down', walk: n.pace ? n.anim || tr.walk : tr.walk, move: tr.move, t: time + (n.x % 7), scale: C.story ? STORY_FIG : 1, art, keep: true, role: PAINTED_ROLE[n.role] || 'local' });
         P?.end('town.people');
       }]);
     }
@@ -666,7 +666,7 @@
         ctx.lineWidth = 1.6;
         ellipse(ctx, h.x, h.y + 5, C.story ? 14 : 11, C.story ? 5.2 : 4.2);
         ctx.stroke();
-        G.fig.figure(ctx, h.x, h.y + 5, heroInTown(), { face: h.face || 'down', walk: htr.walk, move: htr.move, t: time, scale: C.story ? STORY_FIG * 1.04 : 1.05, art, role: 'hero' });
+        G.fig.figure(ctx, h.x, h.y + 5, heroInTown(), { face: h.face || 'down', walk: htr.walk, move: htr.move, t: time, scale: C.story ? STORY_FIG * 1.04 : 1.05, art, keep: true, role: 'hero' });
         P?.end('town.people');
       }]);
     }

@@ -224,7 +224,11 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/art/figures-v02.js`, `js/art/figures.js`, limited `js/art/battle.js`/town callers if needed, and head cache tests. Read P14-03, P14-FIXES, P14-T in Phase 14 plan/validation. Use the existing `G.cached` API; do not redesign portrait system or tune animations.
 
-**Done.** Not started.
+**Done (branch `claude/p16-02-live-heads`).**
+- **Step 1, less repeated work:** authored paths stay parsed (two generations of 2,000, so strings built for moving limbs no longer push them out), `tone` builds no text key, and a cloth, cloak or steel paint is made once per colour. A listening canvas saw the same 4,038,504 calls and values for 8,320 figures before and after.
+- **Step 2, the head cache:** a live figure in a battle or a town (`P.keep`) draws its head from an image that `head` itself painted at twice the screen's pixels. The key is everything `head` reads: face, hair, beard, colours, headwear, view, blink and talk. A pool of its own, `heads`, at most about 24 MB. A staggered, see-through or debugging head is painted straight, and so is everything outside live battles and towns.
+- **Step 3, rigid body parts:** not done, though live figures still lead on the Small field. The helmet is already in the head. The torso breathes and the weapon turns, so an image of either would be rounded or soft. Only the shield qualifies, and it is a few shapes.
+- **Counters** `heads.kept`, `heads.direct`; **switch** "Painted heads kept as images".
 
 ---
 

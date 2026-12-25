@@ -27,7 +27,7 @@ test('Debug → Performance runs a scene, puts everything back, and gives the re
   await expect(sec.locator('[data-perf="full"]')).toHaveText(/^Full test \(about \d+ min\)$/);
   await expect(sec.locator('[data-perf="copy"]')).toBeDisabled();
   await expect(sec.locator('#perfScene option')).toHaveCount(await game(page, (CL) => CL.perf.SCENES.length));
-  await expect(sec.locator('#perfSwitches input')).toHaveCount(3); // field.bakeGround, map.ahead, map.smallTiles
+  await expect(sec.locator('#perfSwitches input')).toHaveCount(4); // field.bakeGround, map.ahead, map.smallTiles, figures.keptHeads
   // Test setup: a scene of a second and a half, not thirteen (the flow is under test, not the numbers).
   await game(page, (CL) => Object.assign(CL.perf.TIMES.quick, { warm: 0.5, seconds: 1.5 }));
   await sec.locator('#perfScene').selectOption('battle-small-40');

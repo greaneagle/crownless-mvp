@@ -752,6 +752,12 @@
       get: () => Boolean(CL.gfx?.mapLandscape?.options.small),
       set: (v) => Object.assign(CL.gfx.mapLandscape.options, { small: Boolean(v) }),
     },
+    {
+      id: 'figures.keptHeads',
+      label: 'Painted heads kept as images (P16-02)',
+      get: () => Boolean(CL.gfx?.v02?.headCache.on),
+      set: (v) => Object.assign(CL.gfx.v02.headCache, { on: Boolean(v) }),
+    },
   ];
 
   // ---- Debug → Performance ----
