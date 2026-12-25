@@ -435,24 +435,18 @@
   }
 
   /** The baked tiles, most recently used last (their own cache: plain 2D canvases the size of a tile). */
-  const tiles = new Map();
+  const tiles = () => G.pool('field-ground'); // P16-01: counted with the other pictures (js/art/kit.js)
   function tileOf(key, q, a, paint) {
     const id = `${key}@${q}`;
-    let c = tiles.get(id);
-    if (c) {
-      tiles.delete(id);
-      tiles.set(id, c);
-      return c;
-    }
-    c = root.document.createElement('canvas');
+    const kept = tiles().get(id);
+    if (kept) return kept;
+    const c = root.document.createElement('canvas');
     c.width = Math.ceil(TILE * q);
     c.height = Math.ceil(TILE * q);
     const cx = c.getContext('2d', { willReadFrequently: true });
     cx.setTransform(q, 0, 0, q, -a.x * q, -a.y * q);
     paint(cx);
-    tiles.set(id, c);
-    while (tiles.size > BAKE.tiles) tiles.delete(tiles.keys().next().value);
-    return c;
+    return tiles().set(id, c, BAKE.tiles);
   }
 
   /**
@@ -681,5 +675,5 @@
     return true;
   }
 
-  G.field = { TILE, BAKE, ours, ground, obstacle, paintGround, paintPiece, bakeScale, tilesBaked: () => tiles.size };
+  G.field = { TILE, BAKE, ours, ground, obstacle, paintGround, paintPiece, bakeScale, tilesBaked: () => tiles().entries.size };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -520,7 +520,10 @@
       hits: k?.hits ?? 0,
       misses: k?.misses ?? 0,
       landscapeTiles: l?.tiles ?? null,
+      poolBytes: k?.bytes ?? null, // P16-01: all the pools together, and the most they held
+      poolPeakBytes: k?.peakBytes ?? null,
       landscapePixels: l?.cachedPixels ?? null,
+      landscapeFixedPixels: CL.gfx?.mapLandscape?.fixedPixels?.() ?? null,
       fieldTiles: CL.gfx?.field?.tilesBaked?.() ?? null,
     };
   }
@@ -555,7 +558,7 @@
     const pools = {};
     for (const [name, p] of Object.entries(cEnd.pools || {})) {
       const was = cAt?.pools?.[name] || { hits: 0, misses: 0, evictions: 0 };
-      pools[name] = { entries: p.entries, MB: MB(p.bytes), hits: p.hits - was.hits, misses: p.misses - was.misses, evictions: p.evictions - was.evictions };
+      pools[name] = { entries: p.entries, MB: MB(p.bytes), peakMB: MB(p.peakBytes), hits: p.hits - was.hits, misses: p.misses - was.misses, evictions: p.evictions - was.evictions };
     }
     const heap = /** @type {any} */ (root.performance)?.memory?.usedJSHeapSize;
     const cnt = Object.fromEntries([...counts].map(([k, v]) => [k, r2(v / Math.max(1, f.length))]).filter(([, v]) => v > 0));
@@ -585,7 +588,7 @@
       stages,
       counts: cnt,
       gauges: g,
-      cache: { entries: cEnd.entries, entriesAtStart: cAt?.entries ?? null, pools, landscapeTiles: cEnd.landscapeTiles, landscapeMB: cEnd.landscapePixels == null ? null : MB(cEnd.landscapePixels * 4), fieldTiles: cEnd.fieldTiles },
+      cache: { MB: MB(cEnd.poolBytes), peakMB: MB(cEnd.poolPeakBytes), evictions: Object.values(pools).reduce((n, p) => n + p.evictions, 0), landscapeFixedMB: cEnd.landscapeFixedPixels == null ? null : MB(cEnd.landscapeFixedPixels * 4), entries: cEnd.entries, entriesAtStart: cAt?.entries ?? null, pools, landscapeTiles: cEnd.landscapeTiles, landscapeMB: cEnd.landscapePixels == null ? null : MB(cEnd.landscapePixels * 4), fieldTiles: cEnd.fieldTiles },
       heapMB: Number.isFinite(heap) ? r1(heap / 1048576) : null,
       warm: { frames: wf.length, seconds: s.warm, frameP95: pct(wf, 0.95), worstMs: r1(wf.length ? Math.max(...wf) : 0), top: top(s.warmAcc.stages, 3, wf.length) },
       first: s.firstFrame,
@@ -706,7 +709,7 @@
     for (const r of rep.rows) {
       const cnt = Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(' ');
       const gg = Object.entries(r.gauges).map(([k, v]) => `${k} ${v.mean}`).join(' ');
-      const cache = `${r.cache.entries ?? '–'} entries${r.cache.landscapeTiles != null ? `, map tiles ${r.cache.landscapeTiles} (${r.cache.landscapeMB} MB)` : ''}`;
+      const cache = `${r.cache.entries ?? '–'} entries (${r.cache.MB ?? '–'} MB, peak ${r.cache.peakMB ?? '–'}${r.cache.evictions ? `, ${r.cache.evictions} let go` : ''})${r.cache.landscapeTiles != null ? `, map tiles ${r.cache.landscapeTiles} (${r.cache.landscapeMB} MB)` : ''}`;
       const first = r.first && r.id === 'map-cold' ? ` | first open: draw ${r.first.drawMs} ms (${r.first.stages.map((x) => `${x.stage} ${x.ms}`).join(', ')})` : '';
       lines.push(
         `${r.id}${r.again ? ' (again)' : ''} | ${r.fps}${r.displayHz ? ` of ${r.displayHz}` : ''} | ${r.frameP50}/${r.frameP95}/${r.frameP99} | ${r.over16}/${r.over33}/${r.over100} | ${r.simMs}/${r.drawMs} | ${r.top.map((x) => `${x.stage} ${x.ms}`).join(', ') || '–'} | ${r.slowest.ms} ms in ${r.slowest.stage || '–'} | ${[gg, cnt].filter(Boolean).join(' ') || '–'} | ${cache} | ${r.heapMB ?? '–'} MB${r.warm.frames ? ` | warm-up worst ${r.warm.worstMs} ms` : ''}${first}${r.endedEarly ? ` | ENDED EARLY: ${r.endedEarly}` : ''}${r.interrupted ? ` | INTERRUPTED (${r.interrupted}): do not compare` : ''}`,
