@@ -399,12 +399,12 @@
   }
 
   /** Arrows on the screen's edge toward what matters off it: contract and quest targets, and you. */
-  function drawEdgeMarkers(w) {
+  function drawEdgeMarkers(w, known) {
     const V = CL.mapView;
     const marks = [];
     for (const p of CL.campaign.parties || []) {
       if (!((p.contractId && !p.ambush) || p.questTag)) continue;
-      const at = CL.sight.shown(CL.campaign, p); // where you know it is (P7-04)
+      const at = known.get(p); // where you know it is (P7-04)
       if (at) marks.push([at.x, at.y, '#ffd34d']);
     }
     for (const k of storyMarks) marks.push([k.x, k.y, '#ffd34d']); // P13-01: the story's marked places
@@ -438,8 +438,7 @@
   // as they scale sight. Off with reduced effects.
   let fogCanvas = null;
   const FOG = { color: 'rgba(8, 14, 26, 0.32)', edge: 0.75 };
-  function drawFog() {
-    const c = CL.campaign;
+  function drawFog(sight) {
     const V = CL.mapView;
     if (!fogCanvas) fogCanvas = document.createElement('canvas');
     const cw = Math.round(W * backing);
@@ -453,8 +452,8 @@
     f.fillRect(0, 0, W, H);
     f.globalCompositeOperation = 'destination-out';
     const k = CL.world.aspect();
-    for (const s of CL.sight.sources(c)) {
-      const r = CL.sight.reach(s, c.day, s); // P12-10: the same radius the parties shown use
+    for (const s of sight.eyes()) {
+      const r = s.own; // P12-10: the same radius the parties shown use
       const [sx, sy] = V.toScreen(s.x, s.y);
       const rx = Math.abs(V.toScreen(s.x + r, s.y)[0] - sx);
       const ry = Math.abs(V.toScreen(s.x, s.y + r / k)[1] - sy); // gameplay distance counts north–south by the aspect
@@ -504,8 +503,9 @@
     }
     P.end('map.land');
 
+    const sight = CL.sight.view(CL.campaign); // P16-03: this frame's sight, for the fog, the parties and the edge arrows
     P.begin('map.fog');
-    if (!CL.settings?.get('reducedEffects') && CL.sight.options.rules) drawFog(); // P10-08: under the places and parties
+    if (!CL.settings?.get('reducedEffects') && CL.sight.options.rules) drawFog(sight); // P10-08: under the places and parties
     P.end('map.fog');
 
     ctx.imageSmoothingEnabled = variant === 'weathered';
@@ -528,10 +528,13 @@
     for (const s of Object.values(CL.content.table('settlements'))) if (seen(s.mapX, s.mapY)) drawSettlement(s, s.id === w.location);
     for (const k of storyMarks) drawStoryMark(k);
     P.end('map.places');
+    P.begin('map.shown');
+    const known = new Map();
+    for (const p of CL.campaign.parties || []) known.set(p, CL.sight.shown(CL.campaign, p, CL.campaign.day, sight));
+    P.end('map.shown');
     P.begin('map.parties');
     // P7-04: the parties the company can see, and a faded mark where it last saw the others.
-    for (const p of CL.campaign.parties || []) {
-      const at = CL.sight.shown(CL.campaign, p);
+    for (const [p, at] of known) {
       if (!at || !seen(at.x, at.y)) continue;
       // P9-05: a marching army is one banner, on its commander's party; its lords riding with it are under it.
       const army = p.armyId != null ? CL.armies?.bannerOf(CL.campaign, p) : null;
@@ -577,7 +580,7 @@
     placeLabels([box]);
     P.end('map.labels');
     P.begin('map.edges');
-    drawEdgeMarkers(w);
+    drawEdgeMarkers(w, known);
     P.end('map.edges');
 
     ctx.imageSmoothingEnabled = false;

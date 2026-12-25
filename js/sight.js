@@ -26,7 +26,12 @@
  * (data/character.js rankEffects.sightRange). Parties looking for you keep their own night and forest
  * (`npc`: 6.9.0's 0.6), so they do not see further because you do; and the company's radius, all its
  * multipliers together, never passes `ceiling` × base. The scout's warnings and route estimates, the
- * map's parties and its fog all read these same radii. */
+ * map's parties and its fog all read these same radii.
+ *
+ * P16-03: `view` is one pass's sight. The numbers, everything that watches and the ground under each are
+ * read once, then every party is judged against them, with exactly the answers of the standalone calls.
+ * It is for one pass in which nothing it reads changes (one step's look and warning, one drawn frame):
+ * made there, used there, never kept. */
 (function (root) {
   'use strict';
   const CL = root.Crownless;
@@ -58,8 +63,7 @@
    * The scale on a watcher's sight from the moment and the ground: the company's eyes (P12-10: its own
    * night and forest), or with `npc` a party looking for the company (6.9.0's).
    */
-  function factor(day, from, to, npc = false) {
-    const R = rules();
+  function factor(day, from, to, npc = false, R = rules()) {
     const N = npc ? R.npc || {} : R;
     let f = 1;
     if (isNight(day)) f *= N.night ?? NIGHT.factor;
@@ -68,7 +72,7 @@
     return f;
   }
   /** P12-10: a party's scale looking for the company. */
-  const npcFactor = (day, from, to) => factor(day, from, to, true);
+  const npcFactor = (day, from, to, R = rules()) => factor(day, from, to, true, R);
 
   /** Can the company hide here (a forest, not travelling)? @param {Campaign} c */
   const canHide = (c) => !c.world.location && inForest(c.world.x, c.world.y) && !CL.game?.travel;
@@ -91,13 +95,24 @@
   }
 
   /** How far a party can see the company from where it is now. @param {Campaign} c */
-  function partyRange(c, p, day = c.day) {
+  function partyRange(c, p, day = c.day, R = rules()) {
     const t = CL.content.get('party_templates', p.template);
-    return options.rules ? t.detection * npcFactor(day, p, c.world) * visibility(c) : t.detection;
+    return options.rules ? t.detection * npcFactor(day, p, c.world, R) * visibility(c) : t.detection;
   }
 
-  /** Does a party see the company? @param {Campaign} c */
-  const partySees = (c, p, day = c.day) => CL.world.mapDist(p.x, p.y, c.world.x, c.world.y) <= partyRange(c, p, day);
+  /**
+   * Does a party see the company? `R`: the numbers in force, when the caller read them for its whole pass
+   * (P16-03). Too far even at its best, the ground is not looked up. @param {Campaign} c
+   */
+  function partySees(c, p, day = c.day, R = rules()) {
+    const d = CL.world.mapDist(p.x, p.y, c.world.x, c.world.y);
+    if (options.rules) {
+      const N = R.npc || {};
+      const most = CL.content.get('party_templates', p.template).detection * Math.max(1, N.night ?? NIGHT.factor) * Math.max(1, R.highGround ?? HIGH_GROUND) * Math.max(1, N.forest ?? FOREST) * SIZE.max;
+      if (d > most * 1.000001) return false; // the margin: rounding never decides
+    }
+    return d <= partyRange(c, p, day, R);
+  }
 
   /** P10-08: the world's sight numbers, over the defaults; P12-10: each a Debug value over those. */
   const DEFAULTS = { base: PLAYER_SIGHT, night: 0.8, forest: 0.75, highGround: HIGH_GROUND, companion: 0.2, horse: 0.1, holdings: { fort: 15, town: 12 }, detachment: 12, ceiling: 2.5, npc: { night: NIGHT.factor, forest: FOREST } };
@@ -136,8 +151,7 @@
    * How far the company sees in the open, by day, on flat ground: the base, the scout follower,
    * Pathfinding, Mara and a horse (P10-08). @param {Campaign} c
    */
-  function companyRange(c) {
-    const R = rules();
+  function companyRange(c, R = rules()) {
     let r = R.base * (CL.scout?.sightFactor(c) ?? 1); // a scout sees further (P7-02)
     r *= 1 + (c.character ? CL.character.effect('sightRange', c) : 0); // P12-10: Pathfinding on the rank contract
     if (CL.companion?.has(c, 'mara')) r *= 1 + R.companion; // a scout of the old empire
@@ -146,7 +160,7 @@
   }
 
   /** P12-10: the company's radius, all its multipliers together, never past `ceiling` × base. */
-  const capped = (r) => Math.min(r, rules().ceiling * rules().base);
+  const capped = (r, R = rules()) => Math.min(r, R.ceiling * R.base);
 
   /** How far the company sees a party from where it stands. @param {Campaign} c */
   const playerRange = (c, p, day = c.day) => capped(companyRange(c) * factor(day, c.world, p));
@@ -164,9 +178,8 @@
    * Everything that watches for you (P10-08), as circles { x, y, r, kind } before night and ground:
    * the company, each fort or town you hold, each of your patrols on the map. @param {Campaign} c
    */
-  function sources(c) {
-    const R = rules();
-    const out = [{ x: c.world.x, y: c.world.y, r: companyRange(c), kind: 'company' }];
+  function sources(c, R = rules()) {
+    const out = [{ x: c.world.x, y: c.world.y, r: companyRange(c, R), kind: 'company' }];
     const S = CL.content.table('settlements');
     for (const [sid, h] of Object.entries(c.holdings || {})) {
       const r = R.holdings?.[h.kind];
@@ -176,28 +189,74 @@
     return out;
   }
 
-  /** Does the company see this party? Story bands and an escorted caravan always show. @param {Campaign} c */
-  function playerSees(c, p, day = c.day) {
-    if (p.questTag || p.escortTo || p.detachment != null || !options.rules) return true; // your own patrols always show (P7-05)
-    return sources(c).some((s) => CL.world.mapDist(s.x, s.y, p.x, p.y) <= reach(s, day, p));
+  /**
+   * P16-03: one pass's sight (see the top). `eyes()`: the sources, each with its radius into the open, into
+   * a forest, and toward its own spot (the fog's). `sees(p)`: does any of them reach the party? Its ground
+   * is looked up only where the forest decides. The products are in `factor`'s order, so equal to the bit.
+   * @param {Campaign} c
+   */
+  function view(c, day = c.day) {
+    /** @type {{ x: number, y: number, kind: string, open: number, wood: number, own: number }[] | null} */
+    let list = null;
+    let k = 1;
+    function eyes() {
+      if (list) return list;
+      CL.perf?.count('sight.views');
+      const R = rules();
+      const dark = isNight(day);
+      k = CL.world.aspect();
+      list = sources(c, R).map((s) => {
+        const ground = terrain(s.x, s.y);
+        let f = 1;
+        if (dark) f *= R.night ?? NIGHT.factor;
+        if (ground === 'hills' || ground === 'mountain') f *= R.highGround ?? HIGH_GROUND;
+        const far = (r) => (s.kind === 'company' ? capped(r, R) : r);
+        const open = far(s.r * f);
+        const wood = far(s.r * (f * (R.forest ?? FOREST)));
+        return { x: s.x, y: s.y, kind: s.kind, open, wood, own: ground === 'forest' ? wood : open };
+      });
+      return list;
+    }
+    function sees(p) {
+      if (p.questTag || p.escortTo || p.detachment != null || !options.rules) return true; // your own patrols always show (P7-05)
+      let forest = null; // the party's ground, once it matters
+      for (const s of eyes()) {
+        const d = Math.hypot(p.x - s.x, (p.y - s.y) * k); // CL.world.mapDist, the aspect read once
+        if (d <= s.open && d <= s.wood) return true;
+        if (!(d <= s.open || d <= s.wood)) continue;
+        if (forest === null) {
+          CL.perf?.count('sight.ground');
+          forest = inForest(p.x, p.y);
+        }
+        if (d <= (forest ? s.wood : s.open)) return true;
+      }
+      return false;
+    }
+    return { day, eyes, sees };
   }
 
+  /**
+   * Does the company see this party? Story bands and an escorted caravan always show. `v`: the pass's view,
+   * for the same campaign and day (P16-03). @param {Campaign} c
+   */
+  const playerSees = (c, p, day = c.day, v = view(c, day)) => v.sees(p);
+
   /** Note what the company sees now: each party's last-seen spot (saved with the party). @param {Campaign} c */
-  function look(c, day = c.day) {
-    for (const p of c.parties || []) if (playerSees(c, p, day)) p.seenAt = { x: p.x, y: p.y, day };
+  function look(c, day = c.day, v = view(c, day)) {
+    for (const p of c.parties || []) if (v.sees(p)) p.seenAt = { x: p.x, y: p.y, day };
   }
 
   /**
    * What the map may show of a party: { x, y, live } where the company sees it now, or a faded mark
    * where it was last seen (a contract target's is kept however old), or null. @param {Campaign} c
    */
-  function shown(c, p, day = c.day) {
-    if (playerSees(c, p, day)) return { x: p.x, y: p.y, live: true };
+  function shown(c, p, day = c.day, v = view(c, day)) {
+    if (v.sees(p)) return { x: p.x, y: p.y, live: true };
     const s = p.seenAt;
     if (!s) return null;
     if (p.contractId || day - s.day <= MEMORY_DAYS) return { x: s.x, y: s.y, live: false };
     return null;
   }
 
-  CL.sight = { options, PLAYER_SIGHT, DEFAULTS, rules, companyRange, sources, reach, capped, NIGHT, HIGH_GROUND, FOREST, HIDDEN, SIZE, MEMORY_DAYS, hourOf, isNight, factor, npcFactor, canHide, hidden, setHidden, visibility, partyRange, partySees, playerRange, playerSees, look, shown };
+  CL.sight = { options, PLAYER_SIGHT, DEFAULTS, rules, companyRange, sources, reach, capped, NIGHT, HIGH_GROUND, FOREST, HIDDEN, SIZE, MEMORY_DAYS, hourOf, isNight, factor, npcFactor, canHide, hidden, setHidden, visibility, partyRange, partySees, playerRange, playerSees, view, look, shown };
 })(typeof window !== 'undefined' ? window : globalThis);

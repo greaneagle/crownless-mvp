@@ -73,7 +73,13 @@
   const kingdoms = (c = ctx()) => [...(CL.world.map().factions || []).map((id) => factionTable()[id]), ...founded(c)];
   /** The faction of road bands and sell-swords (the world's `outlaws`): never a kingdom. */
   const outlaws = () => CL.world.map().outlaws;
-  const isKingdom = (id, c = ctx()) => kingdoms(c).some((f) => f.id === id);
+  /** P16-03: asked for every party at every step, so without building the list of kingdoms. */
+  function isKingdom(id, c = ctx()) {
+    const table = factionTable();
+    for (const k of CL.world.map().factions || []) if (table[k].id === id) return true;
+    for (const k in c?.realms || {}) if (faction(k, c).id === id) return true;
+    return false;
+  }
   const forts = () => Object.values(CL.content.table('settlements')).filter((s) => s.type === 'fort');
 
   const STATES = ['peace', 'tension', 'war'];
