@@ -1,3 +1,9 @@
+## v9.7.1 — Phase 16 grows: map zoom, main menu, loading screen (docs only) · 2026-12-25
+
+### Under the hood
+- The plan has three new tasks: a smooth map zoom (P16-07), one clean main menu (P16-08) and a loading screen for the map and the faces (P16-09). No change to the game yet.
+- The two phone reports for 9.7.0 are in the validation.
+
 ## v9.7.0 — Steady memory in long sessions (P16-01) · 2026-12-25
 
 ### Changed
