@@ -82,6 +82,7 @@
    * sets up. Battles: `size`, `land` (a generated field from the land at that spot) or `fixed` (the
    * benchmark's grown open field), `small` (the one-screen field), `scenario` (debug.js benchDef's),
    * `siege`, `zoom` (battle zoom). Map: `zoom` ('fit' or a number), `pan`, `parties`, `armies`, `cold`,
+   * `path` (zooming in and out by ZOOM_PATH over Stonebridge),
    * `travel` (the parties at the Fast map speed; without it, `parties` runs a day a second: a stress).
    * New scenes go at the end: a scene's place gives its seed.
    */
@@ -114,11 +115,24 @@
     { id: 'trip-battle-warm', label: 'Round trip 4: battle 40 again (warm)', kind: 'battle', size: 40, land: 'open', trip: true },
     { id: 'map-travel-80', label: 'Map 2.4×, 80 parties at Fast speed', kind: 'map', quick: true, zoom: 2.4, pan: true, parties: 80, travel: true },
     { id: 'map-travel-200', label: 'Map 2.4×, 200 parties at Fast speed', kind: 'map', zoom: 2.4, pan: true, parties: 200, travel: true },
+    { id: 'map-zoom-cold', label: 'Map zooming in and out (nothing painted yet)', kind: 'map', quick: true, zoom: 'fit', path: true, cold: true },
+    { id: 'map-zoom', label: 'Map zooming in and out (again)', kind: 'map', quick: true, zoom: 'fit', path: true },
   ];
   const TIMES = { quick: { warm: 3, seconds: 10 }, full: { warm: 3, seconds: 12 } };
   const SEED = 16000; // each scene's Math.random seed: SEED + its index in SCENES
   const SETTLED = 0.2; // the first scene's work a frame, played again at the end, may differ by this much
   const PAN_PERIOD = 12; // seconds for the map camera's circle (about a screen a second at 7×)
+
+  // P16-07: a hand's zooming, in seconds: fit, in to 2.4×, a rest, in to 7×, a rest, all the way out, a rest.
+  const ZOOM_PATH = [[0, 0], [1.2, 2.4], [2.4, 2.4], [3.6, 7], [4.8, 7], [6.6, 0], [8, 0]];
+  /** The zoom `t` seconds into that path (0 in the path means `fit`), even in steps of times, as a pinch is. */
+  function zoomAlong(t, fit) {
+    const at = t % ZOOM_PATH[ZOOM_PATH.length - 1][0];
+    const i = Math.max(1, ZOOM_PATH.findIndex(([s]) => s > at));
+    const [[t0, a], [t1, b]] = [ZOOM_PATH[i - 1], ZOOM_PATH[i]];
+    const [from, to] = [Math.max(fit, a), Math.max(fit, b)];
+    return from * (to / from) ** ((at - t0) / (t1 - t0));
+  }
 
   const sceneById = (id) => SCENES.find((s) => s.id === id) || null;
   const suiteScenes = (suite) => (suite === 'quick' ? SCENES.filter((s) => s.quick) : SCENES.slice());
@@ -474,7 +488,12 @@
         CL.gfx?.mapLandscape?.reset?.();
       }
       V.state.following = false;
-      V.state.zoom = s.mapZoom;
+      V.state.zoom = def.path ? zoomAlong(t, V.fitZoom()) : s.mapZoom;
+      if (def.path) {
+        const town = CL.content.get('settlements', 'stonebridge'); // towns and roads in the middle of the view
+        [V.state.cx, V.state.cy] = [town.mapX, town.mapY];
+        V.clamp();
+      }
       if (def.pan) {
         const b = CL.world.bounds();
         const a = (t / PAN_PERIOD) * Math.PI * 2;
@@ -754,6 +773,12 @@
       label: 'Smaller map tiles when zoomed far in (P16-06)',
       get: () => Boolean(CL.gfx?.mapLandscape?.options.small),
       set: (v) => Object.assign(CL.gfx.mapLandscape.options, { small: Boolean(v) }),
+    },
+    {
+      id: 'map.softZoom',
+      label: 'Map zoom from the pictures kept, sharpened after (P16-07)',
+      get: () => Boolean(CL.gfx?.mapLandscape?.options.soft),
+      set: (v) => Object.assign(CL.gfx.mapLandscape.options, { soft: Boolean(v) }),
     },
     {
       id: 'figures.keptHeads',

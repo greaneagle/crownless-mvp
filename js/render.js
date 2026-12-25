@@ -582,6 +582,7 @@
     drawEdgeMarkers(w, known);
     P.end('map.edges');
 
+    CL.gfx.mapLandscape.easing.on = false; // P16-07: stand-ins are for the moving map only, never another screen's picture
     ctx.imageSmoothingEnabled = false;
     P.begin('map.hud');
     updateMapHud();

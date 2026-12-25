@@ -79,7 +79,7 @@
         CL.render.draw();
         CL.menuNav.update();
         CL.tips.tick(ts); // situation tips (low food, points to spend, wounded)
-        if (CL.gfx.worldmap.variantOf() === 'weathered') CL.gfx.mapLandscape.idle(CL.game.mode, performance.now() - t0, CL.render.backingScale()); // P16-06: map tiles before they are needed
+        if (CL.gfx.worldmap.variantOf() === 'weathered') CL.gfx.mapLandscape.idle(CL.game.mode, performance.now() - t0, CL.render.backingScale(), dt * 1000); // P16-06: map tiles before they are needed
         P.end('draw');
         const t2 = performance.now();
         P.frameEnd(dt, t1 - t0, t2 - t1);

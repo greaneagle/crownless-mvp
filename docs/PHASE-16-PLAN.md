@@ -420,7 +420,15 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/art/map-landscape.js`, the picture scales in `js/art/worldmap.js`, the map part of `js/render.js`, the one `idle` line in `js/main.js`, the new scenes in `js/perf.js`, and tests. Read P16-06's and P16-01's Done paragraphs first. Do not change the camera, the gestures, the zoom steps, or which places and parties show.
 
-**Done.** Not started.
+**Done (branch `claude/p16-07-map-zoom`; waiting for the merge).**
+- Two Performance scenes zoom fit → 2.4× → 7× → fit over Stonebridge, `map-zoom-cold` and `map-zoom`; reports count `softFrames`.
+- While the zoom changes, no land tile is painted inside the frame. The nearest kept tiles stand in, over the overview, and the true ones are painted in the spare time, middle first. Only tiles a zoom left missing may have a stand-in: what a pan brings in is painted in full, as before.
+- The overview (134 ms of work, about 4.5 MB) is now painted early: after the opening view in a town, first of all on the map. Without it the first zoom out showed flat land.
+- Towns, camps and parties: `kept` in `js/art/worldmap.js`. The guess in "Why" was partly wrong: pictures are kept at four scale steps, and only beyond the last one does each zoom need its own. Peaks and trees (Original map) are inside a kept layer, so nothing was needed there.
+- `framePace` finds the screen's frame time from real frames; tiles ahead get what is left of it. At rest the next zoom steps in and out are prepared within the same tile cap.
+- Switch: "Map zoom from the pictures kept, sharpened after (P16-07)".
+- Results are in the change note. The phone aims are not checked: that needs the phones.
+- Left open: panning far in on a slow device still paints new tiles in the frame. Letting them be soft too would cure it, but D-P16j allows softness only while zooming.
 
 ---
 

@@ -4,15 +4,8 @@ const { test, expect, open, newGame, toMap, game } = require('./helpers');
 test('the land and its first tiles are ready before the map opens', async ({ page }) => {
   await open(page);
   await newGame(page);
-  await expect.poll(() => game(page, (CL) => CL.gfx.mapLandscape.stats()?.tiles || Number(CL.gfx.mapLandscape.stats()?.overview) || 0), { timeout: 30_000 }).toBeGreaterThan(0);
-  // Wait until nothing more is being painted, then open the map: its frames bake no tile.
-  let last = -1;
-  await expect.poll(async () => {
-    const n = await game(page, (CL) => CL.gfx.mapLandscape.stats().tiles);
-    const same = n === last;
-    last = n;
-    return same;
-  }, { timeout: 30_000, intervals: [1500] }).toBe(true);
+  // The whole land small comes right after the opening view's own tiles (P16-07): once it is kept, all are.
+  await expect.poll(() => game(page, (CL) => Boolean(CL.gfx.mapLandscape.stats()?.overview)), { timeout: 40_000 }).toBe(true);
   await game(page, (CL) => {
     window.__bakes = 0;
     const begin = CL.perf.begin;

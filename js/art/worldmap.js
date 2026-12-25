@@ -106,6 +106,7 @@
   const bakeOf = (m) => BAKE.find((b) => b >= m - 1e-6) ?? m;
   /** Draw at (x, y) scaled by `m`: `draw(x, y, k)` in the miniature's own units, baked sharp for `m`. */
   function scaled(ctx, x, y, m, k, draw) {
+    screen = k;
     if (m === 1) return draw(x, y, k);
     ctx.save();
     ctx.translate(x, y);
@@ -113,6 +114,32 @@
     const out = draw(0, 0, k * bakeOf(m));
     ctx.restore();
     return out;
+  }
+
+  let screen = 1; // the pixels a unit of the picture being drawn has at scale 1 (`scaled`)
+  const exactAt = new Map(); // a picture's key → the last scale it was painted at beyond the steps
+  /**
+   * P16-07 (D-P16j): a miniature's picture (`G.cached`). While the zoom changes, one that is not kept at its
+   * scale may be drawn from another it is kept at, and is painted when the frame has time, a few a frame.
+   * Beyond the bake steps every zoom has a scale of its own (a town from 2.4× to 4.2×): painted at rest only.
+   */
+  function kept(key, k, w, h, ox, oy, paint) {
+    const ease = G.mapLandscape.easing;
+    const beyond = k > screen * BAKE[BAKE.length - 1] + 1e-6;
+    if (!ease.on || G.held(key, k) || (ease.spent < ease.allow && !(beyond && ease.moving))) {
+      const t0 = ease.on ? performance.now() : 0;
+      const img = G.cached(key, k, w, h, ox, oy, paint);
+      if (ease.on) ease.spent += performance.now() - t0;
+      if (beyond) {
+        if (exactAt.size > 500) exactAt.clear(); // only a hint: which scale to look for
+        exactAt.set(key, k);
+      }
+      return img;
+    }
+    const scales = [...BAKE.map((b) => b * screen), exactAt.get(key) ?? 0].filter((q) => q && G.held(key, q)).sort((a, b) => a - b);
+    const near = scales.find((q) => q >= k) ?? scales.pop();
+    ease.waits = true;
+    return G.cached(key, near ?? Math.min(k, screen * BAKE[BAKE.length - 1]), w, h, ox, oy, paint);
   }
 
   // ---- Terrain (map units through CL.world.toPx into the layer's world pixels) ----
@@ -692,7 +719,7 @@
     const approved = variant === 'weathered';
     const ratio = 1 / (2 * artRatio(kindOf(s.type)));
     const h = approved ? 86 : 60, oy = approved ? 54 : 40;
-    const img = G.cached(`mset:${s.id}:${culture}:${sea ? 1 : 0}${keyOf(variant)}`, k, 90, h, 45, oy, (c) => {
+    const img = kept(`mset:${s.id}:${culture}:${sea ? 1 : 0}${keyOf(variant)}`, k, 90, h, 45, oy, (c) => {
       if (!approved) body(c, s, culture, sea, variant);
       else {
         c.save(); c.scale(ratio, ratio);
@@ -763,7 +790,7 @@
   function siteAt(ctx, x, y, active, k, t) {
     const variant = variantOf();
     const P = palOf(variant);
-    const img = G.cached(`msite:${active ? 1 : 0}${keyOf(variant)}`, k, 40, 34, 20, 26, (c) => {
+    const img = kept(`msite:${active ? 1 : 0}${keyOf(variant)}`, k, 40, 34, 20, 26, (c) => {
       if (variant === 'weathered') {
         c.save(); const r = 1 / (2 * artRatio('site')); c.scale(r, r);
         G.mapLandscape.siteBody(c, active); c.restore(); return;
@@ -854,7 +881,7 @@
     const art = artOf();
     const variant = variantOf();
     const key = `mparty${keyOf(variant)}${art ? ':p' : ''}:${kind}:${typeof side === 'object' ? side.color : side}:${arms ? `${arms.house}.${arms.device}.${arms.trim}` : ''}:${fig.foot.join(',')}:${fig.mounted || ''}:${face}:${step}`;
-    const img = G.cached(key, k, 70, 64, 35, 50, (c) => {
+    const img = kept(key, k, 70, 64, 35, 50, (c) => {
       const pose = { face, walk: step >= 0 ? ((step + 0.5) * Math.PI) / 2 : 0, move: step >= 0 ? 1 : 0, t: 0, scale: FIGURE, art };
       if (variant === 'weathered') {
         const pose = { face, walk: step >= 0 ? ((step + .5) * Math.PI) / 2 : 0, move: step >= 0 ? 1 : 0, t: 0, scale: .975 / (2 * artRatio('party')), art };
@@ -945,7 +972,7 @@
     ellipse(ctx, x, y + 3 * ratio, (ride ? 34 : 19) * ratio, (ride ? 11 : 7) * ratio);
     ctx.stroke();
     const key = `mcompany${art ? ':p' : ''}:${heroL.cloak}:${ch?.gender}:${heroL.sig || ''}:${heroL.lookSig || ''}:${ride ? hf : face}:${step}:${ride ? JSON.stringify(heroL.mount) : 'foot'}`;
-    const img = G.cached(key, k, 74, 66, 37, 54, (cx) => {
+    const img = kept(key, k, 74, 66, 37, 54, (cx) => {
       const pose = { face, walk: step >= 0 ? ((step + .5) * Math.PI) / 2 : 0, move: step >= 0 ? 1 : 0, t: 0, scale: 1.45 * ratio, art, role: 'hero' };
       if (ride) G.fig.horse(cx, 0, 0, { ...heroL.mount, cloth: 'player' }, { ...pose, face: hf, hface: hf }, () => G.fig.figure(cx, 0, 0, heroL, { ...pose, face: hf, mounted: true }));
       else G.fig.figure(cx, 0, 0, heroL, pose);
