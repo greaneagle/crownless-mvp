@@ -347,7 +347,15 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/art/map-landscape.js`, the map parts of `js/art/worldmap.js` and `js/render.js` (drawWorld, labels, fog drawing), map-draw tests. Serialize with P16-03 (sight) and P16-01 (render.js lifecycle) where they share `render.js`. Do not change the travel graph, terrain rules, parties or the generated landscape itself.
 
-**Done.** Not started.
+**Done (branch `claude/p16-06-world-map`).**
+- **Step 1, the build:** boxes round every forest, area, road and river; noise worked out a row at a time. The base picture and every record equal those recorded before the change (`scripts/p16-map-land.js`).
+- **Step 2, the tiles:** the ground texture reuses each row's noise, and a tile looks only at the marks in its own squares, in the same order.
+- **Step 3, before it is needed:** the build and the tiles run in slices. While the title, new game, a settlement or a town is up, at most about 4 ms a frame goes to the land, then to the tiles the map will open on. If the map opens first, the rest is finished at once.
+- **Step 4, ahead of the camera:** the ring round the view, in the direction it moves first, in 2 to 6 ms of what a frame has left. A tile that is not ready is painted at once, as before.
+- **Step 5, a worker:** not done. The phone report decides whether it is worth it.
+- **Step 6, the tiles kept:** the cap stays at 26e6 pixels. When a tile would be 5 or more pixels to a land pixel (7×, and lower zooms on sharp screens), it is a quarter of the size, so 7× keeps 50 tiles, not 14. Ahead of the camera only as many are painted as fit beside those in view.
+- **Step 7, bodies:** already kept by `G.cached` before this task (`mset:`, `msite:`). What is left in `map.places` is flags, smoke and stamps. Left alone.
+- **Switches** in Debug → Performance: "Map land painted before it is needed" and "Smaller map tiles when zoomed far in".
 
 ---
 

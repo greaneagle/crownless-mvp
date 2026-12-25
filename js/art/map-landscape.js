@@ -3,6 +3,11 @@
  * in its original 2x world-pixel coordinate space. It reads the live world package and settlement
  * table; lanes, plots, bridges, trees, ships and relief are illustration only. They are never
  * written to content or a campaign and never take part in terrain, travel, sight or contact rules.
+ *
+ * P16-06: the same land and the same pixels for less work. The build and each tile are generators, so
+ * they can run in slices: the build while a menu, a settlement or a town is up (`idle`), and the tiles
+ * just outside the view in the time a frame has left. Whatever is needed now is finished at once, so
+ * nothing blurry or half made is ever shown. What a tile paints comes from an index, in the lists' order.
  */
 (function (root) {
   'use strict';
@@ -10,7 +15,16 @@
     G = CL.gfx;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     lerp = (a, b, t) => a + (b - a) * t,
-    dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+    { imul, floor } = Math;
+  /** Debug → Performance's switches (session-only): tiles painted ahead, and smaller tiles far in. */
+  const options = { ahead: true, small: true, index: true };
+  const CAP = 26e6; // the tiles kept, in pixels
+  const drain = (gen) => {
+    let r = gen.next();
+    while (!r.done) r = gen.next();
+    return r.value;
+  };
   function rng(s) {
     return () => {
       s |= 0;
@@ -21,18 +35,52 @@
     };
   }
   function hash(x, y) {
-    let v = Math.imul(x, 374761393) + Math.imul(y, 668265263);
-    v = Math.imul(v ^ (v >>> 13), 1274126177);
+    let v = imul(x, 374761393) + imul(y, 668265263);
+    v = imul(v ^ (v >>> 13), 1274126177);
     return ((v ^ (v >>> 16)) >>> 0) / 4294967295;
   }
   function noise(x, y) {
-    let a = Math.floor(x),
-      b = Math.floor(y),
+    let a = floor(x),
+      b = floor(y),
       u = x - a,
       v = y - b;
     u = u * u * (3 - 2 * u);
     v = v * v * (3 - 2 * v);
     return lerp(lerp(hash(a, b), hash(a + 1, b), u), lerp(hash(a, b + 1), hash(a + 1, b + 1), u), v);
+  }
+  /** `noise` along a row (P16-06): each column's lattice cell and blend, worked out once for all the rows. */
+  function noiseColumns(n, at) {
+    const a = new Int32Array(n),
+      u = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = at(i);
+      a[i] = floor(x);
+      const t = x - a[i];
+      u[i] = t * t * (3 - 2 * t);
+    }
+    return { a, u };
+  }
+  /** One row of `noise(x, y)` into `out`: the lattice values are worked out where the cell changes only. */
+  function noiseRow({ a, u }, y, out) {
+    const b = floor(y);
+    let v = y - b;
+    v = v * v * (3 - 2 * v);
+    let p = 0,
+      q = 0,
+      r = 0,
+      s = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (!i || a[i] !== a[i - 1]) {
+        p = hash(a[i], b);
+        q = hash(a[i] + 1, b);
+        r = hash(a[i], b + 1);
+        s = hash(a[i] + 1, b + 1);
+      }
+      const t = u[i],
+        m = p + (q - p) * t,
+        n = r + (s - r) * t;
+      out[i] = m + (n - m) * v;
+    }
   }
   function ellipse(c, x, y, rx, ry, col) {
     c.beginPath();
@@ -595,7 +643,8 @@
     );
     c.restore();
   }
-  function createLandscape(realm, settlements, view) {
+  /** The land, built in slices (it yields often; `drain` runs it in one go). */
+  function* createLandscape(realm, settlements, view) {
     const SX = view.sx * 2,
       SY = view.sy * 2,
       LAND_W = (realm.bounds?.w || 100) * SX,
@@ -658,23 +707,47 @@
         b: Math.max(...p.map((a) => a[1])),
       };
     }
-    function distLine(x, y, p) {
-      let d = 1e9;
+    // P16-06: a line with its pieces and their boxes, and a shape with its box, to pass by what is far off.
+    const lines = new Map();
+    function lineOf(p) {
+      let l = lines.get(p);
+      if (l) return l;
+      l = { ...bb(p), parts: [] };
       for (let i = 1; i < p.length; i++) {
         const [a, b] = p[i - 1],
           [u, v] = p[i],
           dx = u - a,
-          dy = v - b,
-          t = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-        d = Math.min(d, Math.hypot(x - a - dx * t, y - b - dy * t));
+          dy = v - b;
+        l.parts.push({ a, b, dx, dy, dd: dx * dx + dy * dy || 1, x: Math.min(a, u), y: Math.min(b, v), r: Math.max(a, u), b2: Math.max(b, v) });
       }
-      return d;
+      lines.set(p, l);
+      return l;
+    }
+    /** Is (x, y) nearer than `limit` to the line? The boxes are a unit wide of the limit: rounding never decides. */
+    function nearLine(x, y, p, limit) {
+      const l = lineOf(p),
+        w = limit + 1;
+      if (x < l.x - w || x > l.r + w || y < l.y - w || y > l.b + w) return false;
+      for (const q of l.parts) {
+        if (x < q.x - w || x > q.r + w || y < q.y - w || y > q.b2 + w) continue;
+        const t = clamp(((x - q.a) * q.dx + (y - q.b) * q.dy) / q.dd, 0, 1);
+        if (Math.hypot(x - q.a - q.dx * t, y - q.b - q.dy * t) < limit) return true;
+      }
+      return false;
+    }
+    const boxes = new Map();
+    for (const p of [...forests, ...areas.map((a) => a.poly)]) boxes.set(p, bb(p));
+    function within(x, y, p) {
+      const b = boxes.get(p);
+      return x >= b.x - 1 && x <= b.r + 1 && y >= b.y - 1 && y <= b.b + 1 && inside(x, y, p);
     }
     function nearRoad(x, y, limit) {
-      return roads.some((p) => distLine(x, y, p) < limit);
+      for (const p of roads) if (nearLine(x, y, p, limit)) return true;
+      return false;
     }
     function wet(x, y) {
-      return waters.some((w) => distLine(x, y, w.line) < w.width * 0.7);
+      for (const w of waters) if (nearLine(x, y, w.line, w.width * 0.7)) return true;
+      return false;
     }
     function buffer(w, h) {
       const c = root.document.createElement('canvas');
@@ -690,48 +763,72 @@
     function land(x, y) {
       return x < coastX(y) && y < coastY(x);
     }
-    function baseColor(x, y) {
-      const north = clamp((590 - y) / 500, 0, 1),
-        south = clamp((y - 1350) / 600, 0, 1),
-        salt = clamp((x - 3300) / 900, 0, 1) * clamp((y - 1340) / 220, 0, 1);
-      const n = noise(x / 135, y / 105) * 0.55 + noise(x / 43, y / 38) * 0.25 + noise(x / 13, y / 13) * 0.13 + hash(x | 0, y | 0) * 0.07;
-      let g = [101 + n * 41, 128 + n * 32, 71 + n * 25];
-      g = g.map((v, i) => lerp(v, [111 + n * 32, 124 + n * 29, 98 + n * 29][i], north * 0.65));
-      g = g.map((v, i) => lerp(v, [156 + n * 33, 148 + n * 27, 92 + n * 34][i], south * 0.62 + salt * 0.23));
-      for (const f of forests)
-        if (inside(x, y, f)) {
-          g = g.map((v, i) => lerp(v, [57 + n * 38, 88 + n * 36, 53 + n * 25][i], 0.68));
-          break;
-        }
-      for (const a of areas)
-        if (inside(x, y, a.poly)) {
-          const pal =
-            a.kind === 'mountain'
-              ? [127 + n * 36, 132 + n * 31, 115 + n * 31]
-              : a.kind === 'marsh'
-                ? [89 + n * 37, 119 + n * 33, 94 + n * 30]
-                : [114 + n * 37, 131 + n * 24, 79 + n * 28];
-          g = g.map((v, i) => lerp(v, pal[i], 0.8));
-          break;
-        }
-      const edge = Math.min(coastX(y) - x, coastY(x) - y);
-      if (edge < 0) {
-        const a = clamp(-edge / 63, 0, 1);
-        return [lerp(103, 46, a) + n * 10, lerp(149, 100, a) + n * 12, lerp(145, 114, a) + n * 14];
-      }
-      if (edge < 15) g = g.map((v, i) => lerp(v, [204, 185, 132][i], (1 - edge / 15) * 0.85));
-      return g;
-    }
     const raster = bc.createImageData(base.width, base.height);
-    for (let y = 0; y < base.height; y++)
-      for (let x = 0; x < base.width; x++) {
-        const rgb = baseColor(x * baseStep, y * baseStep),
-          i = (y * base.width + x) * 4;
-        raster.data[i] = rgb[0];
-        raster.data[i + 1] = rgb[1];
-        raster.data[i + 2] = rgb[2];
-        raster.data[i + 3] = 255;
+    {
+      const bw = base.width,
+        out = raster.data,
+        xs = Float64Array.from({ length: bw }, (_, i) => i * baseStep),
+        shore = Float64Array.from(xs, coastY),
+        [c1, c2, c3] = [[135], [43], [13]].map(([k]) => noiseColumns(bw, (i) => xs[i] / k)),
+        [n1, n2, n3] = [new Float64Array(bw), new Float64Array(bw), new Float64Array(bw)];
+      for (let j = 0; j < base.height; j++) {
+        const y = j * baseStep,
+          sea = coastX(y),
+          north = clamp((590 - y) / 500, 0, 1) * 0.65,
+          south = clamp((y - 1350) / 600, 0, 1) * 0.62,
+          salty = clamp((y - 1340) / 220, 0, 1);
+        noiseRow(c1, y / 105, n1);
+        noiseRow(c2, y / 38, n2);
+        noiseRow(c3, y / 13, n3);
+        for (let i = 0; i < bw; i++) {
+          const x = xs[i],
+            k = (j * bw + i) * 4,
+            n = n1[i] * 0.55 + n2[i] * 0.25 + n3[i] * 0.13 + hash(x | 0, y | 0) * 0.07,
+            edge = Math.min(sea - x, shore[i] - y);
+          out[k + 3] = 255;
+          if (edge < 0) {
+            const a = clamp(-edge / 63, 0, 1);
+            out[k] = lerp(103, 46, a) + n * 10;
+            out[k + 1] = lerp(149, 100, a) + n * 12;
+            out[k + 2] = lerp(145, 114, a) + n * 14;
+            continue;
+          }
+          let r = lerp(101 + n * 41, 111 + n * 32, north),
+            g = lerp(128 + n * 32, 124 + n * 29, north),
+            b = lerp(71 + n * 25, 98 + n * 29, north);
+          const dry = south + clamp((x - 3300) / 900, 0, 1) * salty * 0.23;
+          r = lerp(r, 156 + n * 33, dry);
+          g = lerp(g, 148 + n * 27, dry);
+          b = lerp(b, 92 + n * 34, dry);
+          for (const f of forests)
+            if (within(x, y, f)) {
+              r = lerp(r, 57 + n * 38, 0.68);
+              g = lerp(g, 88 + n * 36, 0.68);
+              b = lerp(b, 53 + n * 25, 0.68);
+              break;
+            }
+          for (const a of areas)
+            if (within(x, y, a.poly)) {
+              const mountain = a.kind === 'mountain',
+                marsh = a.kind === 'marsh';
+              r = lerp(r, mountain ? 127 + n * 36 : marsh ? 89 + n * 37 : 114 + n * 37, 0.8);
+              g = lerp(g, mountain ? 132 + n * 31 : marsh ? 119 + n * 33 : 131 + n * 24, 0.8);
+              b = lerp(b, mountain ? 115 + n * 31 : marsh ? 94 + n * 30 : 79 + n * 28, 0.8);
+              break;
+            }
+          if (edge < 15) {
+            const a = (1 - edge / 15) * 0.85;
+            r = lerp(r, 204, a);
+            g = lerp(g, 185, a);
+            b = lerp(b, 132, a);
+          }
+          out[k] = r;
+          out[k + 1] = g;
+          out[k + 2] = b;
+        }
+        yield;
       }
+    }
     bc.putImageData(raster, 0, 0);
     const treeList = [],
       relief = [],
@@ -748,9 +845,10 @@
       const b = bb(f),
         count = ((b.r - b.x) * (b.b - b.y)) / 125;
       for (let i = 0; i < count; i++) {
+        if (!(i & 127)) yield;
         const x = lerp(b.x, b.r, rnd()),
           y = lerp(b.y, b.b, rnd());
-        if (inside(x, y, f) && !nearRoad(x, y, 19) && !wet(x, y) && !towns.some((t) => dist(t, { x, y }) < 65)) addTree(x, y);
+        if (within(x, y, f) && !nearRoad(x, y, 19) && !wet(x, y) && !towns.some((t) => dist(t, { x, y }) < 65)) addTree(x, y);
       }
     }
     // Forest density comes from many small trees rather than oversized individual symbols.
@@ -759,18 +857,20 @@
       const b = bb(f),
         count = ((b.r - b.x) * (b.b - b.y)) / 34;
       for (let i = 0; i < count; i++) {
+        if (!(i & 127)) yield;
         const x = lerp(b.x, b.r, forestRand()),
           y = lerp(b.y, b.b, forestRand());
-        if (inside(x, y, f) && !nearRoad(x, y, 12) && !wet(x, y) && !towns.some((t) => dist(t, { x, y }) < 60)) addTree(x, y, forestRand);
+        if (within(x, y, f) && !nearRoad(x, y, 12) && !wet(x, y) && !towns.some((t) => dist(t, { x, y }) < 60)) addTree(x, y, forestRand);
       }
     }
     for (let i = 0; i < 2700; i++) {
+      if (!(i & 127)) yield;
       const x = rnd() * LAND_W,
         y = rnd() * LAND_H;
       if (
         !wet(x, y) &&
         !nearRoad(x, y, 19) &&
-        !areas.some((a) => a.kind === 'mountain' && inside(x, y, a.poly)) &&
+        !areas.some((a) => a.kind === 'mountain' && within(x, y, a.poly)) &&
         noise(x / 90, y / 90) > 0.66 &&
         !towns.some((t) => dist(t, { x, y }) < 55)
       )
@@ -780,9 +880,10 @@
       const b = bb(a.poly),
         amount = ((b.r - b.x) * (b.b - b.y)) / (a.kind === 'mountain' ? 1800 : a.kind === 'hills' ? 3200 : 1800);
       for (let i = 0; i < amount; i++) {
+        if (!(i & 127)) yield;
         const x = lerp(b.x, b.r, rnd()),
           y = lerp(b.y, b.b, rnd());
-        if (!inside(x, y, a.poly) || nearRoad(x, y, 27) || towns.some((t) => dist(t, { x, y }) < 55)) continue;
+        if (!within(x, y, a.poly) || nearRoad(x, y, 27) || towns.some((t) => dist(t, { x, y }) < 55)) continue;
         if (a.kind === 'marsh') pools.push({ x, y, w: 10 + rnd() * 27, h: 4 + rnd() * 12 });
         else
           relief.push({
@@ -824,8 +925,8 @@
       }
       return { p: best, d };
     }
-    const highGround = (x, y) => areas.some((a) => a.kind === 'mountain' && inside(x, y, a.poly));
-    const wooded = (x, y) => forests.some((f) => inside(x, y, f));
+    const highGround = (x, y) => areas.some((a) => a.kind === 'mountain' && within(x, y, a.poly));
+    const wooded = (x, y) => forests.some((f) => within(x, y, f));
     function clearTrack(p) {
       for (let i = 1; i < p.length; i++) {
         const [ax, ay] = p[i - 1],
@@ -873,7 +974,7 @@
       !wet(x, y) &&
       !nearRoad(x, y, 15) &&
       !wooded(x, y) &&
-      !areas.some((a) => inside(x, y, a.poly)) &&
+      !areas.some((a) => within(x, y, a.poly)) &&
       !towns.some((t) => dist(t, { x, y }) < (t.type === 'town' ? 80 : 46)) &&
       !sites.some((t) => dist(t, { x, y }) < 35) &&
       !farms.some((t) => dist(t, { x, y }) < 26);
@@ -945,6 +1046,7 @@
         const road = nearestRoad(x, y);
         const start = road.d < 64 && road.p ? road.p : [t.x + Math.cos(a) * 28, t.y + Math.sin(a) * 21];
         branch(start, [x + Math.cos(a) * 25, y + Math.sin(a) * 18], t.faction);
+        yield;
       }
     }
     // Rural hamlets along the trading roads, away from the mapped settlements.
@@ -961,12 +1063,14 @@
         const sign = farmRand() < 0.5 ? -1 : 1,
           off = 45 + farmRand() * 42;
         branch([x, y], [x - (dy / d) * off * sign, y + (dx / d) * off * sign]);
+        yield;
       }
     }
     const edgeRand = rng(8783);
     for (const f of visualForests) {
       for (let j = 0; j < f.length; j++) {
         const [x, y] = f[j];
+        if (!(j & 15)) yield;
         for (let k = 0; k < 8; k++) {
           const a = edgeRand() * Math.PI * 2,
             r = 3 + edgeRand() * 12,
@@ -979,6 +1083,7 @@
     // Natural copses, scrub and hedge lines give open country a varied silhouette.
     const groveRand = rng(44959);
     for (let i = 0; i < 430; i++) {
+      if (!(i & 7)) yield;
       const x = 40 + groveRand() * (LAND_W - 80),
         y = 40 + groveRand() * (LAND_H - 80),
         rad = 12 + groveRand() * 24;
@@ -989,7 +1094,7 @@
         nearRoad(x, y, rad + 10) ||
         towns.some((t) => dist(t, { x, y }) < rad + 45) ||
         farms.some((t) => dist(t, { x, y }) < rad + 17) ||
-        paths.some((t) => distLine(x, y, t.p) < rad + 4) ||
+        paths.some((t) => nearLine(x, y, t.p, rad + 4)) ||
         noise(x / 165, y / 140) < 0.42
       )
         continue;
@@ -1006,7 +1111,7 @@
     function insertIndex(item, b, kind) {
       for (let j = Math.floor((b.y - 18) / GRID); j <= Math.floor((b.b + 18) / GRID); j++)
         for (let i = Math.floor((b.x - 18) / GRID); i <= Math.floor((b.r + 18) / GRID); i++) {
-          const key = `${i}:${j}`;
+          const key = i * 65536 + j;
           if (!landIndex.has(key)) landIndex.set(key, []);
           landIndex.get(key).push({ item, kind });
         }
@@ -1016,15 +1121,20 @@
       q.bounds = bb(q.p);
       insertIndex(q, q.bounds, 'path');
     }
-    for (let i = treeList.length - 1; i >= 0; i--) {
+    let left = 0;
+    for (let i = 0; i < treeList.length; i++) {
+      if (!(i & 511)) yield;
       const t = treeList[i],
-        near = landIndex.get(`${Math.floor(t.x / GRID)}:${Math.floor(t.y / GRID)}`) || [];
-      if (near.some((o) => (o.kind === 'farm' ? dist(t, o.item) < 13 : distLine(t.x, t.y, o.item.p) < 3.7))) treeList.splice(i, 1);
+        near = landIndex.get(Math.floor(t.x / GRID) * 65536 + Math.floor(t.y / GRID));
+      if (near?.some((o) => (o.kind === 'farm' ? dist(t, o.item) < 13 : nearLine(t.x, t.y, o.item.p, 3.7)))) continue;
+      treeList[left++] = t;
     }
+    treeList.length = left;
     // Broad irregular brushwork in the plains, discernible from the world view.
     const landBrush = [],
       brushRand = rng(811);
-    for (let y = 8; y < LAND_H; y += 17)
+    for (let y = 8; y < LAND_H; y += 17) {
+      yield;
       for (let x = 8; x < LAND_W; x += 22) {
         const px = x + (brushRand() - 0.5) * 18,
           py = y + (brushRand() - 0.5) * 13;
@@ -1034,7 +1144,9 @@
           h = 2.5 + brushRand() * 7;
         landBrush.push({ x: px, y: py, w, h, v, a: brushRand(), wood: wooded(px, py) });
       }
+    }
     for (let i = 0; i < 43000; i++) {
+      if (!(i & 2047)) yield;
       const x = rnd() * LAND_W,
         y = rnd() * LAND_H;
       if (i < 2800 && !wet(x, y)) rocks.push({ x, y, r: 0.55 + rnd() * 1.6 });
@@ -1042,6 +1154,35 @@
     }
     relief.sort((a, b) => a.y - b.y);
     treeList.sort((a, b) => a.y - b.y);
+    // P16-06: what lies in each square of the land, by the lists' own order, so a tile looks at its own only.
+    const SQUARE = 256,
+      square = (v) => Math.floor(v / SQUARE),
+      squares = new Map();
+    for (const list of [landBrush, groves, farmClusters, meadows, pools, farms, relief, treeList, rocks]) {
+      const cells = new Map();
+      for (let i = 0; i < list.length; i++) {
+        if (!(i & 2047)) yield;
+        const key = square(list[i].x) * 65536 + square(list[i].y),
+          cell = cells.get(key);
+        if (cell) cell.push(i);
+        else cells.set(key, [i]);
+      }
+      squares.set(list, cells);
+    }
+    /** The items of a list that may lie within `pad` of the box, in the list's order. */
+    function around(list, b, pad) {
+      if (!options.index || (b.x <= 0 && b.y <= 0 && b.r >= MW && b.b >= MH)) return list;
+      const cells = squares.get(list),
+        found = [];
+      for (let i = square(b.x - pad); i <= square(b.r + pad); i++)
+        for (let j = square(b.y - pad); j <= square(b.b + pad); j++) for (const k of cells.get(i * 65536 + j) || []) found.push(k);
+      return found.sort((p, q) => p - q).map((k) => list[k]);
+    }
+    /** Does any of the line lie within `pad` of the box? */
+    function crosses(p, b, pad) {
+      const l = lineOf(p);
+      return !options.index || (l.r >= b.x - pad && l.x <= b.r + pad && l.b >= b.y - pad && l.y <= b.b + pad);
+    }
     function mountain(c, p, high) {
       const { x, y, w, h, mountain, snow } = p;
       ellipse(c, x + w * 0.25, y + 3, w * 0.93, h * 0.22, '#32473b36');
@@ -1232,12 +1373,18 @@
         c.stroke();
       }
     }
-    function paint(c, b, level) {
+    /**
+     * Paint the land in a box, in slices (a tile, or the overview). `whole`: the old large tile a small one
+     * is a quarter of: marks are left out at its edges only, so the quarters join into the same picture.
+     */
+    function* paint(c, b, level, whole = b) {
+      let done = 0; // things painted since the last pause
       const inb = (p, pad = 80) => p.x > b.x - pad && p.y > b.y - pad && p.x < b.r + pad && p.y < b.b + pad;
       const high = level >= 2;
       if (level < 2)
-        for (const p of landBrush)
+        for (const p of around(landBrush, b, 32))
           if (inb(p, 32)) {
+            if (!(++done & 63)) yield;
             if (level === 0) {
               const a = p.wood
                 ? p.v > 0.5
@@ -1274,7 +1421,7 @@
             ellipse(c, 0, 0, p.w, p.w, g);
             c.restore();
           }
-      for (const p of groves)
+      for (const p of around(groves, b, 50))
         if (inb(p, 50)) {
           const g = c.createRadialGradient(p.x, p.y, p.r * 0.15, p.x, p.y, p.r * 1.2);
           g.addColorStop(0, '#42663c55');
@@ -1282,7 +1429,7 @@
           ellipse(c, p.x, p.y, p.r * 1.2, p.r * 0.82, g);
         }
       if (level < 2)
-        for (const p of farmClusters)
+        for (const p of around(farmClusters, b, 100))
           if (inb(p, 100)) {
             c.save();
             c.translate(p.x, p.y);
@@ -1349,8 +1496,10 @@
         }
       }
       if (level >= 2) {
-        for (let x = Math.floor(b.x / 5) * 5; x < b.r; x += 5)
-          for (let y = Math.floor(b.y / 5) * 5; y < b.b; y += 5) {
+        const [gx, gy] = [Math.floor(whole.x / 5) * 5, Math.floor(whole.y / 5) * 5];
+        for (let x = Math.max(gx, Math.floor(b.x / 5) * 5 - 5); x < Math.min(whole.r, b.r + 5); x += 5) {
+          if (!(++done & 3)) yield;
+          for (let y = Math.max(gy, Math.floor(b.y / 5) * 5 - 5); y < Math.min(whole.b, b.b + 5); y += 5) {
             const v = hash(x, y);
             if (v < 0.72 || !land(x, y)) continue;
             const px = x + v * 3,
@@ -1377,11 +1526,13 @@
               ellipse(c, px + 0.3, py - 1.4, 0.28, 0.23, v > 0.985 ? '#f0d7a4' : '#c1ad79');
             }
           }
+        }
       }
 
       if (level) {
-        for (const p of meadows)
-          if (inb(p, 0)) {
+        for (const p of around(meadows, b, 8))
+          if (inb(p, 8) && p.x > whole.x && p.y > whole.y && p.x < whole.r && p.y < whole.b) {
+            if (!(++done & 63)) yield;
             c.globalAlpha = 0.08 + p.v * 0.14;
             stroke(
               c,
@@ -1399,7 +1550,7 @@
           }
         c.globalAlpha = 1;
       }
-      for (const p of pools)
+      for (const p of around(pools, b, 80))
         if (inb(p)) {
           ellipse(c, p.x, p.y, p.w + 3, p.h + 3, '#b1aa77');
           ellipse(c, p.x, p.y, p.w, p.h, '#688b80');
@@ -1427,11 +1578,24 @@
             }
           }
         }
-      if (high) for (const p of farms) if (inb(p, 30)) field(c, p, level);
-      for (const p of relief) if (inb(p, 130)) mountain(c, p, high);
-      for (const p of treeList) if (inb(p, 45)) tree(c, p, high);
       if (high)
-        for (const p of rocks)
+        for (const p of around(farms, b, 30))
+          if (inb(p, 30)) {
+            field(c, p, level);
+            yield;
+          }
+      for (const p of around(relief, b, 130))
+        if (inb(p, 130)) {
+          mountain(c, p, high);
+          if (!(++done & 7)) yield;
+        }
+      for (const p of around(treeList, b, 45))
+        if (inb(p, 45)) {
+          tree(c, p, high);
+          if (!(++done & 15)) yield;
+        }
+      if (high)
+        for (const p of around(rocks, b, 8))
           if (inb(p, 8)) {
             ellipse(c, p.x + 2, p.y, p.r + 1, p.r * 0.5, '#4e62503d');
             poly(
@@ -1447,7 +1611,9 @@
               0.6,
             );
           }
+      yield;
       for (const p of roads) {
+        if (!crosses(p, b, 12)) continue;
         pathPaint(
           c,
           p,
@@ -1461,6 +1627,8 @@
         if (high) pathPaint(c, p, [[0.75, '#ad986d80']], true);
       }
       for (const w of waters) {
+        if (!crosses(w.line, b, w.width + 80)) continue;
+        yield;
         pathPaint(c, w.line, [
           [w.width + 9, '#817f59'],
           [w.width + 4, '#a4a17a'],
@@ -1581,7 +1749,7 @@
           }
       }
       for (let x = Math.max(0, Math.floor(b.x / 45) * 45); x < b.r; x += 45)
-        for (let y = Math.max(0, Math.floor(b.y / 22) * 22); y < b.b; y += 22) {
+        for (let y = Math.max(0, Math.floor(b.y / 22) * 22); y < Math.min(whole.b, b.b + 5); y += 22) {
           if (!land(x, y) && hash(x, y) > 0.45) {
             stroke(
               c,
@@ -1667,7 +1835,7 @@
         : []),
       ...(coast.includes('east') ? [{ x: LAND_W + Math.min(51, view.x0 * 2 - 18), y: (LAND_H * 1110) / 1984, flip: true }] : []),
     ];
-    function detailedGround(c, b) {
+    function* detailedGround(c, b) {
       const pix = 1.5,
         n = Math.ceil((b.r - b.x) * pix),
         m = Math.ceil((b.b - b.y) * pix),
@@ -1677,62 +1845,72 @@
         d = im.data,
         bd = raster.data,
         bw = base.width,
-        bh = base.height;
-      for (let j = 0; j < m; j++)
-        for (let i = 0; i < n; i++) {
-          const x = b.x + i / pix,
-            y = b.y + j / pix,
-            sx = clamp(x / baseStep, 0, bw - 1),
-            sy = clamp(y / baseStep, 0, bh - 1),
-            ax = Math.floor(sx),
-            ay = Math.floor(sy),
-            u = sx - ax,
-            v = sy - ay,
-            ix = (ay * bw + ax) * 4,
-            jx = (ay * bw + Math.min(ax + 1, bw - 1)) * 4,
-            iy = (Math.min(ay + 1, bh - 1) * bw + ax) * 4,
-            jy = (Math.min(ay + 1, bh - 1) * bw + Math.min(ax + 1, bw - 1)) * 4,
-            k = (j * n + i) * 4;
-          const grain =
-            (noise(x / 3.5, y / 2.7) - 0.5) * 12 +
-            (noise(x / 11, y / 9) - 0.5) * 8 +
-            (hash(Math.floor(x * pix), Math.floor(y * pix)) - 0.5) * 4;
-          for (let chan = 0; chan < 3; chan++)
-            d[k + chan] = lerp(lerp(bd[ix + chan], bd[jx + chan], u), lerp(bd[iy + chan], bd[jy + chan], u), v) + grain;
+        bh = base.height,
+        at = (i) => b.x + i / pix,
+        fine = noiseColumns(n, (i) => at(i) / 3.5),
+        broad = noiseColumns(n, (i) => at(i) / 11),
+        n1 = new Float64Array(n),
+        n2 = new Float64Array(n),
+        dot = new Int32Array(n), // each column's own speck, and its two neighbours in the base picture
+        near = new Int32Array(n),
+        next = new Int32Array(n),
+        us = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const sx = clamp(at(i) / baseStep, 0, bw - 1),
+          ax = floor(sx);
+        dot[i] = floor(at(i) * pix);
+        near[i] = ax * 4;
+        next[i] = Math.min(ax + 1, bw - 1) * 4;
+        us[i] = sx - ax;
+      }
+      for (let j = 0; j < m; j++) {
+        const y = b.y + j / pix,
+          sy = clamp(y / baseStep, 0, bh - 1),
+          ay = floor(sy),
+          v = sy - ay,
+          top = ay * bw * 4,
+          low = Math.min(ay + 1, bh - 1) * bw * 4,
+          speck = floor(y * pix);
+        noiseRow(fine, y / 2.7, n1);
+        noiseRow(broad, y / 9, n2);
+        for (let i = 0, k = j * n * 4; i < n; i++, k += 4) {
+          const u = us[i],
+            ix = top + near[i],
+            jx = top + next[i],
+            iy = low + near[i],
+            jy = low + next[i],
+            grain = (n1[i] - 0.5) * 12 + (n2[i] - 0.5) * 8 + (hash(dot[i], speck) - 0.5) * 4;
+          for (let q = 0; q < 3; q++) {
+            const p = bd[ix + q] + (bd[jx + q] - bd[ix + q]) * u,
+              r = bd[iy + q] + (bd[jy + q] - bd[iy + q]) * u;
+            d[k + q] = p + (r - p) * v + grain;
+          }
           d[k + 3] = 255;
         }
+        if (!(j & 15)) yield;
+      }
       tc.putImageData(im, 0, 0);
       c.drawImage(tex, b.x, b.y, b.r - b.x, b.b - b.y);
     }
     const overviewScale = Math.min(0.56, 4096 / MW, 4096 / MH);
     let overview = null;
-    function overviewImage() {
-      if (!overview) {
-        CL.perf?.begin('map.overview'); // P16-00: the overview's one-time painting (Debug → Performance)
-        overview = buffer(Math.ceil(MW * overviewScale), Math.ceil(MH * overviewScale));
-        const oc = overview.getContext('2d');
-        oc.scale(overview.width / MW, overview.height / MH);
-        oc.drawImage(base, 0, 0, MW, MH);
-        paint(oc, { x: 0, y: 0, r: MW, b: MH }, 0);
-        CL.perf?.end('map.overview');
-      }
-      return overview;
+    function* overviewSteps() {
+      const o = buffer(Math.ceil(MW * overviewScale), Math.ceil(MH * overviewScale)),
+        oc = o.getContext('2d');
+      oc.scale(o.width / MW, o.height / MH);
+      oc.drawImage(base, 0, 0, MW, MH);
+      yield* paint(oc, { x: 0, y: 0, r: MW, b: MH }, 0);
+      overview = o;
     }
     // Cache code-drawn vectors at device resolution, not at a fixed world-pixel resolution.
     const tiles = new Map();
     let cachedPixels = 0;
     const GUTTER = 8;
-    function tile(i, j, level, scale, size) {
-      const key = [i, j, level, scale, size].join(':');
-      if (tiles.has(key)) {
-        const t = tiles.get(key);
-        tiles.delete(key);
-        tiles.set(key, t);
-        return t;
-      }
-      CL.perf?.begin('map.tileBake'); // P16-00: a tile painted mid-frame, counted and timed apart
-      CL.perf?.count('tileBakes');
-      const x = i * size - GUTTER,
+    const keyOf = (i, j, g) => [i, j, g.level, g.scale, g.size].join(':');
+    const pixelsOf = (g) => Math.ceil((g.size + 2 * GUTTER) * g.scale) ** 2;
+    function* tileSteps(i, j, g) {
+      const { level, scale, size } = g,
+        x = i * size - GUTTER,
         y = j * size - GUTTER,
         span = size + 2 * GUTTER,
         n = Math.ceil(span * scale),
@@ -1742,44 +1920,133 @@
       c.translate(-x, -y);
       c.imageSmoothingEnabled = true;
       c.imageSmoothingQuality = 'high';
-      const bounds = { x, y, r: x + span, b: y + span };
-      if (level >= 2) detailedGround(c, bounds);
+      const bounds = { x, y, r: x + span, b: y + span },
+        big = g.of * size, // the large tile this one is part of (itself, unless small)
+        wx = Math.floor(i / g.of) * big - GUTTER,
+        wy = Math.floor(j / g.of) * big - GUTTER;
+      if (level >= 2) yield* detailedGround(c, bounds);
       else c.drawImage(base, 0, 0, MW, MH);
-      paint(c, bounds, level);
-      tiles.set(key, t);
+      yield* paint(c, bounds, level, { x: wx, y: wy, r: wx + big + 2 * GUTTER, b: wy + big + 2 * GUTTER });
+      tiles.set(keyOf(i, j, g), t);
       cachedPixels += n * n;
-      while (cachedPixels > 26e6 && tiles.size > 1) {
+      while (cachedPixels > CAP && tiles.size > 1) {
         const old = tiles.keys().next().value,
           v = tiles.get(old);
         cachedPixels -= v.width * v.height;
         tiles.delete(old);
       }
-      CL.perf?.end('map.tileBake');
+    }
+    /** What is being painted ahead: one thing at a time, { key, gen }; finished at once if it is needed now. */
+    let job = null;
+    function finish(key, steps) {
+      const gen = job?.key === key ? job.gen : steps();
+      if (job?.key === key) job = null;
+      drain(gen);
+    }
+    /** Mark a cached tile as used last, so the oldest is the one dropped. */
+    function touch(key) {
+      const t = tiles.get(key);
+      if (!t) return null;
+      tiles.delete(key);
+      tiles.set(key, t);
       return t;
     }
+    function tile(i, j, g) {
+      const key = keyOf(i, j, g),
+        t = touch(key);
+      if (t) return t;
+      CL.perf?.begin('map.tileBake'); // P16-00: a tile painted mid-frame, counted and timed apart
+      CL.perf?.count('tileBakes');
+      finish(key, () => tileSteps(i, j, g));
+      CL.perf?.end('map.tileBake');
+      return tiles.get(key);
+    }
+    /** How the land is drawn at a zoom: the overview, or tiles of a level, scale and size; and those a box needs. */
+    function plan(z, backing) {
+      const level = lod(z),
+        scale = Math.max(1, Math.ceil(z * backing));
+      // Far in, a quarter of the tile: a quarter of the wait when one comes into view (P16-06).
+      const size = level < 2 ? 512 : options.small && scale >= 5 ? 128 : 256;
+      return { overview: z < 0.45 && z * backing <= overviewScale, level, scale, size, of: size === 128 ? 2 : 1 };
+    }
+    function span(b, g, ring = 0) {
+      const out = [],
+        i0 = Math.max(0, Math.floor(b.x / g.size) - ring),
+        i1 = Math.min(Math.ceil(MW / g.size) - 1, Math.floor(b.r / g.size) + ring),
+        j0 = Math.max(0, Math.floor(b.y / g.size) - ring),
+        j1 = Math.min(Math.ceil(MH / g.size) - 1, Math.floor(b.b / g.size) + ring);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) out.push([i, j]);
+      // The gutters overlap: a large tile's quarters together, in the large tiles' order.
+      const big = (n) => Math.floor(n / g.of);
+      return g.of > 1 ? out.sort((p, q) => big(p[1]) - big(q[1]) || big(p[0]) - big(q[0])) : out;
+    }
+    let seen = null; // the last frame's view: { z, backing, b, dx, dy, still }
     // The caller uses the game's camera. The demo used twice the game's logical world pixels.
     function drawTerrain(c, z, backing, b, t) {
-      const level = lod(z),
-        scale = Math.max(1, Math.ceil(z * backing)),
-        size = level >= 2 ? 256 : 512;
-      if (z < 0.45 && z * backing <= overviewScale) {
-        c.drawImage(overviewImage(), 0, 0, MW, MH);
-        record('overview', level, overviewScale);
+      const g = plan(z, backing);
+      if (g.overview) {
+        if (!overview) {
+          CL.perf?.begin('map.overview'); // P16-00: the overview's one-time painting (Debug → Performance)
+          finish('overview', overviewSteps);
+          CL.perf?.end('map.overview');
+        }
+        c.drawImage(overview, 0, 0, MW, MH);
+        record('overview', g.level, overviewScale);
       } else {
-        const i0 = Math.max(0, Math.floor(b.x / size)),
-          i1 = Math.min(Math.ceil(MW / size) - 1, Math.floor(b.r / size)),
-          j0 = Math.max(0, Math.floor(b.y / size)),
-          j1 = Math.min(Math.ceil(MH / size) - 1, Math.floor(b.b / size));
-        for (let j = j0; j <= j1; j++)
-          for (let i = i0; i <= i1; i++)
-            c.drawImage(tile(i, j, level, scale, size), i * size - GUTTER, j * size - GUTTER, size + 2 * GUTTER, size + 2 * GUTTER);
-        record('tiles', level, scale);
+        for (const [i, j] of span(b, g)) c.drawImage(tile(i, j, g), i * g.size - GUTTER, j * g.size - GUTTER, g.size + 2 * GUTTER, g.size + 2 * GUTTER);
+        record('tiles', g.level, g.scale);
       }
+      const same = seen && seen.z === z && seen.backing === backing,
+        dx = same ? b.x - seen.b.x : 0,
+        dy = same ? b.y - seen.b.y : 0;
+      seen = { z, backing, b, still: !same, dx: dx || dy ? dx : seen?.dx || 0, dy: dx || dy ? dy : seen?.dy || 0 };
       CL.perf?.begin('map.ships');
       for (const p of ships)
         if (p.x > b.x - 60 && p.x < b.r + 60 && p.y > b.y - 60 && p.y < b.b + 60)
           ship(c, p.x + Math.sin(t * 0.167 + p.x) * 5, p.y + Math.sin(t * 0.526 + p.y) * 2, p.flip);
       CL.perf?.end('map.ships');
+    }
+    /**
+     * The next thing worth painting before it is needed, or null. `view`: a view about to open, all of it;
+     * without one, the ring round the last frame's view, the way it moves first, as far as the tiles kept allow.
+     */
+    function nextAhead(view) {
+      const v = view || seen;
+      if (!v || (!view && seen.still)) return null; // the zoom is changing: its tiles would be thrown away
+      const g = plan(v.z, v.backing);
+      if (g.overview) return overview ? null : { key: 'overview', gen: overviewSteps() };
+      let want = span(v.b, g);
+      const room = Math.floor(CAP / pixelsOf(g)) - want.length;
+      if (view) want = want.slice(0, Math.floor(CAP / pixelsOf(g)));
+      else {
+        const inView = new Set(want.map(([i, j]) => keyOf(i, j, g))),
+          mx = (v.b.x + v.b.r) / 2 / g.size - 0.5,
+          my = (v.b.y + v.b.b) / 2 / g.size - 0.5,
+          k = Math.hypot(v.dx, v.dy) || 1,
+          far = ([i, j]) => -((i - mx) * v.dx + (j - my) * v.dy) / k;
+        want = span(v.b, g, 1)
+          .filter(([i, j]) => !inView.has(keyOf(i, j, g)))
+          .sort((p, q) => far(p) - far(q))
+          .slice(0, Math.max(0, room));
+      }
+      let next = null;
+      for (const [i, j] of want) {
+        const key = keyOf(i, j, g);
+        if (!touch(key) && !next) next = { key, gen: tileSteps(i, j, g) };
+      }
+      return next;
+    }
+    /** Paint ahead until the clock reaches `until` (ms). Returns whether anything is left to do. */
+    function ahead(until, view = null) {
+      for (;;) {
+        if (!job) job = nextAhead(view);
+        if (!job) return false;
+        while (performance.now() < until) if (job.gen.next().done) {
+          job = null;
+          break;
+        }
+        if (job) return true;
+      }
     }
     const painted = new Set();
     let lastDraw = null;
@@ -1793,6 +2060,12 @@
     }
     return {
       drawTerrain,
+      ahead,
+      // P16-06: everything the tiles are painted from, for scripts/p16-map-land.js.
+      records: () => ({
+        trees: treeList, relief, meadows, farms, rocks, pools, groves, landBrush, clusters: farmClusters,
+        paths: paths.map((q) => ({ p: q.p, kind: q.kind, bounds: q.bounds })),
+      }),
       stats: () => ({
         trees: treeList.length,
         farms: farms.length,
@@ -1860,23 +2133,58 @@
     );
     if (active) ellipse(c, 23, 5, 4, 3, '#e6b35b');
   }
-  let current = null;
-  function getLandscape(map, table, view) {
+  let current = null; // { map, table, sig, gen, value }: `gen` while it is being built, then `value`
+  function landscapeOf(map, table, view) {
     const sig = [map.bounds?.w, map.bounds?.h, view.sx, view.sy, view.x0, view.y0].join(':');
-    if (!current || current.map !== map || current.table !== table || current.sig !== sig) {
+    if (!current || current.map !== map || current.table !== table || current.sig !== sig) current = { map, table, sig, gen: createLandscape(map, table, view), value: null };
+    return current;
+  }
+  function getLandscape(map, table, view) {
+    const l = landscapeOf(map, table, view);
+    if (!l.value) {
       CL.perf?.begin('map.build'); // P16-00: the first open's generation (Debug → Performance)
-      current = { map, table, sig, value: createLandscape(map, table, view) };
+      l.value = drain(l.gen);
+      l.gen = null;
       CL.perf?.end('map.build');
     }
-    return current.value;
+    return l.value;
+  }
+  const boxOf = (r, view) => ({ x: r.x0 * view.sx * 2, y: r.y0 * view.sy * 2, r: r.x1 * view.sx * 2, b: r.y1 * view.sy * 2 });
+  const BEFORE = new Set(['title', 'create', 'settlement', 'town']); // the screens the map opens from
+  /**
+   * P16-06: use the time a frame has left (js/main.js, after drawing). On the map, the tiles just outside
+   * the view. Before it, the land itself, then the tiles the map will open on. `spent`: this frame's work, ms.
+   */
+  function idle(mode, spent, backing) {
+    if (!options.ahead) return;
+    const map = CL.world.map(),
+      table = CL.content.table('settlements'),
+      view = CL.world.VIEW;
+    if (mode === 'map') {
+      if (!current?.value || current.map !== map) return;
+      CL.perf?.begin('map.ahead');
+      current.value.ahead(performance.now() + clamp(12 - spent, 2, 6));
+      CL.perf?.end('map.ahead');
+      return;
+    }
+    if (!BEFORE.has(mode) || CL.perf?.running()) return; // a test of a town measures the town
+    const until = performance.now() + 4,
+      l = landscapeOf(map, table, view);
+    while (!l.value) {
+      const r = l.gen.next();
+      if (r.done) Object.assign(l, { value: r.value, gen: null });
+      else if (performance.now() >= until) return;
+    }
+    if (mode !== 'settlement' && mode !== 'town') return; // no campaign yet to say where the map opens
+    const at = CL.mapView.openingView();
+    l.value.ahead(until, { z: at.zoom / 2, backing, b: boxOf(at.rect, view) });
   }
   function draw(ctx, map, V, backing, t = 0) {
     const view = CL.world.VIEW,
       table = CL.content.table('settlements'),
       l = getLandscape(map, table, view),
       z = V.state.zoom / 2,
-      r = V.visibleRect(),
-      b = { x: r.x0 * view.sx * 2, y: r.y0 * view.sy * 2, r: r.x1 * view.sx * 2, b: r.y1 * view.sy * 2 },
+      b = boxOf(V.visibleRect(), view),
       [x, y] = V.toScreen(0, 0),
       e = V.extent();
     ctx.save();
@@ -1918,7 +2226,10 @@
   }
   G.mapLandscape = {
     draw,
-    stats: () => current?.value.stats() || null,
+    records: () => current?.value?.records() || null,
+    idle,
+    options,
+    stats: () => current?.value?.stats() || null,
     reset: () => {
       current = null;
     },

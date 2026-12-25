@@ -740,6 +740,18 @@
       get: () => Boolean(CL.tuning?.get?.('field.bakeGround')),
       set: (v) => CL.tuning?.set?.('field.bakeGround', Boolean(v)),
     },
+    {
+      id: 'map.ahead',
+      label: 'Map land painted before it is needed (P16-06)',
+      get: () => Boolean(CL.gfx?.mapLandscape?.options.ahead),
+      set: (v) => Object.assign(CL.gfx.mapLandscape.options, { ahead: Boolean(v) }),
+    },
+    {
+      id: 'map.smallTiles',
+      label: 'Smaller map tiles when zoomed far in (P16-06)',
+      get: () => Boolean(CL.gfx?.mapLandscape?.options.small),
+      set: (v) => Object.assign(CL.gfx.mapLandscape.options, { small: Boolean(v) }),
+    },
   ];
 
   // ---- Debug → Performance ----
