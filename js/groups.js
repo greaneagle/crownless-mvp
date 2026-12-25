@@ -61,6 +61,7 @@
     let threat = false;
     for (const o of opponents) {
       if (!o?.alive || !o.swing || o.ranged) continue;
+      if (CL.units.beyond(u, o, o.reach * SHIELD_LOOKOUT)) continue; // P16-04: the cheap test first
       const phase = CL.units.swingPhase(o);
       if (phase !== 'windup' && phase !== 'active') continue;
       if (Math.hypot(o.x - u.x, o.y - u.y) > o.reach * SHIELD_LOOKOUT) continue;
@@ -118,7 +119,7 @@
   function braceAgainst(g, rider, opponents, chargeMomentum) {
     if ((rider.momentum || 0) < chargeMomentum || (rider.bracedUntil || 0) > g.t) return null;
     for (const o of opponents) {
-      if (!o?.alive || Math.hypot(o.x - rider.x, o.y - rider.y) > BRACE.reach) continue; // the cheap test first (P9-B1)
+      if (!o?.alive || CL.units.beyond(rider, o, BRACE.reach) || Math.hypot(o.x - rider.x, o.y - rider.y) > BRACE.reach) continue; // the cheap test first (P9-B1)
       const square = CL.formations?.squared(g, o); // P9-B4: a square braces on every side, spears or not
       if ((!braces(o) && !square) || CL.units.isCommitted(o)) continue;
       if (!square && !CL.units.inArc(o, rider, CL.units.ARC.block)) continue; // spears face the charge, not the flank
@@ -171,14 +172,46 @@
     return { x: role === 'archer' ? h.x - FORM.archersBehind : h.x + FORM.infantryAhead, y: h.y + beside };
   }
 
+  /**
+   * P16-04: every soldier's place in their division's ranks (the living ones, in the company's order), and
+   * each division's count: one pass over the company instead of one for every soldier on Follow.
+   * @param {any} g
+   */
+  function rankAll(g) {
+    const place = new Map();
+    const count = {};
+    for (const a of g.allies) {
+      if (!a.alive || a.companion || a.outside) continue;
+      const div = a.div || a.role;
+      const n = count[div] || 0;
+      place.set(a, n);
+      count[div] = n + 1;
+    }
+    return { place, count };
+  }
+  // Kept only while combat.js moves the fighters one after another (`keepRanks`), and dropped the moment
+  // one falls there; at any other time followSlot counts afresh.
+  let ranks = null;
+  let keeping = false;
+  /** @param {boolean} on */
+  function keepRanks(on) {
+    keeping = on;
+    ranks = null;
+  }
+  const fallen = () => {
+    ranks = null;
+  };
+
   /** Where this soldier stands in their division's loose ranks around the hero on Follow. @param {any} g @param {Unit} u */
   function followSlot(g, u) {
     const formed = CL.formations?.slot(g, u); // a formed division: wall, wedge, line, column, square
     if (formed) return formed;
     const div = u.div || u.role;
-    const mates = g.allies.filter((a) => a.alive && (a.div || a.role) === div && !a.companion && !a.outside);
-    const i = Math.max(0, mates.indexOf(u));
-    const files = Math.min(FORM.perRank, mates.length);
+    const r = ranks || rankAll(g);
+    if (keeping) ranks = r;
+    const { place, count } = r;
+    const i = place.get(u) || 0;
+    const files = Math.min(FORM.perRank, count[div] || 0);
     const rank = Math.floor(i / FORM.perRank);
     const file = i % FORM.perRank;
     const at = followAnchor(g, div);
@@ -215,5 +248,5 @@
     return state;
   }
 
-  CL.groups = { COVER_REACH, BRACE, FORM, hasShield, canGuard, braces, shouldGuard, coverFor, braceAgainst, clearShot, seekShot, followAnchor, followSlot, updateStates };
+  CL.groups = { COVER_REACH, BRACE, FORM, hasShield, canGuard, braces, shouldGuard, coverFor, braceAgainst, clearShot, seekShot, followAnchor, followSlot, rankAll, keepRanks, fallen, updateStates };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -75,6 +75,16 @@
     return dx * f[0] + dy * f[1] > Math.hypot(dx, dy) * minDot;
   }
 
+  /**
+   * P16-04: is b surely further from a than r, by the squares alone? The cheap test before the exact
+   * distance: a hair's margin leaves every close call to the exact one, so no answer changes.
+   */
+  function beyond(a, b, r) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    return dx * dx + dy * dy > r * r * 1.000001;
+  }
+
   /** 'windup' | 'active' | 'recovery' | null */
   function swingPhase(u) {
     return CL.profile.phaseOf(u); // the unit's own timing (P11-01)
@@ -516,6 +526,7 @@
     separate,
     makeUnit,
     inArc,
+    beyond,
     swingPhase,
     isCommitted,
     aim,
