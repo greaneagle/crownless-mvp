@@ -143,14 +143,18 @@
   const shades = new Map();
   /** A colour lightened (k > 0) or darkened (k < 0), memoised: hex in, hex out. */
   function tone(hex, k) {
-    const key = `${hex}${k}`;
-    let v = shades.get(key);
+    let of = shades.get(hex); // P16-02: a colour's shades by their number, no text key
+    if (!of) {
+      of = new Map();
+      shades.set(hex, of);
+    }
+    let v = of.get(k);
     if (v) return v;
     const n = Number.parseInt(hex.slice(1), 16);
     const mix = (c) => Math.round(k >= 0 ? c + (255 - c) * k : c * (1 + k));
     const [r, g, b] = [mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)];
     v = `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
-    shades.set(key, v);
+    of.set(k, v);
     return v;
   }
 

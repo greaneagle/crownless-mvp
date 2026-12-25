@@ -60,11 +60,25 @@
    * A path from SVG-style commands (M L H V Q C Z, absolute or relative), as canvas calls: no Path2D, so
    * Node's counting contexts see the drawing and nothing is parsed twice (static paths are kept parsed).
    */
-  const parsed = new Map();
+  // P16-02: two generations. What is drawn often moves to the young one and stays; the strings built for one
+  // moving limb go with the old one. (One store of 4,000 filled with those, and authored paths were parsed again.)
+  const KEPT = 2000;
+  let young = new Map();
+  let older = new Map();
+  function keep(d, ops) {
+    if (young.size >= KEPT) {
+      older = young;
+      young = new Map();
+    }
+    young.set(d, ops);
+    return ops;
+  }
   function parse(d) {
-    let ops = parsed.get(d);
-    if (ops) return ops;
-    ops = [];
+    const known = young.get(d);
+    if (known) return known;
+    const was = older.get(d);
+    if (was) return keep(d, was);
+    const ops = [];
     const tok = d.match(/[MLHVQCZmlhvqcz]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) || [];
     let i = 0;
     let cmd = 'M';
@@ -110,8 +124,7 @@
         [x, y] = [a[4], a[5]];
       } else i++;
     }
-    if (parsed.size < 4000) parsed.set(d, ops);
-    return ops;
+    return keep(d, ops);
   }
   function trace(ctx, d) {
     ctx.beginPath();
@@ -551,7 +564,9 @@
     ctx.save();
     ctx.translate(0, -NECK);
     if (ART) {
-      ART.v.head(ctx, L, F, face, P);
+      // P16-02: a live figure in a battle or a town (`P.keep`) uses its kept head; a bake or a portrait paints it.
+      if (P.keep) ART.v.keptHead(ctx, L, F, face, P);
+      else ART.v.head(ctx, L, F, face, P);
       ctx.restore();
       pf?.end('heads');
       return;

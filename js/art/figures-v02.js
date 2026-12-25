@@ -57,7 +57,20 @@
 
   /** Three clean paint masses (light, mid, shade) over a surface: 'face', 'cloth', 'cloak' or 'steel'. */
   const SURFACE = { face: [-11, -90, 12, -70], cloth: [-15, -61, 14, -20], cloak: [-18, -60, 12, -17], steel: [-13, -99, 12, -82] };
+  // P16-02: a paint is the same gradient whoever wears the colour, so it is made once (a gradient is not
+  // tied to the canvas that made it).
+  const paints = { face: new Map(), cloth: new Map(), cloak: new Map(), steel: new Map() };
   function pigment(ctx, base, surface) {
+    const kept = paints[surface];
+    let paint = kept.get(base);
+    if (!paint) {
+      if (kept.size >= 500) kept.clear();
+      paint = mixPaint(ctx, base, surface);
+      kept.set(base, paint);
+    }
+    return paint;
+  }
+  function mixPaint(ctx, base, surface) {
     const [x0, y0, x1, y1] = SURFACE[surface];
     const light = tone(base, surface === 'steel' ? 0.29 : 0.19);
     const shade = tone(base, surface === 'face' ? -0.13 : -0.23);
@@ -195,6 +208,7 @@
       hairStyle: c.hairStyle || 'short',
       beardStyle: c.beardStyle || 'clean',
     };
+    d.key = [d.shape, d.expression, nose || '', EYES[f.eyes] ? f.eyes : '', LIPS[f.mouth] ? f.mouth : '', d.hairStyle, d.beardStyle].join(','); // P16-02
     if (L && typeof L === 'object') designs.set(L, d);
     return d;
   }
@@ -334,6 +348,46 @@
     ctx.restore();
   }
 
+  // ---- The head, kept (P16-02) ----
+
+  /** The switch (Debug → Performance) and the counts: painted from the kept image, or straight. */
+  const headCache = { on: true, fine: 2, bytes: 24e6, hits: 0, direct: 0 };
+  // The box round any head with anything on it, in v0.7 units: tests/browser/head-cache.spec.js checks nothing reaches its edge.
+  const BOX = { x: -31, y: -121, w: 63, h: 73 };
+  const FLAT = 0.875; // the storybook body's height to its width (G.fig.KY / G.fig.K)
+  const blinks = (L, P) => !P.reduced && Math.sin((P.t || 0) * 1.3 + (L.seed || 0)) > 0.985;
+  const talks = (L, P) => (P.talk || L.talk || 0) > 0.15;
+  /** Everything `head` reads that can change a pixel, from the look as it is now, not from who it is. */
+  function headKey(L, F, face, P) {
+    const view = face === 'up' ? 'b' : face === 'down' ? 'f' : 's';
+    const state = view === 'b' ? '' : `${blinks(L, P) ? 'z' : ''}${talks(L, P) ? 't' : ''}`;
+    return `${view}${state}|${design(L).key}|${L.skin}|${L.hair}|${F.eyes}|${F.beard}|${F.old ? 1 : 0}|${L.helmet}|${L.hat}|${L.crown}|${L.hoodColor}|${L.cloak}|${L.capColor}|${L.hatColor}|${L.tunic}|${L.plume}`;
+  }
+  /**
+   * The same head from an image kept per appearance, view, blink and talk, painted by `head` itself at twice
+   * the screen's pixels, so it stays as sharp wherever it lands. Anything out of the ordinary (turned, see-through,
+   * a debugging view, no canvas to keep it in) is painted straight.
+   */
+  function keptHead(ctx, L, F, face, P) {
+    const m = headCache.on && root.document?.createElement && ctx.getTransform?.();
+    const plain = m && Math.abs(m.b) + Math.abs(m.c) < 1e-6 && ctx.globalAlpha === 1 && ctx.globalCompositeOperation === 'source-over';
+    const sx = plain ? Math.abs(m.a) : 0;
+    if (!sx || !(m.d > 0) || Math.abs(m.d / sx - FLAT) > 1e-3 || P.showHairAnchors || P.showHeadwearAnchors || P.showBeardAnchors || P.spriteScalpFit === false || P.spriteBeardFit === false) {
+      headCache.direct++;
+      CL.perf?.count('heads.direct');
+      return head(ctx, L, F, face, P);
+    }
+    const k = 2 ** (Math.round(Math.log2(sx * headCache.fine) * 8) / 8); // a camera still zooming keeps its images
+    const most = Math.max(40, Math.floor(headCache.bytes / (BOX.w * k * BOX.h * FLAT * k * 4)));
+    const img = G.cached(headKey(L, F, face, P), k, BOX.w, BOX.h * FLAT, -BOX.x, -BOX.y * FLAT, (c) => {
+      c.scale(1, FLAT);
+      head(c, L, F, face, P);
+    }, most, 'heads');
+    headCache.hits++;
+    CL.perf?.count('heads.kept');
+    ctx.drawImage(img, BOX.x, BOX.y, img.width / k, img.height / k / FLAT);
+  }
+
   function nose(ctx, skin, side, kind, form) {
     ctx.save();
     ctx.translate(side ? 10.1 : 0, -81.4);
@@ -379,7 +433,7 @@
     ctx.scale((side ? 0.77 : 1) * lip.width, lip.fullness);
     const warm = D.expression === 'warm' || D.expression === 'gentle';
     const ink = tone(skin, warm ? -0.67 : -0.53);
-    if ((P.talk || L.talk || 0) > 0.15) stud(ctx, 0, 0, 1.47, ink);
+    if (talks(L, P)) stud(ctx, 0, 0, 1.47, ink);
     else {
       const body = lipBody(D.expression);
       shape(ctx, body.upper, tone(skin, -0.17), 0);
@@ -398,7 +452,7 @@
 
   function eyes(ctx, L, F, D, side, browY, eyeY, spread, P) {
     const shade = tone(L.hair || '#62452e', -0.22);
-    const blink = !P.reduced && Math.sin((P.t || 0) * 1.3 + (L.seed || 0)) > 0.985;
+    const blink = blinks(L, P);
     const ex = D.expression;
     const warm = ex === 'warm' || ex === 'gentle';
     const tension = TENSE[ex];
@@ -920,5 +974,5 @@
     ctx.restore();
   }
 
-  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, scalpFit, pigment, coatCut, costume, gearOf, ringOf, gearColor };
+  G.v02 = { ROLES, HAIR_STYLES, BEARD_STYLES, GEAR: Object.keys(GEAR), FACE_SHAPES: Object.keys(HEADS), EXPRESSIONS: Object.keys(MOUTHS), EYES, NOSES, LIPS, design, head, keptHead, headKey, headCache, HEAD_BOX: BOX, scalpFit, pigment, coatCut, costume, gearOf, ringOf, gearColor };
 })(typeof window !== 'undefined' ? window : globalThis);

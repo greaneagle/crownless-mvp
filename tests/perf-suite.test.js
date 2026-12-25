@@ -137,7 +137,7 @@ test('the report has every field; its text is one line a scene; five are kept, n
   for (const k of ['kind', 'format', 'suite', 'build', 'date', 'device', 'settings', 'switches', 'rows', 'minutes', 'unbalanced']) assert.ok(k in rep, k);
   for (const k of ['userAgent', 'screen', 'dpr', 'backing', 'canvas']) assert.ok(k in rep.device, `device.${k}`);
   for (const k of ['sharpness', 'figures', 'places', 'battleSize', 'battlefield', 'textSize', 'reducedEffects', 'mapSpeed']) assert.ok(k in rep.settings, `settings.${k}`);
-  assert.deepEqual(Object.keys(rep.switches), ['field.bakeGround', 'map.ahead', 'map.smallTiles']);
+  assert.deepEqual(Object.keys(rep.switches), ['field.bakeGround', 'map.ahead', 'map.smallTiles', 'figures.keptHeads']);
   const row = rep.rows[0];
   for (const k of ['id', 'fps', 'frameP50', 'frameP95', 'frameP99', 'over16', 'over33', 'over100', 'slowest', 'simMs', 'drawMs', 'simP95', 'drawP95', 'top', 'stages', 'counts', 'gauges', 'cache', 'heapMB', 'warm', 'endedEarly', 'interrupted', 'again', 'displayHz']) assert.ok(k in row, `row.${k}`);
   // Plain JSON: nothing but strings, booleans, null, finite numbers, arrays and objects.
