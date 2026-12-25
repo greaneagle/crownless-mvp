@@ -4,6 +4,8 @@
 // P16-05, the map P16-06) captures its parent and its candidate and diffs them. Not a test: PNGs go to
 // docs/graphics-demo/p16/<label>/<profile>/ (git-ignored, as the graphics demo's).
 //   node scripts/p16-capture.js <label> [--scenes heads-40,mounted,...] [--profiles desktop,phone]
+//     --zoomed: a map scene is reached by zooming, frame by frame as the game does, then left at rest (P16-07)
+//     --places original: the map's older look; --root <dir>: another checkout's game (its parent, say)
 //   node scripts/p16-capture.js --compare <labelA> <labelB>    pixel differences, scene by scene, and diff images
 const fs = require('node:fs');
 const path = require('node:path');
@@ -46,7 +48,7 @@ const SCENES = {
   'map-7-fells': { map: 7, at: [279, 12] },
 };
 
-async function shoot(browser, profile, label, names) {
+async function shoot(browser, profile, label, names, { zoomed = false, places = null } = {}) {
   const ctx = await browser.newContext(PROFILES[profile]);
   const page = await ctx.newPage();
   await page.addInitScript((settings) => {
@@ -64,7 +66,7 @@ async function shoot(browser, profile, label, names) {
       localStorage.clear();
       localStorage.setItem('crownless_settings', JSON.stringify(settings));
     }
-  }, SETTINGS);
+  }, places ? { ...SETTINGS, artSetting: places } : SETTINGS);
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
   const mode = (m) => page.waitForFunction((x) => window.Crownless?.game?.mode === x, m, { timeout: 60_000 });
   await mode('title');
@@ -89,7 +91,7 @@ async function shoot(browser, profile, label, names) {
   for (const name of names) {
     const sc = SCENES[name];
     const data = await page.evaluate(
-      async ({ sc, snap, frozen, seed }) => {
+      async ({ sc, snap, frozen, seed, zoomed }) => {
         const CL = window.Crownless;
         const realNow = performance.now.bind(performance);
         let s = seed >>> 0;
@@ -136,6 +138,24 @@ async function shoot(browser, profile, label, names) {
           const town = CL.content.get('settlements', 'stonebridge'); // a town, its roads and parties in view
           Object.assign(V.state, { following: false, zoom: sc.map === 'fit' ? V.fitZoom() : sc.map, cx: sc.at ? sc.at[0] : town.mapX + 4, cy: sc.at ? sc.at[1] : town.mapY + 2 });
           V.clamp();
+          if (zoomed) {
+            const at = { ...V.state };
+            const L = CL.gfx.mapLandscape;
+            const frame = (z) => {
+              Object.assign(V.state, at, { zoom: z });
+              V.clamp();
+              CL.render.draw();
+              if (CL.gfx.worldmap.variantOf() === 'weathered') L.idle('map', 4, CL.render.backingScale(), 1000 / 60);
+            };
+            const from = at.zoom > 2 ? V.fitZoom() : 7;
+            for (let i = 0; i < 40; i++) frame(from * (at.zoom / from) ** (i / 40));
+            for (let i = 0; i < 150; i++) frame(at.zoom);
+            performance.now = () => frozen;
+            CL.render.draw(); // one live frame, as the player sees it at rest: nothing is finished for the picture
+            const url = document.querySelector('#game').toDataURL('image/png');
+            performance.now = realNow;
+            return url;
+          }
         } else if (sc.town) {
           c.day = Math.floor(c.day) + 13 / 24;
           c.world.location = sc.town;
@@ -152,7 +172,7 @@ async function shoot(browser, profile, label, names) {
         }
         return url;
       },
-      { sc, snap, frozen: FROZEN, seed: 16000 + Object.keys(SCENES).indexOf(name) },
+      { sc, snap, frozen: FROZEN, seed: 16000 + Object.keys(SCENES).indexOf(name), zoomed },
     );
     fs.writeFileSync(path.join(dir, `${name}.png`), Buffer.from(data.split(',')[1], 'base64'));
     console.log(`${label}/${profile}/${name}.png`);
@@ -237,7 +257,7 @@ async function main() {
     const i = args.indexOf(name);
     return i >= 0 ? args[i + 1] : undefined;
   };
-  const server = spawn(process.execPath, [path.join(ROOT, 'scripts/static-server.js'), String(PORT)], { stdio: 'ignore' });
+  const server = spawn(process.execPath, [path.join(opt('--root') || ROOT, 'scripts/static-server.js'), String(PORT)], { stdio: 'ignore' });
   await new Promise((r) => setTimeout(r, 500));
   const browser = await chromium.launch();
   try {
@@ -249,7 +269,7 @@ async function main() {
     if (!label || label.startsWith('--')) throw new Error('Give a label: node scripts/p16-capture.js <label>');
     const names = opt('--scenes') ? opt('--scenes').split(',') : Object.keys(SCENES);
     const profiles = opt('--profiles') ? opt('--profiles').split(',') : Object.keys(PROFILES);
-    for (const p of profiles) await shoot(browser, p, label, names);
+    for (const p of profiles) await shoot(browser, p, label, names, { zoomed: args.includes('--zoomed'), places: opt('--places') });
   } finally {
     await browser.close();
     server.kill();

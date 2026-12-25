@@ -639,7 +639,7 @@
   };
   const pools = new Map();
   let clock = 0; // each use's number: the smallest is the picture unused for longest
-  let held = 0; // bytes in all the pools, and the most since the last reset
+  let bytesHeld = 0; // bytes in all the pools, and the most since the last reset
   let heldPeak = 0;
   const cacheCount = { hits: 0, misses: 0 }; // P11-00: for Debug → Battle benchmark
   const noCount = () => ({ hits: 0, misses: 0, evictions: 0 }); // P16-00: per pool (Debug → Performance)
@@ -652,7 +652,7 @@
     const drop = (id, e) => {
       entries.delete(id);
       p.bytes -= e.bytes;
-      held -= e.bytes;
+      bytesHeld -= e.bytes;
     };
     p = {
       entries,
@@ -679,12 +679,12 @@
         const e = { c, bytes: (c.width || 0) * (c.height || 0) * 4, at: ++clock };
         entries.set(id, e);
         p.bytes += e.bytes;
-        held += e.bytes;
+        bytesHeld += e.bytes;
         const budget = BUDGET[name] ?? BUDGET.other;
         while (entries.size > 1 && (entries.size > max || p.bytes > budget)) p.evict();
-        while (held > BUDGET.total && evictOldest(e));
+        while (bytesHeld > BUDGET.total && evictOldest(e));
         p.peak = Math.max(p.peak, p.bytes);
-        heldPeak = Math.max(heldPeak, held);
+        heldPeak = Math.max(heldPeak, bytesHeld);
         return c;
       },
       evict() {
@@ -693,7 +693,7 @@
         p.count.evictions++;
       },
       clear() {
-        held -= p.bytes;
+        bytesHeld -= p.bytes;
         p.bytes = 0;
         entries.clear();
       },
@@ -719,9 +719,12 @@
    * top-left to the anchor) once per pixel scale `k`, then reuse the image. `max`: the most pictures
    * its pool may hold (a guard for the bookkeeping; the bytes are the real limit, BUDGET).
    */
+  const idAt = (key, k) => `${key}@${k.toFixed(2)}`;
+  /** P16-07: is this picture kept at this scale? (Not counted as a use.) */
+  const held = (key, k, name = 'shared') => pool(name).entries.has(idAt(key, k));
   function cached(key, k, w, h, ox, oy, paint, max = 3000, name = 'shared') {
     const p = pool(name);
-    const id = `${key}@${k.toFixed(2)}`;
+    const id = idAt(key, k);
     const kept = p.get(id);
     if (kept) return kept;
     const c = root.document.createElement('canvas');
@@ -747,11 +750,11 @@
       sizes[name] = p.entries.size;
       byPool[name] = { entries: p.entries.size, bytes: p.bytes, peakBytes: p.peak, budget: BUDGET[name] ?? BUDGET.other, ...p.count };
     }
-    const out = { entries: cacheSize(), pools: sizes, byPool, bytes: held, peakBytes: heldPeak, budget: BUDGET.total, hits: cacheCount.hits, misses: cacheCount.misses };
+    const out = { entries: cacheSize(), pools: sizes, byPool, bytes: bytesHeld, peakBytes: heldPeak, budget: BUDGET.total, hits: cacheCount.hits, misses: cacheCount.misses };
     if (reset) {
       Object.assign(cacheCount, { hits: 0, misses: 0 });
       for (const p of pools.values()) Object.assign(p, { count: noCount(), peak: p.bytes });
-      heldPeak = held;
+      heldPeak = bytesHeld;
     }
     return out;
   }
@@ -807,6 +810,7 @@
     cacheStats,
     dropCaches,
     cacheSize,
+    held,
     pool,
     BUDGET,
   });

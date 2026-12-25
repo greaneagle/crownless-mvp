@@ -18,8 +18,51 @@
     dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
     { imul, floor } = Math;
   /** Debug → Performance's switches (session-only): tiles painted ahead, and smaller tiles far in. */
-  const options = { ahead: true, small: true, index: true };
+  const options = { ahead: true, small: true, index: true, soft: true };
   const CAP = 26e6; // the tiles kept, in pixels
+  /**
+   * P16-07 (D-P16j): what the map's pictures may do in this frame. `on`: the zoom is changing, or something
+   * is still drawn from a stand-in, so a missing picture may wait (js/art/worldmap.js `kept`); `moving`: it
+   * changed in this very frame; `spent`: the ms already used on pictures; `waits`: a stand-in was drawn.
+   * Only while the frame loop gives the map its spare time (`idle`): a single drawing is always complete.
+   */
+  const easing = { on: false, moving: false, spent: 0, allow: 4, waits: false };
+  let fed = false; // `idle` ran since the last drawing
+  let lastZoom = null;
+
+  /**
+   * P16-07: the display's own frame time, from the frames as they come: 60 Hz until shorter ones are seen.
+   * A slow scene is never taken for a slow screen: it falls at once, and rises only after SLOWER frames
+   * without a shorter one; it is never above 60 Hz's.
+   */
+  const SLOWER = 900;
+  function framePace() {
+    const last = [];
+    let ms = 1000 / 60;
+    let since = 0;
+    return {
+      note(frame) {
+        if (!(frame >= 4 && frame <= 40)) return ms;
+        last.push(frame);
+        if (last.length > 40) last.shift();
+        if (last.length < 20) return ms;
+        const beat = Math.min(1000 / 60, [...last].sort((a, b) => a - b)[Math.floor(last.length / 10)]);
+        if (beat <= ms + 0.3) {
+          since = 0;
+          ms = Math.min(ms, beat);
+        } else if (++since > SLOWER) {
+          ms = beat;
+          since = 0;
+        }
+        return ms;
+      },
+      ms: () => ms,
+    };
+  }
+  const pace = framePace();
+  /** The ms of a frame to paint tiles in: what the frame has left after `spent` and the browser's own share. */
+  const allowance = (frame, spent, soft, still = false) =>
+    soft ? clamp(frame - 4 - spent, still ? 6 : 2, 10) : clamp(frame - 5.5 - spent, 1.5, 6); // soft and at rest: nothing moves, so sharpen soon
   const drain = (gen) => {
     let r = gen.next();
     while (!r.done) r = gen.next();
@@ -1901,10 +1944,12 @@
       oc.drawImage(base, 0, 0, MW, MH);
       yield* paint(oc, { x: 0, y: 0, r: MW, b: MH }, 0);
       overview = o;
+      begun = null;
     }
     // Cache code-drawn vectors at device resolution, not at a fixed world-pixel resolution.
     const tiles = new Map();
     let cachedPixels = 0;
+    const grids = new Map(); // P16-07: the levels tiles were painted at, for a stand-in
     const GUTTER = 8;
     const keyOf = (i, j, g) => [i, j, g.level, g.scale, g.size].join(':');
     const pixelsOf = (g) => Math.ceil((g.size + 2 * GUTTER) * g.scale) ** 2;
@@ -1928,6 +1973,7 @@
       else c.drawImage(base, 0, 0, MW, MH);
       yield* paint(c, bounds, level, { x: wx, y: wy, r: wx + big + 2 * GUTTER, b: wy + big + 2 * GUTTER });
       tiles.set(keyOf(i, j, g), t);
+      grids.set([level, scale, size].join(':'), g);
       cachedPixels += n * n;
       while (cachedPixels > CAP && tiles.size > 1) {
         const old = tiles.keys().next().value,
@@ -1938,6 +1984,8 @@
     }
     /** What is being painted ahead: one thing at a time, { key, gen }; finished at once if it is needed now. */
     let job = null;
+    let begun = null; // P16-07: the overview half painted: it waits while tiles are needed, and goes on after
+    const overviewGen = () => (begun ||= overviewSteps());
     function finish(key, steps) {
       const gen = job?.key === key ? job.gen : steps();
       if (job?.key === key) job = null;
@@ -1980,64 +2028,163 @@
       const big = (n) => Math.floor(n / g.of);
       return g.of > 1 ? out.sort((p, q) => big(p[1]) - big(q[1]) || big(p[0]) - big(q[0])) : out;
     }
-    let seen = null; // the last frame's view: { z, backing, b, dx, dy, still }
+    let seen = null; // the last frame's view: { z, backing, b, dx, dy, still, plan, steady }
+    let soft = false; // P16-07: some of the view is drawn from stand-ins until its own tiles are painted
+    let awaited = new Set(); // the tiles a change of zoom left missing: only these may have a stand-in, never one a pan brings in
+    const put = (c, t, i, j, g) => c.drawImage(t, i * g.size - GUTTER, j * g.size - GUTTER, g.size + 2 * GUTTER, g.size + 2 * GUTTER);
+    /**
+     * P16-07: draw land under the tiles still missing, from what is kept: each one from the nearest scale that
+     * covers it, over the overview (or the plain ground) where none does. The true tiles are drawn on top.
+     */
+    function standIn(c, missing, g) {
+      let left = missing.map(([i, j]) => ({ x: i * g.size, y: j * g.size, r: (i + 1) * g.size - 0.01, b: (j + 1) * g.size - 0.01 }));
+      const own = [g.level, g.scale, g.size].join(':');
+      const near = (h) => Math.abs(Math.log(h.scale / g.scale)) - (h.scale > g.scale ? 0.01 : 0);
+      const layers = [];
+      for (const [id, h] of [...grids].sort((p, q) => near(p[1]) - near(q[1]))) {
+        if (!left.length) break;
+        if (id === own) continue;
+        const use = new Map();
+        left = left.filter((box) => {
+          let whole = true;
+          for (const [i, j] of span(box, h)) {
+            const key = keyOf(i, j, h);
+            if (tiles.has(key)) use.set(key, [i, j]);
+            else whole = false;
+          }
+          return !whole;
+        });
+        if (use.size) layers.push([h, use]);
+      }
+      if (left.length) c.drawImage(overview || base, 0, 0, MW, MH);
+      for (const [h, use] of layers.reverse()) for (const [key, [i, j]] of use) put(c, touch(key), i, j, h);
+    }
     // The caller uses the game's camera. The demo used twice the game's logical world pixels.
-    function drawTerrain(c, z, backing, b, t) {
+    function drawTerrain(c, z, backing, b, t, live = false) {
       const g = plan(z, backing);
+      const want = g.overview ? [] : span(b, g);
+      const may = live && seen && seen.backing === backing,
+        zooming = may && seen.z !== z,
+        missing = want.filter(([i, j]) => {
+          const key = keyOf(i, j, g);
+          return !tiles.has(key) && may && (zooming || awaited.has(key));
+        });
+      awaited = new Set(missing.map(([i, j]) => keyOf(i, j, g)));
+      soft = Boolean(g.overview ? !overview && may && (soft || zooming) : missing.length);
+      if (soft) CL.perf?.count('softFrames');
       if (g.overview) {
-        if (!overview) {
+        if (!overview && !soft) {
           CL.perf?.begin('map.overview'); // P16-00: the overview's one-time painting (Debug → Performance)
-          finish('overview', overviewSteps);
+          finish('overview', overviewGen);
           CL.perf?.end('map.overview');
         }
-        c.drawImage(overview, 0, 0, MW, MH);
+        c.drawImage(overview || base, 0, 0, MW, MH);
         record('overview', g.level, overviewScale);
       } else {
-        for (const [i, j] of span(b, g)) c.drawImage(tile(i, j, g), i * g.size - GUTTER, j * g.size - GUTTER, g.size + 2 * GUTTER, g.size + 2 * GUTTER);
+        if (soft) standIn(c, missing, g);
+        for (const [i, j] of want) {
+          const img = awaited.has(keyOf(i, j, g)) ? null : tile(i, j, g);
+          if (img) put(c, img, i, j, g);
+        }
         record('tiles', g.level, g.scale);
       }
+      const id = [g.level, g.scale, g.size, g.overview].join(':');
       const same = seen && seen.z === z && seen.backing === backing,
         dx = same ? b.x - seen.b.x : 0,
         dy = same ? b.y - seen.b.y : 0;
-      seen = { z, backing, b, still: !same, dx: dx || dy ? dx : seen?.dx || 0, dy: dx || dy ? dy : seen?.dy || 0 };
+      const steady = seen?.plan === id ? seen.steady + 1 : 0, // frames at this level of detail
+        rest = same && !dx && !dy ? seen.rest + 1 : 0; // frames without moving at all
+      seen = { z, backing, b, still: !same, plan: id, steady, rest, dx: dx || dy ? dx : seen?.dx || 0, dy: dx || dy ? dy : seen?.dy || 0 };
       CL.perf?.begin('map.ships');
       for (const p of ships)
         if (p.x > b.x - 60 && p.x < b.r + 60 && p.y > b.y - 60 && p.y < b.b + 60)
           ship(c, p.x + Math.sin(t * 0.167 + p.x) * 5, p.y + Math.sin(t * 0.526 + p.y) * 2, p.flip);
       CL.perf?.end('map.ships');
     }
+    /** P16-07: the view one zoom step in or out of `v`, about the same middle; null at the end of the steps. */
+    function stepView(v, dir) {
+      const now = v.z * 2,
+        levels = CL.mapView.levels(),
+        to = dir > 0 ? levels.find((l) => l > now + 1e-3) : [...levels].reverse().find((l) => l < now - 1e-3);
+      if (to == null) return null;
+      const k = now / to,
+        [w, h] = [(v.b.r - v.b.x) * k, (v.b.b - v.b.y) * k],
+        [x, y] = [clamp((v.b.x + v.b.r - w) / 2, 0, Math.max(0, MW - w)), clamp((v.b.y + v.b.b - h) / 2, 0, Math.max(0, MH - h))];
+      return { z: to / 2, backing: v.backing, b: { x, y, r: x + w, b: y + h } };
+    }
+    /** The tiles of a view, the middle first. */
+    function middleFirst(b, g) {
+      const [mx, my] = [(b.x + b.r) / 2 / g.size - 0.5, (b.y + b.b) / 2 / g.size - 0.5];
+      const off = ([i, j]) => (i - mx) ** 2 + (j - my) ** 2;
+      return span(b, g).sort((p, q) => off(p) - off(q));
+    }
     /**
      * The next thing worth painting before it is needed, or null. `view`: a view about to open, all of it;
-     * without one, the ring round the last frame's view, the way it moves first, as far as the tiles kept allow.
+     * without one, the tiles the view still waits for (P16-07), then the ring round it, the way it moves
+     * first; then, once it rests, the views one zoom step in and out. The overview comes before
+     * all of it on the map, and right after the view before the map opens. All as far as the tiles
+     * kept allow, and in that order: what comes last is the first let go.
      */
     function nextAhead(view) {
       const v = view || seen;
-      if (!v || (!view && seen.still)) return null; // the zoom is changing: its tiles would be thrown away
+      if (!v) return null;
+      const overviewNext = () => ({ key: 'overview', gen: overviewGen() });
+      if (!view && options.soft && !overview) return overviewNext(); // on the map it comes first: every zoom out is drawn from it
+      if (!view && seen.still && !(soft && seen.steady >= STEADY)) return null; // the zoom is changing: its tiles would be thrown away
       const g = plan(v.z, v.backing);
-      if (g.overview) return overview ? null : { key: 'overview', gen: overviewSteps() };
-      let want = span(v.b, g);
-      const room = Math.floor(CAP / pixelsOf(g)) - want.length;
-      if (view) want = want.slice(0, Math.floor(CAP / pixelsOf(g)));
-      else {
-        const inView = new Set(want.map(([i, j]) => keyOf(i, j, g))),
+      if (g.overview && !overview) return overviewNext();
+      const list = [];
+      let room = CAP;
+      const add = (cells, h) => {
+        for (const [i, j] of cells) {
+          room -= pixelsOf(h);
+          if (room < 0) return false;
+          list.push([i, j, h]);
+        }
+        return true;
+      };
+      let more = g.overview || add(soft ? middleFirst(v.b, g) : span(v.b, g), g);
+      if (!view && !soft && more && !g.overview) {
+        const inView = new Set(list.map(([i, j]) => keyOf(i, j, g))),
           mx = (v.b.x + v.b.r) / 2 / g.size - 0.5,
           my = (v.b.y + v.b.b) / 2 / g.size - 0.5,
           k = Math.hypot(v.dx, v.dy) || 1,
           far = ([i, j]) => -((i - mx) * v.dx + (j - my) * v.dy) / k;
-        want = span(v.b, g, 1)
-          .filter(([i, j]) => !inView.has(keyOf(i, j, g)))
-          .sort((p, q) => far(p) - far(q))
-          .slice(0, Math.max(0, room));
+        more = add(
+          span(v.b, g, 1)
+            .filter(([i, j]) => !inView.has(keyOf(i, j, g)))
+            .sort((p, q) => far(p) - far(q)),
+          g,
+        );
       }
+      const resting = options.soft && !view && !soft && seen.rest >= RESTING;
+      if (resting && more)
+        for (const dir of [1, -1]) {
+          const to = stepView(v, dir),
+            h = to && plan(to.z, to.backing);
+          if (h && !h.overview && !add(middleFirst(to.b, h), h)) break;
+        }
       let next = null;
-      for (const [i, j] of want) {
-        const key = keyOf(i, j, g);
-        if (!touch(key) && !next) next = { key, gen: tileSteps(i, j, g) };
+      for (let n = list.length - 1; n >= 0; n--) {
+        const [i, j, h] = list[n],
+          key = keyOf(i, j, h);
+        if (!touch(key)) next = { key, gen: () => tileSteps(i, j, h) };
       }
-      return next;
+      if (options.soft && !overview && !next) return overviewNext(); // before the map opens: after its view
+      return next && { key: next.key, gen: next.gen() };
+    }
+    const STEADY = 6; // frames at one level of detail before a zoom still under way paints its tiles
+    const RESTING = 20; // frames at rest before the next zoom steps are painted
+    /** Is what is being painted still wanted? While the view waits for its own tiles, nothing else is. */
+    function wanted(key) {
+      if (!soft || key === 'overview') return true;
+      const g = plan(seen.z, seen.backing);
+      return !g.overview && span(seen.b, g).some(([i, j]) => keyOf(i, j, g) === key);
     }
     /** Paint ahead until the clock reaches `until` (ms). Returns whether anything is left to do. */
     function ahead(until, view = null) {
+      if (job && !view && seen && !wanted(job.key)) job = null;
+      if (job?.key === 'overview' && view) job = null; // before the map opens: the tiles of its view first, if any are missing
       for (;;) {
         if (!job) job = nextAhead(view);
         if (!job) return false;
@@ -2061,6 +2208,8 @@
     return {
       drawTerrain,
       ahead,
+      soft: () => soft,
+      resting: () => Boolean(seen?.rest > 2),
       // P16-06: everything the tiles are painted from, for scripts/p16-map-land.js.
       records: () => ({
         trees: treeList, relief, meadows, farms, rocks, pools, groves, landBrush, clusters: farmClusters,
@@ -2155,17 +2304,20 @@
   const BEFORE = new Set(['title', 'create', 'settlement', 'town']); // the screens the map opens from
   /**
    * P16-06: use the time a frame has left (js/main.js, after drawing). On the map, the tiles just outside
-   * the view. Before it, the land itself, then the tiles the map will open on. `spent`: this frame's work, ms.
+   * the view. Before it, the land itself, then the tiles the map will open on. `spent`: this frame's work, ms;
+   * `frame`: the time since the last one, ms (P16-07: a 90 or 120 Hz screen leaves less to paint in).
    */
-  function idle(mode, spent, backing) {
+  function idle(mode, spent, backing, frame) {
+    pace.note(frame);
     if (!options.ahead) return;
     const map = CL.world.map(),
       table = CL.content.table('settlements'),
       view = CL.world.VIEW;
     if (mode === 'map') {
       if (!current?.value || current.map !== map) return;
+      fed = true;
       CL.perf?.begin('map.ahead');
-      current.value.ahead(performance.now() + clamp(12 - spent, 2, 6));
+      current.value.ahead(performance.now() + (options.soft ? allowance(pace.ms(), spent, current.value.soft(), current.value.resting()) : clamp(12 - spent, 2, 6)));
       CL.perf?.end('map.ahead');
       return;
     }
@@ -2189,6 +2341,13 @@
       b = boxOf(V.visibleRect(), view),
       [x, y] = V.toScreen(0, 0),
       e = V.extent();
+    const live = fed && options.soft;
+    fed = false;
+    easing.moving = live && lastZoom != null && lastZoom !== V.state.zoom;
+    easing.on = live && (easing.moving || easing.waits);
+    easing.spent = 0;
+    easing.waits = false;
+    lastZoom = V.state.zoom;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(z, z);
@@ -2207,7 +2366,7 @@
       ctx.fillRect(-view.x0 * 2, 0, view.x0 * 2, e.h * 2);
     }
     ctx.imageSmoothingEnabled = true;
-    l.drawTerrain(ctx, z, backing, b, t);
+    l.drawTerrain(ctx, z, backing, b, t, live);
     ctx.restore();
   }
   const builtInLabels = [
@@ -2231,10 +2390,15 @@
     records: () => current?.value?.records() || null,
     idle,
     options,
+    easing,
+    framePace,
+    allowance,
+    soft: () => Boolean(current?.value?.soft()),
     stats: () => current?.value?.stats() || null,
     fixedPixels: () => current?.value?.fixedPixels() ?? null,
     reset: () => {
       current = null;
+      lastZoom = null;
     },
     lod,
     partyZoom,

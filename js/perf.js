@@ -775,6 +775,12 @@
       set: (v) => Object.assign(CL.gfx.mapLandscape.options, { small: Boolean(v) }),
     },
     {
+      id: 'map.softZoom',
+      label: 'Map zoom from the pictures kept, sharpened after (P16-07)',
+      get: () => Boolean(CL.gfx?.mapLandscape?.options.soft),
+      set: (v) => Object.assign(CL.gfx.mapLandscape.options, { soft: Boolean(v) }),
+    },
+    {
       id: 'figures.keptHeads',
       label: 'Painted heads kept as images (P16-02)',
       get: () => Boolean(CL.gfx?.v02?.headCache.on),
