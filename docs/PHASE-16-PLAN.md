@@ -88,7 +88,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 | P16-03 | Sight once a pass, and the party simulation | M | P16-00b | Done (9.3.0) |
 | P16-04 | Separation, then exact spatial queries for combat AI | L | P16-00b | Ready |
 | P16-05 | Static battlefield ground and paths | M–L | P16-01 | Held: only if ground leads after the rest |
-| P16-06 | The world map: first open and tiles | L | P16-03 | Ready |
+| P16-06 | The world map: first open and tiles | L | P16-03 | Done (9.4.0) |
 | P16-T | Integrated speed and equivalence | M | P16-00b to P16-04, P16-06 (P16-05 if done) | Ready after dependencies |
 
 **Order, set by the phone reports (D-P16g, D-P16h): 00b → 03 → 06 → 02 → 04 → 01 → T; 05 held.**
@@ -347,7 +347,7 @@ No fixed versions on branches. Follow D-AG1 at merge; P16-00 is a baseline/tools
 
 **Brief.** Own `js/art/map-landscape.js`, the map parts of `js/art/worldmap.js` and `js/render.js` (drawWorld, labels, fog drawing), map-draw tests. Serialize with P16-03 (sight) and P16-01 (render.js lifecycle) where they share `render.js`. Do not change the travel graph, terrain rules, parties or the generated landscape itself.
 
-**Done (branch `claude/p16-06-world-map`).**
+**Done (9.4.0).**
 - **Step 1, the build:** boxes round every forest, area, road and river; noise worked out a row at a time. The base picture and every record equal those recorded before the change (`scripts/p16-map-land.js`).
 - **Step 2, the tiles:** the ground texture reuses each row's noise, and a tile looks only at the marks in its own squares, in the same order.
 - **Step 3, before it is needed:** the build and the tiles run in slices. While the title, new game, a settlement or a town is up, at most about 4 ms a frame goes to the land, then to the tiles the map will open on. If the map opens first, the rest is finished at once.

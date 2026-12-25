@@ -7386,7 +7386,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | P16-03 | M | P16-00b | Done (9.3.0) |
 | P16-04 | L | P16-00b | Ready |
 | P16-05 | M–L | P16-01 | Held |
-| P16-06 | L | P16-03 | Ready |
+| P16-06 | L | P16-03 | Done (9.4.0) |
 | P16-T | M | P16-00b to P16-04, P16-06 | After Needs |
 
 ### P16-00 · Phone diagnostics: find where the time goes (M–L)
@@ -7411,7 +7411,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 **Held:** ground takes 0.2–1.4 ms on the phones; start only if it leads after the rest. **Brief.** Measure exact static geometry and raster cache alternatives against direct ground painting, preserve all detail, current, depth order, field geometry, resolution and tile edges. Do not enable a disputed slower backend on headless-only evidence. **Done:** not started.
 
 ### P16-06 · The world map: first open and tiles (L)
-**Brief.** The same landscape and tile pixels for less work (bounding boxes, row noise, marks sorted by square), built ahead while menus are up, tiles painted ahead of the camera, then split or painted in a worker if still needed, a tile cache that holds the view and one ring at every zoom, and cached static settlement and site bodies. Same picture by frozen captures; A/B switch for the phone. **Done:** not started.
+**Brief.** The same landscape and tile pixels for less work (bounding boxes, row noise, marks sorted by square), built ahead while menus are up, tiles painted ahead of the camera, then split or painted in a worker if still needed, a tile cache that holds the view and one ring at every zoom, and cached static settlement and site bodies. Same picture by frozen captures; A/B switch for the phone. **Done:** 9.4.0.
 
 ### P16-T · Integrated speed and equivalence (M)
 **Brief.** Repeat baseline for the integrated game, compare same-seed simulation and exact frozen pictures, full test tiers, memory/frame tails and owner-phone routes. Record measured gains, fallback paths and pending checks. **Done:** not started.

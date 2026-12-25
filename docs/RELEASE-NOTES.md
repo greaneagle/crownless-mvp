@@ -1,3 +1,13 @@
+## v9.4.0 — The world map opens faster (P16-06) · 2026-12-25
+
+### Changed
+- **The world map opens faster and pans more smoothly.** The land is now painted a little at a time while you are in a menu, a settlement or a town, and just ahead of the camera on the map. It is the same map.
+### Under the hood
+- The land's build and tiles do the same sums with less repetition, and can run in slices.
+- Far zoomed in, map tiles are a quarter of the size, so each takes less time to appear.
+- Debug → Performance has two new switches, to compare with and without.
+- `scripts/p16-map-land.js` and `tests/fixtures/p16/map-land.json`: the exact land, for later changes.
+
 ## v9.3.0 — The world map with many parties (P16-03) · 2026-12-25
 
 ### Changed

@@ -177,14 +177,23 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - Golden digests, exact state/input/dt/RNG trace and differential oracle results:
 - Tests, failures, open items and pending owner checks:
 
-### P16-06 — The world map, drawn faster (not run)
+### P16-06 — The world map: first open and tiles (9.4.0, 2026-12-25)
 
-- First open time (cold) and how the generation was split; same landscape stats as one-go generation:
-- Tile prewarm budget, tile size/scale review, bake spikes and long frames when panning/zooming:
-- Cached settlement/site bodies, label and fog reuse; direct vs new frozen captures and differences:
-- Map fps and frame p95/p99 at fit/2.4/4.2/7, idle and panning, both profiles; the owner's phone A/B:
-- Memory (tiles, overview, bodies) against P16-01's budgets:
-- Tests, failures, open items and pending owner checks:
+- The base picture, 32 ground textures and all ten kinds of record equal those recorded before the change.
+- Frozen captures against the old code, ten views, desktop and phone: identical at fit, 1.6×, 2.4× and 4.2×. At 7× between 0.1% and 1.5% of the pixels differ, about four in five of them by 1 of 255 and the most by 15. They lie along curve edges: the browser rounds its edge smoothing differently when the same marks are painted on a smaller tile. The switch "Smaller map tiles" turns that off.
+- `scripts/phone-suite.js --profiles phone4x`, 8 seconds a scene, against P16-03, two runs each, one after the other (headless, comparative only):
+
+| Scene | Measure | Before | After |
+|---|---|---|---|
+| First open, nothing prepared | ms | 7,223 and 7,099 | 3,562 and 3,588 |
+| First open, nothing prepared | the build, ms | 4,870 and 4,634 | 1,301 and 1,324 |
+| 2.4×, panning | fps | 2.7 and 3.5 | 6.3 and 6.4 |
+| 7×, panning | fps | 1.1 and 1.1 | 2.8 and 2.5 |
+| 80 parties at Fast | fps | 1.9 and 1.9 | 4.8 and 5.0 |
+
+- The first open in real play is prepared beforehand: `tests/browser/map-draw.spec.js` waits in the settlement, opens the map, and no build or tile is painted.
+- Memory: the same cap on tiles. The land is now in memory from the title screen on, not from the first map open.
+- `npm test` 1,426 of 1,426; lint clean. Browser specs map-draw, perf-suite, world-map, map-camera, sight, layout, text-size, art and startup: 132 passed, 7 skipped, 1 failed (`text-size.spec.js:183`, a timeout opening the page while other work ran); alone it passes on both sizes.
 
 ### P16-05 — Static battlefield rendering (not run)
 
