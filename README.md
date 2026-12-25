@@ -1,4 +1,4 @@
-# Crownless 9.9.0 — Fields from the Land
+# Crownless 9.10.0 — Fields from the Land
 
 A single-player, top-down party-battle prototype in plain HTML5 Canvas and classic JavaScript. There's no bundler, no runtime dependencies and no server (Playwright, for the browser tests, is the only development dependency). It's published to GitHub Pages straight from `main`.
 

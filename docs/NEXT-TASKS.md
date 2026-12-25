@@ -7389,8 +7389,8 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 | P16-06 | L | P16-03 | Done (9.4.0) |
 | P16-07 | M | P16-01, P16-06 | Done (9.8.0) |
 | P16-08 | M | none | Done (9.9.0) |
-| P16-09 | M–L | P16-07, P16-08 | Ready |
-| P16-T | M | P16-00b to P16-04, P16-06 to P16-09 | After Needs |
+| P16-09 | M–L | P16-07, P16-08 | Done (9.10.0) |
+| P16-T | M | P16-00b to P16-04, P16-06 to P16-09 | Ready |
 
 ### P16-00 · Phone diagnostics: find where the time goes (M–L)
 **Brief.** A Debug → Performance section: a stage profiler (on only during a test), Quick (about 3 min) and Full (about 12 min) suites of fixed short battle, map and town scenes, one-scene buttons, a report with device and settings to copy or download, the last five kept on the device, and session-only A/B switches for later tasks. `scripts/phone-suite.js` runs the same suite headless; fix `bench-browser.js`'s surface isolation; make the exact battle trace and frozen art references the later tasks compare against. No optimization. **Done:** 9.2.3, 2026-12-24. Debug → Performance (Quick 10 scenes, Full 26), `scripts/phone-suite.js`, the `bench-browser.js` fix, `scripts/p16-trace.js` with `tests/fixtures/p16/trace.json`, and `scripts/p16-capture.js`. Details in PHASE-16-PLAN's P16-00 Done paragraph; the headless baseline in PHASE-16-VALIDATION.
@@ -7423,7 +7423,7 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 **Brief.** Remove the old "Prepare Party" page that shows while the scripts load. One main menu on its own drawn background: Continue, New game, Load game, Settings, How to play; and a way back to it. No save change. **Done:** 9.9.0.
 
 ### P16-09 · A loading screen: the map and the faces made ready (M–L)
-**Brief.** After Continue, New game or Load, a progress screen finishes the land, the opening view and most painted faces, within a time limit and today's memory caps; later faces show an empty frame and then the painted face, not the basic one first. **Done:** not started.
+**Brief.** After Continue, New game or Load, a progress screen finishes the land, the opening view and most painted faces, within a time limit and today's memory caps; later faces show an empty frame and then the painted face, not the basic one first. **Done:** 9.10.0.
 
 ### P16-T · Integrated speed and equivalence (M)
 **Brief.** Repeat baseline for the integrated game, compare same-seed simulation and exact frozen pictures, full test tiers, memory/frame tails and owner-phone routes. Record measured gains, fallback paths and pending checks. **Done:** not started.

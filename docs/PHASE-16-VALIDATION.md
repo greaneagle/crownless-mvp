@@ -280,7 +280,29 @@ For P16-01 to P16-06, the integrator copies the task's change note into its sect
 - Looked at by the agent at 1280×720 and 812×375 (normal and largest text), with and without a save: nothing cut off or overlapping.
 - Not run: `tests/slow/battle-parity.test.js` (no battle rule changed), a real phone.
 
-### P16-09 — A loading screen (not run)
+### P16-09 — A loading screen (9.10.0, 2026-12-25)
+
+- `tests/loading.test.js`: 8 tests (the order, the time limit, records that fail or never come, no face twice, the memory budget with 305 faces, resting and going on). `tests/browser/loading.spec.js`: 5 tests on desktop and phone (New game, Continue, Load, files failing, files held back).
+- All Node tests in two groups: 1,474 of 1,474. `npm run lint`: the 2 old warnings only.
+- Full browser suite in two halves at once: 523 passed, 13 skipped, 14 failed. `gear.spec.js:106` failed at both sizes, a known old failure. One was this task's own test, too strict about the loader's retry; corrected. The other 11 passed alone with one worker, here and on `main`, in the same times.
+- Two of those failed at both sizes, so they were repeated under load on both. `portraits.spec.js:33` runs into its 45 s limit on `main` as well (8 of 8 here, 7 of 8 there). `perf-suite.spec.js:64` with a 90 s limit, 16 runs each in turn: all passed, 33 to 42 s here and 36 to 49 s on `main`.
+- The same pictures as 9.9.0: 8 lords, 8 soldiers and the town's people at their menu sizes, and the map at three zooms: 25 of 25 identical.
+- Headless, 812×375 at 2×, one run each (comparative only; the browser paints in software, about 0.25 s a face):
+
+| | 9.9.0 | with the loading screen |
+|---|---|---|
+| New game, from the tap to play | 0.7 s | 4.3 s |
+| Continue with 40 soldiers | 0.8 s | 6.2 s (the limit) |
+| The same, 4× slowed: New game, Continue | not run | 6.6 s, 6.6 s (the limit) |
+| Opening the map for the first time | 25 and 86 ms | 16 ms (4× slowed: 75 to 78 ms) |
+| Town faces painted in its first frame | 0 of 4 | 4 of 4 |
+| Party, Company, Hero, Journal | the simple face or a painted one | painted |
+| The soldiers in view | 0 of 3 | 3 of 3 |
+| Finished faces kept | 0.7 MB | 1.5 MB |
+| Face records read | 8 to 9 MB | 14 MB |
+
+- At 4× slowed the map takes nearly all of the 6 seconds, so few faces are ready and frames show first.
+- Not run: a real phone (the aims of 3 and 5 seconds are open until then), `tests/slow/battle-parity.test.js` (no battle rule changed).
 
 ## P16-T — Integrated acceptance (not run)
 

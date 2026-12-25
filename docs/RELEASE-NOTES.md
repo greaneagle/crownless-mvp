@@ -1,3 +1,12 @@
+## v9.10.0 — A loading screen (P16-09) · 2026-12-25
+
+### Changed
+- **A short loading screen** after Continue, New game and Load. It draws the map and paints the faces you see first, with a bar that shows the work. It closes as soon as it is done, and after about 6 seconds at the latest.
+- **Faces no longer change in front of you.** A face that is not ready shows an empty frame for a moment, then the painted face. The simple face shows only if the painted one fails or is slow to come.
+### Under the hood
+- The other faces are painted quietly, one at a time, while you are in the menus: never on the map, in a street or in a battle.
+- The log says how long each loading took.
+
 ## v9.9.0 — One clean main menu (P16-08) · 2026-12-25
 
 ### Changed
