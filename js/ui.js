@@ -194,6 +194,7 @@
     const stage = $('#stage');
     if (stage) stage.dataset.textSize = CL.settings?.get('textSize') || 'normal';
     requestAnimationFrame(fitHud); // the top-left panel and the message line move with the text
+    placeTip(); // P17-02: the card has grown or shrunk
   }
 
   /** P16-08: the screens before a game: the main menu, and the creator and Load game opened from it. */
@@ -3724,6 +3725,7 @@
     renderTownPage();
     (page === 'home' ? $('#townMoreBtn') : $('#townPageTitle')).focus({ preventScroll: true });
     pointGuide();
+    placeTip();
   }
   function pageTownCards(items, strip, key, size) {
     const g = CL.game;
@@ -3933,8 +3935,8 @@
       const name = contact?.dataset.contactName;
       show(title, text, name || 'Open Journal', contact ? () => contact.click() : openJournal);
     };
-    if (hold && guide && guide.point === '#volunteersBtn') show(guide.title, guide.text, 'See volunteers', () => openTownPage('recruit', 'home'));
-    else if (hold && guide) storyStep(guide.title, guide.text, guide.point);
+    if (hold && guide && guide.point === '#volunteersBtn') show(guide.title, CL.tips.say(guide.text), 'See volunteers', () => openTownPage('recruit', 'home'));
+    else if (hold && guide) storyStep(guide.title, CL.tips.say(guide.text), guide.point);
     else if (payday) show('Collect your pay', 'Your completed contract is ready to turn in here.', 'Open contracts', () => changeMode('contracts'));
     else if (food && canRestock) show('Low provisions', 'Less than one day of food remains.', 'See food and prices', () => {
       openTownPage('provisions', 'home');
@@ -3954,6 +3956,12 @@
     }
   }
 
+  /** P17-02: the button to press now for a guide's point: its own, else on the way to the volunteers the one that leads there. */
+  function guideWay(point) {
+    if (point !== '#volunteersBtn' || CL.game.mode !== 'settlement' || CL.game.townPage === 'recruit') return guideTarget(point);
+    return CL.game.townPage === 'more' ? $('[data-town-open="recruit"]') : $('#townPriority button');
+  }
+
   function guideTarget(point) {
     if (!point) return null;
     if (point[0] === '#') return $(point);
@@ -3968,9 +3976,8 @@
    */
   function pointGuide() {
     const guide = CL.campaign && CL.story.guide(CL.campaign);
-    const pointed = guideTarget(guide?.point);
-    const target = guide?.point === '#volunteersBtn' && CL.game.mode === 'settlement' && CL.game.townPage !== 'recruit'
-      ? $('#townPriority button') : pointed;
+    const step = CL.game.mode === 'battle' && CL.tips.touchy() ? CL.tips.showing()?.control : null; // P17-02: the button a fight's prompt names
+    const target = step ? $(step) : guideWay(guide?.point);
     const cls = CL.settings?.get('reducedEffects') ? 'guideFrame' : 'guidePulse';
     for (const e of document.querySelectorAll('.guidePulse, .guideFrame')) if (e !== target) e.classList.remove('guidePulse', 'guideFrame');
     if (target) {
@@ -4880,6 +4887,16 @@
       gl.append(li);
     }
     glance.append(gl);
+    // P17-02: the opening's first steps, ticked as they are done.
+    const first = CL.story.firstSteps(CL.campaign);
+    if (first) {
+      const card = el('div', 'newsCard');
+      card.id = 'journalSteps';
+      const list = el('ol', 'firstStepsList');
+      for (const x of first.steps) list.append(el('li', x.state, `${x.state === 'done' ? '✓ ' : x.state === 'now' ? '▸ ' : ''}${x.text}`));
+      card.append(el('h3', '', first.title), list);
+      extra.push(card);
+    }
     // P12-22: the campaign's milestones, kept for the whole campaign (js/chronicle.js).
     const marks = CL.chronicle.milestoneList(CL.campaign);
     if (marks.length) {
@@ -5098,20 +5115,257 @@
 
   // ---- First-time tips and How to play (Gate E tutorial; data/help.js) ----
 
+  /** Is this control on the screen at all (it may need a scroll)? */
+  const onScreen = (sel) => shown($(sel));
+  const shown = (e) => Boolean(e) && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getBoundingClientRect().width > 0;
+
+  /** The top of the page at a point, the tip card aside. */
+  function topAt(x, y) {
+    const card = $('#tipCard');
+    const was = card.style.pointerEvents;
+    card.style.pointerEvents = 'none';
+    const e = document.elementFromPoint(x, y);
+    card.style.pointerEvents = was;
+    return e;
+  }
+
+  /** P17-02: a rectangle of the 960×540 canvas, on the page. */
+  function fromCanvas(x, y, w, h) {
+    const c = $('#game').getBoundingClientRect();
+    const [kx, ky] = [c.width / CL.W, c.height / CL.H];
+    return { x: c.x + x * kx, y: c.y + y * ky, w: w * kx, h: h * ky };
+  }
+  const boxOf = (e) => {
+    const b = e.getBoundingClientRect();
+    return { x: b.x, y: b.y, w: b.width, h: b.height };
+  };
+  const mid = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+  /** Two rectangles closer than `by` px. */
+  const near = (a, b, by = 0) => a.x < b.x + b.w + by && b.x < a.x + a.w + by && a.y < b.y + b.h + by && b.y < a.y + a.h + by;
+  /** Can its middle be pressed: on the screen, on, and nothing over it (a tip card moves away)? */
+  function pressable(e) {
+    if (!shown(e) || e.disabled) return false;
+    const m = mid(boxOf(e));
+    const t = topAt(m.x, m.y);
+    return Boolean(t) && (t === e || e.contains(t));
+  }
+
+  /** P17-02: what a story guide's point is on this screen: { el }, or { rect } on the canvas, or null when it is not here. */
+  function pointed(point) {
+    if (!point) return null;
+    const g = CL.game;
+    if (point[0] !== '#' && CL.story.spotOf(point, CL.campaign)) {
+      if (g.mode !== 'map') return null;
+      const s = CL.story.spotOf(point, CL.campaign);
+      const [x, y] = CL.mapView.toScreen(s.x, s.y);
+      return { rect: fromCanvas(x - 19, y - 21, 38, 38) };
+    }
+    if (point[0] === '@' && g.mode === 'town') {
+      const role = point.slice(1);
+      const npc = CL.story.person(role, CL.campaign)?.npc;
+      const n = g.town?.npcs.find((x) => (npc && x.id === npc) || (x.dialogue && CL.content.table('dialogue')[x.dialogue]?.cast === role));
+      return n ? { rect: fromCanvas(n.x - 18, n.y - 50, 36, 60) } : null;
+    }
+    const el = guideWay(point);
+    return el ? { el, rect: boxOf(el) } : null;
+  }
+
+  /** P17-02: may the guide speak of this point: is it on the screen, and can it be pressed now? */
+  function canPoint(point) {
+    if (!point) return true;
+    const p = pointed(point);
+    if (!p) return false;
+    if (p.el) {
+      if (!pressable(p.el)) p.el.scrollIntoView({ block: 'nearest' });
+      return pressable(p.el);
+    }
+    const m = mid(p.rect);
+    return topAt(m.x, m.y)?.id === 'game';
+  }
+
+  // P17-02: where the tip card goes. Never over its target, the goal, the company, a living fighter or a
+  // control; then over as few words as can be; then near its target. In battle it is one line, along the
+  // top while the top is free. If no card fits, it becomes the line too; if not even that, it waits unseen.
+  const TIP = { gap: 10, edge: 8, grid: 12 };
+  const CONTROLS = 'button, input, select, summary, textarea, #joystick';
+  const WORDS = 'h1, h2, h3, h4, p, li, label, small, #summaryText, #version, #message';
+  let tip = null; // the tip shown: { t, line, at, side }
+
+  /** The living fighters as drawn: about 28 px wide, head to feet. */
+  function fighters(g) {
+    const z = CL.camera.zoomOf(g);
+    return [g.hero, ...g.allies, ...g.enemies].filter((u) => u?.alive).map((u) => {
+      const s = CL.camera.toScreen(g, u.x, u.y);
+      return fromCanvas(s.x - 14 * z, s.y - 44 * z, 28 * z, 50 * z);
+    });
+  }
+
+  /** What the card must keep clear of, and what it had better not cover: { hard, soft, target }. */
+  function tipObstacles() {
+    const g = CL.game;
+    const inCard = (e) => e.closest('#tipCard');
+    const stage = boxOf($('#stage'));
+    const visible = (e) => !inCard(e) && shown(e) && near(boxOf(e), stage);
+    const hard = [];
+    for (const e of $('#stage').querySelectorAll(CONTROLS)) {
+      if (!visible(e)) continue;
+      const m = mid(boxOf(e));
+      const top = topAt(m.x, m.y);
+      if (top && (top === e || e.contains(top) || top.contains(e))) hard.push(boxOf(e));
+    }
+    for (const s of ['#topLeft', '#campaignDock']) if (shown($(s)) && !($('#stage').dataset.mode === 'settlement' && s === '#topLeft')) hard.push(boxOf($(s)));
+    const soft = [...$('#stage').querySelectorAll(WORDS)].filter(visible).map(boxOf);
+    const guide = tip?.t.story ? pointed(CL.story.guide(CL.campaign)?.point) : null;
+    let target = guide?.rect || null;
+    if (g.mode === 'map' && CL.campaign) {
+      for (const m of CL.story.marks(CL.campaign)) {
+        const [x, y] = CL.mapView.toScreen(m.x, m.y);
+        hard.push(fromCanvas(x - 22, y - 24, 44, 60)); // its ring, and its name below
+      }
+      const [x, y] = CL.mapView.toScreen(CL.campaign.world.x, CL.campaign.world.y);
+      hard.push(fromCanvas(x - 45, y - 44, 90, 76)); // and its name, above or below
+    } else if (g.mode === 'town' && g.town) hard.push(fromCanvas(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60));
+    else if (g.mode === 'battle') {
+      hard.push(...fighters(g));
+      if (CL.tactics.active?.(g)) {
+        const r = CL.tactics.minimapRect(g);
+        hard.push(fromCanvas(r.x, r.y, r.w, r.h));
+      }
+    }
+    if (target) hard.push(target);
+    else if (tip?.t.id === 'prepare') target = boxOf($('#prepPanel .prepActions') || $('#prepPanel'));
+    return { hard, soft, target, stage };
+  }
+
+  /** The best clear place for a box of this size, or null: { x, y, cost }. */
+  function clearSpot(w, h, o, line) {
+    const { x: X, y: Y, w: W, h: H } = o.stage;
+    let best = null;
+    for (let y = Y + TIP.edge; y + h <= Y + H - TIP.edge; y += TIP.grid) {
+      for (let x = X + TIP.edge; x + w <= X + W - TIP.edge; x += TIP.grid) {
+        const r = { x, y, w, h };
+        const m = mid(r);
+        // Along the top and in the middle for a battle's line; near its target, or low and in the middle, for a card.
+        let cost = line && CL.game.mode === 'battle' ? (y - Y) * 3 + Math.abs(m.x - X - W / 2)
+          : o.target ? Math.hypot(Math.max(0, o.target.x - x - w, x - o.target.x - o.target.w), Math.max(0, o.target.y - y - h, y - o.target.y - o.target.h))
+            + 0.15 * (Math.abs(m.x - o.target.x - o.target.w / 2) + Math.abs(m.y - o.target.y - o.target.h / 2)) // beside its middle
+            : (Y + H - y - h) * 0.5 + Math.abs(m.x - X - W / 2) * 0.5;
+        if (best && cost >= best.cost) continue;
+        if (o.hard.some((b) => near(r, b, TIP.gap))) continue;
+        for (const b of o.soft) {
+          const across = Math.min(x + w, b.x + b.w) - Math.max(x, b.x);
+          const down = Math.min(y + h, b.y + b.h) - Math.max(y, b.y);
+          if (across > 0 && down > 0) cost += 60 + (across * down) / 20;
+        }
+        if (!best || cost < best.cost) best = { x, y, cost };
+      }
+    }
+    return best;
+  }
+
+  /** Put the card where it hides nothing that matters, in the widest shape that fits. */
+  function placeTip() {
+    const card = $('#tipCard');
+    if (!tip || card.classList.contains('hidden')) return;
+    const o = tipObstacles();
+    const battle = CL.game.mode === 'battle';
+    let best = null;
+    for (const line of battle ? [true] : [false, true]) {
+      card.classList.toggle('tipLine', line);
+      for (const width of [Math.min(520, o.stage.w * 0.56), 400, 300, 230]) {
+        if (width > o.stage.w * 0.9) continue;
+        card.style.width = line ? 'max-content' : `${Math.round(width)}px`;
+        card.style.maxWidth = `${Math.round(width)}px`;
+        const [w, h] = [card.offsetWidth, card.offsetHeight];
+        const at = clearSpot(w, h, o, line);
+        if (at && (!best || at.cost + 40 < best.cost)) best = { ...at, line, width, w, h };
+      }
+      if (best) break;
+    }
+    card.style.visibility = best ? '' : 'hidden';
+    if (!best) return;
+    card.classList.toggle('tipLine', best.line);
+    card.style.width = best.line ? 'max-content' : `${Math.round(best.width)}px`;
+    card.style.maxWidth = `${Math.round(best.width)}px`;
+    card.style.left = `${Math.round(best.x - o.stage.x - $('#stage').clientLeft)}px`;
+    card.style.top = `${Math.round(best.y - o.stage.y - $('#stage').clientTop)}px`;
+    pointTip(best, o.target);
+  }
+
+  /** A short pointer on the card's edge, toward its target. */
+  function pointTip(r, target) {
+    const p = $('#tipPoint');
+    p.classList.toggle('hidden', !target);
+    if (!target) return;
+    const m = mid(target);
+    const [dx, dy] = [Math.max(r.x - m.x, 0, m.x - r.x - r.w), Math.max(r.y - m.y, 0, m.y - r.y - r.h)];
+    const side = dy >= dx ? (m.y < r.y ? 'top' : 'bottom') : m.x < r.x ? 'left' : 'right';
+    p.dataset.side = side;
+    const along = side === 'top' || side === 'bottom' ? Math.max(16, Math.min(r.w - 16, m.x - r.x)) : Math.max(16, Math.min(r.h - 16, m.y - r.y));
+    p.style.setProperty('--at', `${Math.round(along)}px`);
+  }
+
+  /** From each frame: a few times a second, move the card if something that matters has come under it. */
+  let tipLook = 0;
+  function keepTipClear(now) {
+    if (!tip || now - tipLook < 200) return;
+    tipLook = now;
+    const card = $('#tipCard');
+    if (card.style.visibility === 'hidden') return placeTip();
+    const r = boxOf(card);
+    const o = tipObstacles();
+    if (o.hard.some((b) => near(r, b, 1))) placeTip();
+    else pointTip(r, o.target);
+  }
+
+  /** P17-02: the list of first steps, one line until it is opened: under the HUD's words, and in a village. */
+  let stepsOpen = false;
+  let stepsDrawn = '';
+  function stepsList(s, id) {
+    const box = el('details', { className: 'firstSteps', id, open: stepsOpen },
+      el('summary', { textContent: `${s.title} ${s.n} of ${s.of}: ${s.steps[s.n - 1].text}` }),
+      el('ol', {}, ...s.steps.map((x) => el('li', { className: x.state, textContent: `${x.state === 'done' ? '✓ ' : x.state === 'now' ? '▸ ' : ''}${x.text}` }))));
+    box.addEventListener('toggle', () => {
+      stepsOpen = box.open;
+      keepTipClear(Infinity);
+      tipLook = 0;
+    });
+    box.addEventListener('click', (e) => e.stopPropagation()); // the panel it sits in tells the time on a tap
+    return box;
+  }
+  function renderSteps() {
+    const mode = CL.game.mode;
+    const s = CL.campaign && ['map', 'town', 'settlement'].includes(mode) ? CL.story.firstSteps(CL.campaign) : null;
+    const key = s ? `${mode}:${JSON.stringify(s)}` : '';
+    if (key === stepsDrawn) return;
+    stepsDrawn = key;
+    $('#hudSteps').replaceChildren(...(s && mode !== 'settlement' ? [stepsList(s, 'hudStepsList')] : []));
+    $('#townSteps').replaceChildren(...(s && mode === 'settlement' ? [stepsList(s, 'townStepsList')] : []));
+  }
+
   function showTip(t) {
     // P10-07: a guide step says it is one (not its number: some steps never come for some starts),
     // and the whole guide can be skipped.
     $('#tipTitle').textContent = t.guide ? `${t.title} · guide` : t.title;
     $('#tipSkip').classList.toggle('hidden', !t.guide);
-    $('#tipMore').classList.toggle('hidden', !t.help); // P13-01: a story guide's card has no help topic
-    $('#tipText').textContent = t.text;
+    $('#tipOk').textContent = t.story || t.step ? 'Not now' : 'Got it'; // P17-02: a step waits until it is done, or passed
+    $('#tipMore').classList.toggle('hidden', !t.help || CL.game.mode === 'battle'); // P13-01: a story guide's card has no help topic
+    $('#tipText').textContent = t.late ? `${t.text} ${t.help2}` : t.text;
     $('#tipMore').dataset.topic = t.help;
     $('#tipCard').classList.remove('hidden');
+    tip = { t };
+    placeTip();
+    requestAnimationFrame(placeTip); // again once the new screen has settled
+    pointGuide();
   }
 
-  function hideTip() {
+  /** The card goes; `passed`: the player closed it (else the screen moved on, and a guide's step still waits). */
+  function hideTip(passed = false) {
     $('#tipCard').classList.add('hidden');
-    CL.tips?.dismiss();
+    tip = null;
+    if (passed === true) CL.tips?.dismiss();
+    else CL.tips?.putAway();
+    pointGuide();
   }
 
   const STAGE_NAMES = { captain: 'As a captain', vassal: 'As a vassal', lord: 'As a lord', ruler: 'As a ruler', other: 'And more' };
@@ -5169,15 +5423,16 @@
   }
 
   function bindHelp() {
-    $('#tipOk').onclick = hideTip;
+    $('#tipOk').onclick = () => hideTip(true);
+    root.addEventListener('resize', () => requestAnimationFrame(placeTip)); // P17-02
     $('#tipSkip').onclick = () => {
       CL.tips.skipGuide();
-      $('#tipCard').classList.add('hidden');
+      hideTip(true);
       message('Guide skipped. Hints still show the first time something comes up.');
     };
     $('#tipMore').onclick = () => {
       const topic = $('#tipMore').dataset.topic;
-      hideTip();
+      hideTip(true);
       openHelp(topic);
     };
     $('#titleHelpBtn').onclick = () => openHelp(); // P10-07: at your stage
@@ -5213,6 +5468,11 @@
     refreshFullscreen,
     showStale,
     showTip,
+    placeTip,
+    keepTipClear,
+    onScreen,
+    canPoint,
+    renderSteps,
     hideTip,
     pointGuide,
     openHelp,

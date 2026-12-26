@@ -196,12 +196,12 @@ test('P13-03: the first fight offers only Attack and one plan, teaches its steps
   await expect(page.locator('#prepPanel .prepPresets')).toHaveCount(0);
   await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
   await waitMode(page, 'battle');
-  // The first step pauses the fight, naming this device's control.
+  // The first step names this device's control; the fight does not pause, but all but stops (P17-02).
   const touchy = Boolean(page.crownlessTouch);
   await expect(page.locator('#tipText')).toHaveText(touchy ? 'Walk toward them with the stick on the left.' : 'Walk toward them: W A S D or the arrow keys.');
-  expect(await game(page, (CL) => CL.game.paused)).toBe(true);
-  await press(page, '#tipOk');
-  expect(await game(page, (CL) => CL.game.paused)).toBe(false);
+  expect(await game(page, (CL) => [CL.game.paused, CL.tips.pace(0.001) < 0.001])).toEqual([false, true]);
+  await press(page, '#tipOk'); // Not now
+  await expect.poll(() => game(page, (CL) => CL.tips.showing()?.key)).not.toBe('move');
   // Walk to the looter and strike until it falls.
   const joy = touchy ? await page.locator('#joystick').boundingBox() : null;
   const atk = touchy ? await page.locator('#attackBtn').boundingBox() : null; // tapped at its place: the fight may end between a look and a tap
@@ -303,7 +303,7 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
   // 3. The ride: the mill is marked; a tap on it rides there, and the robbers wait.
   await press(page, page.locator('#primaryBtn', { hasText: 'Leave' }));
   await waitMode(page, 'map');
-  await expect(page.locator('#tipText')).toHaveText('Ride to the old mill: tap it on the map.');
+  await expect(page.locator('#tipText')).toHaveText(page.crownlessTouch ? 'Ride to the old mill: tap it on the map.' : 'Ride to the old mill: click it on the map.');
   await press(page, '#tipOk');
   const mill = await game(page, (CL) => {
     const h = CL.story.castOf(CL.campaign).hideout;

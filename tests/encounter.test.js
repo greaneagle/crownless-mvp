@@ -338,43 +338,111 @@ test('P13-03: a won first fight frees the stage', () => {
   assert.equal(c.parties.some((x) => x.questTag === 'ff_band'), false, 'the band is gone');
 });
 
-test('P13-03: the steps come once each, when useful; only the first pauses', () => {
+test('P13-03, P17-02: a step comes when it is useful, waits until it is done, and is asked for again when it was not', () => {
   const { CL, c } = firstFight();
   for (let i = 0; i < 2; i++) CL.save.addSoldier(c, 'levy');
   CL.parties.attack();
   const g = CL.game;
   const h = g.hero;
-  const shown = [];
   const pauses = [];
-  CL.ui.showTip = (t) => shown.push(t.id);
+  CL.ui.showTip = () => {};
+  CL.ui.hideTip = null;
   CL.ui.setPaused = (on) => pauses.push(on);
-  CL.ui.hideTip = () => CL.tips.dismiss();
+  const now = () => CL.tips.showing()?.id || null;
+  const later = () => (g.t += 2); // longer than a prompt stays at least
   const foe = g.enemies[0];
   for (const e of g.enemies) Object.assign(e, { x: h.x + 600, y: h.y });
   for (const a of g.allies) Object.assign(a, { x: h.x + 500, y: h.y + 300 });
   assert.equal(CL.tips.steps(g), 'move');
-  assert.deepEqual(pauses, [true], 'the first pauses');
-  assert.equal(CL.tips.steps(g), null, 'nothing more while it waits');
-  CL.tips.dismiss();
-  assert.equal(CL.tips.steps(g), null, 'nothing useful yet');
+  later();
+  assert.equal(CL.tips.steps(g), null, 'one at a time');
+  assert.equal(now(), 'step:move', 'and it waits');
+  h.x += 20;
+  assert.equal(CL.tips.steps(g), null, 'walked: done, and nothing else is useful yet');
+  assert.equal(now(), null);
   Object.assign(foe, { x: h.x + (h.reach || 40) - 5, y: h.y });
   assert.equal(CL.tips.steps(g), 'attack');
-  assert.equal(CL.tips.steps(g), null, 'once');
+  // A blow is coming: block at once. The blow over, unblocked: the prompt goes, and strike is asked for again.
   foe.target = h;
-  CL.units.swingPhase = ((orig) => (u) => (u === foe ? 'windup' : orig(u)))(CL.units.swingPhase);
-  assert.equal(CL.tips.steps(g), 'block', 'replaces the attack prompt');
+  const phase = CL.units.swingPhase;
+  CL.units.swingPhase = (u) => (u === foe ? 'windup' : phase(u));
+  assert.equal(CL.tips.steps(g), 'block', 'a blow does not wait its turn');
+  CL.units.swingPhase = phase;
+  later();
+  assert.equal(CL.tips.steps(g), 'attack', 'not done yet');
+  g.report.hero.landed = 1;
+  assert.equal(CL.tips.steps(g), null);
+  assert.equal(now(), null, 'a blow landed: done');
+  CL.units.swingPhase = (u) => (u === foe ? 'windup' : phase(u));
+  assert.equal(CL.tips.steps(g), 'block', 'asked for again at the next blow');
+  g.report.hero.blocks = 1;
+  CL.tips.steps(g);
   for (const a of g.allies) Object.assign(a, { x: h.x - 30, y: h.y });
   assert.equal(CL.tips.steps(g), 'hold');
+  later();
   assert.equal(CL.tips.steps(g), null, 'charge waits for Hold');
   CL.combat.order('infantry', 'hold');
   assert.equal(CL.tips.steps(g), 'charge');
+  CL.combat.order('infantry', 'charge');
   assert.equal(CL.tips.steps(g), null);
-  assert.deepEqual(shown, ['step:move', 'step:attack', 'step:block', 'step:hold', 'step:charge']);
-  assert.deepEqual(pauses, [true, false], 'only the first paused (and was released)');
+  assert.equal(now(), null, 'all done');
+  assert.deepEqual(pauses, [], 'nothing pauses the fight');
+  assert.deepEqual([...c.story.guide.done].sort(), ['attack', 'block', 'move', 'order'], 'the campaign remembers the lessons done');
   // Ordinary battles have no steps.
   const { CL: CL2 } = bandEncounter();
   CL2.parties.attack();
   assert.equal(CL2.game.fightSteps, null);
+});
+
+test('P17-02: Not now passes a step; two done at once both count; one whose button is not there is not asked for', () => {
+  const { CL, c } = firstFight();
+  for (let i = 0; i < 2; i++) CL.save.addSoldier(c, 'levy');
+  CL.parties.attack();
+  const g = CL.game;
+  const h = g.hero;
+  Object.assign(CL.ui, { showTip: () => {}, hideTip: null });
+  for (const x of g.enemies) Object.assign(x, { x: h.x + 30, y: h.y });
+  for (const x of g.allies) Object.assign(x, { x: h.x - 30, y: h.y });
+  assert.equal(CL.tips.steps(g), 'move');
+  CL.tips.dismiss(); // Not now
+  assert.equal(CL.tips.steps(g), 'attack', 'passed: the next');
+  h.x += 20;
+  g.report.hero.landed = 1;
+  // On a touch screen without the ORDERS button nothing speaks of it.
+  CL.input = { lastUsed: () => 'touch' };
+  CL.ui.onScreen = (sel) => sel !== '#ordersBtn';
+  assert.equal(CL.tips.steps(g), null);
+  assert.deepEqual([...c.story.guide.done].sort(), ['attack', 'move'], 'both at once');
+  CL.ui.onScreen = () => true;
+  assert.equal(CL.tips.steps(g), 'hold');
+  assert.equal(CL.tips.showing().text, CL.tips.STEP_TEXT.hold.textTouch);
+});
+
+test('P17-02: a step’s first showing all but stops the fight, until the player acts, taps it away, or some seconds pass', () => {
+  const { CL } = firstFight();
+  CL.parties.attack();
+  const g = CL.game;
+  Object.assign(CL.ui, { showTip: () => {}, hideTip: null });
+  for (const x of g.enemies) Object.assign(x, { x: g.hero.x + 600, y: g.hero.y });
+  assert.equal(CL.tips.pace(0.02), 0.02, 'nothing asked yet');
+  CL.tips.steps(g);
+  assert.equal(CL.tips.pace(0.02), 0.02 * CL.tips.SLOW);
+  g.hero.x += 2;
+  assert.equal(CL.tips.pace(0.02), 0.02, 'the player walks');
+  assert.equal(CL.tips.pace(0.02), 0.02, 'and it stays so');
+  Object.assign(g.fightSteps, { slow: null, shown: {}, done: {}, from: null });
+  CL.tips.putAway();
+  CL.tips.steps(g);
+  let real = 0;
+  while (CL.tips.pace(0.05) < 0.05 && real < 60) real += 0.05;
+  assert.ok(real > 4 && real < 8, `never for long: ${real.toFixed(1)} s`);
+  Object.assign(g.fightSteps, { shown: {}, done: {}, from: null });
+  CL.tips.putAway();
+  CL.tips.steps(g);
+  CL.tips.dismiss();
+  assert.equal(CL.tips.pace(0.02), 0.02, 'tapped away');
+  g.fightSteps = null;
+  assert.equal(CL.tips.pace(0.02), 0.02, 'other fights keep their own time');
 });
 
 test('P13-03: content checks name a bad first-fight field or step', () => {

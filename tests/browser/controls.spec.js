@@ -316,7 +316,7 @@ test('a hint in battle never covers the joystick, ATTACK or the switch badge, at
       // Test setup: the hint shown as the game shows it (its moment is tests/tips.test.js's).
       await game(page, (CL, tip) => {
         const t = CL.content.get('tips', tip);
-        CL.ui.showTip({ ...t, text: CL.tips.textFor(t) });
+        CL.ui.showTip({ ...t, text: CL.tips.shortFor(t) });
       }, id);
       const card = await page.locator('#tipCard').boundingBox();
       for (const sel of ['#joystick', '#attackBtn', '#switchBtn']) {

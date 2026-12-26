@@ -95,6 +95,8 @@
  *   guide: { text, point }   a card naming the action, with a pulse on what to tap: a button ('#recruitA'),
  *                            a person ('@giver': the Talk to button, or the person in the streets) or a
  *                            map place ('@hideout'). Shown when the stage begins and after a refused action.
+ *                            P17-02: the card waits until the stage ends, or until Not now.
+ *   step: 'text'             P17-02: the stage's line in the list of first steps (the opening's quest).
  *   hold: { place, until?, text }   Leave (and the streets' gate) is refused there, with `text` and the
  *                            card again, until the condition `until` holds.
  *   mark: '@role' | id       the settlement, site or hideout is marked on the map, in the Journal and in
@@ -111,6 +113,8 @@
   const CL = root.Crownless;
 
   const EVENTS = ['battle', 'enter', 'recruit', 'trade', 'contract', 'talk', 'parley', 'hire', 'stores', 'venture'];
+  const GUIDE_LEVELS = ['full', 'story', 'off']; // P17-02: how much the guide says (the choice itself is P17-04)
+  const LESSONS = ['move', 'attack', 'block', 'order']; // js/tips.js STEPS
   const QUEST_STATUS = ['active', 'done', 'failed'];
   const MAX_FLAGS = 200;
   const MAX_NOTES = 20;
@@ -151,7 +155,7 @@
 
   /** A new campaign's story. P9-08: a sandbox world (no story) begins as the others are after theirs. */
   function blank(realm = null) {
-    return { flags: CL.world?.map().sandbox ? { ending: 'sandbox' } : {}, quests: {}, visits: {}, training: {}, cast: castFor(realm), words: blankWords(), remarks: { said: {}, by: {}, at: null } };
+    return { flags: CL.world?.map().sandbox ? { ending: 'sandbox' } : {}, quests: {}, visits: {}, training: {}, cast: castFor(realm), words: blankWords(), remarks: { said: {}, by: {}, at: null }, guide: { level: 'full', done: [] } };
   }
 
   const state = (c = camp()) => {
@@ -1037,6 +1041,24 @@
     return { quest: hit.id, title: format(quest(hit.id).title, c), text: format(g.text, c), point: g.point || null, due: hit.r.cue !== hit.r.stage };
   }
 
+  /** P17-02: the guide's own memory in the campaign: how much it says, and the lessons done in a fight. */
+  const guideState = (c = camp()) => (state(c).guide ||= { level: 'full', done: [] });
+  function lessonDone(c, id) {
+    if (!c || !LESSONS.includes(id)) return;
+    const { done } = guideState(c);
+    if (!done.includes(id)) done.push(id);
+  }
+
+  /** P17-02: the first steps while the opening's quest is on: { title, n, of, steps: [{ text, state: 'done' | 'now' | 'next' }] }, or null. */
+  function firstSteps(c = camp()) {
+    const hit = currentStages(c).find(({ id }) => quest(id).opening);
+    if (!hit) return null;
+    const all = quest(hit.id).stages.filter((st) => st.step);
+    const at = all.findIndex((st) => st.id === hit.r.stage);
+    if (at < 0) return null;
+    return { title: 'First steps', n: at + 1, of: all.length, steps: all.map((st, i) => ({ text: format(st.step, c), state: i < at ? 'done' : i === at ? 'now' : 'next' })) };
+  }
+
   /** The guide's card has been shown: not again until the next stage, or the next refusal. */
   function cueShown(c = camp()) {
     for (const { r, st } of currentStages(c)) if (st.guide) r.cue = r.stage;
@@ -1382,6 +1404,7 @@
       const ok = p == null || GUIDE_BUTTONS.includes(p) || (isRole(p) && (PEOPLE_ROLES.includes(roleOf(p)) || mapSpot(p)));
       if (!ok) err(`${where}: guide points at unknown ${p}`);
     }
+    if (st.step != null && (typeof st.step !== 'string' || !st.step)) err(`${where}: step needs text`);
     if (st.hold) {
       if (!placeKnown(st.hold.place, C)) err(`${where}: hold needs a known place, not ${st.hold.place}`);
       if (typeof st.hold.text !== 'string' || !st.hold.text) err(`${where}: hold needs text`);
@@ -1541,6 +1564,9 @@
       if (r.status === 'active' && r.strayed === true) s.story.quests[id].strayed = true; // P13-02: this stray was told
       if (r.status !== 'active') s.story.quests[id].endedDay = day(r.endedDay);
     }
+    // P17-02: the guide's memory.
+    if (GUIDE_LEVELS.includes(src.guide?.level)) s.story.guide.level = src.guide.level;
+    if (Array.isArray(src.guide?.done)) s.story.guide.done = LESSONS.filter((id) => src.guide.done.includes(id));
     CL.training?.sanitize(s, src.training);
     for (const [id, n] of Object.entries(src.visits || {})) {
       if (tree(id) && Number.isInteger(n) && n >= 0) s.story.visits[id] = Math.min(n, 99999);
@@ -1604,6 +1630,8 @@
     journal,
     currentQuest,
     guide,
+    firstSteps,
+    lessonDone,
     cueShown,
     remind,
     holdAt,

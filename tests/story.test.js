@@ -395,8 +395,11 @@ test('P13-01: a guide card shows when its stage begins and after a refused Leave
   assert.equal(c.world.location, 'oakford', 'still in the village');
   assert.ok(uiCalls.some(([k, t]) => k === 'message' && t === 'Not yet: Edda is waiting.'));
   assert.equal(CL.tips.showing()?.story, true, 'the refusal brings the card back at once');
-  assert.equal(S.guide(c).due, false);
+  // P17-02: it waits: a change of screen puts it away, not past; only Not now (or the stage's end) does.
+  CL.tips.putAway();
+  assert.equal(CL.tips.check('settlement')?.story, true, 'back on the screen, it is back');
   CL.tips.dismiss();
+  assert.equal(S.guide(c).due, false);
   // Elsewhere the hold does not apply; the next stage's guide is due again.
   assert.equal(S.holdAt(c, 'stonebridge'), null);
   S.setStage(c, 'gq', 'gather');
