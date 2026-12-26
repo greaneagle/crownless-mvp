@@ -1,3 +1,17 @@
+## v9.11.0 — A guide that never gets in the way (P17-02) · 2026-12-27
+
+### New
+- Help cards keep out of the way. A card stands beside the thing it talks about, with a small pointer, and never over a button, your goal or your company.
+- In a battle, help is one line, clear of every fighter. On a phone the button it names glows.
+- *First steps*: a short list of what to do first, ticked as you go. It is on the map, in towns and in the Journal, and folds to one line.
+### Changed
+- A step of the opening waits until you have done it. *Not now* passes it. If you leave the screen or close the game, it comes back.
+- The first fight no longer stops for its first prompt. Each new prompt slows the fight almost to a stop until you act, for six seconds at most.
+- Help says *click* with a mouse and *tap* with a finger, by what you used last.
+- A hint about something that has passed is dropped, not told late. No hint names a button that is not on the screen.
+### Under the hood
+- The guide's progress is saved with the campaign (`story.guide`).
+
 ## v9.10.3 — The first hour measured (P17-00) · 2026-12-26
 
 ### Under the hood

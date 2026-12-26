@@ -166,9 +166,9 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 |---|---|---|---|
 | P17-00 Measure the first hour | S–M | none | ✅ 9.10.3 |
 | P17-01 Broken words and wrong facts | M | none | Ready |
-| P17-02 A guide that never gets in the way | M | P17-00 | Ready |
+| P17-02 A guide that never gets in the way | M | P17-00 | ✅ 9.11.0 |
 | P17-03 The goal always in view | S–M | P17-00 | Ready |
-| P17-04 Three ways into the game | M | P17-02 | Ready after P17-02 |
+| P17-04 Three ways into the game | M | P17-02 | Ready |
 | P17-05 A village to begin in | M–L | P17-00 | Ready |
 | P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | Specified |
 | P17-07 Small fights that last | M | P17-00 | Ready (question 4 for the parry only) |
@@ -295,7 +295,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 ---
 
-### P17-02 · A guide that never gets in the way (M) — Needs P17-00
+### P17-02 · A guide that never gets in the way (M) — ✅ Done in 9.11.0
 
 **Problem.** The guide card has one fixed place on each screen (`style.css` 259–266). It covers *Recruit soldiers*, *Fight*, the goal on the map, and the fighters (PT-01, PT-04). It names Balanced, Simulate and Custom on a screen that has none of them. In battle only the first prompt pauses.
 
@@ -324,7 +324,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 **Brief.** `js/tips.js`, `CL.ui.showTip`, `hideTip`, `pointGuide`, `guideTarget`, the `#tipCard` styles, `js/journal.js` `glance`, and `js/render.js` for the marks. Extend the stage fields described at the head of `js/story.js`; do not make a second guide system. `tests/guide.test.js`, `tests/tips.test.js`.
 
-**Done (version at merge).** No card covers its target, the goal, the company, a control or a living fighter, in any kingdom, on either screen, also at Larger text.
+**Done (9.11.0).** No card covers its target, the goal, the company, a control or a living fighter, in any kingdom, on either screen, also at Larger text.
 - **Placement.** `placeTip` in `js/ui.js` collects what must stay clear and tries places near the target, in four widths, then as one line. `keepTipClear` looks again five times a second and moves the card only when something has come under it. If nothing fits, the card waits unseen.
 - **What is shown.** `CL.ui.canPoint` asks if the guide's point can be pressed now; `needs` in `data/help.js` does the same for hints.
 - **Waiting.** Leaving a screen puts a card away (`putAway`); only *Not now* passes it (`dismiss`). After 20 s it adds a line of help. A hint about a passing moment is dropped after 8 s.

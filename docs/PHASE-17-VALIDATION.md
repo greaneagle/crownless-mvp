@@ -36,6 +36,19 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **Seen, not proved as a fault:** in Vessaro on the phone (Traveller), the first tap on *Continue* at the victory screen did nothing, every time. The page got the whole tap, 0.35 s after a finger slid off the stick, but Chromium sent no click. The script then gives the click and says so. Worth a try on a real phone.
 - What it cannot say: the learner is a script that does what each prompt asks one second later. It never shows that a person understood. Words drawn on the canvas are not counted. The weak pilot runs in Node, not by real input.
 
+### What P17-02 changed
+
+- `node scripts/first-hour.js`: six kingdoms, Farmhand and Traveller, 1280×720 and 812×375, seed 1; then the same with `--text larger`. Windows 10, headless Chromium. About 80 seconds each. Digests `98ac22fe7b83` and `c6118ea46013`.
+- **Cards covering something they should not** (the target, the goal, a control, a living fighter): 9.10.2 6 of 6 kingdoms on both screens → **0 of 6 on both screens, at both text sizes**.
+- **Cards over a living fighter while time runs, phone:** 4 to 6 s → 0 s.
+- **Cards naming a control that is not there:** the *Prepare for battle* card in every start → none.
+- **The goal under a panel** (no card involved), phone: 2 of 6 (Hrothmark, Vessaro); at Larger text 3 of 6 (Saltreach too). Left to P17-03.
+- **At Larger text, phone, Hrothmark:** 22 of 24 starts reach the letter's town; these two stop on the map, because the town is off the screen and the script only zooms in to look for it. Plain `main` (28a609b) stops at the same place. Left to P17-03.
+- **Prompts still come before their moment** in nearly every fight, and the learner did all four lessons in 3 of 24. That is P17-07 and P17-08.
+- **The world map is unchanged:** `node scripts/p16-map-trace.js` gives the recorded 30 days exactly, in all three scenarios. The recording was not touched; the comparison now leaves out the new `story.guide`.
+- **Checks run:** `npm test` 1483 of 1483; lint without errors; the browser suite, all of it, but **not in one run**. The first run (8 workers) overloaded the computer and was stopped at 19.5 minutes, with 14 failures and 114 tests not started. The phone specs from `map` on were then run again (128 passed, 3 skipped), and the 13 failed tests alone on both screens (24 passed, 2 failed). The two are `gear.spec.js:106`, desktop and phone, known from Phase 16 (PHASE-16-VALIDATION): its expected text lacks "blows land".
+- **What it cannot say:** whether a person finds the slow moment helpful, or reads the line in time.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -52,7 +65,7 @@ One row for each person. No names. "Watched" or "by themselves".
 |---|---|---|---|---|
 | P17-00 | 9.10.3 | `npm test`, lint, two equal full runs | The "before" column; notes below | One phone tap without a click (below); the review's phone count matched in part |
 | P17-01 | | | | |
-| P17-02 | | | | |
+| P17-02 | 9.11.0 | `npm test`, lint, every browser spec (not in one run), map traces | Covering cards 6 of 6 → 0 of 6, both screens and text sizes; below | The goal under panels on the phone (P17-03); `gear.spec.js:106` known; the owner's phone play |
 | P17-03 | | | | |
 | P17-04 | | | | |
 | P17-05 | | | | |

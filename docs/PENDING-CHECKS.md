@@ -14,6 +14,8 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | Run | What to look for |
 |---|---|
 | **P17-00 (build 9.10.3 or later) · On a phone:** win the first fight with a thumb still moving on the stick, lift it, and tap *Continue* at once | The first tap works. If it needs a second one, `#primaryBtn` should act when the finger lifts, as the battle buttons do. |
+| **P17-02 (build 9.11.0 or later) ·** On a phone, start a new game and play to the first victory | You can always see and press what the card names. The battle's line can be read without losing sight of the fight. The slow moment feels like help, not like a fault |
+| **P17-02 (build 9.11.0 or later) ·** The same at Larger text | The card and the *First steps* line leave room for the map |
 | P17-06 · A new game, *Show me how to play*, up to the mill; any kingdom, then a second one | Could you say who is missing, where to go and who rules here? Which line did you skip? Did you ever look for a button? |
 | P17-08 · The drill and the first fight, on a PC and on a phone | Did each lesson wait for you? Did anything cover the fight? Too long, too short? Then lose it once on purpose. |
 | P17-16 (M11) · The whole first hour on a PC and on a phone; the three ways in; skip in the middle; then five newcomers, watched | The moments in the plan's P17-16; every "wait, what?" and where. |

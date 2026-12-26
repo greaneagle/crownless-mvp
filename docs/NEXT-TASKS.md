@@ -7438,9 +7438,9 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 |---|---|---|---|
 | P17-00 | S–M | none | ✅ 9.10.3 |
 | P17-01 | M | none | Ready |
-| P17-02 | M | P17-00 | Ready |
+| P17-02 | M | P17-00 | ✅ 9.11.0 |
 | P17-03 | S–M | P17-00 | Ready |
-| P17-04 | M | P17-02 | Ready after P17-02 |
+| P17-04 | M | P17-02 | Ready |
 | P17-05 | M–L | P17-00 | Ready |
 | P17-06 | L | P17-02 to P17-05 | Specified |
 | P17-07 | M | P17-00 | Ready (question 4 for the parry only) |
@@ -7482,7 +7482,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Fix "null", wrong plurals, cut names, wrong labels and faces, the tournament words at the mill, tolls from a band you hunt and scenes hidden behind windows; a browser test that reads every screen for them. **Done:** not started.
 
 ### P17-02 · A guide that never gets in the way (M)
-**Brief.** One card or one battle prompt at a time, placed clear of its target, the hero, foes and controls; each step waits until it is done, names only what is on screen, and has *Not now*; a checklist on the map and in the Journal. **Done:** built and tested on its branch, version at merge; see the plan's P17-02.
+**Brief.** One card or one battle prompt at a time, placed clear of its target, the hero, foes and controls; each step waits until it is done, names only what is on screen, and has *Not now*; a checklist on the map and in the Journal. **Done:** 9.11.0; see the plan's P17-02.
 
 ### P17-03 · The goal always in view (S–M)
 **Brief.** The map frames the company and the goal inside the area no panel covers, in all six kingdoms and at every size; arrows stay clear of panels; the player's own zoom is never changed. **Done:** not started.
