@@ -324,6 +324,15 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 **Brief.** `js/tips.js`, `CL.ui.showTip`, `hideTip`, `pointGuide`, `guideTarget`, the `#tipCard` styles, `js/journal.js` `glance`, and `js/render.js` for the marks. Extend the stage fields described at the head of `js/story.js`; do not make a second guide system. `tests/guide.test.js`, `tests/tips.test.js`.
 
+**Done (version at merge).** No card covers its target, the goal, the company, a control or a living fighter, in any kingdom, on either screen, also at Larger text.
+- **Placement.** `placeTip` in `js/ui.js` collects what must stay clear and tries places near the target, in four widths, then as one line. `keepTipClear` looks again five times a second and moves the card only when something has come under it. If nothing fits, the card waits unseen.
+- **What is shown.** `CL.ui.canPoint` asks if the guide's point can be pressed now; `needs` in `data/help.js` does the same for hints.
+- **Waiting.** Leaving a screen puts a card away (`putAway`); only *Not now* passes it (`dismiss`). After 20 s it adds a line of help. A hint about a passing moment is dropped after 8 s.
+- **The slow moment** is `CL.tips.pace`: 8% of normal speed, until the player acts or passes the prompt. The agent's addition: never more than 6 real seconds, so a fight cannot seem stuck.
+- **First steps.** A stage's `step` line gives its row. It starts folded on every screen.
+- **For P17-03.** On the phone the goal is under a panel in Hrothmark and Vessaro, and in Saltreach at Larger text, so no card points at it there. At Larger text the letter's town is off the screen in Hrothmark.
+- **For P17-04.** `story.guide.level` is saved and defaults to `full`; nothing reads it yet.
+
 ---
 
 ### P17-03 · The goal always in view (S–M) — Needs P17-00

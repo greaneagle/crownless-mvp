@@ -111,3 +111,99 @@ test('How to Play by stage: captain, vassal, lord, ruler, from what you are', ()
   c.rulers.valedorn = CL.realm.PLAYER;
   assert.equal(CL.tips.stage(c), 'ruler');
 });
+
+test('P17-02: one card at a time: the guide first, then the hint that waited longest; a moment gone by is dropped', () => {
+  const { CL } = loadGame();
+  const c = CL.campaign;
+  Object.assign(CL.ui, { showTip: () => {}, hideTip: null });
+  CL.settings.set('tips', true);
+  CL.tips.reset();
+  Object.assign(c, { food: 100 });
+  Object.assign(c.character, { skillPoints: 0, attributePoints: 0 });
+  // On the map: points show; a wound comes, then low food. The guide's step (food) goes before the wound.
+  CL.game.mode = 'map';
+  c.character.skillPoints = 1;
+  CL.tips.tick(10_000);
+  assert.equal(CL.tips.showing()?.id, 'points');
+  c.roster[0].woundedUntil = c.day + 9;
+  CL.tips.tick(12_000);
+  c.food = 0;
+  CL.tips.tick(14_000);
+  assert.equal(CL.tips.showing()?.id, 'points', 'one at a time');
+  CL.tips.dismiss();
+  CL.tips.tick(16_000);
+  assert.equal(CL.tips.showing()?.id, 'lowFood', 'the guide first');
+  CL.tips.dismiss();
+  CL.tips.tick(18_000);
+  assert.equal(CL.tips.showing()?.id, 'wounded', 'then who was waiting');
+  CL.tips.dismiss();
+  // In a battle: a miss while another line shows is told in time, or not at all.
+  const fight = () => CL.combat.startBattle({ id: 't', name: 'T', map: 'grass_field', waves: [{ looter: 2 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
+  fight();
+  CL.game.brokeGuard = true;
+  CL.tips.tick(30_000);
+  assert.equal(CL.tips.showing()?.id, 'shieldPressure');
+  CL.game.whiffed = true;
+  CL.tips.tick(32_000);
+  CL.tips.tick(32_000 + CL.tips.LATE + 1000);
+  CL.tips.dismiss();
+  CL.tips.tick(50_000);
+  assert.equal(CL.tips.showing(), null, 'dropped, not told late');
+  CL.game.whiffed = true;
+  CL.tips.tick(52_000);
+  assert.equal(CL.tips.showing()?.id, 'whiff', 'the next time it happens');
+});
+
+test('P17-02: a tip that names a control waits until it is on the screen; "tap" is "click" with a mouse', () => {
+  const { CL } = loadGame();
+  Object.assign(CL.ui, { showTip: () => {}, hideTip: null });
+  CL.settings.set('tips', true);
+  CL.tips.reset();
+  for (const id of ['prepare', 'speed', 'points']) assert.ok(CL.content.get('tips', id).needs?.length, id);
+  CL.ui.onScreen = () => false; // the first fight's preparation: Fight and Back alone
+  assert.equal(CL.tips.due('prepare'), null);
+  CL.ui.onScreen = (sel) => sel === '#prepPanel .prepPresets';
+  assert.equal(CL.tips.due('prepare')?.id, 'prepare');
+  CL.input = { lastUsed: () => 'mouse' };
+  assert.equal(CL.tips.say('Tap it: tap the taproom.'), 'Click it: click the taproom.');
+  CL.input = { lastUsed: () => 'touch' };
+  assert.equal(CL.tips.say('Tap it.'), 'Tap it.');
+  for (const t of Object.values(CL.content.table('tips'))) {
+    if (t.on !== 'battle') continue;
+    for (const s of [t.short, t.shortTouch, t.shortKeys].filter(Boolean)) assert.ok(s.split(/\s+/).length <= 15, `${t.id}: one line`);
+  }
+});
+
+test('P17-02: the first steps follow the opening’s stages, in every kingdom, and end with it; the guide’s memory survives a reload', () => {
+  for (const realm of ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'saltreach']) {
+    const { CL } = newCampaign(35, 'traveller', { realm, plain: false });
+    const c = CL.campaign;
+    const seen = [];
+    for (const st of ['q0_ask', 'q0_gather', 'q0_mill', 'q0_free']) {
+      if (st !== 'q0_ask') CL.story.setStage(c, 'q0', st);
+      const s = CL.story.firstSteps(c);
+      assert.equal(s.steps.filter((x) => x.state === 'now').length, 1);
+      assert.equal(s.steps.filter((x) => x.state === 'done').length, seen.length, `${realm} ${st}: ticked`);
+      seen.push(s.steps[s.n - 1].text);
+    }
+    assert.equal(new Set(seen).size, 4);
+    assert.ok(seen.every((x) => x && !/[{}]|undefined|null/.test(x)), `${realm}: ${seen.join(' | ')}`);
+    CL.story.finish(c, 'q0', 'done');
+    assert.equal(CL.story.firstSteps(c), null);
+  }
+  const { CL } = newCampaign(36, 'traveller', { realm: 'valedorn', plain: false });
+  const c = CL.campaign;
+  assert.deepEqual(JSON.parse(JSON.stringify(c.story.guide)), { level: 'full', done: [] });
+  CL.story.lessonDone(c, 'attack');
+  CL.story.lessonDone(c, 'dance');
+  CL.story.setStage(c, 'q0', 'q0_gather');
+  const s = {};
+  const saved = JSON.parse(JSON.stringify(c));
+  saved.story.guide.done.push('moon', 7);
+  s.startRealm = c.startRealm;
+  CL.story.sanitize(s, saved);
+  assert.deepEqual(JSON.parse(JSON.stringify(s.story.guide)), { level: 'full', done: ['attack'] });
+  assert.equal(s.story.quests.q0.cue, undefined, 'a card not yet passed comes back after a reload');
+  CL.story.sanitize(s, { ...saved, story: { ...saved.story, guide: 'junk' } });
+  assert.deepEqual(JSON.parse(JSON.stringify(s.story.guide)), { level: 'full', done: [] });
+});

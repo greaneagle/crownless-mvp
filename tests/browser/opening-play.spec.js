@@ -64,7 +64,7 @@ test('P13-T: a new game’s opening by real input: held in the village, a reload
   await expect(vol).toBeHidden();
   await press(page, page.locator('#primaryBtn', { hasText: 'Leave' }));
   await waitMode(page, 'map');
-  await expect(page.locator('#tipText')).toHaveText('Ride to the old mill: tap it on the map.');
+  await expect(page.locator('#tipText')).toHaveText(page.crownlessTouch ? 'Ride to the old mill: tap it on the map.' : 'Ride to the old mill: click it on the map.');
   await press(page, '#tipOk');
   const { mill, away } = await game(page, (CL) => {
     const h = CL.story.castOf(CL.campaign).hideout;

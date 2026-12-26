@@ -7482,7 +7482,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Fix "null", wrong plurals, cut names, wrong labels and faces, the tournament words at the mill, tolls from a band you hunt and scenes hidden behind windows; a browser test that reads every screen for them. **Done:** not started.
 
 ### P17-02 · A guide that never gets in the way (M)
-**Brief.** One card or one battle prompt at a time, placed clear of its target, the hero, foes and controls; each step waits until it is done, names only what is on screen, and has *Not now*; a checklist on the map and in the Journal. **Done:** not started.
+**Brief.** One card or one battle prompt at a time, placed clear of its target, the hero, foes and controls; each step waits until it is done, names only what is on screen, and has *Not now*; a checklist on the map and in the Journal. **Done:** built and tested on its branch, version at merge; see the plan's P17-02.
 
 ### P17-03 · The goal always in view (S–M)
 **Brief.** The map frames the company and the goal inside the area no panel covers, in all six kingdoms and at every size; arrows stay clear of panels; the player's own zoom is never changed. **Done:** not started.

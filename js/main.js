@@ -73,7 +73,7 @@
         P.frameStart(dt); // P16-00: Debug → Performance's scene, if one runs (the marks below cost nothing otherwise)
         const t0 = performance.now();
         P.begin('sim');
-        CL.combat.update(dt);
+        CL.combat.update(CL.tips.pace(dt)); // P17-02: a first lesson all but stops the fight until you act on it
         CL.world.update(dt);
         CL.mapView.update(dt); // the map camera follows the party (W-02)
         CL.debugTools.stressFrame(dt); // the Debug panel's map stress test, if running (W-07)

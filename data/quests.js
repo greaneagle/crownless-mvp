@@ -40,6 +40,7 @@
       stages: [
         {
           id: 'q0_ask',
+          step: 'Talk to {cast:giver}',
           journal: 'Speak to {cast:giver} in {cast:start}.',
           mark: '@start',
           guide: { text: '{Cast:giver} is asking for help. Talk to {cast:giver.him}.', point: '@giver' },
@@ -47,6 +48,7 @@
         },
         {
           id: 'q0_gather',
+          step: 'Gather a company of three',
           journal: 'Gather three for the company: {cast:witness.short} rides with you, and {cast:giver.short}’s purse pays for the rest.',
           guide: { text: 'Enlist men until there are three. {Cast:giver.short}’s purse pays their fee.', point: '#volunteersBtn' },
           hold: { place: '@start', until: { soldiers: 3 }, text: '“Not with so few,” says {cast:giver.short}. “Three at least, or they will cut you down.”' },
@@ -55,6 +57,7 @@
         },
         {
           id: 'q0_mill',
+          step: 'Ride to {cast:hideout} and beat the robbers',
           journal: 'Ride to {cast:hideout} and free {cast:driver}.',
           mark: '@hideout',
           guide: { text: 'Ride to {cast:hideout}: tap it on the map.', point: '@hideout' },
@@ -71,7 +74,7 @@
           },
           on: [{ event: 'battle', match: { win: true, tag: 'q0_robbers' }, do: [{ stage: 'q0_free' }, { note: 'The robbers at {cast:hideout} are broken.' }, { origin: 'hideout' }] }]
         },
-        { id: 'q0_free', journal: 'Free {cast:driver} and hear what {cast:driver.he} has to say.', scene: 'opening_driver' }
+        { id: 'q0_free', step: 'Hear {cast:driver.short} out', journal: 'Free {cast:driver} and hear what {cast:driver.he} has to say.', scene: 'opening_driver' }
       ],
       rewards: { renown: 3, xp: 30 }
     },

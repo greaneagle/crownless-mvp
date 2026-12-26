@@ -13,6 +13,13 @@
     setTimeout(() => root.removeEventListener('click', stop, { capture: true }), 400);
   }
 
+  /** P17-02: what the player used last, for "tap" or "click": 'touch', 'mouse' or 'keys' (null before any). */
+  let used = null;
+  function watchUsed() {
+    root.addEventListener('pointerdown', (e) => (used = e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse'), true);
+    root.addEventListener('keydown', () => (used = 'keys'), true);
+  }
+
   const PREVENT_DEFAULT = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   const KEY_ORDERS = {
     Digit1: ['infantry', null],
@@ -689,6 +696,7 @@
   function bind(canvas) {
     const $ = CL.ui.$;
     const g = CL.game;
+    watchUsed();
     bindButtons($);
     bindKeyboardAndMouse($, canvas);
     bindMapGestures(canvas);
@@ -735,5 +743,5 @@
     bindLifecycle();
   }
 
-  CL.input = { bind, releaseAll, releaseHeld, releaseAttack, SWIPE };
+  CL.input = { lastUsed: () => used, bind, releaseAll, releaseHeld, releaseAttack, SWIPE };
 })(typeof window !== 'undefined' ? window : globalThis);

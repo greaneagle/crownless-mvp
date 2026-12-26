@@ -141,6 +141,8 @@ declare global {
   }
 
   interface StoryState {
+    /** P17-02: how much the guide says (full, story or off), and the fight's lessons done. */
+    guide?: { level: string; done: string[] };
     flags: Record<string, boolean | string | number>;
     quests: Record<ContentId, QuestRecord>;
     visits: Record<string, number>;

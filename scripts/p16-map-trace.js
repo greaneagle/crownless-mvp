@@ -86,7 +86,8 @@ function trace(name, count = DAYS) {
       seen.chases += c.parties.filter((p) => p.chasing != null).length;
       h.update(`${met}|${rng.calls}|${JSON.stringify(c.parties)}\n`);
     }
-    h.update(JSON.stringify({ ...c, contentVersion: null })); // the build's own number is no part of the world
+    // The build's own number is no part of the world, nor is what the guide has taught (P17-02, saved since the recording).
+    h.update(JSON.stringify({ ...c, contentVersion: null, story: { ...c.story, guide: undefined } }));
     days.push(h.copy().digest('hex').slice(0, 16));
   }
   return { digest: h.digest('hex'), days, summary: { ...seen, days: Math.round(c.day - from), parties: c.parties.length, rngCalls: rng.calls } };

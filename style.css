@@ -256,14 +256,33 @@
 #stage:not([data-mode="map"]):not([data-mode="town"]):not([data-mode="battle"]) #settingsBtn{display:none}
 
 /* Gate E 5.4 tips and help */
-#tipCard{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:min(520px,56%);z-index:8;pointer-events:auto;background:#132333f5;border:2px solid #d4b784;border-radius:8px;box-shadow:0 8px 24px #000a;padding:calc(8px * var(--ui-scale)) calc(14px * var(--ui-scale));font-size:calc(clamp(12px,1.35vw,16px) * var(--ui-scale))}
+#tipCard{position:absolute;left:8px;top:8px;width:min(520px,56%);z-index:9;pointer-events:auto;background:#132333f5;border:2px solid #d4b784;border-radius:8px;box-shadow:0 8px 24px #000a;padding:calc(8px * var(--ui-scale)) calc(14px * var(--ui-scale));font-size:calc(clamp(12px,1.35vw,16px) * var(--ui-scale))}
 #tipCard b{color:#ecd6a4;font-size:1.1em}
 #tipCard p{margin:4px 0 2px;line-height:1.35}
 #tipCard .row{margin-top:4px;justify-content:flex-end}
 #tipCard button{min-height:calc(40px * var(--ui-grow));padding:calc(6px * var(--ui-scale)) calc(12px * var(--ui-scale))}
-#stage[data-mode="battle"] #tipCard{bottom:auto;top:21%} /* P11-09: just under the small map, clear of the joystick and ATTACK */
-/* Over a menu, the tip sits at the top so it never covers the menu's buttons. */
-#stage:not([data-mode="map"]):not([data-mode="town"]):not([data-mode="battle"]) #tipCard{bottom:auto;top:2%;z-index:9}
+/* P17-02: js/ui.js placeTip sets the card's place and width. One line: its words, then its buttons. */
+#tipCard.tipLine{display:flex;align-items:center;gap:8px;padding:calc(3px * var(--ui-scale)) calc(4px * var(--ui-scale)) calc(3px * var(--ui-scale)) calc(10px * var(--ui-scale))}
+#tipCard.tipLine.hidden{display:none}
+#tipCard.tipLine #tipTitle{display:none}
+#tipCard.tipLine p{margin:0;line-height:1.25}
+#tipCard.tipLine .row{margin:0;flex-wrap:nowrap}
+#tipCard.tipLine .row button{white-space:nowrap}
+#tipPoint{position:absolute;width:12px;height:12px;background:inherit;border:2px solid var(--gold);border-right:0;border-bottom:0;pointer-events:none}
+#tipPoint[data-side="top"]{left:var(--at);top:-8px;transform:translateX(-50%) rotate(45deg)}
+#tipPoint[data-side="bottom"]{left:var(--at);bottom:-8px;transform:translateX(-50%) rotate(225deg)}
+#tipPoint[data-side="left"]{top:var(--at);left:-8px;transform:translateY(-50%) rotate(-45deg)}
+#tipPoint[data-side="right"]{top:var(--at);right:-8px;transform:translateY(-50%) rotate(135deg)}
+.firstSteps summary{position:relative;cursor:pointer;color:var(--gold-hi);margin-top:3px}
+#hudSteps summary{min-height:0!important}
+#hudSteps summary::after{content:'';position:absolute;inset:0 0 -28px} /* a finger's height, without taking the room */
+#hudSteps details[open] summary::after{inset:-14px 0}
+.firstSteps ol,.firstStepsList{list-style:none;margin:2px 0;padding:0}
+.firstSteps li,.firstStepsList li{line-height:1.4}
+.firstSteps li.done,.firstStepsList li.done{opacity:.7}
+.firstSteps li.now,.firstStepsList li.now{color:var(--gold-hi)}
+#townSteps:empty{display:none}
+#townSteps{grid-column:1/-1;font-size:calc(clamp(11px,1.1vw,14px) * var(--ui-scale));margin-top:6px}
 #helpPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#132333f8;border:3px double #d4b784;z-index:23;box-shadow:0 0 0 100vmax #0009;padding:calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));font:calc(15px * var(--ui-scale)) Georgia;touch-action:auto}
 #helpPanel h2{margin:0 0 6px;font:bold calc(20px * var(--ui-scale)) Georgia;color:#ecd6a4}
 #closeHelp{float:right;min-height:calc(36px * var(--ui-grow));min-width:calc(40px * var(--ui-grow));padding:calc(2px * var(--ui-scale)) calc(8px * var(--ui-scale))}
@@ -887,10 +906,6 @@ button,
 }
 #hud:has(#campaignDock:not(.hidden)) #version { visibility: hidden; }
 #hud:has(#campaignDock:not(.hidden)) #mapZoom { bottom: calc(44px * var(--ui-grow) + 13px); }
-#stage[data-mode="map"]:has(#campaignDock:not(.hidden)) #tipCard {
-  bottom: calc(44px * var(--ui-grow) + 14px);
-  z-index: 9;
-}
 #hud:has(#campaignDock[data-battle="true"]:not(.hidden)) #touch { visibility: hidden; }
 
 #stage[data-mode="settlement"] #overlay > .modal {

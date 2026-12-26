@@ -6,6 +6,11 @@
  * and saving: the rescue teaches the town, hiring, the map, the encounter and the first battle. Each
  * shows once at its moment; one can be passed with Got it, or the whole guide with Skip the guide.
  * Everything deeper is a hint card only. One setting turns both off; "Show hints again" resets them.
+ * P17-02: one thing at a time, and never in the way. A story guide's card and a fight's step wait until
+ * the thing is done (a new stage; a blow landed); Not now passes them. The guide comes first, then the
+ * hints, the longest waiting first; a hint about a passing moment that waited too long is dropped. Nothing
+ * is shown whose control is not on the screen (CL.ui.canPoint, a tip's `needs`). In battle a tip is one
+ * line (`short`); where any of them goes is js/ui.js placeTip.
  * How to Play opens at your stage (`stage`: captain, vassal, lord or ruler).
  * Seen tips live in their own storage key, like the settings, never in the save. */
 (function (root) {
@@ -14,11 +19,14 @@
 
   const SEEN_KEY = 'crownless_tips_seen';
   const CHECK_EVERY = 1000; // ms between checks of the situation tips on the map
+  const LATE = 8000; // ms a hint about a passing moment may wait its turn
+  const HELP_AFTER = 20_000; // ms before a step still waiting adds its line of help
 
   const tips = () => Object.values(CL.content.table('tips'));
   let seen = null;
   let showing = null;
   let lastCheck = 0;
+  let waiting = new Map(); // P17-02: the hints due while another card shows: id → when each began to wait
 
   function loadSeen() {
     if (seen) return seen;
@@ -115,17 +123,34 @@
     riders: () => Boolean(CL.game.hero?.mounted || CL.game.enemies?.some((e) => e.alive && CL.units.mounted(e))),
   };
 
+  /** P17-02: hints about a passing moment, and how each is forgotten when it has waited too long. */
+  const MOMENTS = {
+    whiff: () => (CL.game.whiffed = false),
+    shieldPressure: () => (CL.game.brokeGuard = false),
+  };
+
+  /** Is the player on a touch screen? By the last thing used (js/input.js), else by the device. */
+  function touchy() {
+    const last = CL.input?.lastUsed?.();
+    if (last) return last === 'touch';
+    try {
+      return Boolean(root.matchMedia?.('(pointer: coarse)').matches);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Written for a finger ("tap it"): a mouse clicks. */
+  const say = (text) => (touchy() ? text : text.replace(/\btap\b/g, 'click').replace(/\bTap\b/g, 'Click'));
+
   /** The text for this device: touch phones get the touch wording, keyboards the key wording. */
   function textFor(t) {
     if (t.text) return t.text;
-    let touch = false;
-    try {
-      touch = Boolean(root.matchMedia?.('(pointer: coarse)').matches);
-    } catch {
-      touch = false;
-    }
-    return touch ? t.textTouch : t.textKeys;
+    return touchy() ? t.textTouch : t.textKeys;
   }
+
+  /** P17-02: a battle tip's one line. */
+  const shortFor = (t) => t.short || (touchy() ? t.shortTouch : t.shortKeys) || textFor(t);
 
   /** P10-07: the guide's steps, in order. */
   const guideSteps = () => tips().filter((t) => t.guide);
@@ -156,16 +181,30 @@
     return 'captain';
   }
 
-  /** The first unseen tip for this screen whose situation holds, or null. */
-  function due(mode) {
-    if (CL.settings?.get('tips') === false || !CL.campaign) return null;
+  /** Every unseen tip for this screen whose situation holds and whose controls are there, in the table's order. */
+  function allDue(mode) {
+    if (CL.settings?.get('tips') === false || !CL.campaign) return [];
     loadSeen();
-    for (const t of tips()) {
-      if (t.on !== mode || seen.has(t.id)) continue;
-      if (t.when && !WHEN[t.when]?.(CL.campaign)) continue;
-      return t;
+    return tips().filter((t) => t.on === mode && !seen.has(t.id) && (!t.when || WHEN[t.when]?.(CL.campaign))
+      && (!t.needs || !CL.ui.onScreen || t.needs.every(CL.ui.onScreen)));
+  }
+
+  /** The next tip for this screen, or null: a step of the guide first, then the hint that has waited longest. */
+  function due(mode) {
+    const list = allDue(mode);
+    const since = (t) => waiting.get(t.id) ?? Infinity;
+    return list.find((t) => t.guide) || list.reduce((a, t) => (a && since(a) <= since(t) ? a : t), null);
+  }
+
+  /** P17-02: who is waiting for the card to be free; a moment that has gone by is dropped, not told late. */
+  function queue(mode, now) {
+    const list = allDue(mode).filter((t) => t.id !== showing?.id);
+    waiting = new Map(list.map((t) => [t.id, waiting.get(t.id) ?? now]));
+    for (const [id, since] of waiting) {
+      if (!MOMENTS[id] || now - since <= LATE) continue;
+      MOMENTS[id]();
+      waiting.delete(id);
     }
-    return null;
   }
 
   // P13-01: a story stage's guide card, on the screens where what it points at can be tapped. It lives in
@@ -181,13 +220,26 @@
     return CL.story.spotOf(point, CL.campaign) ? ['map'] : ['settlement', 'town'];
   }
 
-  /** Show the story guide's card if it is due here. Returns it, or null. */
-  function guideCard(mode) {
+  /** P17-02: the story guide, if it can be shown here: its thing is on this screen, and you are not on your way to it (a refusal, `asked`, stops the ride). */
+  function guideHere(mode, asked = false) {
     if (!CL.campaign || !GUIDE_MODES.includes(mode)) return null;
     const g = CL.story?.guide(CL.campaign);
-    if (!g?.due || !guideScreens(g.point).includes(mode)) return null;
-    CL.story.cueShown(CL.campaign);
-    showing = { id: `guide:${g.quest}`, story: true, title: g.title, text: g.text };
+    if (!g?.due || !guideScreens(g.point).includes(mode) || (mode === 'map' && CL.game.travel && !asked)) return null;
+    return !CL.ui.canPoint || CL.ui.canPoint(g.point) ? g : null;
+  }
+
+  /** What a guide's card adds when its step has waited a while: how its thing is marked. */
+  function guideHelp(point) {
+    if (!point) return '';
+    if (point[0] !== '#' && CL.story.spotOf(point, CL.campaign)) return 'A gold ring marks it.';
+    return CL.game.mode === 'town' ? 'A gold ring marks who it is.' : 'The button has a gold edge.';
+  }
+
+  /** Show the story guide's card if it is due here; it waits for its stage to end, or for Not now. Returns it, or null. */
+  function guideCard(mode, asked = false) {
+    const g = guideHere(mode, asked);
+    if (!g) return null;
+    showing = { id: `guide:${g.quest}`, story: true, title: g.title, raw: g.text, text: say(g.text), help2: guideHelp(g.point) };
     CL.ui.showTip?.(showing);
     CL.diag.log('info', 'Guide card shown', { quest: g.quest });
     return showing;
@@ -196,61 +248,113 @@
   /** A refused action: the guide's card again, now, in place of any tip showing. */
   function cue() {
     if (showing && !showing.story) CL.ui.hideTip?.();
-    if (!showing) guideCard(CL.game.mode);
+    if (!showing) guideCard(CL.game.mode, true);
   }
 
   /*
-   * P13-03: the first fight's steps (a story band's `tutorial.steps`): short prompts, each shown once when
-   * it becomes useful, naming the key on a keyboard and the button on a phone. Only the first pauses the
-   * fight. 'order' is two prompts in the guide's voice: Hold, then (once given) Charge.
+   * P13-03: the first fight's steps (a story band's `tutorial.steps`): short prompts naming the key on a
+   * keyboard and the button on a phone. 'order' is two prompts in the guide's voice: Hold, then Charge.
+   * P17-02: each stays until it is done, leaves when its moment passes (and comes back with it), and the
+   * first time it shows the fight all but stops until you act on it (pace).
    */
   const STEP_TEXT = {
-    move: { textKeys: 'Walk toward them: W A S D or the arrow keys.', textTouch: 'Walk toward them with the stick on the left.' },
-    attack: { textKeys: 'One is in reach: strike with Space or the left mouse button.', textTouch: 'One is in reach: tap ATTACK to strike.' },
-    block: { textKeys: 'He winds up a blow: hold Shift or the right mouse button to block.', textTouch: 'He winds up a blow: hold BLOCK to raise your guard.' },
-    hold: { textKeys: 'Hold them together: press H.', textTouch: 'Hold them together: ORDERS, then Hold.' },
-    charge: { textKeys: 'Now send them in: press C.', textTouch: 'Now send them in: ORDERS, then Charge.' },
+    move: { textKeys: 'Walk toward them: W A S D or the arrow keys.', textTouch: 'Walk toward them with the stick on the left.', help2: 'Hold it until they are in reach.', control: '#joystick' },
+    attack: { textKeys: 'One is in reach: strike with Space or the left mouse button.', textTouch: 'One is in reach: tap ATTACK to strike.', help2: 'Face him, and stand close.', control: '#attackBtn' },
+    block: { textKeys: 'He winds up a blow: hold Shift or the right mouse button to block.', textTouch: 'He winds up a blow: hold BLOCK to raise your guard.', help2: 'Raise it before the blow lands.', control: '#blockBtn' },
+    hold: { textKeys: 'Hold them together: press H.', textTouch: 'Hold them together: ORDERS, then Hold.', help2: 'Your men stand where they are.', control: '#ordersBtn' },
+    charge: { textKeys: 'Now send them in: press C.', textTouch: 'Now send them in: ORDERS, then Charge.', help2: 'Your men go for the nearest foe.', control: '#ordersBtn' },
   };
   const STEPS = ['move', 'attack', 'block', 'order'];
   const STEP_NEAR = 150; // px: your men are with you
   const STEP_FRONT = 320; // px: the foe is in front of you
+  const STEP_WALKED = 12; // px walked: moving is done
+  const STEP_STAY = 1.5; // s a prompt stays at least, unless it is done or a blow is coming
+  const SLOW = 0.08; // the fight's pace while a new step waits for you…
+  const SLOW_FOR = 6; // …for so many real seconds at most
 
-  /** Which prompt is useful now, of those not yet shown. */
-  function stepDue(g, s) {
-    const h = g.hero;
-    if (!h?.alive) return null;
-    const foes = g.enemies.filter((e) => e.alive);
-    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const want = (k) => s.steps.includes(k);
-    if (want('move') && !s.shown.move) return 'move';
-    if (want('block') && !s.shown.block && foes.some((e) => e.target === h && CL.units.swingPhase(e) === 'windup' && d(e, h) < (e.reach || 40) + 30)) return 'block';
-    if (want('attack') && !s.shown.attack && foes.some((e) => d(e, h) <= (h.reach || 40) + 10)) return 'attack';
-    if (want('order')) {
-      if (!s.shown.hold && g.allies.some((a) => a.alive && d(a, h) < STEP_NEAR) && foes.some((e) => d(e, h) < STEP_FRONT)) return 'hold';
-      if (s.shown.hold && !s.shown.charge && s.gave === 'hold') return 'charge'; // once you have given Hold
-    }
-    return null;
+  /** Has the player done it? */
+  function stepDone(g, s, k) {
+    const mine = g.report?.hero || {};
+    if (k === 'move') return Math.hypot(g.hero.x - s.from.x, g.hero.y - s.from.y) >= STEP_WALKED;
+    if (k === 'attack') return mine.landed > 0;
+    if (k === 'block') return mine.blocks > 0;
+    if (k === 'hold') return Object.keys(s.given).length > 0; // any order is the lesson
+    return Boolean(s.given.charge || s.given.follow);
   }
 
-  /** From the battle's frame: show the next useful step of the first fight, if any. */
+  /** Is it useful now (what its words say is so)? */
+  function stepHolds(g, s, k) {
+    const h = g.hero;
+    const foes = g.enemies.filter((e) => e.alive);
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    if (k === 'move') return true;
+    if (k === 'block') return foes.some((e) => e.target === h && CL.units.swingPhase(e) === 'windup' && d(e, h) < (e.reach || 40) + 30);
+    if (k === 'attack') return foes.some((e) => d(e, h) <= (h.reach || 40) + 10);
+    if (k === 'hold') return g.allies.some((a) => a.alive && d(a, h) < STEP_NEAR) && foes.some((e) => d(e, h) < STEP_FRONT);
+    return Boolean(s.given.hold) && g.allies.some((a) => a.alive);
+  }
+
+  /** The step to ask for now: the first of these still to do whose moment it is. */
+  function stepDue(g, s) {
+    if (!g.hero?.alive) return null;
+    const want = (k) => s.steps.includes(k === 'hold' || k === 'charge' ? 'order' : k) && !s.done[k] && !s.passed[k];
+    const able = (k) => !touchy() || !CL.ui.onScreen || CL.ui.onScreen(STEP_TEXT[k].control);
+    return ['move', 'block', 'attack', 'hold', 'charge'].find((k) => want(k) && stepHolds(g, s, k) && able(k)) || null;
+  }
+
+  /** The card or prompt goes, its step or stage not passed. */
+  function clear() {
+    if (CL.ui.hideTip) CL.ui.hideTip();
+    if (showing) putAway();
+  }
+
+  /** From the battle's frame: what the first fight asks for now. Returns the step newly shown, or null. */
   function steps(g = CL.game) {
     const s = g.fightSteps;
     if (!s || g.mode !== 'battle') return null;
-    const k = stepDue(g, s);
-    if (!k) return null;
-    if (showing && !(showing.step && !showing.pause)) return null; // the paused first waits for Got it, as does any other card
-    if (showing) {
-      if (CL.ui.hideTip) CL.ui.hideTip(); // the next prompt replaces the last
-      else dismiss();
+    s.from ||= { x: g.hero.x, y: g.hero.y };
+    for (const k of Object.keys(STEP_TEXT)) {
+      if (s.done[k] || !stepDone(g, s, k)) continue;
+      s.done[k] = true;
+      CL.story.lessonDone?.(CL.campaign, k === 'hold' || k === 'charge' ? 'order' : k);
     }
+    const cur = showing?.step ? showing.key : null;
+    if (showing && !cur) return null; // another card
+    const k = stepDue(g, s);
+    if (k && k === cur) return null;
+    if (cur && !s.done[cur] && k !== 'block' && g.t - s.at < STEP_STAY) return null; // long enough to read
+    if (cur) clear();
+    if (!k) return null;
+    const first = !s.shown[k];
     s.shown[k] = true;
-    const pause = !s.paused; // only the first pauses the fight
-    s.paused = true;
-    showing = { id: `step:${k}`, step: true, pause, title: s.title, text: textFor(STEP_TEXT[k]) };
-    if (pause) CL.ui.setPaused?.(true, 'tip');
+    s.at = g.t;
+    s.slow = first ? { key: k, left: SLOW_FOR, swings: g.report?.hero.swings || 0, orders: Object.keys(s.given).length, x: g.hero.x, y: g.hero.y } : null;
+    const t = STEP_TEXT[k];
+    showing = { id: `step:${k}`, step: true, key: k, title: s.title, tip: t, text: textFor(t), help2: t.help2, control: t.control };
     CL.ui.showTip?.(showing);
-    CL.diag.log('info', 'Fight step shown', { step: k });
+    if (first) CL.diag.log('info', 'Fight step shown', { step: k });
     return k;
+  }
+
+  /** Has the player begun what the new step asks for? */
+  function acted(g, s, k) {
+    if (k === 'move') return Math.hypot(g.hero.x - s.x, g.hero.y - s.y) > 1;
+    if (k === 'attack') return (g.report?.hero.swings || 0) > s.swings;
+    if (k === 'block') return Boolean(g.hero.guard);
+    return Object.keys(g.fightSteps.given).length > s.orders;
+  }
+
+  /**
+   * P17-02: the time a battle's frame should run for: nearly none while a step shown for the first time
+   * waits for the player to act on it or tap it away, and never for more than SLOW_FOR real seconds.
+   */
+  function pace(dt, g = CL.game) {
+    const s = g.fightSteps?.slow;
+    if (!s || g.mode !== 'battle' || g.paused) return dt;
+    s.left -= dt;
+    if (s.left > 0 && showing?.key === s.key && g.hero?.alive && !acted(g, s, s.key)) return dt * SLOW;
+    g.fightSteps.slow = null;
+    return dt;
   }
 
   /** Show a due tip for this screen, if any and none is showing. Returns the tip shown. */
@@ -262,23 +366,48 @@
     const t = due(mode);
     if (!t) return null;
     showing = t;
+    waiting.delete(t.id);
     markSeen(t.id);
     if (t.pause && mode === 'battle') CL.ui.setPaused?.(true, 'tip');
-    CL.ui.showTip?.({ ...t, text: textFor(t), step: step(t) });
+    CL.ui.showTip?.({ ...t, text: mode === 'battle' ? shortFor(t) : textFor(t), step: null });
     CL.diag.log('info', 'Tip shown', { tip: t.id });
     return t;
   }
 
-  /** The card was closed ("Got it", or the screen moved on). */
-  function dismiss() {
+  /** The card is off the screen, for now: the screen moved on, or its thing went. A guide's step still waits. */
+  function putAway() {
     const t = showing;
     showing = null;
     if (t?.pause && CL.game.mode === 'battle') CL.ui.setPaused?.(false, 'tip');
     return t;
   }
 
+  /** The player closed it: Got it, or Not now, which passes a guide's step until it is asked for again. */
+  function dismiss() {
+    if (showing?.story) CL.story.cueShown(CL.campaign);
+    if (showing?.step && CL.game.fightSteps) CL.game.fightSteps.passed[showing.key] = true;
+    return putAway();
+  }
+
+  /** P17-02: a card that waits: gone when its thing is done or gone, in the words of what is in hand, with help after a while. */
+  function tend(now) {
+    const t = showing;
+    if (!t || !(t.story || t.step)) return;
+    if (t.story) {
+      const g = guideHere(CL.game.mode);
+      if (!g || g.text !== t.raw) return clear();
+    }
+    t.since ??= now;
+    const text = t.story ? say(t.raw) : textFor(t.tip);
+    const late = Boolean(t.help2) && now - t.since > HELP_AFTER;
+    if (text === t.text && late === Boolean(t.late)) return;
+    Object.assign(t, { text, late });
+    CL.ui.showTip?.(t);
+  }
+
   /** From the main loop: situation tips (low food, points, wounded) are checked once a second. */
   function tick(now) {
+    CL.ui.keepTipClear?.(now); // P17-02: the card out of the way of what has moved
     if (now - lastCheck < CHECK_EVERY) return;
     lastCheck = now;
     // P13-04: a stage's scene (the freed driver) opens on the map, again after a reload, until it is answered.
@@ -287,8 +416,11 @@
       if (showing) CL.ui.hideTip?.();
       return CL.ui.talkTo?.(sc);
     }
+    tend(now);
+    queue(CL.game.mode, now);
     if (['map', 'town', 'settlement', 'battle'].includes(CL.game.mode)) check();
     CL.ui.pointGuide?.(); // P13-01: the guide's pulse follows its stage
+    CL.ui.renderSteps?.(); // P17-02: the first steps, ticked
   }
 
   /** Content checks (from content.validate). */
@@ -297,6 +429,8 @@
       if (!t.title || !(t.text || (t.textTouch && t.textKeys))) err(`tip ${t.id}: needs a title and text (or textTouch and textKeys)`);
       if (!C.help_topics?.[t.help]) err(`tip ${t.id}: unknown help topic ${t.help}`);
       if (t.when && !WHEN[t.when]) err(`tip ${t.id}: unknown situation ${t.when}`);
+      if (t.on === 'battle' && !(t.short || (t.shortTouch && t.shortKeys))) err(`tip ${t.id}: a battle's tip needs a line (short, or shortTouch and shortKeys)`);
+      if (t.needs && !(Array.isArray(t.needs) && t.needs.every((x) => typeof x === 'string'))) err(`tip ${t.id}: needs is a list of controls`);
     }
     // P13-03: a story band's first fight names known steps and a battle map.
     for (const [id, q] of Object.entries(C.quests || {})) {
@@ -318,5 +452,5 @@
     }
   }
 
-  CL.tips = { SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, steps, check, cue, dismiss, tick, reset, due, textFor, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
+  CL.tips = { SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

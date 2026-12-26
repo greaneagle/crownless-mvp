@@ -5,7 +5,7 @@
 // nearest foe, and every overlap between them. It only reads the game; it changes nothing in it.
 //
 //   node scripts/first-hour.js [--realms valedorn,...] [--origins farmhand,traveller] [--screens desktop,phone]
-//        [--seed 1] [--jobs 6] [--fights 100] [--out <folder>] [--no-shots] [--draw-all] [--json]
+//        [--text normal|small|large|larger] [--seed 1] [--jobs 6] [--fights 100] [--out <folder>] [--no-shots] [--draw-all] [--json]
 //
 // Time is the page's own clock, held still and moved on by the script, so frames are always 16 ms apart
 // however busy the machine is: the same seed gives the same numbers (the digest on the last line).
@@ -228,7 +228,7 @@ function pageProbe({ CLEAR, drawAll }) {
       if (!p) return null;
       if (p[0] === '#') {
         // On the way to it, the button that leads there (the one that pulses, or Recruit in More in town).
-        const way = [$(p), $('[data-town-open="recruit"]'), $('#townPriority button')].find(seen);
+        const way = [$(p), $('[data-town-panel="more"] [data-town-open="recruit"]'), $('#townPriority button')].find(seen);
         return { what: way ? nameOf(way) : p, el: way || $(p) };
       }
       if (CL.story.spotOf(p, CL.campaign)) return { what: 'goal' };
@@ -305,7 +305,7 @@ function pageProbe({ CLEAR, drawAll }) {
   CL.combat.update = (dt) => {
     const g = CL.game;
     if (g.mode === 'battle' && fight?.of !== g.report) {
-      fight = { of: g.report, x: g.hero.x, y: g.hero.y, hp: g.hero.hp, taken: 0, shown: {}, moment: {}, orders: [], was: { ...g.orders }, last: g.t, covered: { hero: 0, foe: 0, either: 0 }, card: 0 };
+      fight = { of: g.report, x: g.hero.x, y: g.hero.y, hp: g.hero.hp, taken: 0, shown: {}, told: {}, moment: {}, orders: [], was: { ...g.orders }, last: g.t, covered: { hero: 0, foe: 0, either: 0 }, card: 0 };
     }
     update(dt);
     if (!fight || fight.done) return;
@@ -316,7 +316,10 @@ function pageProbe({ CLEAR, drawAll }) {
     if (h.hp < fight.hp) fight.taken++;
     if (h.hp < fight.hp || g.report.hero.blocks) at('block'); // the first blow that reaches the hero
     fight.hp = h.hp;
-    for (const k of Object.keys(g.fightSteps?.shown || {})) fight.shown[k] ??= g.t;
+    for (const k of Object.keys(g.fightSteps?.shown || {})) {
+      fight.shown[k] ??= g.t;
+      fight.told[k] ??= window.__clock.at().now / 1000; // the player's own seconds: P17-02 slows the fight for a new prompt
+    }
     for (const [grp, o] of Object.entries(g.orders)) if (o !== fight.was[grp]) fight.orders.push({ t: g.t, group: grp, order: o });
     fight.was = { ...g.orders };
     // A card over a living fighter while time runs.
@@ -369,7 +372,7 @@ function pageProbe({ CLEAR, drawAll }) {
       const h = g.hero;
       const f = nearestFoe();
       const wind = g.enemies.some((e) => e.alive && e.target === h && ['windup', 'active'].includes(CL.units.swingPhase(e)) && Math.hypot(e.x - h.x, e.y - h.y) < (e.reach || 40) + 30);
-      return { mode: g.mode, t: g.t, paused: g.paused, card: Boolean(card()), alive: h.alive, dx: f ? f.x - h.x : 0, dy: f ? f.y - h.y : 0, reach: h.reach || 40, wind, shown: { ...(fight?.shown || {}) } };
+      return { mode: g.mode, t: window.__clock.at().now / 1000, paused: g.paused, card: Boolean(card()), alive: h.alive, dx: f ? f.x - h.x : 0, dy: f ? f.y - h.y : 0, reach: h.reach || 40, wind, shown: { ...(fight?.told || {}) } };
     },
   };
 }
@@ -553,7 +556,7 @@ async function fightAsLearner(p) {
       continue;
     }
     for (const k of Object.keys(s.shown)) {
-      if (k === 'move' || shot[k]) continue;
+      if (shot[k]) continue;
       shot[k] = true;
       await p.see(`fight: ${k}`);
     }
@@ -581,7 +584,7 @@ async function fightAsLearner(p) {
 }
 
 /** From the main menu to the town the letter is for. */
-async function playOne(browser, { realm, origin, screen, seed, out, shots, drawAll }) {
+async function playOne(browser, { realm, origin, screen, seed, text, out, shots, drawAll }) {
   const id = `${realm}-${origin}-${screen}`;
   const folder = shots ? path.join(out, id) : null;
   if (folder) {
@@ -595,7 +598,7 @@ async function playOne(browser, { realm, origin, screen, seed, out, shots, drawA
   const row = { realm, origin, screen, seed, taps: {}, reached: 'menu' };
   const p = new Player(page, Boolean(SCREENS[screen].hasTouch), folder);
   try {
-    await page.addInitScript(pagePrepare, { seed: seed * 7919 + REALMS.indexOf(realm) * 101 + ALL_ORIGINS.indexOf(origin), settings: SETTINGS, start: START.getTime() });
+    await page.addInitScript(pagePrepare, { seed: seed * 7919 + REALMS.indexOf(realm) * 101 + ALL_ORIGINS.indexOf(origin), settings: { ...SETTINGS, textSize: text }, start: START.getTime() });
     await page.goto(`http://127.0.0.1:${PORT}/index.html`);
     await page.evaluate(() => document.fonts.ready.then(() => undefined)); // goto has waited for the scripts
     await page.evaluate(pageProbe, { CLEAR, drawAll });
@@ -868,13 +871,14 @@ function summary(rows, weak) {
   for (const screen of Object.keys(SCREENS)) {
     if (!rows.some((r) => r.screen === screen)) continue;
     const goal = (r, name) => beat(r, name)?.goal;
+    const bare = (r) => goal(r, 'map, first card closed') || goal(r, 'map opens'); // no card came: the map as it opened
     out[`${screen}: starts with a card covering something it should not`] = count(screen, (r) => covering(r).length > 0 || r.fight?.cardOver.either > 0);
     out[`${screen}: … its own target`] = count(screen, (r) => r.beats.some((b) => b.covers.some((c) => c.startsWith('target'))));
     out[`${screen}: … a living fighter while time runs`] = count(screen, (r) => r.fight?.cardOver.either > 0);
     out[`${screen}: goal covered as the map opens, card or panel`] = count(screen, (r) => goal(r, 'map opens') && (goal(r, 'map opens').underCard || !goal(r, 'map opens').tappable));
     out[`${screen}: … or by the next card, before it is tapped`] = count(screen, (r) => ['map opens', 'map, first card closed'].some((b) => goal(r, b) && !goal(r, b).tappable));
-    out[`${screen}: goal under a panel, whatever the cards`] = count(screen, (r) => goal(r, 'map, first card closed')?.under.length);
-    out[`${screen}: goal ${CLEAR} px clear of every panel, whatever the cards`] = count(screen, (r) => goal(r, 'map, first card closed')?.clear);
+    out[`${screen}: goal under a panel, whatever the cards`] = count(screen, (r) => bare(r)?.under.length);
+    out[`${screen}: goal ${CLEAR} px clear of every panel, whatever the cards`] = count(screen, (r) => bare(r)?.clear);
     out[`${screen}: the town of the letter covered, card or panel`] = count(screen, (r) => goal(r, 'map with the letter') && !goal(r, 'map with the letter').tappable);
   }
   const missing = [...new Set(all.filter((b) => b.missing.length).map((b) => `${b.card.title}: ${b.missing.join(', ')}`))];
@@ -892,11 +896,11 @@ function summary(rows, weak) {
   return out;
 }
 
-async function run({ realms = REALMS, origins = ['farmhand', 'traveller'], screens = Object.keys(SCREENS), seed = 1, jobs = Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2))), fights = 100, out = path.join(ROOT, 'test-results', 'first-hour'), shots = true, drawAll = false } = {}) {
+async function run({ realms = REALMS, origins = ['farmhand', 'traveller'], screens = Object.keys(SCREENS), seed = 1, text = 'normal', jobs = Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2))), fights = 100, out = path.join(ROOT, 'test-results', 'first-hour'), shots = true, drawAll = false } = {}) {
   const { chromium } = require('@playwright/test');
   fs.mkdirSync(out, { recursive: true });
   const list = [];
-  for (const screen of screens) for (const realm of realms) for (const origin of origins) list.push({ realm, origin, screen, seed, out, shots, drawAll });
+  for (const screen of screens) for (const realm of realms) for (const origin of origins) list.push({ realm, origin, screen, seed, text, out, shots, drawAll });
   const rows = new Array(list.length);
   const server = spawn(process.execPath, [path.join(ROOT, 'scripts/static-server.js'), String(PORT)], { stdio: 'ignore' });
   let gone = false;
@@ -946,7 +950,7 @@ if (require.main === module && process.argv[2] === '--weak') {
   const began = Date.now();
   run({
     realms: list('--realms', REALMS), origins: list('--origins', ALL_ORIGINS), screens: list('--screens', Object.keys(SCREENS)),
-    seed: num('--seed'), jobs: num('--jobs'), fights: num('--fights'), out: opt('--out'), shots: !args.includes('--no-shots'), drawAll: args.includes('--draw-all'),
+    text: list('--text', ['small', 'normal', 'large', 'larger'])?.[0], seed: num('--seed'), jobs: num('--jobs'), fights: num('--fights'), out: opt('--out'), shots: !args.includes('--no-shots'), drawAll: args.includes('--draw-all'),
   }).then((r) => {
     if (args.includes('--json')) console.log(JSON.stringify(r, null, 2));
     else {
