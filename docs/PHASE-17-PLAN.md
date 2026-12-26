@@ -246,6 +246,13 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 **Brief.** Start from `scripts/opening-baseline.js`, `tests/browser/helpers.js` and `opening-play.spec.js`. Under 10 minutes for the whole run; if longer, split by kingdom. Run `npm test` and lint.
 
+**Done (branch `claude/p17-00-first-hour`).** `node scripts/first-hour.js` plays 24 starts from the main menu to the letter's town and prints the table, the overlaps and the summary, in one to two minutes. All 24 arrive.
+- **How it repeats.** The page's clock is held and moved on by the script, 16 ms a frame. The fight's dice are seeded, and drawing has its own. Sound is off, because it keeps the sound card's time.
+- **Options.** `--realms`, `--origins`, `--screens`, `--seed`, `--jobs`, `--no-shots`, `--json`. Everything goes to `test-results/first-hour` (ignored by git).
+- **Against the review.** Desktop is the same: the goal is covered in Vessaro and Saltreach. On the phone it is covered in 3 of 6 as the map opens, and in 6 of 6 once the next card, *Points to spend*, has come. The review said 6 of 6 with the first card. Its targets were the letter's towns; the script reads the hideout the card names.
+- **For P17-02.** The card covers what it names in the village, in *More in town*, at the volunteers and before the fight, in 6 of 6 on both screens. On the phone the battle's prompts cover the hero and a foe for 4 to 6 s, which is the whole fight.
+- **For P17-07.** Contact is 2.4 to 6.1 s. The learner blocked a blow in 1 fight of 24.
+
 ---
 
 ### P17-01 · Broken words and wrong facts (M) — Needs none
