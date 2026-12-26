@@ -164,14 +164,14 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 | Task | Size | Needs | Ready? |
 |---|---|---|---|
-| P17-00 Measure the first hour | S–M | none | Ready |
+| P17-00 Measure the first hour | S–M | none | ✅ 9.10.3 |
 | P17-01 Broken words and wrong facts | M | none | Ready |
-| P17-02 A guide that never gets in the way | M | P17-00 | Ready after P17-00 |
-| P17-03 The goal always in view | S–M | P17-00 | Ready after P17-00 |
+| P17-02 A guide that never gets in the way | M | P17-00 | Ready |
+| P17-03 The goal always in view | S–M | P17-00 | Ready |
 | P17-04 Three ways into the game | M | P17-02 | Ready after P17-02 |
-| P17-05 A village to begin in | M–L | P17-00 | Ready after P17-00 |
+| P17-05 A village to begin in | M–L | P17-00 | Ready |
 | P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | Specified |
-| P17-07 Small fights that last | M | P17-00 | Ready after P17-00 (question 4 for the parry only) |
+| P17-07 Small fights that last | M | P17-00 | Ready (question 4 for the parry only) |
 | P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | Specified |
 | P17-09 The first day in town | L | P17-06, P17-13 | Specified |
 | P17-10 The first week | L | P17-08, P17-09, P17-12 | Specified |
@@ -225,7 +225,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 ## 6. Part A — The first hour
 
-### P17-00 · Measure the first hour (S–M) — Needs none
+### P17-00 · Measure the first hour (S–M) — ✅ Done in 9.10.3
 
 **Problem.** The review timed two starts by hand. To know that the first hour got better, every kingdom has to be measured the same way before and after.
 
@@ -246,7 +246,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 **Brief.** Start from `scripts/opening-baseline.js`, `tests/browser/helpers.js` and `opening-play.spec.js`. Under 10 minutes for the whole run; if longer, split by kingdom. Run `npm test` and lint.
 
-**Done (branch `claude/p17-00-first-hour`).** `node scripts/first-hour.js` plays 24 starts from the main menu to the letter's town and prints the table, the overlaps and the summary, in one to two minutes. All 24 arrive.
+**Done (9.10.3).** `node scripts/first-hour.js` plays 24 starts from the main menu to the letter's town and prints the table, the overlaps and the summary, in one to two minutes. All 24 arrive.
 - **How it repeats.** The page's clock is held and moved on by the script, 16 ms a frame. The fight's dice are seeded, and drawing has its own. Sound is off, because it keeps the sound card's time.
 - **Options.** `--realms`, `--origins`, `--screens`, `--seed`, `--jobs`, `--no-shots`, `--json`. Everything goes to `test-results/first-hour` (ignored by git).
 - **Against the review.** Desktop is the same: the goal is covered in Vessaro and Saltreach. On the phone it is covered in 3 of 6 as the map opens, and in 6 of 6 once the next card, *Points to spend*, has come. The review said 6 of 6 with the first card. Its targets were the letter's towns; the script reads the hideout the card names.

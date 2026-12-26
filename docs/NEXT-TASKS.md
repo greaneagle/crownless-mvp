@@ -7430,20 +7430,20 @@ The owner selected five FPS improvements (D-P16 in NEXT-PLAN §8), then the same
 
 ---
 
-## Phase 17 — The first hour (planned 2026-12-25; not started)
+## Phase 17 — The first hour (planned 2026-12-25; under way)
 
 The owner asked for a better first hour after the playtest review ([PLAYTEST-REVIEW-2026-12-25.md](PLAYTEST-REVIEW-2026-12-25.md)): a first quest that is more intuitive, guides the player into the game and the world, and can be skipped (D-P17b), with a task for every other issue except the game's name (D-P17a). The canonical detailed specifications, with Problem, Outcome, Build, Save, Edges, Tests and acceptance, Out and Brief, are in [PHASE-17-PLAN.md](PHASE-17-PLAN.md) §6 to §10; the new first hour beat by beat is its §4, the targets its §3, the owner's open questions its §2.2. Do not implement from these summaries alone. Results are folded into [PHASE-17-VALIDATION.md](PHASE-17-VALIDATION.md) on merge.
 
 | Task | Size | Needs | Ready? |
 |---|---|---|---|
-| P17-00 | S–M | none | Ready |
+| P17-00 | S–M | none | ✅ 9.10.3 |
 | P17-01 | M | none | Ready |
-| P17-02 | M | P17-00 | Ready after P17-00 |
-| P17-03 | S–M | P17-00 | Ready after P17-00 |
+| P17-02 | M | P17-00 | Ready |
+| P17-03 | S–M | P17-00 | Ready |
 | P17-04 | M | P17-02 | Ready after P17-02 |
-| P17-05 | M–L | P17-00 | Ready after P17-00 |
+| P17-05 | M–L | P17-00 | Ready |
 | P17-06 | L | P17-02 to P17-05 | Specified |
-| P17-07 | M | P17-00 | Ready after P17-00 (question 4 for the parry only) |
+| P17-07 | M | P17-00 | Ready (question 4 for the parry only) |
 | P17-08 | L | P17-02, P17-05, P17-06, P17-07 | Specified |
 | P17-09 | L | P17-06, P17-13 | Specified |
 | P17-10 | L | P17-08, P17-09, P17-12 | Specified |
@@ -7476,7 +7476,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-T | M–L | all accepted tasks | Owner gate |
 
 ### P17-00 · Measure the first hour (S–M)
-**Brief.** A script plays the opening in all six kingdoms at desktop and phone size and records every card, overlap, tap, word and second of the first fight. No change to the game. **Done:** built on `claude/p17-00-first-hour`; see the plan's P17-00.
+**Brief.** A script plays the opening in all six kingdoms at desktop and phone size and records every card, overlap, tap, word and second of the first fight. No change to the game. **Done:** 9.10.3; see the plan's P17-00.
 
 ### P17-01 · Broken words and wrong facts (M)
 **Brief.** Fix "null", wrong plurals, cut names, wrong labels and faces, the tournament words at the mill, tolls from a band you hunt and scenes hidden behind windows; a browser test that reads every screen for them. **Done:** not started.

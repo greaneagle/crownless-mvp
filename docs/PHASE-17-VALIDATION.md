@@ -22,6 +22,20 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 | Defeats by day 3 and day 7, careful pilot | recorded only | 23% and 50% of 150 starts | | |
 | Defeats by day 3 and day 7, casual pilot | recorded only | 71% and 90% of 150 starts | | |
 
+### How the "before" column was measured (P17-00)
+
+- Game 9.10.2 (`main` 00a2ed3), Windows 10, headless Chromium. `node scripts/first-hour.js`: six kingdoms, Farmhand and Traveller, 1280×720 and 812×375, seed 1, and 100 weak-pilot fights. One to two minutes.
+- **Repeat:** two complete runs at the same time, each with four browsers, gave the same digest, `51ebb78cc13a`. An early version differed in one fight of 24 beside a heavy job; game time now waits until the page has the touch.
+- **Against the review, desktop:** the same. The goal is covered as the map opens in 2 of 6, Vessaro and Saltreach.
+- **Against the review, phone:** partly the same. The review says the first card covers the target in 6 of 6. Here the goal cannot be tapped as the map opens in 3 of 6: Hrothmark (under the status text), Vessaro (under the bottom buttons), Saltreach (under the card). In Valedorn and Ostrand the card touches the goal's ring but not its middle. The next card, *Points to spend*, then covers the goal in Valedorn, Aurelian, Ostrand and Saltreach, so it is 6 of 6 before the first tap. The review names the letter's towns (Hrothgard, Vessara, Calder) as the target; this script reads the hideout, which is what the first card names. That may be the difference; it was not proved.
+- **Panels alone:** as the review, Hrothmark's goal is under the status text and Vessaro's under the bottom buttons; Saltreach's touches them.
+- **Fight:** walk 1.5 to 1.9 s, contact 2.4 to 6.1 s. Every prompt except *block* came before its moment in 24 of 24; *block* was shown in 20, before the first blow reached the hero in 16. The learner won 24 of 24.
+- **Taps** to the map 6 to 12, the fight 10 to 22, the town 14 to 32.
+- **Early defeats:** `node scripts/early-game.js 7 5 --summary --jobs=6`, 150 starts a pilot: a fight lost by day 3 and day 7, careful 22.7% and 50%, casual 70.7% and 90%. The review's numbers exactly.
+- Checks run: `npm test` 1478 of 1478; `npm run lint` clean of errors; `node --test tests/first-hour.test.js` again after the last script edit. No browser spec was run: no game file changed.
+- **Seen, not proved as a fault:** in Vessaro on the phone (Traveller), the first tap on *Continue* at the victory screen did nothing, every time. The page got the whole tap, 0.35 s after a finger slid off the stick, but Chromium sent no click. The script then gives the click and says so. Worth a try on a real phone.
+- What it cannot say: the learner is a script that does what each prompt asks one second later. It never shows that a person understood. Words drawn on the canvas are not counted. The weak pilot runs in Node, not by real input.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -36,7 +50,7 @@ One row for each person. No names. "Watched" or "by themselves".
 
 | Task | Version | Checks run | Measured | Open or deferred |
 |---|---|---|---|---|
-| P17-00 | | | | |
+| P17-00 | 9.10.3 | `npm test`, lint, two equal full runs | The "before" column; notes below | One phone tap without a click (below); the review's phone count matched in part |
 | P17-01 | | | | |
 | P17-02 | | | | |
 | P17-03 | | | | |

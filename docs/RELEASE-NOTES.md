@@ -1,3 +1,8 @@
+## v9.10.3 — The first hour measured (P17-00) · 2026-12-26
+
+### Under the hood
+- A script plays the opening in all six kingdoms, on a desktop and a phone screen, and measures it: `node scripts/first-hour.js`. The game itself is unchanged.
+
 ## v9.10.2 — Lances and spears drawn whole (FIX-RIDER-BOX) · 2026-12-25
 
 ### Changed
