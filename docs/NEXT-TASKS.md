@@ -7476,7 +7476,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-T | M–L | all accepted tasks | Owner gate |
 
 ### P17-00 · Measure the first hour (S–M)
-**Brief.** A script plays the opening in all six kingdoms at desktop and phone size and records every card, overlap, tap, word and second of the first fight. No change to the game. **Done:** not started.
+**Brief.** A script plays the opening in all six kingdoms at desktop and phone size and records every card, overlap, tap, word and second of the first fight. No change to the game. **Done:** built on `claude/p17-00-first-hour`; see the plan's P17-00.
 
 ### P17-01 · Broken words and wrong facts (M)
 **Brief.** Fix "null", wrong plurals, cut names, wrong labels and faces, the tournament words at the mill, tolls from a band you hunt and scenes hidden behind windows; a browser test that reads every screen for them. **Done:** not started.

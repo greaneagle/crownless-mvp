@@ -1,6 +1,6 @@
 # Crownless — Phase 17 validation, the first hour
 
-_Planned 2026-12-25 at 9.10.2. The plan is [PHASE-17-PLAN.md](PHASE-17-PLAN.md); its §3 holds the targets. **Nothing here has been measured yet.** Each row is filled when its task is merged. An empty cell means not done. Never fill a person's play from a script._
+_Planned 2026-12-25 at 9.10.2. The plan is [PHASE-17-PLAN.md](PHASE-17-PLAN.md); its §3 holds the targets. **Only the "before" column has been measured (P17-00, 2026-12-26).** Each row is filled when its task is merged. An empty cell means not done. Never fill a person's play from a script._
 
 ## The first hour, before and after (P17-00, P17-16, P17-T)
 
@@ -8,19 +8,19 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 
 | Measure | Target (§3) | Before (9.10.2) | After (P17-16) | At the end (P17-T) |
 |---|---|---|---|---|
-| Taps, main menu to the village, recommended start | 3 or fewer | | | |
-| Taps to skip the opening | 2 or fewer | | | |
-| Longest speech or card, in words | 25 or fewer | | | |
-| Cards on screen at once | 1 | | | |
-| Cards covering their target, the hero, a foe, the goal or a control: starts of 6 at 1280×720 | 0 | | | |
-| The same at 812×375 | 0 | | | |
-| Steps naming a control that is not there | 0 | | | |
-| Goal visible and clear when the map opens: starts of 6, both sizes | 6 and 6 | | | |
-| Contact time, first fight | 30–60 s | | | |
-| Lessons done by the player: move, strike, block, order | 4 of 4 | | | |
-| Weak pilot's wins in the first fight, of 100 | 95 or more | | | |
-| Defeats by day 3 and day 7, careful pilot | recorded only | | | |
-| Defeats by day 3 and day 7, casual pilot | recorded only | | | |
+| Taps, main menu to the village, recommended start | 3 or fewer | 2 as creation opens (Valedorn, Farmhand); 4 with another kingdom and origin | | |
+| Taps to skip the opening | 2 or fewer | A new player is not offered it | | |
+| Longest speech or card, in words | 25 or fewer | Speech 81 (the giver's ask, Aurelian); card 41 (*Map speed*) | | |
+| Cards on screen at once | 1 | 1 (the battle's prompts are the same card) | | |
+| Cards covering their target, the hero, a foe, the goal or a control: starts of 6 at 1280×720 | 0 | 6 (the goal in 2: Vessaro, Saltreach; a fighter in 0) | | |
+| The same at 812×375 | 0 | 6 (the goal in 6, by the first card, the next one or a panel; fighters in 6, 4 to 6 s of the fight) | | |
+| Steps naming a control that is not there | 0 | 1 card (*Prepare for battle*: Simulate, Balanced, Defensive, Aggressive, Custom) | | |
+| Goal visible and clear when the map opens: starts of 6, both sizes | 6 and 6 | 4 on desktop, 3 on the phone (one tap can reach it; on two of those three the card touches its ring) | | |
+| Contact time, first fight | 30–60 s | 2.4 to 6.1 s | | |
+| Lessons done by the player: move, strike, block, order | 4 of 4 | Of 24 fights: move 24, strike 21, block 1, order 24; all four in 1 | | |
+| Weak pilot's wins in the first fight, of 100 | 95 or more | 100 | | |
+| Defeats by day 3 and day 7, careful pilot | recorded only | 23% and 50% of 150 starts | | |
+| Defeats by day 3 and day 7, casual pilot | recorded only | 71% and 90% of 150 starts | | |
 
 ## M11 · People in the first hour (P17-16)
 
