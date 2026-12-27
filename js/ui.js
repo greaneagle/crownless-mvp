@@ -184,6 +184,12 @@
     panelsStale = true;
   }
 
+  /** P17-05: the map's HUD with its own words and width before the camera opens on them. */
+  function readyMapHud() {
+    CL.render.mapHud();
+    fitHud();
+  }
+
   // P17-03: the panels that lie over the map, for its camera (js/mapview.js).
   let panelsNow = null;
   let panelsStale = true;
@@ -5675,6 +5681,7 @@
     closeHelp,
     bindHelp,
     fitHud,
+    readyMapHud,
     applyTextScale,
     font: (px, opts) => CL.settings.font(px, opts),
     openSettings,

@@ -74,6 +74,34 @@ for (const text of ['normal', 'larger']) {
   });
 }
 
+test('P17-05: a panel that grows toward the company as the map opens moves the view at once', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  await start(page, 'valedorn');
+  // Test setup: the panel grows until it is 10 px from the company, the goal still clear of it.
+  const room = await game(page, (CL) => {
+    const V = CL.mapView;
+    const c = document.querySelector('#game').getBoundingClientRect();
+    const k = c.width / CL.W;
+    const me = CL.world.companyDrawPos();
+    const m = CL.gfx.worldmap.scaleOf('company', V.state.zoom);
+    const panel = document.querySelector('#topLeft');
+    const b = panel.getBoundingClientRect();
+    const was = [V.state.cx, V.state.cy];
+    panel.style.maxWidth = 'none';
+    panel.style.boxSizing = 'border-box';
+    panel.style.width = `${Math.max(b.width, c.x + (me.x + 16 * m) * k - b.left)}px`;
+    panel.style.height = `${c.y + (me.y - 32 * m) * k - b.top - 10}px`;
+    CL.ui.message('A panel grows'); // measured again, as any new line does
+    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done({ was, now: [V.state.cx, V.state.cy], framed: V.state.framed }))));
+  });
+  expect(room.now).not.toEqual(room.was);
+  expect(room.framed).toBe('goal');
+  const s = await seen(page);
+  expect(s.company).toBeGreaterThanOrEqual(24);
+  expect(s.goal).toBeGreaterThanOrEqual(24);
+});
+
 test('P17-03: the zoom is yours: a framed zoom is never kept; Centre is you, again is you and the goal; a pan ends it', async ({ page }) => {
   await open(page);
   await newGame(page);

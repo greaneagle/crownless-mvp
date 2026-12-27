@@ -392,9 +392,14 @@
     if (!g || !frame(g, goalKey(g) !== known.goal ? frameZooms(state.zoom) : [state.zoom])) centre(true, true);
   }
 
-  /** On the map: a quest's step that names another goal shows it, and a panel that has grown over the goal moves the view. */
+  /** On the map: a quest's step that names another goal shows it, and a panel that has grown toward it or the company moves the view at once. */
   let framedFor = null; // the panels the goal was last framed clear of
   function watchGoal(dt) {
+    if (panels() !== framedFor) {
+      framedFor = panels();
+      const g = state.framed === 'goal' ? goal() : null;
+      if (g && !(isClear(goalPoint(g)) && isClear(companyPoint(state.zoom)))) frame(g, frameZooms(state.zoom));
+    }
     look -= dt;
     if (look > 0) return;
     look = 0.25;
@@ -403,8 +408,7 @@
     if (key !== known.goal) {
       known.goal = key;
       if (g) frame(g, frameZooms(state.zoom));
-    } else if (g && state.framed === 'goal' && panels() !== framedFor && !isClear(goalPoint(g))) frame(g, frameZooms(state.zoom));
-    framedFor = panels();
+    }
   }
 
   /** P16-06: what the map will show when it opens (`update` below), without moving the camera: { zoom, rect }. */
@@ -432,6 +436,7 @@
     const g = CL.game;
     if (g.mode !== lastMode) {
       if (g.mode === 'map' && lastMode !== 'map') {
+        CL.ui?.readyMapHud?.(); // P17-05: the panels as they will stand, or the first frame is framed clear of the last screen's
         openOn();
         known.goal = goalKey(goal());
         framedFor = panels();

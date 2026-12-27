@@ -248,13 +248,14 @@ test('P14-04/05: every town in Weathered and Original keeps its layout, collisio
       G.cached = cached;
       return [...seen];
     });
-  // Talking still works: beside the innkeeper, TALK opens the talk.
+  // Talking still works: beside the innkeeper (P17-05: a village's first neighbour), TALK opens the talk.
   const talk = async () => {
-    await game(page, (CL) => {
-      const n = CL.game.town.npcs.find((x) => x.role === 'innkeeper');
+    const who = await game(page, (CL) => {
+      const n = CL.game.town.npcs.find((x) => x.role === 'innkeeper') || CL.game.town.npcs[0];
       Object.assign(CL.game.town.hero, { x: n.x + 14, y: n.y });
+      return n.id;
     });
-    await page.waitForFunction(() => window.Crownless.game.town?.near?.role === 'innkeeper');
+    await page.waitForFunction((id) => window.Crownless.game.town?.near?.id === id, who);
     await press(page, '#attackBtn');
     await waitMode(page, 'talk');
     await game(page, (CL) => CL.ui.changeMode('town'));
@@ -266,7 +267,7 @@ test('P14-04/05: every town in Weathered and Original keeps its layout, collisio
     if (dir) await page.screenshot({ path: require('node:path').join(dir, `${id}-${setting}-${info.project.name}.png`) });
   };
   const ids = await game(page, (CL) => Object.values(CL.content.table('town_hubs')).map((h) => h.settlement));
-  expect(ids.length).toBeGreaterThanOrEqual(8);
+  expect(ids.length).toBeGreaterThanOrEqual(14);
   for (const id of ids) {
     // Arrive by the settlement menu and walk in, as a player does.
     await game(page, (CL, sid) => {
@@ -275,7 +276,7 @@ test('P14-04/05: every town in Weathered and Original keeps its layout, collisio
       CL.town.enterPlace();
     }, id);
     await waitMode(page, 'settlement');
-    await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
+    await press(page, page.locator('#secondaryBtn', { hasText: /^Walk the (streets|green)$/ }));
     await waitMode(page, 'town');
     const weathered = await street();
     expect(weathered.id).toBe(id);

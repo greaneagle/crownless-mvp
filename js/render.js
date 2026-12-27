@@ -1005,5 +1005,5 @@
     }
   }
 
-  CL.render = { BUSY, busyBattle, bodyAlpha, init, fit, draw, warm, cover, setBackingScale, backingScale: () => backing, questName };
+  CL.render = { mapHud: updateMapHud, BUSY, busyBattle, bodyAlpha, init, fit, draw, warm, cover, setBackingScale, backingScale: () => backing, questName };
 })(typeof window !== 'undefined' ? window : globalThis);
