@@ -1,3 +1,16 @@
+## v9.16.0 — Small fights that last (P17-07) · 2026-12-27
+
+### New
+- Small fights last longer and have a rhythm. Men trade blows, step back for breath, and come in again. The sides start closer, so you walk less.
+- A foe who faces you and isn't striking turns many blows aside. Strike as they swing, or from the side.
+- Foes' blows at you take a little longer to come in a small fight, so there is time to raise your shield.
+- A badly hurt foe falls back for a moment, and a leader may keep a few men behind and call them in.
+### Changed
+- Archers shoot less often in small fights, on both sides.
+- Nothing changes from 20 a side, in duels, on a siege's walls or when you guard a wagon.
+### Under the hood
+- Debug → Tuning has a "Small fights" group, with a switch that turns it all off. `scripts/small-fights.js` measures such fights.
+
 ## v9.15.0 — The Missing Driver, told clearly (P17-06) · 2026-12-27
 
 ### New

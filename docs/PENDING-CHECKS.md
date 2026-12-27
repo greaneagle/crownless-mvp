@@ -26,6 +26,8 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-06 (build 9.15.0 or later) ·** A new game, *Show me how to play*, up to the letter; any kingdom, then a second one | Could you say who is missing, where to go and who rules here? Which line did you skip? Did you ever look for a button? |
 | **P17-06 (build 9.15.0 or later) ·** The first ride, on a phone | The three places are worth the stop, and not in your way |
 | **P17-06 (build 9.15.0 or later) ·** The driver's scene, on a phone | The small picture is clear, and you knew the gift was yours to wear |
+| **P17-07 (build 9.16.0 or later) ·** A few fights of 3 to 10 a side, on a PC and on a phone | Does it feel like a fight, or like waiting? Do you see a blow coming in time to block? Are too many of your own turned aside? |
+| **P17-07 (build 9.16.0 or later) ·** Fight alone, then with archers only, then with riders | Nothing drags, and nobody runs about without end |
 | P17-08 · The drill and the first fight, on a PC and on a phone | Did each lesson wait for you? Did anything cover the fight? Too long, too short? Then lose it once on purpose. |
 | P17-16 (M11) · The whole first hour on a PC and on a phone; the three ways in; skip in the middle; then five newcomers, watched | The moments in the plan's P17-16; every "wait, what?" and where. |
 | P17-14, P17-22, P17-28 · Samples and mock-ups | Pick one before it is built. |

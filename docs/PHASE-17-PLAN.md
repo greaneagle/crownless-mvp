@@ -171,7 +171,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-04 Three ways into the game | M | P17-02 | ✅ 9.13.0 |
 | P17-05 A village to begin in | M–L | P17-00 | ✅ 9.14.0 |
 | P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | ✅ 9.15.0 |
-| P17-07 Small fights that last | M | P17-00 | Ready (question 4 for the parry only) |
+| P17-07 Small fights that last | M | P17-00 | ✅ 9.16.0 (the parry waits for question 4) |
 | P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | Specified |
 | P17-09 The first day in town | L | P17-06, P17-13 | Specified |
 | P17-10 The first week | L | P17-08, P17-09, P17-12 | Specified |
@@ -504,7 +504,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-07 · Small fights that last (M) — Built, without the parry (question 4)
+### P17-07 · Small fights that last (M) — ✅ Done in 9.16.0, without the parry (question 4)
 
 **Problem.** A seven against four fight was a 12-second walk and about five seconds of contact (PT-10). The first fight of all is as short (PT-02). Every player's first ten fights are this size. Large battles are already good.
 
@@ -528,7 +528,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/combat.js` (`begin`, `enemyTarget`, `ai`), `js/groups.js`, `js/tuning.js` for the numbers, so each can be tried from Debug. Two tries a number.
 
-**Done (version at merge), except the parry (step 5), which waits for question 4.** A fight of five a side has about 31 seconds of contact, from 10; the walk is 3.5 seconds, from 9.
+**Done (9.16.0), except the parry (step 5), which waits for question 4.** A fight of five a side has about 31 seconds of contact, from 10; the walk is 3.5 seconds, from 9.
 - **`js/clash.js`** holds all of it, and its top comment explains it: a closer start, a breath between blows, wary men, turns at one man, the hurt falling back, a leader who calls the rest in, and longer wind-ups at the hero. Both sides breathe, are wary and take turns alike. No health was changed.
 - **By size:** all of it up to 10 a side, less above, nothing from 20. Riders-in count. Never in a duel, a contest, a practice battle, an escort's wagon fight or a siege.
 - **Story bands have it too,** so the opening's first fight does.

@@ -92,6 +92,31 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **The rules are untouched:** `node scripts/p16-map-trace.js` gives the recorded 30 days exactly. `tests/slow/origins.test.js` passes: every origin in every kingdom within its band.
 - **Checks run:** `npm test` 1513 of 1513; lint without errors. The full browser suite, desktop and phone side by side, was cut at 20 minutes with 20 desktop and 10 phone tests to go; their files were then run by themselves. `gear.spec.js:106` fails on both screens, known from Phase 16. The others that failed were put right and passed: `look:66` (a title hidden by mistake), `startup:182` (old words), and `guide-clear:42`, `opening:265` and `ways-in:15`, which raced the giver walking up. After the last change to the code, `ways-in`, `opening-play` and `guide-clear` ran again, not the whole suite.
 
+### What P17-07 changed
+
+`node scripts/small-fights.js 40`, the masher pilot, Balanced; contact is the median. "Before" is 9.15.0.
+
+| Fight | Walk, s | Contact, s | Odds | Won when fought | Contact before | Won before |
+|---|---:|---:|---:|---:|---:|---:|
+| 3v3 | 2.9 | 19.6 | 90 | 100 | 5.6 | 100 |
+| 5v5 | 3.5 | 31.0 | 90 | 100 | 9.8 | 100 |
+| 8v8 | 3.5 | 33.7 | 90 | 98 | 11.5 | 98 |
+| 12v12 | 5.2 | 28.8 | 89 | 100 | 10.2 | 100 |
+| 20v20 | 9.6 | 11.2 | 83 | 100 | 11.2 | 100 |
+| 5v7 | 3.5 | 43.1 | 45 | 57 | 17.3 | 53 |
+| 8v12 | 3.5 | 43.6 | 27 | 30 | 23.0 | 20 |
+| 7v4 (PT-10) | 3.2 | 17.1 | 90 | 100 | 4.9 | 100 |
+
+- **5v5 is only just in the 30 to 60 seconds asked:** 31.0 over 40 seeds, 28.9 over 60. Two more tries for length moved other fights away from their odds, so they were left.
+- **Not at 30 seconds:** 3v3 (20), and easy fights such as 7v4 (17).
+- **Against the odds** (B-01 asks for 5 to 15 over): even and easy fights 7 to 11 over, but the odds stop at 90, so 10 is the most they can show; 5v7 +10 to +13, 8v12 +3 to +9; veterans 10v10 +5 (80 seeds).
+- **Skill pays more:** measured before the last numbers, the timing pilot won 5v7 100% (90 before) and 8v12 80% (43 before); the shield pilot 100% (70) and 63% (23). It never decides alone: the hero fells about half the foes at 5v5, as before.
+- **The first fight:** contact 10.1 to 18.3 s, from 1.8 to 4.6; the learner won 8 of 8, the weak pilot 100 of 100 (Valedorn and Vessaro; before the archers' last number, and nobody in that fight on the enemy's side shoots).
+- **Big battles unchanged:** all ten recorded Phase 16 battles the same, frame for frame. The golden battles too, with the switch off.
+- **Checks run:** `npm test` 1524 of 1524; lint without errors; `battle`, `battle-share`, `battle-size`, `battle-zoom`, `controls`, `extras`, `prep`, `tourney`, `training` and `opening-play` specs on both screens: 97 passed, 5 skipped. Slow: `origins` and `campaign-bots` pass (`campaign-bots` before the last number). `battle-parity`'s "fought battles" passes.
+- **Two slow tests fail, and fail the same way on 9.15.0:** `battle-parity` "layer 1" (outnumbered with Auto: 0% against 11%) and `battle-extras` (a shield wall against crossbows wins 0% with and without the wall). Not from this task, and not fixed.
+- **Not run:** the full browser suite (no shared screen changed); `battle-parity`'s sieges and big battles, which this doesn't reach; `gate-d-campaigns`.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -113,7 +138,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-04 | 9.13.0 | `npm test`, lint, every browser spec in two halves, map traces, 300 first weeks | Two taps to the village; the opening skipped from any point to one state; below | The first fight with the five points placed is not measured; the recommended pair rests on 10 weeks; `gear.spec.js:106` known; the owner's phone play |
 | P17-05 | 9.14.0 | `npm test`, lint, every browser spec in two halves, map traces, first-hour script, town speed | Every start begins on a green; everyone on it can be reached and tapped; no slower than Stonebridge; below | The full suite ran before the women's look was corrected; `gear.spec.js:106` known; the owner's look at the six villages and phone play |
 | P17-06 | 9.15.0 | `npm test`, lint, the browser suite in two halves (cut at 20 minutes, the rest by file), slow origins, map trace, first-hour script at two text sizes | No line over 25 words; every start reaches the letter's town; no card covers what it should not; more taps than before; below | The owner has not read or played it; `gate-d-campaigns` not run; the whole suite did not run again after the last change; `gear.spec.js:106` known |
-| P17-07 | | | | |
+| P17-07 | 9.16.0 | `npm test`, lint, the battle specs, slow origins and campaign bots, part of battle-parity, Phase 16 traces | 5v5: 31 s of contact (10 before), a 3.5 s walk; big battles the same frame for frame; below | The parry (question 4); the owner has not played it; 5v5 only just at 30 s; the full browser suite not run; two slow balance tests fail as on 9.15.0 |
 | P17-08 | | | | |
 | P17-09 | | | | |
 | P17-10 | | | | |
@@ -149,7 +174,10 @@ One row for each person. No names. "Watched" or "by themselves".
 
 | Fight | Battle size | Seeds | Quoted | Won when fought | Contact time | Version |
 |---|---:|---:|---:|---:|---:|---|
-| | | | | | | |
+| 5v5 | 40 | 40 | 90% | 100% | 31.0 s | 9.16.0 |
+| 8v8 | 40 | 40 | 90% | 98% | 33.7 s | 9.16.0 |
+| 5v7 | 40 | 40 | 45% | 57% | 43.1 s | 9.16.0 |
+| 8v12 | 40 | 40 | 27% | 30% | 43.6 s | 9.16.0 |
 
 ## Devices and browsers (P17-35)
 
