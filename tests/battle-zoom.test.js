@@ -10,7 +10,7 @@ const close = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 
 /** A battle on Open Country (a large field) with a mixed company; the enemy two screens away. */
 function bigBattle(opts = {}) {
-  const env = loadGame({ random: () => 0.5, ...opts });
+  const env = loadGame({ random: () => 0.5, smallFights: false, ...opts });
   const { CL } = env;
   const c = CL.campaign;
   c.roster = [];

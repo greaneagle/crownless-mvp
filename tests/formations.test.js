@@ -36,7 +36,7 @@ test('slots and leash: on Hold a formed soldier fights only near its slot and ne
     ['line', true],
     ['loose', false],
   ]) {
-    const { CL } = loadGame({ seed: 3 });
+    const { CL } = loadGame({ seed: 3, smallFights: false });
     const { g, foot, F } = held(CL, Array(6).fill('footman'), kind);
     const u = foot[2];
     const home = { x: u.holdX, y: u.holdY };

@@ -7,7 +7,7 @@ const { mulberry } = require('../scripts/simulate-campaign');
 const ENC = (waves, map = 'grass_field') => ({ id: 't', name: 't', map, waves, reward: { goldBase: 0, goldPerKill: 0, renown: 0 } });
 
 function cavalryBattle(riders, waves, opts) {
-  const env = loadGame(opts);
+  const env = loadGame({ smallFights: false, ...opts });
   const { CL } = env;
   CL.campaign.roster = [];
   for (let i = 0; i < riders; i++) CL.save.addSoldier(CL.campaign, 'rider');

@@ -7497,7 +7497,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The first quest rewritten: the giver comes to you, three short lines say who, where and why, the witness joins, two neighbours are hired, the ride shows who rules and who is at war, and the letter scene is seen. **Done:** 9.15.0, the owner's reading to come before P17-08; see the plan's P17-06.
 
 ### P17-07 · Small fights that last (M)
-**Brief.** Fights of about five a side get 30 to 60 seconds of contact and real decisions; big battles unchanged; the timed parry taught or removed (question 4). **Done:** not started.
+**Brief.** Fights of about five a side get 30 to 60 seconds of contact and real decisions; big battles unchanged; the timed parry taught or removed (question 4). **Done:** built (version at merge), except the parry, which waits for question 4; see the plan's P17-07.
 
 ### P17-08 · Learn on the green, then fight (L)
 **Brief.** A harmless drill on the green (walk, strike, block, order), each waiting for the player; then a first fight in a mill yard of its own, one robber and then two. **Done:** not started.

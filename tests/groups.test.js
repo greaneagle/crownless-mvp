@@ -129,7 +129,7 @@ test('archers need a clear shot: a tree in the way stops them loosing, and they 
 });
 
 test('on Follow the company keeps loose ranks: infantry ahead of the hero, archers behind, spread across', () => {
-  const env = loadGame({ random: () => 0.5 });
+  const env = loadGame({ random: () => 0.5, smallFights: false });
   const { CL } = env;
   const c = CL.campaign;
   c.roster = [];
