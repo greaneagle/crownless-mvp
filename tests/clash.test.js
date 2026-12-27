@@ -144,3 +144,18 @@ test('P17-07: five a side: contact of about half a minute, a short walk, and won
   assert.ok(s.over > -15, `over the odds ${s.over}`);
   assert.deepEqual(one(fight, 1, o), rows[0], 'the same seed, the same fight');
 });
+
+test('P17-07: an archer waits longer between shots, but not on high ground', () => {
+  const { CL, g } = battle(['hunter', 'hunter', ...men(2)], { looter: 5 });
+  const a = g.allies.find((u) => u.ranged);
+  const extra = (rise) => {
+    g.battleMap = { ...g.battleMap, high: rise ? [{ x: a.x, y: a.y, rx: 80, ry: 60 }] : [] };
+    a.attackCooldown = 1;
+    CL.clash.onShot(g, a);
+    return a.attackCooldown - 1;
+  };
+  assert.ok(extra(false) >= 0.6 * CL.clash.NUM.aim, 'on the flat');
+  assert.equal(extra(true), 0, 'on a rise');
+  CL.formations.USE.hill = false;
+  assert.ok(extra(true) > 0, 'the good of high ground switched off');
+});

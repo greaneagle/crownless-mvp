@@ -10,6 +10,7 @@
  *              recovering, staggered or struck from the side doesn't. That is the hero's moment too
  *   turns      no more than a few press one man at once; the rest wait close by
  *   hurt       an enemy badly hurt for the first time falls back behind the others for a moment
+ *   aim        an archer takes longer between shots, unless on high ground
  *   wind-up    an enemy's blow at the hero takes longer to come, so it can be seen and blocked
  *
  * Both sides breathe, are wary and take turns alike. How much of it applies is `share(g)`: all of it up to
@@ -28,7 +29,8 @@
     press: 0, // an enemy who has just struck at the hero, or been struck by them, rests this share of it
     wary: 0.2, // a wary man is struck at this share of the usual chance
     reel: 2, // s a man struck gives ground (once in REEL.every)
-    aim: 2, // s more between an archer's shots
+    aim: 2, // s more between an archer's shots…
+    rise: 0, // …and this share of it from high ground, where he sees over the fight
     turns: 2, // how many press one man at once
     turnsHero: 5, // and how many the hero
     hurtAt: 0.6, // the share of health at which an enemy first falls back
@@ -49,6 +51,7 @@
     reg('wary', 'Wary men are struck ×', 'chance', "The chance to strike a man who faces you and isn't striking, as a share of the usual (1: as usual).", 0.1, 1, 0.05);
     reg('reel', 'Struck men give ground', 's', 'How long a man on foot steps back after a blow lands on him (0: not at all).', 0, 4, 0.1);
     reg('aim', 'Archers take longer by', 's', 'More time between the shots of an archer or crossbowman.', 0, 6, 0.1);
+    reg('rise', 'Archers on high ground wait ×', 'share', 'The share of that extra time an archer on a rise takes (0: he shoots at his usual pace).', 0, 1, 0.1);
     reg('turns', 'Men pressing one man', 'men', 'How many press one man at once; the rest wait close by.', 1, 10, 1);
     reg('turnsHero', 'Enemies pressing the hero', 'men', 'How many enemies press the hero at once.', 1, 10, 1);
     reg('hurtAt', 'The hurt fall back at', 'health', 'The share of health at which an enemy first steps behind the others (0: never).', 0, 0.9, 0.05);
@@ -142,7 +145,7 @@
   /** As a shot is loosed: a slower next one. @param {any} g @param {any} u */
   function onShot(g, u) {
     const k = share(g);
-    if (k && u.role !== 'hero') u.attackCooldown += num('aim') * k * (0.6 + 0.8 * Math.random());
+    if (k && u.role !== 'hero') u.attackCooldown += num('aim') * (CL.formations.onRise(u) ? num('rise') : 1) * k * (0.6 + 0.8 * Math.random());
   }
 
   /** A blow landed on a man on foot: he gives ground for a moment. @param {any} g @param {any} v @param {any} source */
