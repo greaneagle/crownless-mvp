@@ -61,6 +61,18 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **Speed** (headless, `main` and branch in turn, twice): `phone-suite.js` map scenes, desktop: fit 59.7 and 59.7 → 59.7 and 59.7 frames a second, 2.4× 57.8 and 57.5 → 57.2 and 56.2, 7× 52.3 and 51.7 → 51.7 and 52.0; slowed phone, fit: 20.8 and 20.4 → 21.0 and 20.9. With the camera on the same spot both builds draw in the same time. The camera costs 0.001 ms a frame. The owner's phone has not been measured.
 - **Checks run:** `npm test` 1489 of 1489; lint without errors; the full browser suite in two halves, desktop 274 passed, 9 skipped, 4 failed, phone 282 passed, 4 skipped, 1 failed. `gear.spec.js:106` fails on both, known from Phase 16. The other three (`battle-size:62`, `remarks:6`, `surgeon:5`, desktop) passed alone, twice each.
 
+### What P17-04 changed
+
+- **Taps from the menu to the village:** 2 with the recommended captain (2 before, on the long page, with nothing recommended). Another kingdom and origin: 8, up from 4 on the long page, because of *Make my own* and three *Next*.
+- **Taps to skip the opening:** 2 from the village and the map; from the Journal and the giver's conversation 2 once there. 9.12.0 had no way to skip after creation.
+- **The recommended captain:** `node scripts/early-game.js 7 5 --json --jobs=6 --rescued` (new: begins after the rescue), 300 first weeks, casual and careful pilots. A Farmhand of Valedorn had the fewest defeats, 9 in 10 weeks (all: 495 in 300), and the shortest ride with the letter (19.9 map units; the others 20.0 to 27.1). The first ride, to the hideout, is not the shortest: 6.1, others 3.2 to 6.2. Ten weeks a pair is a small sample; Valedorn also leads the kingdoms (69 defeats in 50 weeks, others 73 to 101).
+- **First days**, by origin, defeats in 60 weeks: Noble 84, Farmhand 90 ("gentler"); Scout 102, Peddler 104 ("fair"); Traveller 115 ("harder").
+- **One state:** `tests/ways-in.test.js` skips at creation and at six later points, for five origins in six kingdoms; a second skip changes nothing.
+- **`node scripts/first-hour.js`**, seed 1: all 24 starts reach the letter's town at normal text (digest `6f418120f485`), and all 12 phone starts at Larger text (`eec56fa8991e`). No card covers what it should not; the first goal is clear in 6 of 6. The letter's town is out of view in 1 of 6 on the phone at Larger text, as in 9.12.0.
+- **Scrolling at 812×375, Larger text**, in screens of content: first screen and *How to begin* about 1.1, strengths 1.5, kingdom and past 2.0, name and look 2.6 (7.9 before its less used rows were folded away). None on the desktop.
+- **The rules are untouched:** `node scripts/p16-map-trace.js` gives the recorded 30 days exactly. But a new captain now has the five starting points placed, where they used to be left unspent unless you placed them, so most players begin a little stronger. The first fight was not measured again with this.
+- **Checks run:** `npm test` 1498 of 1498; lint without errors; the full browser suite in two halves, desktop 281 passed, 9 skipped, 2 failed, phone 287 passed, 4 skipped, 1 failed. `gear.spec.js:106` fails on both, known from Phase 16. `battle-size.spec.js:37` (desktop) passed alone, twice. The help text was corrected while the desktop half ran.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -79,7 +91,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-01 | | | | |
 | P17-02 | 9.11.0 | `npm test`, lint, every browser spec (not in one run), map traces | Covering cards 6 of 6 → 0 of 6, both screens and text sizes; below | The goal under panels on the phone (P17-03); `gear.spec.js:106` known; the owner's phone play |
 | P17-03 | 9.12.0 | `npm test`, lint, every browser spec in two halves, map traces, map speed | First goal 24 px clear of every panel: 5 of 6 (desktop) and 3 of 6 (phone) → 6 of 6 on both; below | Hrothmark's letter town on the phone at Larger text is named by an arrow; `gear.spec.js:106` known; the owner's phone play and speed |
-| P17-04 | | | | |
+| P17-04 | 9.13.0 | `npm test`, lint, every browser spec in two halves, map traces, 300 first weeks | Two taps to the village; the opening skipped from any point to one state; below | The first fight with the five points placed is not measured; the recommended pair rests on 10 weeks; `gear.spec.js:106` known; the owner's phone play |
 | P17-05 | | | | |
 | P17-06 | | | | |
 | P17-07 | | | | |

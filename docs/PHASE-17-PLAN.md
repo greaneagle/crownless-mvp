@@ -168,7 +168,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-01 Broken words and wrong facts | M | none | Ready |
 | P17-02 A guide that never gets in the way | M | P17-00 | ✅ 9.11.0 |
 | P17-03 The goal always in view | S–M | P17-00 | ✅ 9.12.0 |
-| P17-04 Three ways into the game | M | P17-02 | Ready |
+| P17-04 Three ways into the game | M | P17-02 | ✅ 9.13.0 |
 | P17-05 A village to begin in | M–L | P17-00 | Ready |
 | P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | Specified |
 | P17-07 Small fights that last | M | P17-00 | Ready (question 4 for the parry only) |
@@ -369,7 +369,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 ---
 
-### P17-04 · Three ways into the game (M) — Needs P17-02
+### P17-04 · Three ways into the game (M) — ✅ Done in 9.13.0
 
 **Problem.** Creation is one long page with nothing recommended. The skip is hidden from first-time players (D-P13i), and once the opening has begun it cannot be left.
 
@@ -409,7 +409,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `#create` in `index.html`, `js/ui.js` around 2330 and 2706, `opening` and `skipQuest` in `js/story.js`, `q0.skip` and `skipKeeps` in `data/quests.js`, `openingDone` in `js/tips.js`. Rewrite D-P13i's tests, and say so in the change note.
 
-**Done (version at merge).** A newcomer is in the village after two taps; anyone can leave the guide or skip the opening at any point outside a fight, and always ends in the same place.
+**Done (9.13.0).** A newcomer is in the village after two taps; anyone can leave the guide or skip the opening at any point outside a fight, and always ends in the same place.
 - **The creator** (`js/ui.js`): a first screen, then four steps; `creatorGo` moves, `setCreator` sets it for tests and scripts. *How to begin* is on the first screen too, so a veteran skips as fast.
 - **The recommended captain** is `origin_rules.recommended` in `data/origins.js`, a Farmhand of Valedorn, by `scripts/early-game.js --rescued`. `gain` and `days` are each origin's plain words, `fights` each kingdom's.
 - **The look step** shows face, skin, hair and cloak; the rest is under *More of your look*.

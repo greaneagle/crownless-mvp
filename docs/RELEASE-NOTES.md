@@ -1,3 +1,14 @@
+## v9.13.0 — Three ways into the game (P17-04) · 2026-12-27
+
+### New
+- *New game* offers *Start with a recommended captain*: you are in the village after two taps.
+- *Make my own* is four short steps, with *Next* and *Back*: kingdom and past, name and look, strengths, how to begin. Your captain stands beside them, and every step is filled in already.
+- Choose how to begin: *Show me how to play*, *Just the story* (the same rescue, without the lessons) or *Skip the opening*. Everyone may choose, not only those who have played before.
+- Tap the *First steps* line at any time to leave the guide or skip the rest of the opening. It says what you keep. It is also in the Journal and in the giver's conversation.
+### Changed
+- Each origin says first what it gives you, and how hard its first days are. Each kingdom says how it fights.
+- Your five starting points are placed as your origin suggests. You can still move them or keep them.
+
 ## v9.12.0 — The goal always in view (P17-03) · 2026-12-27
 
 ### New

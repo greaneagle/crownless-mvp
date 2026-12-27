@@ -18,6 +18,8 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-02 (build 9.11.0 or later) ·** The same at Larger text | The card and the *First steps* line leave room for the map |
 | **P17-03 (build 9.12.0 or later) ·** On a phone, start in Hrothmark and in Vessaro and ride to the first goal, then to the letter's town | You see yourself and the goal at once. The borrowed zoom does not confuse you. Tapping the goal never opens a panel |
 | **P17-03 (build 9.12.0 or later) ·** On the phone, Debug → Performance → Quick | The map scenes are no slower than in 9.11.0 |
+| **P17-04 (build 9.13.0 or later) ·** On a phone, *New game*, then *Make my own* | Each step is easy to read. You never wonder what to press next |
+| **P17-04 (build 9.13.0 or later) ·** Start with the guide, then leave it or skip the opening half way | You understood what you would keep. The game that follows makes sense |
 | P17-06 · A new game, *Show me how to play*, up to the mill; any kingdom, then a second one | Could you say who is missing, where to go and who rules here? Which line did you skip? Did you ever look for a button? |
 | P17-08 · The drill and the first fight, on a PC and on a phone | Did each lesson wait for you? Did anything cover the fight? Too long, too short? Then lose it once on purpose. |
 | P17-16 (M11) · The whole first hour on a PC and on a phone; the three ways in; skip in the middle; then five newcomers, watched | The moments in the plan's P17-16; every "wait, what?" and where. |
