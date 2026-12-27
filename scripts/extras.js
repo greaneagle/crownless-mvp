@@ -48,12 +48,12 @@ const EFFECTS = [
   // P9-B2: bands fight as one army, not in waves of 8. Against 6 and 6 the company now won every time with or
   // without the wall, so the crossbows are 8 and 8. The wedge meets 8 at once (the old first wave): against
   // 11 at once it now wins less often than loose ranks (85% against 95%, 40 seeds), for P9-B4's formations.
-  // FIX-CI: the crossbows are 4 and 4, and the knoll meets 4 and 3 (6 and 5 before). Since Phase 12's blows that
+  // FIX-CI: the crossbows are 4 and 4, and the knoll meets 6 and 4 (6 and 5 before; 4 and 3 won nine in ten without it since P17-07). Since Phase 12's blows that
   // miss, the old numbers beat the company with or without the effect (0% and 0%; 7.5% and 10%), so nothing was
   // measured. Each is the size at which the company without the effect wins nearest half its fights (20 seeds).
   { id: 'wall-arrows', what: 'Shield wall (Defensive, steady hero) against crossbows', hero: 'steady', preset: 'defensive', company: SHIELDS, enemy: { crossbowman: 4, militia: 4 }, off: (CL) => (CL.formations.USE.wall = false) },
   { id: 'wedge', what: 'Wedge (Aggressive, chosen in Orders)', preset: 'aggressive', formation: 'wedge', company: CLOSE, enemy: { looter: 4, reaver: 4 }, off: (CL) => (CL.formations.USE.wedge = false) },
-  { id: 'hill', what: 'High ground: archers on the knoll against crossbows (Balanced, steady hero, Hill Slopes)', hero: 'steady', preset: 'balanced', company: ARCHERS, enemy: { crossbowman: 4, militia: 3 }, map: 'hill_slopes', off: (CL) => (CL.formations.USE.hill = false) },
+  { id: 'hill', what: 'High ground: archers on the knoll against crossbows (Balanced, steady hero, Hill Slopes)', hero: 'steady', preset: 'balanced', company: ARCHERS, enemy: { crossbowman: 6, militia: 4 }, map: 'hill_slopes', off: (CL) => (CL.formations.USE.hill = false) },
   { id: 'ford', what: 'A ford breaks the wedge (Aggressive, wedge chosen in Orders, River Ford)', preset: 'aggressive', formation: 'wedge', company: CLOSE, enemy: { looter: 4, reaver: 7 }, map: 'river_ford', off: (CL) => (CL.formations.USE.fordBreaks = false) },
   { id: 'wagon', what: 'Soldiers mind the wagon (Balanced, escort ambush)', preset: 'balanced', company: CLOSE, enemy: { reaver: 8, looter: 4 }, ambush: true, off: (CL) => (CL.objective.USE.guard = false) },
 ];
