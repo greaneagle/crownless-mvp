@@ -14,6 +14,7 @@ test('80 parties over 90 days: steady day times, and the save stays under 4 MB',
   const r = season(80, 90);
   assert.ok(r.live >= 70, `the world stays full: ${r.live} parties`);
   assert.ok(r.saveKb < 4096, `save ${r.saveKb.toFixed(1)} KB`);
+  // Computing time, not the clock: beside other tests the clock's worst day was up to 4.9 times the median, this 2.0.
   assert.ok(r.worst < 3 * r.median, `worst day ${r.worst.toFixed(1)} ms against a median of ${r.median.toFixed(1)} ms`);
 });
 

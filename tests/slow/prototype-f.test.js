@@ -1,7 +1,7 @@
 // P8-07 (slow): Prototype F, "the obedient and disobedient noble" (design §28), on the real campaign.
 // A vassal of Valedorn at war besieges Castra Nova and gives two of the Crown's lords the same high-risk
 // request: join the siege. Lady Avice (loyal, freed by you without ransom) obeys and rides to the camp;
-// Lord Hamon (who guards his lands, two days off) refuses, and the reasons name the factors that decided
+// Lord Hamon (who guards his lands, three days off) refuses, and the reasons name the factors that decided
 // it. You answer politically: freeing his sister, then asking again once his refusal has cooled, he
 // names a price; paid once, he comes too.
 const test = require('node:test');
@@ -19,10 +19,11 @@ test('Prototype F: the same order, one obeys and one refuses, for reasons you ca
   for (const t of Object.values(CL.content.table('party_templates'))) if (t.kind !== 'lord') c.partySpawns[t.id] = 1e9;
   CL.lords.ensure(c, c.day, true);
   Object.assign(c, { gold: 3000, food: 600, renown: 120 });
-  // A company Lord Hamon respects: 60 (12 before 3.3.0). With the world's households three times the
+  // A company Lord Hamon respects: 90 (12 before 3.3.0, then 60). With the world's households three times the
   // data's (P9-B3), it takes five times the old company to stand as strong against his (the hero's own
   // share counts for less in bigger armies): about 1.4 times his household's power, as the 12 were.
-  for (let i = 0; i < 60; i++) CL.save.addSoldier(c, i % 3 ? 'footman' : 'hunter');
+  // 90 since P12-27: the hero counts for less in a company's strength, so 60 were no longer 1.4 times his.
+  for (let i = 0; i < 90; i++) CL.save.addSoldier(c, i % 3 ? 'footman' : 'hunter');
   CL.story.state(c).flags.ending = 'valedorn'; // the sandbox after the story: Castra Nova may be besieged
   Object.assign(c.allegiance, { kind: 'vassal', realm: 'valedorn', since: c.day, window: { start: c.day, days: 10 } });
   CL.realm.setRelation(c, 'valedorn', 'aurelian', 'war', 'test');
@@ -54,26 +55,27 @@ test('Prototype F: the same order, one obeys and one refuses, for reasons you ca
   assert.match(a.line, /It is the Valedorn crown's war, and she is loyal \(\+\)\./);
   assert.match(h.line, /He is sworn to the same crown \(\+\)\./);
   assert.match(h.line, /He owes you nothing\./);
-  assert.match(h.line, /Castra Nova is 2 days from his lands, and he guards his lands \(−\)\./);
+  assert.match(h.line, /Castra Nova is 3 days from his lands, and he guards his lands \(−\)\./);
   // Avice rides to the camp and stands in the siege.
   assert.ok(s.lords.includes(avice));
   assert.equal(s.lords.includes(hamon), false, 'not without his price');
   const before = CL.sieges.attack(c, s);
   // P10-T: in the one world (4.2.0) Aurelia's lords ride near Castra Nova and relieve it within a day.
   // This prototype is about two lords' answers, not relief (tests/sieges.test.js has that), so for these
-  // two days none answers the call and no realm raises an army (Aurelia's would relieve it as one).
+  // three days none answers the call and no realm raises an army (Aurelia's would relieve it as one).
   const { answersRelief } = CL.nobles;
   const { plan } = CL.armies;
   CL.nobles.answersRelief = () => false;
   CL.armies.plan = () => null;
-  for (let i = 0; i < 48 && CL.sieges.at(c, 'castra_nova'); i++) {
+  // Three days since P12-11's slower riders (two before): Lady Avice reaches the camp on the third.
+  for (let i = 0; i < 72 && CL.sieges.at(c, 'castra_nova'); i++) {
     CL.party.advanceDays(1 / 24);
     CL.game.contactParty = null;
   }
   Object.assign(CL.nobles, { answersRelief });
   Object.assign(CL.armies, { plan });
   const still = CL.sieges.at(c, 'castra_nova');
-  assert.ok(still, 'the siege holds two days');
+  assert.ok(still, 'the siege holds three days');
   assert.ok(CL.sieges.attack(c, still) > before, 'her household adds to the siege');
   // Answering Hamon politically: you free his sister, whom you hold; asked again, his price falls.
   const hawise = id('hawise_greymantle');

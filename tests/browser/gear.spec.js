@@ -132,7 +132,7 @@ test('a requirement on the sheet: kept though not met, what points would unlock,
   // What each skill does, folded away; P12-09: with its real effect at your rank and the next.
   await press(page, page.locator('#sheetStats .statHelp summary'));
   await expect(page.locator('#sheetStats .statHelp')).toContainText('Two-Handed: More damage and a quicker recovery');
-  await expect(page.locator('#statHelp_one_handed')).toContainText('One-Handed 12: +25.6% damage, recovery 14% quicker; at 13: +26.5% damage, recovery 16% quicker.');
+  await expect(page.locator('#statHelp_one_handed')).toContainText('One-Handed 12: +25.6% damage, recovery 14% quicker, +8.6% blows land; at 13: +26.5% damage, recovery 16% quicker, +9.4% blows land.');
   await expect(page.locator('#statHelp_str')).toContainText(/Strength \d+: \d+ health, carry [\d.]+, a crossbow loads \d+% quicker; at \d+:/);
 });
 

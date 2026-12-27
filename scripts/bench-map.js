@@ -4,7 +4,7 @@
 //   node scripts/bench-map.js [hours=240] [--parties 10,25,50,100,200] [--json]
 //   node scripts/bench-map.js [hours] --armies   (P9-05: with four armies of up to five lords on the map, the phone test)
 //   node scripts/bench-map.js --season [parties=80] [days=90]   (W-07: a long rest with a full world:
-//     ms per game day, the worst day, and the size of the save at the end)
+//     ms of computing per game day, the worst day, and the size of the save at the end)
 //
 // Before each measured hour the map is topped up to N parties (outside the timing), drawn from the
 // real templates in turn, scattered over the map; parties ignore the player so the hour always runs
@@ -15,6 +15,11 @@ const { loadGame } = require(path.join(ROOT, 'tests/helpers/load'));
 const { headlessUi } = require(path.join(ROOT, 'tests/helpers/campaign-bot'));
 
 const now = () => performance.now();
+/** This process's own computing time, ms: unlike the clock, not stretched by other programs running beside it. */
+const cpu = () => {
+  const u = process.cpuUsage();
+  return (u.user + u.system) / 1000;
+};
 
 const ARMIES = process.argv.includes('--armies');
 
@@ -90,9 +95,9 @@ function season(n = 80, days = 90, seed = 12345) {
   const times = [];
   for (let d = 0; d < days; d++) {
     topUp(CL, n);
-    const t0 = now();
+    const t0 = cpu();
     CL.party.advanceDays(1);
-    times.push(now() - t0);
+    times.push(cpu() - t0);
   }
   const text = JSON.stringify(c);
   return { parties: n, days, msPerDay: times.reduce((a, b) => a + b, 0) / days, median: median(times), worst: Math.max(...times), saveKb: text.length / 1024, live: c.parties.length };
