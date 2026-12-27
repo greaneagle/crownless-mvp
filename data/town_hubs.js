@@ -981,8 +981,8 @@
   Object.assign(C.town_hubs, {
     oakford: green('oakford', 'Oakford', 'The Grain Barn', { look: 'shrine', shape: 'rect', x: 586, y: 436, w: 36, h: 24 }, ['broad', 'broad', 'birch'], '#7f9a4c', { seed: 61211, ground: '#7f9450', puddles: 2 }, [
       { name: 'Wat the Miller', tag: 'Miller', lines: ['Good grain here, and cheap. They pay more for it in town.'] },
-      { name: 'Alys the Shepherd', tag: 'Shepherd', gender: 'female', lines: ['This is {lord}’s land. We pay our dues and hope for quiet.'] },
-      { name: 'Joan the Thatcher', tag: 'Thatcher', gender: 'female', lines: ['Keep to the road and you travel faster. The woods slow everyone.'] },
+      { name: 'Alys the Shepherd', tag: 'Shepherd', gender: 'female', role: 'townswoman', lines: ['This is {lord}’s land. We pay our dues and hope for quiet.'] },
+      { name: 'Joan the Thatcher', tag: 'Thatcher', gender: 'female', role: 'townswoman', lines: ['Keep to the road and you travel faster. The woods slow everyone.'] },
       { name: 'Old Perkin', tag: 'Elder', lines: ['The Aurelians say Greywall is theirs. So does the King. I have buried sons over it.'] }
     ], [
       { name: 'Rafe', lines: ['I can swing a hay fork. A blade cannot be so different.'] },
@@ -990,8 +990,8 @@
     ]),
     redfield: green('redfield', 'Redfield', 'The Threshing Hall', { look: 'statue' }, ['broad'], '#a5824f', { seed: 61223, ground: '#a08a56', puddles: 2 }, [
       { name: 'Marcus the Ploughman', tag: 'Ploughman', lines: ['Red earth, good wheat. The tax man knows every sack of it.'] },
-      { name: 'Flavia the Weaver', tag: 'Weaver', gender: 'female', lines: ['We answer to {lord}. There is a law for everything, and a form for each law.'] },
-      { name: 'Cassia the Beekeeper', tag: 'Beekeeper', gender: 'female', lines: ['The legions built the road. Stay on it and you travel faster.'] },
+      { name: 'Flavia the Weaver', tag: 'Weaver', gender: 'female', role: 'townswoman', lines: ['We answer to {lord}. There is a law for everything, and a form for each law.'] },
+      { name: 'Cassia the Beekeeper', tag: 'Beekeeper', gender: 'female', role: 'townswoman', lines: ['The legions built the road. Stay on it and you travel faster.'] },
       { name: 'Old Tullus', tag: 'Elder', lines: ['Valedorn holds Greywall. My grandfather paved its yard. Tell me whose fort it is.'] }
     ], [
       { name: 'Titus', lines: ['My father marched with the Ninth. I have his boots, at least.'] },
@@ -999,8 +999,8 @@
     ]),
     eldmoor: green('eldmoor', 'Eldmoor', 'The Longhouse', { look: 'standing_stone' }, ['pine'], '#8f9d92', { seed: 61231, ground: '#8c9a92', puddles: 2 }, [
       { name: 'Gunnar the Shepherd', tag: 'Shepherd', lines: ['Wool is cheap here and grain is dear. Remember it, if you mean to trade.'] },
-      { name: 'Astrid the Smith’s wife', tag: 'Smithy', gender: 'female', lines: ['We hold this land from {lord}. He eats what we eat, when the winter is long.'] },
-      { name: 'Hilda the Dyer', tag: 'Dyer', gender: 'female', lines: ['Hills are slow and woods are slower. Take the road when there is one.'] },
+      { name: 'Astrid the Smith’s wife', tag: 'Smith’s wife', gender: 'female', role: 'townswoman', lines: ['We hold this land from {lord}. He eats what we eat, when the winter is long.'] },
+      { name: 'Hilda the Dyer', tag: 'Dyer', gender: 'female', role: 'townswoman', lines: ['Hills are slow and woods are slower. Take the road when there is one.'] },
       { name: 'Old Orm', tag: 'Elder', lines: ['The feuds stop when the snow comes. Mostly.'] }
     ], [
       { name: 'Bjarni', lines: ['I have an axe and nothing to cut until spring.'] },
@@ -1008,8 +1008,8 @@
     ]),
     marenna: green('marenna', 'Marenna', 'The Wine Press', { look: 'crates', shape: 'rect', x: 586, y: 436, w: 36, h: 26 }, ['broad', 'birch'], '#96994a', { seed: 61243, ground: '#949650', puddles: 2 }, [
       { name: 'Paolo the Vintner', tag: 'Vintner', lines: ['Our wine is cheap here and dear in the north. Somebody should do something about that.'] },
-      { name: 'Giulia the Lacemaker', tag: 'Lacemaker', gender: 'female', lines: ['{lord} has this village. The League has {lord}. And the banks have the League.'] },
-      { name: 'Carla the Fishwife', tag: 'Fishwife', gender: 'female', lines: ['Marsh is slow going. Keep to the road and you will be there by supper.'] },
+      { name: 'Giulia the Lacemaker', tag: 'Lacemaker', gender: 'female', role: 'townswoman', lines: ['{lord} has this village. The League has {lord}. And the banks have the League.'] },
+      { name: 'Carla the Fishwife', tag: 'Fishwife', gender: 'female', role: 'townswoman', lines: ['Marsh is slow going. Keep to the road and you will be there by supper.'] },
       { name: 'Old Beppe', tag: 'Elder', lines: ['A patrol will leave you be, if you leave its friends be.'] }
     ], [
       { name: 'Dario', lines: ['Matteo owes me four crowns. I want him back alive.'] },
@@ -1017,8 +1017,8 @@
     ]),
     fenwick: green('fenwick', 'Fenwick', 'The Net Loft', { look: 'cairn' }, ['birch', 'pine'], '#67806c', { seed: 61253, ground: '#6b8272', puddles: 2 }, [
       { name: 'Eirik the Farmer', tag: 'Farmer', lines: ['Thin soil and good barley. We sell grain cheap, for here it is all we have.'] },
-      { name: 'Ragna the Spinner', tag: 'Spinner', gender: 'female', lines: ['This is {lord}’s land. When the horn sounds from the cliffs, we go.'] },
-      { name: 'Inga the Fowler', tag: 'Fowler', gender: 'female', lines: ['Follow the road. The moor looks short and it is not.'] },
+      { name: 'Ragna the Spinner', tag: 'Spinner', gender: 'female', role: 'townswoman', lines: ['This is {lord}’s land. When the horn sounds from the cliffs, we go.'] },
+      { name: 'Inga the Fowler', tag: 'Fowler', gender: 'female', role: 'townswoman', lines: ['Follow the road. The moor looks short and it is not.'] },
       { name: 'Old Halvard', tag: 'Elder', lines: ['Saltreach has the salt and we have the cliffs. We fight about both.'] }
     ], [
       { name: 'Sten', lines: ['Ingrid carried my nets for years and never lost one. My turn.'] },
@@ -1026,8 +1026,8 @@
     ]),
     marlow: green('marlow', 'Marlow', 'The Salt Store', { look: 'rock' }, ['broad', 'pine'], '#aaa67e', { seed: 61261, ground: '#aaa47c', puddles: 2 }, [
       { name: 'Tonio the Salter', tag: 'Salter', lines: ['Salt is cheap here. Carry it inland and they will thank you with silver.'] },
-      { name: 'Bianca the Baker', tag: 'Baker', gender: 'female', lines: ['{lord} rules here. The bread tax is new. The bread is smaller.'] },
-      { name: 'Rina the Potter', tag: 'Potter', gender: 'female', lines: ['The road is quick and the marsh is not. My jars taught me that.'] },
+      { name: 'Bianca the Baker', tag: 'Baker', gender: 'female', role: 'townswoman', lines: ['{lord} rules here. The bread tax is new. The bread is smaller.'] },
+      { name: 'Rina the Potter', tag: 'Potter', gender: 'female', role: 'townswoman', lines: ['The road is quick and the marsh is not. My jars taught me that.'] },
       { name: 'Old Sandro', tag: 'Elder', lines: ['Ostrand comes down from the cliffs in a bad year. Watch the north.'] }
     ], [
       { name: 'Enzo', lines: ['I rake salt from dawn to dusk. Robbers will be a holiday.'] },

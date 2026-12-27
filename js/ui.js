@@ -874,7 +874,7 @@
     const dialogue = n.dialogue || n.id;
     const tree = CL.content.table('dialogue')[dialogue];
     const cast = !n.role && !n.companion && tree ? CL.story.lookOf(tree) : {};
-    const street = !n.role && ['elder', 'recruiter', 'innkeeper', 'merchant'].includes(tree?.cast) && cast.role === 'townsman' ? tree.cast : null;
+    const street = !n.role && ['elder', 'recruiter', 'innkeeper', 'merchant'].includes(tree?.cast) && ['townsman', 'townswoman'].includes(cast.role) ? tree.cast : null;
     const location = CL.campaign?.world?.location;
     const person = location && dialogue ? CL.town.peopleOf(location).find((entry) => entry.id === n.id || entry.dialogue === dialogue) : null;
     const who = {

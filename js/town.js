@@ -38,7 +38,7 @@
     if (!hub.places || !openingHere(sid, c)) return [];
     const out = [];
     const w = CL.story.state(c).flags.q0_witness ? null : CL.story.person('witness', c);
-    if (w) out.push({ id: 'opening_witness', name: w.name, tag: 'Saw it happen', gender: w.he === 'she' ? 'female' : undefined, ...hub.places.witness, action: 'talk', cast: 'witness', lines: [CL.story.format('I saw them take {cast:driver.short}. {Cast:giver.short} is looking for someone with a sword. Talk to {cast:giver.him}.', c)] });
+    if (w) out.push({ id: 'opening_witness', name: w.name, tag: 'Saw it happen', gender: w.he === 'she' ? 'female' : undefined, role: w.he === 'she' ? 'townswoman' : 'townsman', ...hub.places.witness, action: 'talk', cast: 'witness', lines: [CL.story.format('I saw them take {cast:driver.short}. {Cast:giver.short} is looking for someone with a sword. Talk to {cast:giver.him}.', c)] });
     const left = CL.story.volunteers(c, sid)?.left || 0;
     const joined = new Set(c.roster.map((s) => s.name));
     for (const v of (hub.volunteers || []).filter((x) => !joined.has(x.name)).slice(0, left)) out.push({ ...v, action: 'volunteer' });

@@ -1037,7 +1037,8 @@
   function lookOf(t, c = camp()) {
     const p = typeof t.cast === 'string' ? person(t.cast, c) : null;
     const realmP = typeof t.cast === 'string' && !STREET_ROLES.includes(t.cast) && t.cast !== 'recipient' && castOf(c) ? realmPerson(castOf(c), t.cast) : null;
-    return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || 'townsman', companion: t.companion || null, gender: t.gender || ((realmP?.he || p?.he) === 'she' ? 'female' : null) }; // P13-09: one who is not cast may give their own
+    const gender = t.gender || ((realmP?.he || p?.he) === 'she' ? 'female' : null);
+    return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || (gender === 'female' ? 'townswoman' : 'townsman'), companion: t.companion || null, gender }; // P13-09: one who is not cast may give their own
   }
 
   // ---- Guidance (P13-01) ----

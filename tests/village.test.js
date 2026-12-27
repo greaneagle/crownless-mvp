@@ -169,3 +169,13 @@ test('neighbours name whoever holds the village now', () => {
   CL.town.open(n);
   assert.ok(CL.game.talk.line.includes(CL.realm.titled(CL.realm.holderOf('oakford', c), c)), CL.game.talk.line);
 });
+
+test('P17-05: every woman on a green is drawn as one: the giver, the witness and the neighbours', () => {
+  for (const realm of REALMS) {
+    const { CL, t } = begin(realm);
+    const women = t.npcs.filter((n) => n.gender === 'female');
+    assert.ok(women.some((n) => n.id === 'opening_giver'), `${realm}: the giver`);
+    for (const n of women) assert.equal(n.role, 'townswoman', `${realm}: ${n.name}`);
+    assert.equal(CL.story.person('giver').he, 'she');
+  }
+});

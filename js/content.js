@@ -570,7 +570,7 @@
       }
       // P10-03: every town has the people the story casts by role (CL.town.cast).
       const roles = new Set((h.npcs || []).map((n) => n.role));
-      for (const n of h.npcs || []) if (n.role != null && !['innkeeper', 'merchant', 'recruiter', 'elder', 'official', 'guard'].includes(n.role)) err(`town_hub ${h.id}: ${n.id} has unknown role ${n.role}`);
+      for (const n of h.npcs || []) if (n.role != null && !['innkeeper', 'merchant', 'recruiter', 'elder', 'official', 'guard', 'townswoman'].includes(n.role)) err(`town_hub ${h.id}: ${n.id} has unknown role ${n.role}`);
       for (const r of ['innkeeper', 'merchant', 'recruiter']) if (!h.village && !roles.has(r)) err(`town_hub ${h.id}: needs a ${r}`);
       if (!h.village && !roles.has('elder') && !roles.has('official')) err(`town_hub ${h.id}: needs an elder or an official`);
       const ACT = { innkeeper: 'tavern', merchant: 'trade', recruiter: 'recruit', guard: 'leave' };
