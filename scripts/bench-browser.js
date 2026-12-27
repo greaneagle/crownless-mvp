@@ -74,7 +74,7 @@ async function one(browser, profile, sharpness, sizes, seconds, scenario = 'mixe
 /**
  * P14-00: the other surfaces the painted look will touch. A fresh game in Stonebridge's menu, then:
  *   town      Stonebridge's streets by day, standing still (its people walk)
- *   town-hrothgard   the same in Hrothgard
+ *   town-hrothgard   the same in Hrothgard (any walkable place: town-oakford is a village's green, P17-05)
  *   map-fit, map-2.4   the world map at the fit zoom and the closest
  *   party     the time to open Party (the sheet) with 40 soldiers: cold (the first time) and warm
  * Frame times come from the browser's own frames; `draw ms` times CL.render.draw alone.

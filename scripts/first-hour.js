@@ -262,6 +262,15 @@ function pageProbe({ CLEAR, drawAll }) {
     return out.join(' ').replace(/\s+/g, ' ');
   }
 
+  /** P17-05: who or what the guide marks on the village's green: a person, or the gate. */
+  function spot() {
+    const at = CL.game.mode === 'town' ? CL.town.pointAt(CL.story.guide(CL.campaign)?.point) : null;
+    if (!at) return null;
+    const p = onPage(at.x, at.y - (at.npc ? 16 : 0), 0, 0);
+    const c = card();
+    return { name: at.npc?.name || 'the gate', at: { x: Math.round(p.x), y: Math.round(p.y) }, underCard: Boolean(c) && hit(rectOf(c), onPage(at.x - 18, at.y - 50, 36, 60)), tappable: topAt(p)?.id === 'game' };
+  }
+
   function look() {
     const g = CL.game;
     const c = card();
@@ -269,6 +278,7 @@ function pageProbe({ CLEAR, drawAll }) {
     const cr = c ? rectOf(c) : null;
     const n = named(t);
     const go = goal();
+    const sp = spot();
     const hero = g.mode === 'battle' && g.hero?.alive ? fighter(g.hero) : null;
     const f = g.mode === 'battle' ? nearestFoe() : null;
     const foe = f ? fighter(f) : null;
@@ -277,6 +287,8 @@ function pageProbe({ CLEAR, drawAll }) {
     if (c) {
       if (n?.el && seen(n.el) && hit(cr, rectOf(n.el))) covers.push(`target ${n.what}`);
       if (go?.underCard) covers.push('goal');
+      if (sp?.underCard) covers.push(`target ${sp.name}`);
+      if (g.mode === 'town' && hit(cr, onPage(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60))) covers.push('hero');
       if (hit(cr, hero)) covers.push('hero');
       if (hit(cr, foe)) covers.push('foe');
       for (const b of buttons()) if (b !== n?.el && hit(cr, rectOf(b))) covers.push(`control ${nameOf(b)}`);
@@ -291,6 +303,7 @@ function pageProbe({ CLEAR, drawAll }) {
       card: c && { id: t?.id || null, title: $('#tipTitle').textContent, text, rect: round(cr) },
       target: n && (n.el || n.what !== 'goal' ? { what: n.what, shown: seen(n.el), pressable: pressable(n.el), rect: seen(n.el) ? round(rectOf(n.el)) : null } : { what: 'goal', shown: Boolean(go?.onScreen), pressable: Boolean(go?.tappable), rect: go?.ring || null }),
       goal: go,
+      spot: sp,
       clock: window.__clock.at(),
       hero: round(hero),
       foe: round(foe),
@@ -478,6 +491,20 @@ class Player {
   }
 
   /** Tap the goal on the map; if a panel is over it, Centre, then zoom in, as someone hunting for it would; if it is off the screen (P17-03: an arrow names it), zoom out. */
+  /** P17-05: walk on the green to whoever the guide marks, or out by the gate. */
+  async tapSpot() {
+    let { spot } = await this.look();
+    if (!spot) throw new Error('nothing is marked on the green');
+    if (spot.underCard) {
+      await this.press('#tipOk', 'Got it (the card was over the one it names)');
+      ({ spot } = await this.look());
+    }
+    if (!spot.tappable) throw new Error(`${spot.name} cannot be tapped`);
+    await this.at(spot.at.x, spot.at.y);
+    this.note(`green: ${spot.name}`);
+    await this.until(['talk', 'map'], 20_000);
+  }
+
   async tapGoal() {
     let away = false;
     for (const step of [null, '#centreBtn', '#zoomInBtn', '#zoomInBtn', '#zoomInBtn']) {
@@ -630,31 +657,26 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     await p.wait(1200);
     await p.see('village');
 
-    // The ask.
-    await p.press('#peopleHere button[data-cast="giver"]', 'the giver');
+    // The ask, on the village's green (P17-05): walk to the one who asks, then to each volunteer, then out.
+    await p.tapSpot();
     await p.until('talk');
     for (let i = 0; i < 8 && (await p.mode()) === 'talk'; i++) {
       await p.see(`the ask ${i + 1}`);
       await p.press('#talkOptions button', 'an answer');
     }
-    await p.until('settlement');
+    await p.until('town');
     await p.wait(1200);
     await p.see('gather');
-    // Someone who looks for it under More in town, then by the button that pulses.
-    if ((await page.evaluate(() => window.Crownless.campaign.roster.length)) < 3) {
-      const [taps, log] = [p.taps, p.tapLog.length];
-      await p.press('#townMoreBtn', 'More in town');
-      await p.see('gather: More in town');
-      await p.press('#townPageBack', 'Back');
-      p.taps = taps; // a look aside, not on the shortest way
-      p.tapLog.length = log;
-      await p.press('#townPriority button', 'See volunteers');
-      await p.see('gather: volunteers');
-      for (let i = 0; i < 3 && (await page.locator('#volunteersBtn').isVisible()); i++) await p.press('#volunteersBtn', 'Enlist');
+    for (let i = 0; i < 3 && (await page.evaluate(() => window.Crownless.campaign.roster.length)) < 3; i++) {
+      await p.tapSpot();
+      await p.until('talk');
+      await p.see(`gather: volunteer ${i + 1}`);
+      await p.press('#talkOptions button', 'Enlist');
+      await p.until('town');
     }
     await p.wait(1200);
     await p.see('ready to leave');
-    await p.press('#campaignDock [data-dock="road"]', 'Road');
+    await p.tapSpot();
     await p.until('map');
     row.taps.map = p.taps;
     row.reached = 'map';

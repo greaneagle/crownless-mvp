@@ -35,6 +35,7 @@
  *          recruiter or elder; its menu has the services. A raided one cannot be walked (js/town.js)
  *   begin: { x, y } where you stand when the opening starts here (else you arrive at `spawn`, by the gate)
  *   places: { giver, witness, drill } the opening's spots: who asks for help, who saw it, and an open patch
+ *   trees: the kinds a village's trees are drawn as ('broad', 'birch', 'pine'); drawing only
  *   volunteers: the men the opening's giver pays for, each { id, name, x, y, lines }, while there are places (men, as regular soldiers are: D-P8g)
  *   entry: 'menu' (default) or 'streets': what arriving opens; 'opening': the streets while the opening is
  *          played from here, the menu after. Menu first, with "Walk the streets"
@@ -930,7 +931,7 @@
     volunteers: [{ x: 716, y: 352 }, { x: 806, y: 338 }],
     neighbours: [{ x: 182, y: 284 }, { x: 408, y: 262, pace: [345, 262] }, { x: 690, y: 228 }, { x: 262, y: 356 }]
   };
-  var green = function (id, name, barn, landmark, base, weathered, neighbours, volunteers) {
+  var green = function (id, name, barn, landmark, trees, base, weathered, neighbours, volunteers) {
     var at = function (list) {
       return function (p, i) {
         return Object.assign({ id: [id, i + 1].join('_'), action: 'talk' }, list[i], p);
@@ -949,7 +950,9 @@
         patches: [{ x: 490, y: 350, rx: 190, ry: 110 }]
       },
       weathered: weathered,
-      decor: [],
+      trees: trees,
+      // A kitchen garden by the south house, flowers and ferns (drawing only).
+      decor: [['fence', 372, 474, 96, 24], ['fence', 372, 428, 96, 24], ['ferns', 384, 452, 34, 24], ['ferns', 424, 452, 34, 24], ['leaves', 246, 214, 36, 28], ['leaves', 548, 330, 36, 28], ['leaves', 820, 292, 36, 28], ['leaves', 640, 400, 36, 28], ['ferns', 480, 180, 40, 31], ['ferns', 770, 420, 40, 31]],
       obstacles: [
         building('house', 90, 108, 140, 96),
         building('house', 330, 100, 130, 96),
@@ -960,8 +963,8 @@
         { shape: 'rect', x: 636, y: 292, w: 44, h: 24, look: 'cart' },
         { shape: 'rect', x: 40, y: 96, w: 6, h: 150, look: 'fence' },
         { shape: 'rect', x: 40, y: 352, w: 6, h: 142, look: 'fence' },
-        Object.assign({ x: 604, y: 455, r: 14, shape: 'circle' }, landmark),
-        tree(270, 150), tree(520, 130), tree(890, 330), tree(410, 474), tree(700, 470), tree(120, 440)
+        Object.assign({ x: 604, y: 455, r: 17, shape: 'circle' }, landmark),
+        tree(270, 150), tree(520, 130), tree(890, 330), tree(700, 470), tree(120, 440)
       ],
       begin: GREEN.begin,
       spawn: GREEN.spawn,
@@ -976,7 +979,7 @@
   };
 
   Object.assign(C.town_hubs, {
-    oakford: green('oakford', 'Oakford', 'The Grain Barn', { look: 'haystack' }, '#708c4c', { seed: 61211, ground: '#7a7f58', puddles: 2 }, [
+    oakford: green('oakford', 'Oakford', 'The Grain Barn', { look: 'shrine', shape: 'rect', x: 586, y: 436, w: 36, h: 24 }, ['broad', 'broad', 'birch'], '#7f9a4c', { seed: 61211, ground: '#7f9450', puddles: 2 }, [
       { name: 'Wat the Miller', tag: 'Miller', lines: ['Good grain here, and cheap. They pay more for it in town.'] },
       { name: 'Alys the Shepherd', tag: 'Shepherd', gender: 'female', lines: ['This is {lord}’s land. We pay our dues and hope for quiet.'] },
       { name: 'Joan the Thatcher', tag: 'Thatcher', gender: 'female', lines: ['Keep to the road and you travel faster. The woods slow everyone.'] },
@@ -985,7 +988,7 @@
       { name: 'Rafe', lines: ['I can swing a hay fork. A blade cannot be so different.'] },
       { name: 'Osbert', lines: ['Hob brought my mother’s medicine every month. I will walk with you.'] }
     ]),
-    redfield: green('redfield', 'Redfield', 'The Threshing Hall', { look: 'statue' }, '#84904f', { seed: 61223, ground: '#858358', puddles: 2 }, [
+    redfield: green('redfield', 'Redfield', 'The Threshing Hall', { look: 'statue' }, ['broad'], '#a5824f', { seed: 61223, ground: '#a08a56', puddles: 2 }, [
       { name: 'Marcus the Ploughman', tag: 'Ploughman', lines: ['Red earth, good wheat. The tax man knows every sack of it.'] },
       { name: 'Flavia the Weaver', tag: 'Weaver', gender: 'female', lines: ['We answer to {lord}. There is a law for everything, and a form for each law.'] },
       { name: 'Cassia the Beekeeper', tag: 'Beekeeper', gender: 'female', lines: ['The legions built the road. Stay on it and you travel faster.'] },
@@ -994,7 +997,7 @@
       { name: 'Titus', lines: ['My father marched with the Ninth. I have his boots, at least.'] },
       { name: 'Gaius', lines: ['Robbers on a built road. It cannot be allowed. I am coming.'] }
     ]),
-    eldmoor: green('eldmoor', 'Eldmoor', 'The Longhouse', { look: 'standing_stone' }, '#7f8a62', { seed: 61231, ground: '#7c7f62', puddles: 2 }, [
+    eldmoor: green('eldmoor', 'Eldmoor', 'The Longhouse', { look: 'standing_stone' }, ['pine'], '#8f9d92', { seed: 61231, ground: '#8c9a92', puddles: 2 }, [
       { name: 'Gunnar the Shepherd', tag: 'Shepherd', lines: ['Wool is cheap here and grain is dear. Remember it, if you mean to trade.'] },
       { name: 'Astrid the Smith’s wife', tag: 'Smithy', gender: 'female', lines: ['We hold this land from {lord}. He eats what we eat, when the winter is long.'] },
       { name: 'Hilda the Dyer', tag: 'Dyer', gender: 'female', lines: ['Hills are slow and woods are slower. Take the road when there is one.'] },
@@ -1003,7 +1006,7 @@
       { name: 'Bjarni', lines: ['I have an axe and nothing to cut until spring.'] },
       { name: 'Kettil', lines: ['Thora is my cousin. Whoever took her will be sorry.'] }
     ]),
-    marenna: green('marenna', 'Marenna', 'The Wine Press', { look: 'haystack' }, '#7c9450', { seed: 61243, ground: '#80845a', puddles: 2 }, [
+    marenna: green('marenna', 'Marenna', 'The Wine Press', { look: 'crates', shape: 'rect', x: 586, y: 436, w: 36, h: 26 }, ['broad', 'birch'], '#96994a', { seed: 61243, ground: '#949650', puddles: 2 }, [
       { name: 'Paolo the Vintner', tag: 'Vintner', lines: ['Our wine is cheap here and dear in the north. Somebody should do something about that.'] },
       { name: 'Giulia the Lacemaker', tag: 'Lacemaker', gender: 'female', lines: ['{lord} has this village. The League has {lord}. And the banks have the League.'] },
       { name: 'Carla the Fishwife', tag: 'Fishwife', gender: 'female', lines: ['Marsh is slow going. Keep to the road and you will be there by supper.'] },
@@ -1012,7 +1015,7 @@
       { name: 'Dario', lines: ['Matteo owes me four crowns. I want him back alive.'] },
       { name: 'Vito', lines: ['I row, I climb, and I throw a good stone. Will that do?'] }
     ]),
-    fenwick: green('fenwick', 'Fenwick', 'The Net Loft', { look: 'cairn' }, '#74875c', { seed: 61253, ground: '#767e60', puddles: 2 }, [
+    fenwick: green('fenwick', 'Fenwick', 'The Net Loft', { look: 'cairn' }, ['birch', 'pine'], '#67806c', { seed: 61253, ground: '#6b8272', puddles: 2 }, [
       { name: 'Eirik the Farmer', tag: 'Farmer', lines: ['Thin soil and good barley. We sell grain cheap, for here it is all we have.'] },
       { name: 'Ragna the Spinner', tag: 'Spinner', gender: 'female', lines: ['This is {lord}’s land. When the horn sounds from the cliffs, we go.'] },
       { name: 'Inga the Fowler', tag: 'Fowler', gender: 'female', lines: ['Follow the road. The moor looks short and it is not.'] },
@@ -1021,7 +1024,7 @@
       { name: 'Sten', lines: ['Ingrid carried my nets for years and never lost one. My turn.'] },
       { name: 'Eskil', lines: ['I am cold standing here. I would sooner be cold and useful.'] }
     ]),
-    marlow: green('marlow', 'Marlow', 'The Salt Store', { look: 'rock' }, '#8a9660', { seed: 61261, ground: '#878862', puddles: 2 }, [
+    marlow: green('marlow', 'Marlow', 'The Salt Store', { look: 'rock' }, ['broad', 'pine'], '#aaa67e', { seed: 61261, ground: '#aaa47c', puddles: 2 }, [
       { name: 'Tonio the Salter', tag: 'Salter', lines: ['Salt is cheap here. Carry it inland and they will thank you with silver.'] },
       { name: 'Bianca the Baker', tag: 'Baker', gender: 'female', lines: ['{lord} rules here. The bread tax is new. The bread is smaller.'] },
       { name: 'Rina the Potter', tag: 'Potter', gender: 'female', lines: ['The road is quick and the marsh is not. My jars taught me that.'] },
