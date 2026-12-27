@@ -9,7 +9,7 @@ const { loadGame } = require('./helpers/load');
 
 /** A battle with the hero at (100, 100) facing right and enemies placed relative to it, standing still. */
 function fight(troops = [['reaver', 40, 0]], opts = {}) {
-  const env = loadGame(opts);
+  const env = loadGame({ smallFights: false, ...opts });
   const { CL } = env;
   if (!opts.aim) CL.tuning.set('melee.accuracy', false); // P12-13: the mechanics alone; `aim: true` rolls it
   CL.combat.startBattle();

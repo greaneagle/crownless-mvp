@@ -9,7 +9,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 
 /** A battle on Open Country with a mixed company, the enemy two screens away. */
 function bigBattle(opts = {}) {
-  const env = loadGame({ random: () => 0.5, ...opts });
+  const env = loadGame({ random: () => 0.5, smallFights: false, ...opts });
   const { CL } = env;
   const c = CL.campaign;
   c.roster = [];

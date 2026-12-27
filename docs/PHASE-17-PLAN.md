@@ -504,7 +504,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-07 · Small fights that last (M) — Needs P17-00
+### P17-07 · Small fights that last (M) — Built, without the parry (question 4)
 
 **Problem.** A seven against four fight was a 12-second walk and about five seconds of contact (PT-10). The first fight of all is as short (PT-02). Every player's first ten fights are this size. Large battles are already good.
 
@@ -527,6 +527,15 @@ It is not offered in the middle of a fight.
 **Out.** New weapons, troops or orders. Odds for big battles (P17-19).
 
 **Brief.** `js/combat.js` (`begin`, `enemyTarget`, `ai`), `js/groups.js`, `js/tuning.js` for the numbers, so each can be tried from Debug. Two tries a number.
+
+**Done (version at merge), except the parry (step 5), which waits for question 4.** A fight of five a side has about 31 seconds of contact, from 10; the walk is 3.5 seconds, from 9.
+- **`js/clash.js`** holds all of it, and its top comment explains it: a closer start, a breath between blows, wary men, turns at one man, the hurt falling back, a leader who calls the rest in, and longer wind-ups at the hero. Both sides breathe, are wary and take turns alike. No health was changed.
+- **By size:** all of it up to 10 a side, less above, nothing from 20. Riders-in count. Never in a duel, a contest, a practice battle, an escort's wagon fight or a siege.
+- **Story bands have it too,** so the opening's first fight does.
+- **In Debug → Tuning, "Small fights":** thirteen numbers and a switch. The switch off gives the old rules frame for frame; the golden battles run with it off and were not recorded again.
+- **`scripts/small-fights.js`** measures it, one number at a time with `--set`.
+- **For P17-08:** the first fight (two robbers) has 10 to 18 seconds of contact, from 2 to 5. Three robbers in two steps should reach the 30. `Turned aside: strike as they swing` is the new thing to teach, and a shield now has time to come up.
+- **For P17-19:** the odds were not touched. Defensive is far under its odds in small fights, as before, though less so.
 
 ---
 

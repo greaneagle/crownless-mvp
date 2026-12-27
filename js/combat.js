@@ -392,6 +392,7 @@
     }
     spawnWave();
     enemyPlan(g); // P9-B4: the enemy's own plan (layer 1, and layer 3's placement), in a battle with an army
+    CL.clash.begin(g); // P17-07: a small fight starts closer, and has a pace of its own
     // P8-01: a lord fights in person, at the head of the first wave: their realm's best foot soldier, stronger, with their name.
     const lead = enc.leader && !g.duel ? g.enemies.find((u) => u.troop === enc.leader.troop) || g.enemies[0] : null;
     if (lead) {
@@ -795,6 +796,7 @@
     g.lastBlowAt = g.t; // the stall guard (V2-T2)
     if (source && !target.wagon) knock(target, source); // a wagon doesn't budge
     if (source && !parried) stagger(target, source);
+    if (source && !shot) CL.clash.onStruck(g, target, source); // P17-07: and gives ground, in a small fight
     g.effects.push({
       x: target.x,
       y: target.y - 23,
@@ -840,6 +842,7 @@
       const r = u.ranged;
       u.attackCooldown = r.cooldown;
       u.shot = SHOT_FLASH;
+      CL.clash.onShot(game(), u); // P17-07: archers in a small fight take their time
       sound('bow', u);
       const target = nearestAlive(u, opponentsOf(u));
       if (target && dist(u, target) < fireRange(u) + ARROW.rangeSlack) {
@@ -858,6 +861,7 @@
     if (u.role !== 'hero' && u.target?.alive) aim(u, u.target);
     u.attackCooldown = P.cooldownOf(u);
     u.swing = { t: 0, hit: [] };
+    CL.clash.onSwing(game(), u); // P17-07
     CL.report?.onSwing(game(), u);
     // P11-13: a soldier's blow goes along the line to its foe, not only along one of the four facings
     // (a spear's 40° thrust at a foe standing at an angle missed: the crowd effect P11-11 found).
@@ -891,7 +895,7 @@
    */
   function lands(u, v, n) {
     if (v.wagon || v.contestTarget || !tun('melee.accuracy', true)) return true;
-    return Math.random() < aimOf(u) * (n ? tun('melee.secondAim', MELEE.secondAim) : 1);
+    return Math.random() < aimOf(u) * (n ? tun('melee.secondAim', MELEE.secondAim) : 1) * CL.clash.chance(game(), u, v); // P17-07: a wary man in a small fight
   }
 
   /** P12-13: a blow that missed its foe: a mark where it went past, and for the hero why (short, glanced, dodged). */
@@ -901,7 +905,8 @@
     g.effects.push({ x: v.x, y: v.y - 18, t: 0.35, kind: 'miss', face: u.face });
     if (u.role !== 'hero') return;
     sound('whiff', u);
-    feedback('whiff', d > u.reach * 0.85 ? 'Short: they were at the edge of your reach' : (v.armor || 0) >= 5 ? 'Glanced off their armour' : 'Dodged');
+    if (CL.clash.chance(g, u, v) < 1) feedback('whiff', 'Turned aside: strike as they swing'); // P17-07
+    else feedback('whiff', d > u.reach * 0.85 ? 'Short: they were at the edge of your reach' : (v.armor || 0) >= 5 ? 'Glanced off their armour' : 'Dodged');
   }
 
   /**
@@ -955,7 +960,7 @@
 
   function advanceSwing(u, dt) {
     if (!u.swing) return;
-    u.swing.t += dt;
+    u.swing.t += u.swing.slow && swingPhase(u) === 'windup' ? dt / u.swing.slow : dt; // P17-07: a wind-up the hero can see
     const phase = swingPhase(u);
     // P11-13: through the windup the aimed blow follows its foe (it is fixed once it lands).
     if (phase === 'windup' && u.swing.dir && u.target?.alive) u.swing.dir = normalize(u.target.x - u.x, u.target.y - u.y);
@@ -1082,6 +1087,10 @@
       dest = { x: u.holdX, y: u.holdY };
       goal = 5;
     }
+    if (u.team === 'enemy' && u.heldBack && CL.clash.kept(game(), u, gap)) {
+      dest = { x: u.holdX, y: u.holdY }; // P17-07: kept behind by their leader
+      goal = 5;
+    }
     if (u.team === 'ally' && !u.outside) {
       const cmd = CL.divisions.orderOf(game(), u);
       if (cmd === 'follow') {
@@ -1122,7 +1131,7 @@
     // opponent's, strike into an opening; an archer keeps its distance and steps back from foot.
     let strike = true;
     let backFrom = null;
-    const plan = dest === target && u.morale !== 'fallback' ? (u.ranged ? null : CL.styles.melee(game(), u, target, dt)) : null;
+    const plan = dest === target && u.morale !== 'fallback' && !u.ranged ? CL.clash.stand(game(), u, target, tether != null) || CL.styles.melee(game(), u, target, dt) : null; // P17-07: a small fight's pace first
     if (plan) [goal, strike] = [plan.goal, plan.strike];
     if (u.ranged && u.morale !== 'fallback') {
       const A = CL.styles.archer(game(), u);
@@ -1138,7 +1147,8 @@
       // Step back: from the foot soldier at an archer, or to the edge it keeps.
       const from = backFrom || target;
       const s = u.speed;
-      u.speed *= CL.styles.OPEN.back * (u.guard ? GUARD_SPEED : 1);
+      u.speed *= (backFrom ? null : plan?.back) ?? CL.styles.OPEN.back; // P17-07: a small fight's own
+      u.speed *= (u.guard ? GUARD_SPEED : 1);
       if (isCommitted(u)) u.speed *= P.of(u)?.moveDuringAttack ?? 1;
       move(u, u.x - from.x, u.y - from.y, dt);
       u.speed = s;

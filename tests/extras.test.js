@@ -133,7 +133,7 @@ test('a shield wall raises its shields against archers in front of it, in their 
 });
 
 test('the wedge: quicker, a point ahead on Follow, no shield cover, and a first blow that lands harder and shakes the foe, once', () => {
-  const { CL } = loadGame({ random: () => 0.5 });
+  const { CL } = loadGame({ random: () => 0.5, smallFights: false });
   const g = battle(CL, ['footman', 'footman', 'footman', 'footman', 'footman']);
   const F = CL.formations;
   F.set(g, 'wedge', true);

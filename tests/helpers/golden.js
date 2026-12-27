@@ -63,6 +63,9 @@ function trace(CL, { pilot = 'masher', maxFrames = 30000, dt = 0.02 } = {}) {
   return { ...t.done(), mode: g.mode, win: g.mode === 'battle' ? null : Boolean(g.result?.win), heroHp: Math.round(g.hero.hp * 1000) / 1000, allies: live(g.allies), enemies: live(g.enemies), t: Math.round(g.t * 1000) / 1000 };
 }
 
+/** P17-07: the goldens hold the rules every battle shares, so without a small fight's own pace (tests/clash.test.js has that). */
+const PLAIN = (CL) => CL.tuning.set('clash.on', false);
+
 /** A lord's battle: his men and the lord himself (js/lords.js `leaderFor`'s numbers). */
 const LORD_BATTLE = { id: 'golden_lord', name: 'Golden lord', map: 'grass_field', waves: [{ footman: 4, hunter: 2, rider: 1 }], leader: { troop: 'footman', name: 'Lord Golden', hp: 2, damage: 1.35, house: null }, reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' };
 
@@ -131,7 +134,7 @@ const SCENARIOS_GOLDEN = {
     SCENARIOS.map((s) => [
       `parity:${s.id}`,
       () => {
-        const CL = paritySetup(s, spread(3));
+        const CL = paritySetup(s, spread(3), PLAIN);
         CL.arena.fixed.on = true; // P15-02: the goldens stay on the named field (D-P15h)
         const e = CL.parties.current();
         CL.parties.attack(CL.prep.plan('balanced', CL.arena.forEncounter(e.def)));
@@ -156,6 +159,7 @@ const SCENARIOS_GOLDEN = {
   // The company with Mara and a retinue companion against a lord in person at the head of his men.
   'company:lord': () => {
     const CL = companyGame(spread(6));
+    PLAIN(CL);
     CL.combat.startBattle(LORD_BATTLE);
     return trace(CL);
   },

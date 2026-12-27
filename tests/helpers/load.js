@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..', '..');
 
 // Logic modules only (no render/input/main — those need a real DOM).
-const LOGIC_MODULES = ['core', 'perf', 'tuning', 'content', 'worlds', 'state', 'storage', 'packs', 'events', 'clock', 'soldiers', 'traits', 'chronicle', 'accounts', 'quartermaster', 'surgeon', 'blacksmith', 'scout', 'detachments', 'retinue', 'merchant', 'troops', 'save', 'camera', 'arena', 'fields', 'tactics', 'prep', 'groups', 'formations', 'divisions', 'objective', 'morale', 'report', 'reinforce', 'profile', 'units', 'styles', 'combat', 'party', 'upkeep', 'trade', 'autoresolve', 'spatial', 'sight', 'parties', 'contracts', 'realm', 'crowns', 'diplomacy', 'founding', 'rebellion', 'armies', 'houses', 'rights', 'lords', 'allegiance', 'fiefs', 'sieges', 'assault', 'nobles', 'claims', 'story', 'companion', 'news', 'happenings', 'tourney', 'training', 'business', 'journal', 'portable', 'world', 'site', 'mapview', 'gestures', 'encounter', 'town', 'character', 'gear', 'art/kit', 'art/story', 'art/figures', 'art/sprites-v02', 'art/figures-v02', 'art/portrait/index', 'art/portrait/loader', 'art/portrait/hair', 'art/portrait/attachments', 'art/portrait/drawn', 'art/portrait/rig', 'art/battle', 'art/field', 'art/town', 'art/map-landscape', 'art/worldmap', 'art/ui', 'loading', 'debug', 'settings', 'audio', 'tips', 'fullscreen'];
+const LOGIC_MODULES = ['core', 'perf', 'tuning', 'content', 'worlds', 'state', 'storage', 'packs', 'events', 'clock', 'soldiers', 'traits', 'chronicle', 'accounts', 'quartermaster', 'surgeon', 'blacksmith', 'scout', 'detachments', 'retinue', 'merchant', 'troops', 'save', 'camera', 'arena', 'fields', 'tactics', 'prep', 'groups', 'formations', 'divisions', 'objective', 'morale', 'report', 'reinforce', 'profile', 'units', 'styles', 'clash', 'combat', 'party', 'upkeep', 'trade', 'autoresolve', 'spatial', 'sight', 'parties', 'contracts', 'realm', 'crowns', 'diplomacy', 'founding', 'rebellion', 'armies', 'houses', 'rights', 'lords', 'allegiance', 'fiefs', 'sieges', 'assault', 'nobles', 'claims', 'story', 'companion', 'news', 'happenings', 'tourney', 'training', 'business', 'journal', 'portable', 'world', 'site', 'mapview', 'gestures', 'encounter', 'town', 'character', 'gear', 'art/kit', 'art/story', 'art/figures', 'art/sprites-v02', 'art/figures-v02', 'art/portrait/index', 'art/portrait/loader', 'art/portrait/hair', 'art/portrait/attachments', 'art/portrait/drawn', 'art/portrait/rig', 'art/battle', 'art/field', 'art/town', 'art/map-landscape', 'art/worldmap', 'art/ui', 'loading', 'debug', 'settings', 'audio', 'tips', 'fullscreen'];
 const CONTENT_MODULES = [
   'factions',
   'settlements',
@@ -82,9 +82,10 @@ function memoryStorage(initial = {}) {
  * `content` (W-04): change the content before the game loads: a function given CROWNLESS_CONTENT (to
  * edit it in place, or return a replacement), or an object of tables that replace those of the same
  * name. The test world (tests/helpers/test-world.js) is one.
+ * `smallFights: false` (P17-07): a small fight without its own pace (js/clash.js), to test the other rules alone.
  * `world` (P9-08): play another official world (data/worlds/*.js), as choosing it at a new game does.
  */
-function loadGame({ storage = memoryStorage(), random, party = true, worldParties = false, worldEvents = false, seed = 12345, content, packs = [], world, mapSpeed = 'fast' } = {}) {
+function loadGame({ storage = memoryStorage(), random, party = true, worldParties = false, worldEvents = false, seed = 12345, smallFights = true, content, packs = [], world, mapSpeed = 'fast' } = {}) {
   const uiCalls = [];
   // No `Math` here: the game gets the context's own, so nothing one game does to Math (or that a
   // script does to the host's Math.random) reaches another game in the same process (H-01: the host
@@ -108,6 +109,7 @@ function loadGame({ storage = memoryStorage(), random, party = true, worldPartie
     vm.runInContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: file });
   }
   const CL = sandbox.Crownless;
+  if (!smallFights) CL.tuning.set('clash.on', false);
   // A test's `random` also rolls the dice for the named campaign streams (casualties, loot, upkeep),
   // which used Math.random before V2-02, so "0.99 = nobody dies, no loot, no desertion" still holds.
   // The world stream (rngSeed) is never stubbed: it is seeded by `seed` below.

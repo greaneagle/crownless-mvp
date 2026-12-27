@@ -8,7 +8,7 @@ const { loadGame } = require('./helpers/load');
 
 /** A battle with nobody moving yet: the company and the enemy placed by hand. */
 function field(enemies = { looter: 3 }, company = []) {
-  const { CL } = loadGame({ random: () => 0.5 });
+  const { CL } = loadGame({ random: () => 0.5, smallFights: false });
   const c = CL.campaign;
   c.roster = [];
   for (const t of company) CL.save.addSoldier(c, t);
