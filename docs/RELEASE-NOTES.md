@@ -1,3 +1,15 @@
+## v9.12.0 — The goal always in view (P17-03) · 2026-12-27
+
+### New
+- When you have a goal, the map opens with you and the goal both in view, clear of every panel. If your zoom cannot show both, the map borrows another one. Your own zoom setting is never changed.
+- Press *Centre* (or C) to see yourself. Press it again to see yourself and the goal.
+- When the goal is too far to show, its arrow says its name and how far it is.
+- With a mouse over the goal, a thin line shows the way.
+### Changed
+- The goal has one clear mark, a gold ring with a pointer, the same size at every zoom and drawn over the names.
+- A tap a finger's width from the goal goes to the goal.
+- Arrows at the edge of the map no longer hide under the panels, and the map keeps you in the open part of the screen.
+
 ## v9.11.0 — A guide that never gets in the way (P17-02) · 2026-12-27
 
 ### New

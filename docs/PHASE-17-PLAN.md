@@ -167,7 +167,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-00 Measure the first hour | S–M | none | ✅ 9.10.3 |
 | P17-01 Broken words and wrong facts | M | none | Ready |
 | P17-02 A guide that never gets in the way | M | P17-00 | ✅ 9.11.0 |
-| P17-03 The goal always in view | S–M | P17-00 | Ready |
+| P17-03 The goal always in view | S–M | P17-00 | ✅ 9.12.0 |
 | P17-04 Three ways into the game | M | P17-02 | Ready |
 | P17-05 A village to begin in | M–L | P17-00 | Ready |
 | P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | Specified |
@@ -335,7 +335,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 ---
 
-### P17-03 · The goal always in view (S–M) — Needs P17-00
+### P17-03 · The goal always in view (S–M) — ✅ Done in 9.12.0
 
 **Problem.** The map centres on the company as if the whole 960×540 canvas were free. The status text, the dock and the zoom buttons cover its edges. At 812×375, Hrothgard's goal is under the text, Vessara's is under the dock, and Calder's is five pixels above it, so a tap opened *Company* (PT-03). *Centre* does not help.
 
@@ -358,7 +358,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 **Brief.** `js/mapview.js`, `drawEdgeMarkers` in `js/render.js`, `Centre` in `js/input.js`. Ready beside P17-07.
 
-**Done (version at merge).** In every kingdom, on both screens and at both text sizes, the map opens with the company and the first goal clear of every panel by 24 CSS px.
+**Done (9.12.0).** In every kingdom, on both screens and at both text sizes, the map opens with the company and the first goal clear of every panel by 24 CSS px.
 - **The panels.** `CL.ui.mapPanels` measures the four panels as the open map will have them, from any screen, so the loading screen foretells the same view. `free` in `js/mapview.js` is the largest rectangle none of them touches.
 - **Framing.** `place` tests each point against the panels themselves, not only the free rectangle. It takes your own zoom if the pair fits near the middle, else the nearest zoom from 0.55× to 7× that does. That zoom is `lent`: `remember` never keeps it.
 - **When.** A goal new to this visit may change the zoom. A goal the map has already opened on keeps your zoom, and so does one in a game just loaded, if you have a zoom of your own.

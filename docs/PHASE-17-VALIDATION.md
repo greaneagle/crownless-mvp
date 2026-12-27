@@ -49,6 +49,18 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **Checks run:** `npm test` 1483 of 1483; lint without errors; the browser suite, all of it, but **not in one run**. The first run (8 workers) overloaded the computer and was stopped at 19.5 minutes, with 14 failures and 114 tests not started. The phone specs from `map` on were then run again (128 passed, 3 skipped), and the 13 failed tests alone on both screens (24 passed, 2 failed). The two are `gear.spec.js:106`, desktop and phone, known from Phase 16 (PHASE-16-VALIDATION): its expected text lacks "blows land".
 - **What it cannot say:** whether a person finds the slow moment helpful, or reads the line in time.
 
+### What P17-03 changed
+
+- `node scripts/first-hour.js`: six kingdoms, Farmhand and Traveller, 1280×720 and 812×375, seed 1, at normal and at Larger text. All 24 starts reach the letter's town at both. Digests `ff9d77f78e19` and `c0e4c68903e5`.
+- **The first goal clear of every panel by 24 CSS px as the map opens:** 9.11.0 5 of 6 on desktop and 3 of 6 on the phone → **6 of 6 on both, at both text sizes**.
+- **The first goal under a panel, phone:** 9.11.0 2 of 6, and 3 of 6 at Larger text → 0 of 6 at both.
+- **The letter's town:** clear in 6 of 6, but for the phone at Larger text in Hrothmark, where it is too far; an arrow names it. In 9.11.0 the scripted player got stuck there. It now zooms out when the goal is off the screen (a change to the script, not the game).
+- **`tests/browser/goal-view.spec.js`:** company and goal at 1280×720, 812×375 and 667×375, normal and Larger text, the first goal and the letter's town.
+- **Borrowed zoom:** mostly 1×, as before. By the map's edge 1.6× on desktop; 2.4× to 4.2× on the phone.
+- **The rules are untouched:** `node scripts/p16-map-trace.js` gives the recorded 30 days exactly, in all three scenarios.
+- **Speed** (headless, `main` and branch in turn, twice): `phone-suite.js` map scenes, desktop: fit 59.7 and 59.7 → 59.7 and 59.7 frames a second, 2.4× 57.8 and 57.5 → 57.2 and 56.2, 7× 52.3 and 51.7 → 51.7 and 52.0; slowed phone, fit: 20.8 and 20.4 → 21.0 and 20.9. With the camera on the same spot both builds draw in the same time. The camera costs 0.001 ms a frame. The owner's phone has not been measured.
+- **Checks run:** `npm test` 1489 of 1489; lint without errors; the full browser suite in two halves, desktop 274 passed, 9 skipped, 4 failed, phone 282 passed, 4 skipped, 1 failed. `gear.spec.js:106` fails on both, known from Phase 16. The other three (`battle-size:62`, `remarks:6`, `surgeon:5`, desktop) passed alone, twice each.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -66,7 +78,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-00 | 9.10.3 | `npm test`, lint, two equal full runs | The "before" column; notes below | One phone tap without a click (below); the review's phone count matched in part |
 | P17-01 | | | | |
 | P17-02 | 9.11.0 | `npm test`, lint, every browser spec (not in one run), map traces | Covering cards 6 of 6 → 0 of 6, both screens and text sizes; below | The goal under panels on the phone (P17-03); `gear.spec.js:106` known; the owner's phone play |
-| P17-03 | | | | |
+| P17-03 | 9.12.0 | `npm test`, lint, every browser spec in two halves, map traces, map speed | First goal 24 px clear of every panel: 5 of 6 (desktop) and 3 of 6 (phone) → 6 of 6 on both; below | Hrothmark's letter town on the phone at Larger text is named by an arrow; `gear.spec.js:106` known; the owner's phone play and speed |
 | P17-04 | | | | |
 | P17-05 | | | | |
 | P17-06 | | | | |
