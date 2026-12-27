@@ -7497,10 +7497,10 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The first quest rewritten: the giver comes to you, three short lines say who, where and why, the witness joins, two neighbours are hired, the ride shows who rules and who is at war, and the letter scene is seen. **Done:** 9.15.0, the owner's reading to come before P17-08; see the plan's P17-06.
 
 ### P17-07 · Small fights that last (M)
-**Brief.** Fights of about five a side get 30 to 60 seconds of contact and real decisions; big battles unchanged; the timed parry taught or removed (question 4). **Done:** 9.16.0, except the parry, which waits for question 4; see the plan's P17-07.
+**Brief.** Fights of about five a side get 30 to 60 seconds of contact and real decisions; big battles unchanged; the timed parry moved to P17-08 (D-P17k). **Done:** 9.16.0; see the plan's P17-07.
 
 ### P17-08 · Learn on the green, then fight (L)
-**Brief.** A harmless drill on the green (walk, strike, block, order), each waiting for the player; then a first fight in a mill yard of its own, one robber and then two. **Done:** not started.
+**Brief.** A harmless drill on the green (walk, strike, block, parry, order), each waiting for the player; then a first fight in a mill yard of its own, one robber and then two. The timed parry becomes the hero's skill move: its rule mended first, on by default, never needed to win (D-P17k). **Done:** not started; waits for the owner's verdict on the first quest (P17-06).
 
 ### P17-09 · The first day in town (L)
 **Brief.** The road and the first town: friend and foe on the map, the letter and why it matters, then food, gear, hiring and a job in any order, each with *Show me*. **Done:** not started.
