@@ -106,9 +106,11 @@ test('P17-05: a panel that grows toward the company as the map opens moves the v
 test('P17-03: the zoom is yours: a framed zoom is never kept; Centre is you, again is you and the goal; a pan ends it', async ({ page }) => {
   await open(page);
   await newGame(page);
-  await start(page, 'hrothmark', true);
+  // A kingdom where you and the town fit together, but not at 4.2×, with wide letters too (GitHub's Linux has no Georgia).
+  await start(page, page.crownlessTouch ? 'ostrand' : 'hrothmark', true);
   const view = () => game(page, (CL) => ({ ...CL.mapView.state, kept: CL.settings.get('mapZoom') }));
   // Your own zoom, 4.2×, does not show the letter's town.
+  if ((await view()).zoom >= 4.2) await press(page, '#zoomOutBtn'); // the map opened close: that zoom was lent, not yours
   while ((await view()).zoom < 4.2) await press(page, '#zoomInBtn');
   expect((await view()).kept).toBe(4.2);
   await press(page, '#centreBtn'); // already on you: the second press
