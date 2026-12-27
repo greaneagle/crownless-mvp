@@ -16,7 +16,7 @@ const walk = (CL, keys, seconds) => {
   CL.game.hold = {};
 };
 
-test('Stonebridge is a walkable town that opens on its menu (F-3); villages are menus only', () => {
+test('Stonebridge is a walkable town that opens on its menu (F-3); a village too, once the opening is over (P17-05)', () => {
   const { CL, uiCalls } = loadGame();
   CL.world.leaveSettlement();
   CL.world.travelTo({ type: 'settlement', id: 'stonebridge', x: 100, y: 105 });
@@ -29,7 +29,7 @@ test('Stonebridge is a walkable town that opens on its menu (F-3); villages are 
   CL.world.travelTo({ type: 'settlement', id: 'oakford', x: 85, y: 112 });
   for (let i = 0; i < 400 && CL.game.travel; i++) CL.world.update(0.05);
   assert.equal(CL.game.mode, 'settlement');
-  assert.equal(CL.town.hubFor('oakford'), null);
+  assert.equal(CL.town.hubFor('highmere'), null, 'other villages have only their menu');
   assert.ok(uiCalls.some((x) => x[0] === 'changeMode' && x[1] === 'town'));
 });
 

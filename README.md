@@ -129,7 +129,7 @@ js/               game runtime, attached to window.Crownless
   trade.js        markets, prices, cargo, selling gear
   world.js        strategic map: travel, terrain, settlements, sites, capture release
   encounter.js    the one commit path for every encounter result (battle, auto-resolve, retreat, toll), exactly once
-  town.js         walkable towns (menu first, Walk the streets): walking, townsfolk, talking, cast by role
+  town.js         walkable towns and the start villages' greens (menu first, Walk the streets): walking, townsfolk, talking, cast by role
   autoresolve.js  seeded RNG and GDD auto-resolve (power, odds, casualties)
   spatial.js      a grid of nearby parties for the world simulation (W-07)
   parties.js      patrols, caravans, bandit bands; encounter choices

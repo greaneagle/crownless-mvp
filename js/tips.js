@@ -216,7 +216,7 @@
   const HUD_BUTTONS = ['#journalBtn', '#partyBtn', '#waitBtn'];
   function guideScreens(point) {
     if (!point || HUD_BUTTONS.includes(point)) return GUIDE_MODES;
-    if (point[0] === '#') return ['settlement'];
+    if (point[0] === '#') return CL.town.pointAt(point) ? ['settlement', 'town'] : ['settlement'];
     return CL.story.spotOf(point, CL.campaign) ? ['map'] : ['settlement', 'town'];
   }
 
@@ -226,6 +226,12 @@
     const g = CL.story?.guide(CL.campaign);
     if (!g?.due || !guideScreens(g.point).includes(mode) || (mode === 'map' && CL.game.travel && !asked)) return null;
     return !CL.ui.canPoint || CL.ui.canPoint(g.point) ? g : null;
+  }
+
+  /** P17-05: a guide's words; on the green, the first of them say how to walk there. */
+  function guideText(text, point) {
+    const walk = CL.game.mode === 'town' && point === '@giver';
+    return walk ? `${say(text)} ${touchy() ? 'Tap a person and you walk to them.' : 'Click a person to walk to them, or use W A S D or the arrow keys.'}` : say(text);
   }
 
   /** What a guide's card adds when its step has waited a while: how its thing is marked. */
@@ -239,7 +245,7 @@
   function guideCard(mode, asked = false) {
     const g = guideHere(mode, asked);
     if (!g) return null;
-    showing = { id: `guide:${g.quest}`, story: true, title: g.title, raw: g.text, text: say(g.text), help2: guideHelp(g.point) };
+    showing = { id: `guide:${g.quest}`, story: true, title: g.title, raw: g.text, point: g.point, text: guideText(g.text, g.point), help2: guideHelp(g.point) };
     CL.ui.showTip?.(showing);
     CL.diag.log('info', 'Guide card shown', { quest: g.quest });
     return showing;
@@ -398,7 +404,7 @@
       if (!g || g.text !== t.raw) return clear();
     }
     t.since ??= now;
-    const text = t.story ? say(t.raw) : textFor(t.tip);
+    const text = t.story ? guideText(t.raw, t.point) : textFor(t.tip);
     const late = Boolean(t.help2) && now - t.since > HELP_AFTER;
     if (text === t.text && late === Boolean(t.late)) return;
     Object.assign(t, { text, late });

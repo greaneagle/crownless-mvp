@@ -9,7 +9,8 @@ async function reload(page) {
   await page.reload();
   await waitMode(page, 'title');
   await press(page, '#primaryBtn'); // Continue
-  await page.waitForFunction(() => ['map', 'settlement'].includes(window.Crownless.game.mode));
+  await page.waitForFunction(() => ['map', 'town', 'settlement'].includes(window.Crownless.game.mode));
+  if (await game(page, (CL) => CL.game.mode === 'town')) await press(page, '#townMenuBtn'); // P17-05: the menu's way (village.spec.js walks)
 }
 
 /** Hold the camera still on a map point (it eases after the company otherwise), then its page spot. */

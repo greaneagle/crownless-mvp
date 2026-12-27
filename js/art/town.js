@@ -485,7 +485,7 @@
       const face = Math.abs(Math.cos(a + Math.PI / 2)) > 0.6 ? (Math.cos(a + Math.PI / 2) < 0 ? 'left' : 'right') : Math.sin(a + Math.PI / 2) < 0 ? 'up' : 'down';
       items.push([y, () => G.fig.figure(ctx, x, y, G.fig.townLook('child', hub.id.length), { face, move: 1, walk: t * 12, t, scale: C.story ? STORY_FIG : 1, art, keep: true, role: 'local' })]);
     }
-    if (['hrothmark', 'ostrand', 'saltreach'].includes(C.culture)) {
+    if (hub.village || ['hrothmark', 'ostrand', 'saltreach'].includes(C.culture)) {
       const house = hub.obstacles.find((o) => o.look === 'house');
       if (house) {
         for (let i = 0; i < 3; i++) {
@@ -624,7 +624,16 @@
       } else if (o.look === 'well') items.push([o.y + o.r * 0.5, () => (C.story ? G.story.well(ctx, o.x, o.y + o.r * 0.6, o.r / 15, variant) : G.well(ctx, o.x, o.y + o.r * 0.6, o.r / 15))]);
       else if (C.story && (o.look === 'tree' || o.look === 'bush')) {
         const seed = Math.round(o.x * 7 + o.y * 13);
-        if (o.look === 'tree' && variant === 'weathered') {
+        if (o.look === 'tree' && hub.village) {
+          // P17-05: a village's trees are its land's own (`trees` in its hub) and in leaf, still, and drawn once.
+          const sc = (o.r / 20) * 1.25;
+          const kind = hub.trees?.[seed % hub.trees.length] || 'broad';
+          const [x, y] = [o.x, o.y + o.r * 0.5];
+          items.push([y, () => {
+            if (opts.k && root.document) ctx.drawImage(G.cached(`village-tree:${kind}:${seed}:${Math.round(sc * 100)}${vk}`, opts.k, 90, 100, 45, 90, (c) => G.story.tree(c, 0, 0, sc, seed, kind, 0, variant)), x - 45, y - 90, 90, 100);
+            else G.story.tree(ctx, x, y, sc, seed, kind, 0, variant);
+          }]);
+        } else if (o.look === 'tree' && variant === 'weathered') {
           // P14-04: the weathered tree is still (no sway): drawn once per scale, then stamped.
           const sc = (o.r / 20) * 1.25;
           const [x, y] = [o.x, o.y + o.r * 0.5];
@@ -634,7 +643,8 @@
           }]);
         } else if (o.look === 'tree') items.push([o.y + o.r * 0.5, () => G.story.tree(ctx, o.x, o.y + o.r * 0.5, (o.r / 20) * 1.25, seed, 'broad', Math.sin(time * 0.7 + o.x) * 0.02)]);
         else items.push([o.y + o.r * 0.5, () => G.story.bush(ctx, o.x, o.y + o.r * 0.5, (o.r / 14) * 1.15, seed, null, variant)]);
-      } else items.push([G.battle.baseOf(o), () => G.battle.obstacle(ctx, o, time, CL.game)]);
+      } else if (hub.village && variant === 'weathered') items.push([G.battle.baseOf(o), () => G.field.obstacle(ctx, o, time, CL.game, opts.k || 1) || G.battle.obstacle(ctx, o, time, CL.game)]); // P17-05: its cart, fence and landmark in the fields' weathered look
+      else items.push([G.battle.baseOf(o), () => G.battle.obstacle(ctx, o, time, CL.game)]);
     }
     // P14-02 (D-P14b): the painted figures or the original ones, by the device's art setting.
     const art = G.art.style().figures === 'painted' ? 'v02' : null;

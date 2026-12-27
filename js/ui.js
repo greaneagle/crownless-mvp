@@ -48,7 +48,7 @@
         title: s.name.toUpperCase(),
         text: `${TYPE_LABEL[s.type] || s.type} of the ${owner.name}.${mood} ${CL.world.clockLabel()}.${garrison}`,
         button: 'Leave town',
-        secondary: CL.town.hubFor(s.id) ? 'Walk the streets' : null,
+        secondary: CL.town.streetsOf(s.id) ? (CL.town.hubFor(s.id).village ? 'Walk the green' : 'Walk the streets') : null,
       };
     }
     if (mode === 'company') return { title: 'Company', text: '', button: 'Back' };
@@ -184,6 +184,12 @@
     panelsStale = true;
   }
 
+  /** P17-05: the map's HUD with its own words and width before the camera opens on them. */
+  function readyMapHud() {
+    CL.render.mapHud();
+    fitHud();
+  }
+
   // P17-03: the panels that lie over the map, for its camera (js/mapview.js).
   let panelsNow = null;
   let panelsStale = true;
@@ -274,7 +280,10 @@
     setTimeout(() => CL.tips?.check(), 400);
     if (mode === 'result' && (g.result?.win || !g.result?.training)) CL.audio?.play(g.result?.win ? 'win' : 'capture');
     $('#attackBtn .btnLabel').textContent = mode === 'town' ? 'TALK' : 'ATTACK';
-    if (mode === 'town') $('#attackBtn').setAttribute('aria-label', 'Talk');
+    if (mode === 'town') {
+      $('#attackBtn').setAttribute('aria-label', 'Talk');
+      $('#townMenuBtn').textContent = g.town?.hub.village ? 'Village menu' : 'Town menu'; // P17-05
+    }
     CL.input?.releaseHeld?.(); // P11-09: nothing stays held across a change of screen (a battle's end among them)
     $('#ordersPanel').classList.add('hidden');
     $('#prepPanel').classList.toggle('hidden', mode !== 'prepare');
@@ -628,7 +637,7 @@
       });
     }
     // P17-04: the giver too can be told you will not play the rescue, or not be taught.
-    if (conv?.dialogue === 'opening_giver' && CL.story.openingOn(c)) opt(CL.story.firstSteps(c) ? 'Leave the guide or skip the opening' : 'Skip the opening', openOpening);
+    if (conv?.dialogue === 'opening_giver' && CL.story.openingOn(c)) opt(CL.story.firstSteps(c) ? 'Leave the guide or skip the opening' : 'Skip the opening', () => openOpening());
     const replyCount = opts.length;
     const services = !conv || conv.services;
     if (!services) {
@@ -666,6 +675,17 @@
       for (const kind of ['range', 'course']) {
         const why = T.readiness(c, { kind });
         opt(rules.names[kind], () => T.practice(c, kind), Boolean(why), why);
+      }
+    } else if (n.action === 'volunteer') {
+      // P17-05: one of the men the giver's purse pays for, met on the green.
+      const v = CL.story.volunteers(c, c.world.location);
+      if (v?.left) {
+        const t = CL.content.troop(v.troop);
+        opt(`Enlist ${n.name}`, () => {
+          if (!CL.story.enlist(c, n)) return;
+          CL.save.write();
+          CL.town.backToPlace();
+        }, P.headcount(c) >= P.partyCap(c) || c.gold < v.fee, `${t.name} · ${v.fee ? `${v.fee} crowns` : 'paid for you'} · wage ${t.wage}/week`, v.troop);
       }
     } else if (n.action === 'trade') {
       opt('See my wares', () => changeMode('trade'), false, `${c.gold} crowns · cargo ${CL.trade.cargoWeight(c)}/${CL.trade.capacity(c)}`);
@@ -854,7 +874,7 @@
     const dialogue = n.dialogue || n.id;
     const tree = CL.content.table('dialogue')[dialogue];
     const cast = !n.role && !n.companion && tree ? CL.story.lookOf(tree) : {};
-    const street = !n.role && ['elder', 'recruiter', 'innkeeper', 'merchant'].includes(tree?.cast) && cast.role === 'townsman' ? tree.cast : null;
+    const street = !n.role && ['elder', 'recruiter', 'innkeeper', 'merchant'].includes(tree?.cast) && ['townsman', 'townswoman'].includes(cast.role) ? tree.cast : null;
     const location = CL.campaign?.world?.location;
     const person = location && dialogue ? CL.town.peopleOf(location).find((entry) => entry.id === n.id || entry.dialogue === dialogue) : null;
     const who = {
@@ -5282,12 +5302,9 @@
       const [x, y] = CL.mapView.toScreen(s.x, s.y);
       return { rect: fromCanvas(x - 19, y - 21, 38, 38) };
     }
-    if (point[0] === '@' && g.mode === 'town') {
-      const role = point.slice(1);
-      const npc = CL.story.person(role, CL.campaign)?.npc;
-      const n = g.town?.npcs.find((x) => (npc && x.id === npc) || (x.dialogue && CL.content.table('dialogue')[x.dialogue]?.cast === role));
-      return n ? { rect: fromCanvas(n.x - 18, n.y - 50, 36, 60) } : null;
-    }
+    const n = g.mode === 'town' ? CL.town.pointAt(point)?.npc : null;
+    if (n) return { rect: fromCanvas(n.x - 18, n.y - 50, 36, 60) };
+    if (point[0] === '@' && g.mode === 'town') return null;
     const el = guideWay(point);
     return el ? { el, rect: boxOf(el) } : null;
   }
@@ -5466,8 +5483,8 @@
     $('#townSteps').replaceChildren(...(on && mode === 'settlement' ? [openingButton('townStepsBtn', text)] : []));
   }
 
-  /** P17-04: the opening's window: where you are in it, and the two ways out. It is the question before a skip. */
-  function openOpening() {
+  /** P17-04: the opening's window: where you are in it, and the two ways out. It is the question before a skip. P17-05: `why`, first, when the gate turned you back. */
+  function openOpening(why = '') {
     const c = CL.campaign;
     if (!CL.story.openingOn(c) || $('#openingDialog')) return false;
     const s = CL.story.firstSteps(c);
@@ -5480,12 +5497,15 @@
     const o = CL.content.get('origins', c.character.origin);
     const edge = ['hideout', 'handoff'].some((k) => o[k] && !CL.story.state(c).flags[`origin_${k}`]); // still to come
     const words = CL.story.format('You keep three soldiers, {cast:witness.short} among them, and the sealed letter for {cast:recipient} in {cast:home}.', c);
+    CL.input?.releaseHeld?.(); // no key stays held behind it
     dialog.append(
       el('h2', { id: 'openingTitle', textContent: s ? s.title : 'The opening' }),
-      ...(s ? [el('ol', { className: 'firstStepsList' }, ...stepRows(s)), p('Leave the guide: the rescue goes on, without cards and lessons.')] : []),
+      ...(why ? [el('p', { id: 'openingWhy', textContent: why })] : []),
+      ...(s && !why ? [el('ol', { className: 'firstStepsList' }, ...stepRows(s))] : []),
+      ...(s ? [p('Leave the guide: the rescue goes on, without cards and lessons.')] : []),
       p(`Skip the opening: the rescue is behind you. ${words}${edge ? ` ${o.gain}` : ''}`),
       el('div', { className: 'row' },
-        act('openingBack', 'Go on', () => dialog.close()),
+        act('openingBack', why ? 'Stay' : 'Go on', () => dialog.close()),
         ...(s ? [act('leaveGuideBtn', 'Leave the guide', () => {
           dialog.close();
           CL.story.leaveGuide(c);
@@ -5513,6 +5533,7 @@
   function afterOpening(text) {
     if (CL.tips.showing()) hideTip();
     CL.save.write();
+    if (CL.game.mode === 'town') CL.town.refresh();
     if (CL.game.mode === 'talk') CL.town.backToPlace();
     else if (CL.game.mode !== 'map' && CL.game.mode !== 'town') changeMode(CL.game.mode);
     renderSteps();
@@ -5660,6 +5681,7 @@
     closeHelp,
     bindHelp,
     fitHud,
+    readyMapHud,
     applyTextScale,
     font: (px, opts) => CL.settings.font(px, opts),
     openSettings,

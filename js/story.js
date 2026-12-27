@@ -1037,7 +1037,8 @@
   function lookOf(t, c = camp()) {
     const p = typeof t.cast === 'string' ? person(t.cast, c) : null;
     const realmP = typeof t.cast === 'string' && !STREET_ROLES.includes(t.cast) && t.cast !== 'recipient' && castOf(c) ? realmPerson(castOf(c), t.cast) : null;
-    return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || 'townsman', companion: t.companion || null, gender: t.gender || ((realmP?.he || p?.he) === 'she' ? 'female' : null) }; // P13-09: one who is not cast may give their own
+    const gender = t.gender || ((realmP?.he || p?.he) === 'she' ? 'female' : null);
+    return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || (gender === 'female' ? 'townswoman' : 'townsman'), companion: t.companion || null, gender }; // P13-09: one who is not cast may give their own
   }
 
   // ---- Guidance (P13-01) ----
@@ -1149,13 +1150,14 @@
     return null;
   }
 
-  /** Enlist one volunteer here, if there is one, room and the fee. Not from the place's own men. */
-  function enlist(c = camp()) {
+  /** Enlist one volunteer here, if there is one, room and the fee. Not from the place's own men. `who`: { name }, one met on the green (P17-05). */
+  function enlist(c = camp(), who = null) {
     const sid = c.world?.location;
     const v = sid ? volunteers(c, sid) : null;
     if (!v || v.left < 1 || CL.party.headcount(c) >= CL.party.partyCap(c) || c.gold < v.fee) return false;
     if (v.fee) CL.accounts.spend(c, v.fee, `hiring a ${CL.content.troop(v.troop).name}`);
     const s = CL.save.addSoldier(c, v.troop);
+    if (who?.name) s.name = who.name;
     CL.events.emit(c, 'SoldierRecruited', { soldierId: s.id, troop: v.troop, settlement: sid, via: 'volunteer' });
     CL.diag.log('info', 'Volunteer enlisted', { quest: v.quest, troop: v.troop, fee: v.fee });
     emit('recruit', { troop: v.troop, settlement: sid }, c);

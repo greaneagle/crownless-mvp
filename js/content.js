@@ -558,7 +558,9 @@
     for (const h of Object.values(C.town_hubs || {})) {
       if (!C.settlements?.[h.settlement]?.explorable) err(`town_hub ${h.id}: settlement ${h.settlement} is not explorable`);
       if (!h.spawn || !h.exitZone) err(`town_hub ${h.id}: needs a spawn and an exit`);
-      if (h.entry != null && !['menu', 'streets'].includes(h.entry)) err(`town_hub ${h.id}: entry must be 'menu' or 'streets'`);
+      if (h.entry != null && !['menu', 'streets', 'opening'].includes(h.entry)) err(`town_hub ${h.id}: entry must be 'menu' or 'streets' (or 'opening')`);
+      if (h.village && !(h.begin && h.places?.giver && h.places.witness && h.places.drill)) err(`town_hub ${h.id}: a village needs where you begin, its giver, its witness and its drill`); // P17-05
+      for (const v of h.volunteers || []) if (!v.name || !v.lines?.length || !Number.isFinite(v.x) || !Number.isFinite(v.y)) err(`town_hub ${h.id}: a volunteer needs a name, a line and a place`);
       for (const n of h.npcs || []) {
         if (!['trade', 'recruit', 'tavern', 'talk', 'leave'].includes(n.action)) err(`town_hub ${h.id}: ${n.id} has unknown action ${n.action}`);
         if (n.gender != null && n.gender !== 'female') err(`town_hub ${h.id}: ${n.id} gender may only be 'female'`); // P10-G3: drawn from the role
@@ -568,9 +570,9 @@
       }
       // P10-03: every town has the people the story casts by role (CL.town.cast).
       const roles = new Set((h.npcs || []).map((n) => n.role));
-      for (const n of h.npcs || []) if (n.role != null && !['innkeeper', 'merchant', 'recruiter', 'elder', 'official', 'guard'].includes(n.role)) err(`town_hub ${h.id}: ${n.id} has unknown role ${n.role}`);
-      for (const r of ['innkeeper', 'merchant', 'recruiter']) if (!roles.has(r)) err(`town_hub ${h.id}: needs a ${r}`);
-      if (!roles.has('elder') && !roles.has('official')) err(`town_hub ${h.id}: needs an elder or an official`);
+      for (const n of h.npcs || []) if (n.role != null && !['innkeeper', 'merchant', 'recruiter', 'elder', 'official', 'guard', 'townswoman'].includes(n.role)) err(`town_hub ${h.id}: ${n.id} has unknown role ${n.role}`);
+      for (const r of ['innkeeper', 'merchant', 'recruiter']) if (!h.village && !roles.has(r)) err(`town_hub ${h.id}: needs a ${r}`);
+      if (!h.village && !roles.has('elder') && !roles.has('official')) err(`town_hub ${h.id}: needs an elder or an official`);
       const ACT = { innkeeper: 'tavern', merchant: 'trade', recruiter: 'recruit', guard: 'leave' };
       for (const n of h.npcs || []) if (ACT[n.role] && n.action !== ACT[n.role]) err(`town_hub ${h.id}: the ${n.role} ${n.id} should ${ACT[n.role]}`);
       for (const r of h.obstacles || []) if (r.colors && !['tavern', 'barracks', 'house'].includes(r.look)) err(`town_hub ${h.id}: only buildings take colours`);

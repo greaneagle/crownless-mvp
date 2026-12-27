@@ -445,6 +445,16 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/town.js`, `data/town_hubs.js` (its comment at the top explains hubs), `js/art/town.js`, `js/art/kit.js`. Rules and layout in one commit, dressing in another. Safe beside P17-07.
 
+**Done (version at merge).** A new game begins on a green in all six kingdoms, with the menu one tap away.
+- **One plan** (`GREEN` and `green()` at the end of `data/town_hubs.js`): `village: true`, `entry: 'opening'`, `begin`, `places` (giver, witness, drill) and `volunteers`. The six differ in walls, roofs, trees, ground, landmark, names and lines. The file's top comment explains the fields.
+- **One screen, not one and a half.** A town has no moving camera, and a longer green would need one.
+- **While the opening runs** the village opens on the green (`js/town.js`); afterwards on its menu, with *Walk the green*. A raided village has only its menu until it recovers.
+- **The guide** points at people and the gate on the green through `CL.town.pointAt`. The giver's card says how to walk.
+- **The volunteers** are men (D-P8g) and keep their names in the company.
+- **The gate** opens the opening's window with the giver's words first.
+- **For P17-06:** the witness has one line here and the giver waits where she stands. **For P17-08:** the drill patch is `places.drill`, kept clear.
+- **Also put right:** the map was framed before its own panel had its words and width (`readyMapHud`), so it could jump a frame after opening.
+
 ---
 
 ### P17-06 · The Missing Driver, told clearly (L) — Needs P17-02 to P17-05

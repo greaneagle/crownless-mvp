@@ -274,6 +274,8 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
     CL.town.enterPlace('oakford');
     CL.ui.refreshRoster();
   });
+  await waitMode(page, 'town'); // P17-05: the green first; here by its menu (village.spec.js walks)
+  await press(page, '#townMenuBtn');
   await waitMode(page, 'settlement');
   // 1. The card names the giver and points at her on the Talk to list; Leave is refused.
   await expect(page.locator('#tipText')).toHaveText('Goodwife Edda is asking for help. Talk to her.');

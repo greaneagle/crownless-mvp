@@ -20,10 +20,10 @@ test('P17-04: three taps to the village with the recommended captain, or New gam
   await expect(page.locator('[data-begin="full"]')).toHaveAttribute('aria-checked', 'true'); // a new device
   await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn', '#createMenuBtn', '[data-begin="full"]', '[data-begin="story"]']);
   await press(page, '#primaryBtn'); // 2
-  await waitMode(page, 'settlement');
+  await waitMode(page, 'town'); // P17-05: on the green
   const s = await game(page, (CL) => [CL.campaign.character.origin, CL.campaign.startRealm, CL.campaign.world.location, CL.campaign.character.attributePoints, CL.story.guideLevel()]);
   expect(s).toEqual(['farmhand', 'valedorn', 'oakford', 0, 'full']);
-  await expect(page.locator('#townStepsBtn')).toHaveText('▸ First steps 1 of 4: Talk to Goodwife Edda');
+  await expect(page.locator('#hudStepsBtn')).toHaveText('▸ First steps 1 of 4: Talk to Goodwife Edda');
 });
 
 test('P17-04: a device that has played the opening begins on Just the story: no list, no cards, the marks kept', async ({ page }) => {
@@ -31,10 +31,10 @@ test('P17-04: a device that has played the opening begins on Just the story: no 
   await create(page);
   await expect(page.locator('[data-begin="story"]')).toHaveAttribute('aria-checked', 'true');
   await press(page, '#primaryBtn');
-  await waitMode(page, 'settlement');
+  await waitMode(page, 'town');
   await page.waitForTimeout(1500); // the guide's own look
   await expect(page.locator('#tipCard')).toBeHidden();
-  await expect(page.locator('#townStepsBtn')).toHaveText('▸ Skip the opening');
+  await expect(page.locator('#hudStepsBtn')).toHaveText('▸ Skip the opening');
   expect(await game(page, (CL) => [CL.story.questStatus(CL.campaign, 'q0'), CL.story.marks().length > 0])).toEqual(['active', true]);
 });
 
@@ -95,7 +95,7 @@ test('P17-04: Make my own: four short steps, Back keeps every choice, Begin only
   await press(page, next);
   await expect(page.locator('[data-begin="story"]')).toHaveAttribute('aria-checked', 'true');
   await press(page, next);
-  await waitMode(page, 'settlement');
+  await waitMode(page, 'town');
   expect(await game(page, (CL) => [CL.campaign.character.name, CL.campaign.character.origin, CL.campaign.startRealm, CL.campaign.character.attributePoints, CL.story.guideLevel()])).toEqual(['Ines', 'peddler', 'vessaro', 1, 'story']);
 });
 

@@ -18,6 +18,34 @@
   const hubFor = (sid) => (sid ? Object.values(CL.content.table('town_hubs')).find((h) => h.settlement === sid) || null : null);
 
   /**
+   * P17-05: the streets of `sid` as they can be walked now, or null: a village raided lately has only its
+   * menu. A village lost or taken keeps its green; what it offers there is its menu's to say.
+   */
+  function streetsOf(sid, c = CL.campaign) {
+    const hub = hubFor(sid);
+    const raided = hub?.village ? c?.holdings?.[sid]?.raided : null;
+    return raided != null && raided > c.day - (CL.armies?.RULES.raid.days ?? 30) ? null : hub;
+  }
+
+  /** Is the opening being played from here? */
+  const openingHere = (sid, c = CL.campaign) => Boolean(c?.story && CL.story.openingOn(c) && CL.story.castOf(c)?.start === sid);
+
+  /**
+   * P17-05: the opening's people on its village's green: who saw it, by the cart, until they ride with you;
+   * then the volunteers, while the giver's purse has places. Those who joined are not there again.
+   */
+  function openingPeople(sid, hub, c) {
+    if (!hub.places || !openingHere(sid, c)) return [];
+    const out = [];
+    const w = CL.story.state(c).flags.q0_witness ? null : CL.story.person('witness', c);
+    if (w) out.push({ id: 'opening_witness', name: w.name, tag: 'Saw it happen', gender: w.he === 'she' ? 'female' : undefined, role: w.he === 'she' ? 'townswoman' : 'townsman', ...hub.places.witness, action: 'talk', cast: 'witness', lines: [CL.story.format('I saw them take {cast:driver.short}. {Cast:giver.short} is looking for someone with a sword. Talk to {cast:giver.him}.', c)] });
+    const left = CL.story.volunteers(c, sid)?.left || 0;
+    const joined = new Set(c.roster.map((s) => s.name));
+    for (const v of (hub.volunteers || []).filter((x) => !joined.has(x.name)).slice(0, left)) out.push({ ...v, action: 'volunteer' });
+    return out;
+  }
+
+  /**
    * A town's people as the story casts them (P10-04): its own, with your start town's elder and
    * recruiter speaking the story, and the story's people placed here (a dialogue whose `place` is a
    * role: your realm's envoy and Mara at home, the rival's envoy and caravan master in its town) at
@@ -32,28 +60,33 @@
     });
     const placed = CL.story.peopleAt(sid).filter((t) => typeof t.place === 'string' && t.place[0] === '@');
     const spots = hub.spots || [];
-    const story = placed.slice(0, spots.length).map((t, i) => {
+    const free = spots.slice();
+    const story = placed.map((t) => ({ t, at: hub.places?.[t.cast] || free.shift() })).filter((p) => p.at).map(({ t, at }) => {
       const look = CL.story.lookOf(t);
-      return { id: t.id, name: CL.story.speakerOf(t), tag: look.tag, role: look.role, companion: look.companion, gender: look.gender, x: spots[i].x, y: spots[i].y, action: 'talk', dialogue: t.id, visible: t.visible, lines: ['…'] };
+      return { id: t.id, name: CL.story.speakerOf(t), tag: (hub.places?.[t.cast] && CL.story.person(t.cast)?.short) || look.tag, role: look.role, companion: look.companion, gender: look.gender, x: at.x, y: at.y, action: 'talk', dialogue: t.id, visible: t.visible, lines: ['…'] };
     });
     const masters = CL.campaign ? CL.training.here(CL.campaign, sid).map((m, i) => ({
       ...CL.training.npc(m),
       x: hub.spawn.x + 65 + 42 * i, y: hub.spawn.y - 24
     })) : [];
-    return [...own, ...story, ...masters];
+    return [...own, ...story, ...(CL.campaign ? openingPeople(sid, hub, CL.campaign) : []), ...masters];
   }
+
+  /** Who is in the streets now, as the scene keeps them. */
+  const present = (sid) => peopleOf(sid).filter((n) => CL.story.test(n.visible)).map((n) => ({ ...n, home: { x: n.x, y: n.y }, face: 'down', anim: 0, leg: 0, wait: 0, lineIndex: 0 }));
 
   /** Enter a settlement's town scene (if it has one). Returns false for menu-only settlements. */
   function enter(sid = CL.campaign.world.location) {
-    const hub = hubFor(sid);
+    const hub = streetsOf(sid);
     if (!hub) return false;
-    const hero = CL.units.makeUnit(hub.spawn.x, hub.spawn.y, 'ally', 'hero');
+    const at = hub.begin && CL.story.holdAt(CL.campaign, sid) ? hub.begin : hub.spawn; // P17-05: the game begins on the green
+    const hero = CL.units.makeUnit(at.x, at.y, 'ally', 'hero');
     hero.face = 'right';
     g().town = {
       hub,
       hero,
       // People with a `visible` condition only appear when the story allows (e.g. Mara after Q2).
-      npcs: peopleOf(sid).filter((n) => CL.story.test(n.visible)).map((n) => ({ ...n, home: { x: n.x, y: n.y }, face: 'down', anim: 0, leg: 0, wait: 0, lineIndex: 0 })),
+      npcs: present(sid),
       near: null,
       walkTo: null,
     };
@@ -67,11 +100,12 @@
   /**
    * Go to a settlement: its menu by default (owner playtest finding F-3), with "Walk the streets" one
    * tap away. A walkable place whose hub says `entry: 'streets'` (content, so mods can choose) opens
-   * on its streets instead.
+   * on its streets instead; one that says 'opening' does while the opening is played from it (P17-05).
    */
   function enterPlace(sid = CL.campaign.world.location) {
     CL.troopTree.seeOffers(CL.campaign); // the troops for hire here are on the hiring buttons: now seen
-    if (hubFor(sid)?.entry === 'streets' && enter(sid)) return;
+    const entry = hubFor(sid)?.entry;
+    if ((entry === 'streets' || (entry === 'opening' && openingHere(sid))) && enter(sid)) return;
     g().placeMode = 'settlement';
     g().townPage = 'home';
     CL.ui.changeMode('settlement');
@@ -204,8 +238,8 @@
       const lead = n.lineIndex ? null : n.lines.find((l) => typeof l === 'object' && CL.story.test(l.if));
       const rumour = !lead && n.action === 'tavern' ? CL.training.townRumour(CL.campaign, CL.campaign.world.location) : '';
       const plain = n.lines.filter((l) => typeof l === 'string');
-      const said = lead?.text || rumour || plain[(n.lineIndex || 0) % plain.length];
-      const line = n.lineIndex ? said : `${greeting(n)} ${said}`.trim(); // P13-11: a greeting first, once a visit
+      const said = CL.story.format(lead?.text || rumour || plain[(n.lineIndex || 0) % plain.length]); // P17-05: a neighbour may name the {lord}
+      const line = n.lineIndex || n.cast || n.action === 'volunteer' ? said : `${greeting(n)} ${said}`.trim(); // P13-11: a greeting first, once a visit
       n.lineIndex = (n.lineIndex || 0) + 1;
       g().talk = { npc: n, line };
     }
@@ -215,13 +249,15 @@
 
   function leave() {
     // P13-01: a story stage holds you in this place: back from the gate, with its words and the guide's card.
-    if (CL.story.holdAt(CL.campaign, CL.campaign.world.location)) {
+    const hold = CL.story.holdAt(CL.campaign, CL.campaign.world.location);
+    if (hold) {
       const t = g().town;
       if (t) {
         [t.hero.x, t.hero.y] = [t.hub.spawn.x, t.hub.spawn.y];
         t.walkTo = null;
       }
       CL.story.refuseLeave(CL.campaign);
+      if (t?.hub.village) CL.ui.openOpening?.(hold.text); // P17-05: why, in the giver's words, and the ways out
       return false;
     }
     g().town = null;
@@ -230,16 +266,43 @@
     CL.world.leaveSettlement();
   }
 
+  /** Who has come or gone since you entered (Mara, once she has joined; the volunteers, once asked for): the rest stay where they are. */
+  function refresh() {
+    const t = g().town;
+    if (!t) return;
+    const here = new Map(t.npcs.map((n) => [n.id, n]));
+    t.npcs = present(t.hub.settlement).map((n) => (here.get(n.id)?.dialogue === n.dialogue ? here.get(n.id) || n : n));
+    t.near = null;
+  }
+
+  /**
+   * P17-05: what a story guide's point is in the streets: { x, y, npc? }, or null. A cast person; the next
+   * volunteer, for the button of theirs; the gate, for a place on the map.
+   */
+  function pointAt(point) {
+    const t = g().town;
+    if (!point || !t) return null;
+    const of = (npc) => (npc ? { x: npc.x, y: npc.y, npc } : null);
+    if (point === '#volunteersBtn') return of(t.npcs.find((n) => n.action === 'volunteer'));
+    if (point[0] !== '@') return null;
+    const role = point.slice(1);
+    const own = CL.story.person(role, CL.campaign)?.npc; // a town's own person (the recipient: its elder)
+    const n = t.npcs.find((x) => (own && x.id === own) || (x.dialogue && CL.content.table('dialogue')[x.dialogue]?.cast === role));
+    if (n) return of(n);
+    const z = t.hub.exitZone;
+    return t.hub.village && CL.story.spotOf(point, CL.campaign) ? { x: z.x + z.w / 2, y: z.y + z.h / 2 } : null;
+  }
+
   /** Back to the place you were in: the town streets or the settlement menu. */
   function backToPlace() {
     if (!CL.campaign.world.location) return CL.ui.changeMode('map'); // P13-04: a scene held on the map
     if (g().placeMode === 'town' && g().town) {
-      g().town.npcs = g().town.npcs.filter((n) => CL.story.test(n.visible)); // e.g. Mara, once she has joined
+      refresh();
       CL.ui.changeMode('town');
     }
     else if (g().placeMode === 'town') enter();
     else CL.ui.changeMode('settlement');
   }
 
-  CL.town = { TALK_RANGE, ROLES, hubFor, peopleOf, cast, enter, enterPlace, streetPeople, tap, npcAt, update, interact, open, leave, backToPlace };
+  CL.town = { TALK_RANGE, ROLES, hubFor, streetsOf, refresh, pointAt, peopleOf, cast, enter, enterPlace, streetPeople, tap, npcAt, update, interact, open, leave, backToPlace };
 })(typeof window !== 'undefined' ? window : globalThis);
