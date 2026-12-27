@@ -3,10 +3,7 @@
 // loss and the retry, the first fight won by hand, the driver, the gift, the letter, and only then the
 // result. The page is closed and opened again at every step. A scout in Valedorn: Oakford, Goodwife Edda,
 // Tam, the old mill, Hob. Then the Farmhand, whose two neighbours stand beside them.
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, mapToPage, fightByHand, say, lookAround, hearDriver } = require('./helpers');
-
-/** In the village. The giver walks up at once, so on a busy machine she may be speaking already. */
-const inVillage = (page) => page.waitForFunction(() => ['town', 'talk'].includes(window.Crownless.game.mode), null, { timeout: 15_000 });
+const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, mapToPage, fightByHand, say, lookAround, hearDriver } = require('./helpers');
 
 async function begin(page, origin, realm = 'valedorn') {
   await open(page);

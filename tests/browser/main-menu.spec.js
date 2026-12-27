@@ -18,6 +18,8 @@ test('until the scripts are ready there is only the name and "Loading", with not
   await page.goto('/index.html', { waitUntil: 'commit' });
   await expect(page.locator('#overlayText')).toHaveText('Loading…');
   await expect(page.locator('#overlayTitle')).toBeVisible();
+  // Nothing is painted before the stylesheet is in, but the page can be asked: then every button counts as visible.
+  await page.waitForFunction(() => [...document.styleSheets].some((s) => s.href?.includes('style.css')));
   expect(await page.locator('button:visible').count()).toBe(0);
   await expect(page.locator('body')).not.toContainText(/Prepare Party|Captain|Hero HP/, { useInnerText: true });
   const before = await page.locator('#overlayTitle').boundingBox();

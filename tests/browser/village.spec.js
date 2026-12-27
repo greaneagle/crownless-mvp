@@ -1,6 +1,6 @@
 // P17-05: a village to begin in, by real input: you stand on the green, walk to people by a tap or the
 // keys, the gate holds you with the giver's words and the ways out, and the menu is a tap away.
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, expectLayoutSound, say } = require('./helpers');
+const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, expectLayoutSound, say } = require('./helpers');
 
 const REALMS = ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'saltreach'];
 async function begin(page, realm = 'valedorn', options = {}) {
@@ -9,7 +9,7 @@ async function begin(page, realm = 'valedorn', options = {}) {
   await waitMode(page, 'create');
   await game(page, (CL, realm) => CL.ui.setCreator({ name: 'Ada', origin: 'traveller', realm, begin: 'full' }), realm);
   await press(page, '#primaryBtn');
-  await waitMode(page, 'town');
+  await inVillage(page);
 }
 /** Tap a point of the scene; true if the tap reaches the scene and not a control over it. */
 async function tapScene(page, x, y) {
@@ -89,7 +89,7 @@ test('P17-05: every person on all six greens can be tapped where the game begins
       CL.game.newGame = true;
       CL.character.begin({ name: 'Ada', gender: 'woman', origin: 'traveller', realm, guide: 'full' });
     }, realm);
-    await waitMode(page, 'town');
+    await inVillage(page);
     await putOff(page);
     await expect(page.locator('#tipCard')).toBeHidden();
     await expectLayoutSound(page, ['#townMenuBtn', '#partyBtn', '#journalBtn', '#settingsBtn', '#attackBtn'], { info: ['#topLeft'] });
