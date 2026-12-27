@@ -13,7 +13,7 @@
     // P13-04 (docs/PHASE-13-PLAN.md, D-P13a–g): the guided opening. A new game begins with it (`common`)
     // in your realm's village (`@start`): a carter is missing, the witness saw where he was taken, and
     // the giver pays for two more men. The ride to the hideout is leashed, the fight there is the first
-    // fight (a tutorial: Attack alone, the steps taught one by one, a loss sets you back whole), and the
+    // fight (a tutorial: one button, two steps, the steps taught one by one, a loss sets you back whole; the witness offers a drill first, P17-08), and the
     // freed driver hands over the sealed letter that starts Q1. P17-06: the giver comes to you, the
     // witness joins when you have talked, and the ride shows you the land (`look`); `gift`: the robbers'
     // gear the driver offers, the first piece you can wear in an empty place (it takes the place of gear in the fight's loot). `skip` is the plain start for bots and
@@ -72,10 +72,12 @@
         },
         {
           id: 'q0_mill',
+          drill: true, // P17-08: the witness shows you how to fight, on the green (js/drill.js)
           steps: [
+            { id: 'drill', text: 'Learn to fight, or go on', where: '{Cast:witness.short} will show you on the green. If you know how, take the road.', point: '@hideout' },
             { id: 'look', text: 'Take the road out of {cast:start}', where: 'Leave {cast:start}, then ride toward {cast:hideout}.', point: '@hideout' },
             { id: 'ride', text: 'Reach {cast:hideout}', where: '{Cast:hideout} has a gold ring on the map.', point: '@hideout' },
-            { id: 'beat', text: 'Beat the two robbers', where: 'They are at {cast:hideout}.', point: '@hideout' }
+            { id: 'beat', text: 'Beat the robbers', where: 'They are at {cast:hideout}.', point: '@hideout' }
           ],
           // P17-06: on the road, what the witness points out, one at a time; the map shows each.
           look: [
@@ -92,10 +94,10 @@
             name: 'Cart Robbers',
             tag: 'q0_robbers',
             near: '@hideout',
-            troops: { looter: 2 }, // P13-04: two, so a first-timer who only rushes and strikes mostly wins (three lost about half the time)
+            troops: { looter: 3 }, // P17-08: one outside, then two from the door, the last with a shield
             camp: true,
-            tutorial: { field: 'tourney_lists', steps: ['move', 'attack', 'block', 'order'] },
-            text: 'Two robbers round a fire at {cast:hideout}, and {cast:driver} tied to a post behind them. They reach for their clubs.'
+            tutorial: { field: '@yard', first: 1, leader: true, wait: true, retry: { looter: 2 }, steps: ['move', 'attack', 'block', 'order'] },
+            text: 'One robber sits outside {cast:hideout}; you hear more within, and {cast:driver} calling out. He reaches for his club.'
           },
           on: [{ event: 'battle', match: { win: true, tag: 'q0_robbers' }, do: [{ stage: 'q0_free' }, { note: 'The robbers at {cast:hideout} are broken.' }, { origin: 'hideout' }] }]
         },

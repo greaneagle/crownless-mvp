@@ -184,7 +184,7 @@ test('P17-02: the first steps follow the opening’s stages, in every kingdom, a
       const s = CL.story.firstSteps(c);
       assert.equal(s.steps.filter((x) => x.state === 'now').length, 1);
       assert.equal(s.steps.filter((x) => x.state === 'done').length, s.n - 1, `${realm} ${st}: ticked`);
-      assert.equal(s.steps.length, 7);
+      assert.equal(s.steps.length, 8);
       seen.push(s.steps[s.n - 1].text);
     }
     assert.equal(new Set(seen).size, 5);

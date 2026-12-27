@@ -259,6 +259,13 @@
   const STAY = ['battle', 'prepare', 'result', 'encounter', 'ransom', 'conquest', 'grant', 'ending'];
   const canLeave = () => Boolean(CL.campaign?.character) && !front() && !CL.game.menuBattle && !STAY.includes(CL.game.mode) && !CL.perf?.running();
 
+  /** The way out of a practice battle; from the drill on the green, by saying you know it all (P17-08). */
+  function leaveButton() {
+    const enc = CL.game.mode === 'battle' ? CL.game.encounterDef : null;
+    $('#leavePracticeBtn').classList.toggle('hidden', !(enc?.lesson || enc?.drill));
+    $('#leavePracticeBtn').textContent = enc?.drill ? 'I know this' : 'Leave yard';
+  }
+
   function changeMode(mode) {
     const g = CL.game;
     const previous = g.mode;
@@ -267,8 +274,7 @@
     $('#stage').dataset.mode = mode;
     $('#stage').dataset.front = front() ? '1' : '';
     delete $('#stage').dataset.loading;
-    if (mode !== 'battle') $('#leavePracticeBtn').classList.add('hidden');
-    else $('#leavePracticeBtn').classList.toggle('hidden', !g.encounterDef?.lesson);
+    leaveButton();
     $('#stage').dataset.art = mode === 'town' ? 'storybook' : ''; // P11-12b/c: the storybook town HUD (P11-12d: every screen)
     if (mode !== 'encounter') g.waitCut = null; // P10-01: the note belongs to the encounter it led to
     if (mode === 'create' && previous !== 'create') openCreator(); // P17-04
@@ -644,7 +650,7 @@
         if (next) {
           CL.game.talk = { ...CL.game.talk, conv: next, line: next.text };
           changeMode('talk');
-        } else if (CL.game.mode !== 'ending') leaveTalk(since); // an ending panel stays up
+        } else if (!['ending', 'battle'].includes(CL.game.mode)) leaveTalk(since); // an ending panel stays up
       }, false, o.note);
     }
     // P17-04: the giver too can be told you will not play the rescue, or not be taught.
@@ -739,7 +745,7 @@
     if (replyCount && opts.length > replyCount) {
       opts.splice(replyCount, 0, el('h2', { className: 'talkServicesTitle', textContent: 'Services' }));
     }
-    opt('Goodbye', () => CL.town.backToPlace());
+    if (conv?.dialogue !== CL.drill.DIALOGUE) opt('Goodbye', () => CL.town.backToPlace());
     $('#talkOptions').replaceChildren(...opts);
     talkPortrait(n);
     talkMoment(conv);
@@ -1593,10 +1599,10 @@
     };
     const buttons = [];
     if (e.tutorial) {
-      // P13-03: the opening's first fight offers Attack alone.
-      const attack = choice('Attack', 'Fight them yourself', prepareBattle);
-      attack.classList.add('encounterPrimary');
-      box.replaceChildren(attack);
+      // P13-03, P17-08: the opening's first fight: in you go, with no screen to prepare on; once beaten, your men can do it.
+      const go = choice('Go in', 'Your men follow your lead', () => P.attack(CL.prep.plan('balanced', CL.arena.forEncounter(e.def), {})));
+      go.classList.add('encounterPrimary');
+      box.replaceChildren(go, ...(P.choices(c, e).includes('leave_it') ? [choice('Leave it to your men', 'They drive the robbers off while you rest', () => P.leaveIt())] : []));
       return;
     }
     const assessed = P.autoEstimate(c, e); // nearby parties that would ride in count too (V2-09)
@@ -2091,9 +2097,9 @@
     if (!e) return;
     const map = CL.arena.forEncounter(e.def); // P15-02: the field the battle will be on
     const ambush = Boolean(g.caught && e.hostile);
-    const plan = e.tutorial ? CL.prep.plan('balanced', map, { ambush }) : CL.prep.remembered(map, ambush); // P13-03: one plan
+    const plan = CL.prep.remembered(map, ambush);
     CL.prep.useRemembered(CL.campaign, map); // P11-15: the loadout last chosen on this kind of field
-    if (CL.settings.get('prepSkip') && !e.tutorial) return CL.parties.attack(plan);
+    if (CL.settings.get('prepSkip')) return CL.parties.attack(plan);
     g.prep = { map, plan, ambush, remember: CL.settings.get('prepPreset') !== 'balanced', skip: false, drag: null };
     changeMode('prepare');
   }
@@ -2200,18 +2206,17 @@
     };
     const actions = document.createElement('div');
     actions.className = 'prepActions';
-    const one = Boolean(e.tutorial); // P13-03: the first fight keeps one plan: Fight or Back
     actions.append(
       btn('Fight', () => {
-        if (!one && (p.remember || p.skip)) CL.prep.remember(p.plan, p.map, p.skip);
+        if (p.remember || p.skip) CL.prep.remember(p.plan, p.map, p.skip);
         const plan = p.plan;
         g.prep = null;
         CL.parties.attack(plan);
       }, { className: 'primary' }),
-      ...(one ? [] : [btn(`Simulate · ${odds}%`, () => {
+      btn(`Simulate · ${odds}%`, () => {
         g.prep = null;
         CL.parties.autoResolve();
-      })]),
+      }),
       btn('Back', () => {
         g.prep = null;
         changeMode('encounter');
@@ -2229,14 +2234,12 @@
       actions, // first, so Fight is always in reach (two taps from the encounter)
       gearLine(), // P11-15: the hero line (loadout, horse, quiver) and the findings for this field
       f.field,
-      ...(one ? [] : [
-        presets,
-        Object.assign(document.createElement('p'), { id: 'prepAbout', className: 'setNote', textContent: `${PRESET_ABOUT[p.plan.preset]}${auto}${here ? ` ${here}` : ''}` }),
-        ...rows,
-        divisionsBox(p, () => renderPrep()),
-        check('Remember this setup', 'remember'),
-        check('Skip this screen next time', 'skip'),
-      ]),
+      presets,
+      Object.assign(document.createElement('p'), { id: 'prepAbout', className: 'setNote', textContent: `${PRESET_ABOUT[p.plan.preset]}${auto}${here ? ` ${here}` : ''}` }),
+      ...rows,
+      divisionsBox(p, () => renderPrep()),
+      check('Remember this setup', 'remember'),
+      check('Skip this screen next time', 'skip'),
     );
   }
 
@@ -4387,7 +4390,7 @@
 
   function hideBattleOverlays() {
     $('#stage').dataset.mode = 'battle';
-    $('#leavePracticeBtn').classList.toggle('hidden', !CL.game.encounterDef?.lesson);
+    leaveButton();
     $('#stage').toggleAttribute('data-duel', Boolean(CL.game.duel)); // a tournament bout: no orders (P7-09)
     if (CL.tips?.showing()) hideTip();
     setTimeout(() => CL.tips?.check('battle'), 0); // at once: the first battle waits on its card (battles don't start through changeMode)
@@ -5537,6 +5540,7 @@
   function showWhere(step, before) {
     before?.();
     if (CL.game.mode === 'journal') closeJournal();
+    if (step.id === 'drill' && CL.drill.open() && CL.game.mode !== 'talk') return talkTo(CL.drill.DIALOGUE); // P17-08: here and now
     sought = step.point ? { point: step.point, until: performance.now() + LOOK_FOR } : null;
     const spot = CL.game.mode === 'map' && step.point?.[0] === '@' ? CL.story.spotOf(step.point, CL.campaign) : null;
     if (spot) CL.mapView.lookAt(spot);

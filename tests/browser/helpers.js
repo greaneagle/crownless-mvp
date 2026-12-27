@@ -428,7 +428,16 @@ async function fightByHand(page, seconds = 75) {
   }
 }
 
+/** P17-08: ready to ride, the witness offers to show you how to fight; said you know it (drill.spec.js plays it). */
+async function knowDrill(page) {
+  await waitMode(page, 'talk');
+  await expect(page.locator('#overlayText')).toContainText('I will show you how a fight goes.');
+  await say(page, 'I know this. Let us ride.');
+  await page.waitForFunction(() => window.Crownless.game.mode !== 'talk');
+}
+
 module.exports = {
+  knowDrill,
   fightByHand,
   say,
   takeTask,

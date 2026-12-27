@@ -736,13 +736,14 @@
       const hostile = hostileTo(c, t);
       const spec = p.questTag ? CL.story.bandSpec(p.questTag, c) : null;
       const tutorial = spec?.tutorial || null; // P13-03: the opening's first fight
-      const map = tutorial?.field || spec?.map || W().battleMapAt(c.world.x, c.world.y); // a story battle may name its field
+      const map = (tutorial && CL.drill.fieldOf(tutorial, c)) || spec?.map || W().battleMapAt(c.world.x, c.world.y); // a story battle may name its field
       const ambushText = p.ambush ? 'Reavers burst from cover and go for the caravan you are escorting. Keep them off the wagon: if it burns, or you lose, the caravan is lost.' : null;
       const lord = p.lordId && c.people?.[p.lordId] ? CL.lords.describe(c, p) : null; // P8-01: who, and what they're doing
       const words = (hostile && t.hostileText ? t.hostileText : t.text).replace('{lord}', lord ? CL.realm.titled(p.lordId, c) : t.name);
       const text = spec?.text || ambushText || (lord ? `${lord.who}, ${lord.doing}. ${words}${lordSays(c, p.lordId, hostile)}` : words);
       const def = battleDef(t, p.troops, map, { share: !p.questTag }); // a story band keeps its waves (P9-B2)
       if (p.ambush) def.objective = 'wagon'; // protect the escort's wagon (P7-11, js/objective.js)
+      if (tutorial?.first) def.waves = CL.drill.wavesOf(tutorial, p.troops); // P17-08: in two steps
       if (tutorial) def.tutorial = tutorial; // P13-03: its steps, and a loss that takes nothing (D-P13g)
       if (g.field?.foe === `party:${p.id}` && !tutorial && !spec?.map) def.field = g.field; // P15-02: the field from the land and its seed (a named field is kept, D-P15a)
       if (lord) {
@@ -787,7 +788,7 @@
     g.caught = caught;
     g.travel = null;
     CL.encounter.begin(); // whatever the player chooses commits under this result ID
-    if (find(CL.campaign, partyId)?.questTag && current()?.tutorial) for (const id of ['look', 'ride']) CL.story.lessonDone(CL.campaign, id); // P17-06: there
+    if (find(CL.campaign, partyId)?.questTag && current()?.tutorial) for (const id of ['drill', 'look', 'ride']) CL.story.lessonDone(CL.campaign, id); // P17-06: there
     CL.ui.changeMode('encounter');
   }
 
@@ -834,7 +835,7 @@
    */
   function choices(c = CL.campaign, e = current(c)) {
     if (!e) return [];
-    if (e.tutorial) return ['attack'];
+    if (e.tutorial) return CL.drill.beaten(e.tutorial, e.troops) ? ['attack', 'leave_it'] : ['attack']; // P17-08: once lost, your men can do it
     if (!e.hostile) return ['leave', ...(e.kind === 'party' && e.t.faction && e.t.kind !== 'bandit' && !e.party.escortTo ? ['attack', 'auto'] : [])];
     const n = negotiation(c, e);
     return ['attack', 'auto', ...(n ? [n.kind === 'intimidate' ? 'intimidate' : 'pay'] : []), retreatChance(c, e) != null ? 'retreat' : 'leave'];
@@ -868,6 +869,30 @@
     CL.ui.message(n.kind === 'intimidate' ? `The ${e.name} take one look at your company and melt away.` : `You pay ${n.cost} crowns. The ${e.name} let you pass.`);
     CL.diag.log('info', 'Negotiated', { party: e.party.id, outcome: n.kind, cost: n.cost || 0 });
     CL.story.emit('parley', { party: e.party.template, tag: e.party.questTag || null, outcome: n.kind }, c);
+    return true;
+  }
+
+  /**
+   * P17-08: the first fight, lost once, left to your men: the band is gone and the story goes on as after a
+   * win, with nothing won in the fight itself (no crowns, renown, XP or loot).
+   */
+  function leaveIt() {
+    const c = CL.campaign;
+    const e = current(c);
+    if (!e || !choices(c, e).includes('leave_it') || !CL.encounter.isOpen(c)) return false;
+    const tag = e.party.questTag;
+    const done = CL.encounter.resolve(c, {
+      kind: 'parley',
+      detail: 'left_to_men',
+      commit: () => {
+        c.parties = c.parties.filter((p) => p !== e.party);
+        CL.story.emit('battle', { win: true, tag }, c);
+      },
+    });
+    if (!done) return false;
+    CL.game.partyId = null;
+    CL.ui.changeMode('map');
+    CL.ui.message(CL.story.format('Your men go in with {cast:witness.short}, and the robbers run.', c));
     return true;
   }
 
@@ -1000,7 +1025,7 @@
     // P13-03 (D-P13g): the first fight lost: the band is whole again and waits where it was.
     if (!win && CL.game.encounterDef?.tutorial && p?.questTag) {
       const spec = CL.story.bandSpec(p.questTag, c);
-      if (spec?.troops) p.troops = { ...spec.troops };
+      if (spec?.troops) p.troops = { ...(spec.tutorial?.retry || spec.troops) }; // P17-08: the second time, one fewer
       return;
     }
     if (win && (CL.game.siteId || (p && tpl(p.template).kind === 'bandit'))) {
@@ -1143,7 +1168,7 @@
     negotiation,
     retreatChance,
     negotiate,
-    retreat,
+    leaveIt, retreat,
     attack,
     autoResolve,
     autoEstimate,

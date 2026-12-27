@@ -3,7 +3,7 @@
 // loss and the retry, the first fight won by hand, the driver, the gift, the letter, and only then the
 // result. The page is closed and opened again at every step. A scout in Valedorn: Oakford, Goodwife Edda,
 // Tam, the old mill, Hob. Then the Farmhand, whose two neighbours stand beside them.
-const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, mapToPage, fightByHand, say, lookAround, hearDriver } = require('./helpers');
+const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, mapToPage, fightByHand, say, lookAround, hearDriver, knowDrill } = require('./helpers');
 
 async function begin(page, origin, realm = 'valedorn') {
   await open(page);
@@ -54,12 +54,10 @@ async function rideToMill(page) {
   await pressAt(page, at.x, at.y);
 }
 
+/** Go in: no screen to prepare on (P17-08). */
 async function toBattle(page) {
   await waitMode(page, 'encounter', 30_000);
-  await expect(page.locator('#encounterOptions button')).toHaveCount(1);
-  await press(page, '#encounterOptions button');
-  await waitMode(page, 'prepare');
-  await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
+  await press(page, page.locator('#encounterOptions button', { hasText: 'Go in' }));
   await waitMode(page, 'battle');
 }
 
@@ -97,7 +95,7 @@ test('P17-06: the first quest by real input, closed and opened again at every st
   await expect(page.locator('#overlayText')).toContainText('King Godric Ardane');
   await say(page, 'I’ll bring Hob back.');
   await waitMode(page, 'town');
-  await expect(page.locator('#hudStepsBtn')).toContainText('First steps 2 of 7: Meet Tam by the cart');
+  await expect(page.locator('#hudStepsBtn')).toContainText('First steps 2 of 8: Meet Tam by the cart');
   // 2. Tam, by the cart, joins you in front of your eyes.
   await reload(page, 'town');
   await expect(page.locator('#tipText')).toContainText('Tam saw the robbers.');
@@ -121,12 +119,12 @@ test('P17-06: the first quest by real input, closed and opened again at every st
   await closeCard(page);
   await talkTo(page, 'Osbert');
   await say(page, 'Enlist Osbert');
-  await waitMode(page, 'town');
   await expect(page.locator('#message')).toHaveText('Three at your back. Tam knows the way to the old mill.');
+  await knowDrill(page);
   expect(await game(page, (CL) => [CL.campaign.gold, CL.game.town.company.length])).toEqual([gold, 3]);
-  // The list: seven steps; a tap on one says where it is.
+  // The list: eight steps; a tap on one says where it is.
   await press(page, '#hudStepsBtn');
-  await expect(page.locator('#openingDialog li')).toHaveCount(7);
+  await expect(page.locator('#openingDialog li')).toHaveCount(8);
   await press(page, page.locator('#openingDialog .stepWhere', { hasText: 'Reach the old mill' }));
   await expect(page.locator('#openingDialog')).toHaveCount(0);
   await expect(page.locator('#message')).toHaveText('The old mill has a gold ring on the map.');
@@ -164,6 +162,8 @@ test('P17-06: the first quest by real input, closed and opened again at every st
   await closeCard(page);
   // The retry, by hand. The places are not pointed out again.
   await rideToMill(page);
+  await waitMode(page, 'encounter', 30_000);
+  await expect(page.locator('#encounterOptions button')).toHaveText([/^Go in/, /^Leave it to your men/]);
   await toBattle(page);
   await win(page);
   // 6. Hob, before the result: bound, then up, the gift, the letter. Closed after the gift, he is at the letter.
@@ -212,9 +212,10 @@ test('P17-06: the Farmhand: two neighbours beside you, thanked by name, nobody t
   await closeCard(page);
   await talkTo(page, 'opening_witness');
   await say(page, 'Show me the way, Nico.');
-  await waitMode(page, 'town');
   await expect(page.locator('#message')).toHaveText('Nico joins you. Three at your back: ride for the drowned chapel.');
-  await expect(page.locator('#hudStepsBtn')).toContainText('First steps 4 of 7');
+  await knowDrill(page);
+  await waitMode(page, 'town');
+  await expect(page.locator('#hudStepsBtn')).toContainText('First steps 5 of 8');
   expect(await game(page, (CL) => CL.game.town.npcs.some((n) => n.action === 'volunteer'))).toBe(false);
   // Test setup: the ride and the fight (the test above plays them); then the driver and the result.
   await game(page, (CL) => {

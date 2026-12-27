@@ -26,7 +26,7 @@ test('P17-04: three taps to the village with the recommended captain, or New gam
   await waitMode(page, 'talk'); // P17-06: Edda comes over
   await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
   await waitMode(page, 'town');
-  await expect(page.locator('#hudStepsBtn')).toHaveText('▸ First steps 1 of 7: Talk to Edda');
+  await expect(page.locator('#hudStepsBtn')).toHaveText('▸ First steps 1 of 8: Talk to Edda');
 });
 
 test('P17-04: a device that has played the opening begins on Just the story: no list, no cards, the marks kept', async ({ page }) => {

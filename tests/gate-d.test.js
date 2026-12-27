@@ -21,7 +21,7 @@ test('Gate D scope: the region, troops, maps, quests, contracts, companion, repu
   assert.deepEqual(by(march, 'type'), { town: 2, fort: 2, village: 6 });
   const marchTroops = t('troops').filter((x) => x.id !== 'hero' && !x.lists && ['valedorn', 'aurelian', 'neutral'].includes(x.faction)); // P11-19: not the lists' own fighters
   assert.equal(marchTroops.length, 17, '15 troop types, plus the Sellsword from 1.5.0 (V2-03b) and the outlaws’ huntress (P10-09)');
-  assert.equal(t('battle_maps').filter((m) => !m.generate && m.id !== 'tourney_lists').length, 3, 'the three hand-made maps (and, from 2.20.0, the tourney ground)');
+  assert.equal(t('battle_maps').filter((m) => !m.generate && !m.yard && m.id !== 'tourney_lists').length, 3, 'the three hand-made maps (and, from 2.20.0, the tourney ground; from P17-08, the opening’s yards)');
   assert.equal(t('battle_maps').filter((m) => m.generate).length, 4, 'plus two large generated ones from 1.8.0 (V2-05), the river ford from 2.6.0 (W-05a) and the hill slopes from 2.22.0 (P7-11)');
   assert.deepEqual(
     t('quests').filter((q) => !q.side && !q.opening).map((q) => q.id), // P10-05: the origins' opening quests are tests/origins.test.js's

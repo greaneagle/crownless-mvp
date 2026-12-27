@@ -699,7 +699,7 @@ test('P13-04: the rescue walks through every realm’s cast: the giver, three ga
     CL.game.partyId = band.id;
     const e = CL.parties.current();
     assert.deepEqual([...CL.parties.choices(c, e)], ['attack'], 'the first fight: Attack alone');
-    assert.equal(e.def.map, 'tourney_lists');
+    assert.equal(e.def.map, `yard_${realm}`, 'its own yard (P17-08)');
     assert.ok(e.text.includes(op.driver.name));
     CL.game.partyId = null;
     S.emit('battle', { win: true, tag: 'q0_robbers' }, c);

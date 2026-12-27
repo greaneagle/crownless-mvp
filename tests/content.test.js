@@ -96,7 +96,8 @@ test('quest items are flagged and worthless to sell', () => {
 
 test('battle maps are drawn by the art kit: kit looks and decor kinds, no tile images (P10-G2)', () => {
   const OBSTACLES = ['tree', 'pine', 'birch', 'bush', 'rock', 'wall', 'fence', 'crate', 'wagon'];
-  const DECOR = ['flowers', 'ferns', 'leaves', 'fence', 'stones'];
+  const DECOR = ['flowers', 'ferns', 'leaves', 'fence', 'stones', 'reeds'];
+  const BUILT = ['house', 'haystack', 'well', 'cart', 'broken_cart', 'statue', 'shrine', 'standing_stone', 'cairn', 'ruin']; // P17-08: a yard, from Phase 15's pieces
   const { loadGame } = require('./helpers/load');
   const { CL } = loadGame();
   const maps = Object.values(C.battle_maps).map((m) => (m.generate ? CL.arena.build(m) : m));
@@ -104,7 +105,7 @@ test('battle maps are drawn by the art kit: kit looks and decor kinds, no tile i
   for (const m of maps) {
     assert.equal(m.ground.tiles, undefined, `${m.id}: no ground tiles`);
     for (const d of m.decor || []) assert.ok(DECOR.includes(d[0]), `${m.id}: decor ${d[0]}`);
-    for (const o of m.obstacles) assert.ok(OBSTACLES.includes(o.look) || o.gate, `${m.id}: obstacle look ${JSON.stringify(o.look)}`);
+    for (const o of m.obstacles) assert.ok(OBSTACLES.includes(o.look) || o.gate || (m.yard && BUILT.includes(o.look)), `${m.id}: obstacle look ${JSON.stringify(o.look)}`);
   }
 });
 

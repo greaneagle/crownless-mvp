@@ -247,7 +247,8 @@
     g.encounterDef = enc;
     g.lairDefence = Boolean(g.siteId); // B-01: a band fighting for its own lair is steadier
     g.battleId = CL.campaign.battles + 1;
-    if (!enc.practice && !enc.duel) CL.encounter.beginIfClosed(); // a failed retreat keeps its encounter; a fresh battle starts one
+    g.drill = null; // P17-08: the lesson on the green (js/drill.js), set as it starts
+    if (!enc.practice && !enc.duel && !enc.drill) CL.encounter.beginIfClosed(); // a failed retreat keeps its encounter; a fresh battle starts one
     g.totalWaves = enc.waves.length;
     g.mode = 'battle';
     CL.audio?.onMode('battle'); // battles don't start through ui.changeMode, so tell the music here
@@ -262,7 +263,7 @@
     g.helpKills = 0; // enemies cut down by parties that rode in to help (V2-09): theirs, not yours
     delete g.prepPlan; // set again by the preparation screen's plan, if any (V2-07)
     // P13-03: the opening's first fight teaches its steps one by one (js/tips.js steps).
-    g.fightSteps = enc.tutorial && CL.story.guideLevel() === 'full' ? { steps: [...(enc.tutorial.steps || [])], shown: {}, done: {}, passed: {}, given: {}, title: CL.story.format('{Cast:witness}') } : null;
+    g.fightSteps = enc.tutorial && CL.story.guideLevel() === 'full' ? { steps: (enc.tutorial.steps || []).filter((k) => !CL.story.state(CL.campaign).guide.done.includes(k)), wait: Boolean(enc.tutorial.wait), shown: {}, done: {}, passed: {}, given: {}, title: CL.story.format('{Cast:witness}') } : null;
     CL.report?.begin(g); // P11-15: the battle report's tally (it only counts)
     Object.assign(g, { routed: 0, allyRouted: 0, morale: {}, moraleState: {}, moraleIn: 0, routEvents: [], rallyReadyAt: 0, concededNote: false });
     g.allies = [];
@@ -422,7 +423,9 @@
       f.duelist = g.duel.opponent.name;
       if (g.duel.opponent.style) f.styleId = g.duel.opponent.style; // P11-10: the bout's style (a rival keeps theirs)
     }
-    CL.reinforce.begin(g); // nearby parties that will join, and when (V2-09)
+    if (enc.drill) g.joining = [];
+    else CL.reinforce.begin(g); // nearby parties that will join, and when (V2-09)
+    CL.drill?.begin(g); // P17-08: the first fight's men wait for your order
     Object.assign(g, { overview: false, cameraFocus: null, scanIn: 0 });
     CL.camera.snap(g); // one-screen maps keep the camera at 0,0
     CL.tactics.scan(g, 0); // what the company can see from the start
@@ -465,6 +468,7 @@
     const room = Math.max(0, Math.min(enemyCapOf(g) - aliveCount(g.enemies), roomOf(g)));
     for (const troopId of troops.slice(0, room)) addEnemy(g, troopId);
     g.enemyReserve = troops.slice(room);
+    if (g.encounterDef.drill || CL.drill?.wave(g) || (g.encounterDef.tutorial?.wait && g.wave === 1)) return; // P17-08: they say it their own way
     if (g.share) CL.ui.message(`${g.encounterDef.name}: ${troops.length} · ${g.enemies.length} on the field, the rest in reserve`);
     else if (!g.duel) CL.ui.message(`Enemy wave ${g.wave} / ${g.totalWaves}${g.enemyReserve.length ? ` · ${g.enemyReserve.length} more waiting` : ''}`);
     CL.diag.log('info', 'Enemy wave spawned', { wave: g.wave, enemies: wave, reserve: g.enemyReserve.length });
@@ -485,7 +489,7 @@
   /** Put an enemy on the field: a troop id (in its spawn area), or { troop, join } for one riding in with a party (V2-09). */
   function addEnemy(g, spec) {
     const troopId = typeof spec === 'string' ? spec : spec.troop;
-    const box = g.battleMap.spawn.enemies;
+    const box = (g.wave > 1 && g.battleMap.spawn.door) || g.battleMap.spawn.enemies; // P17-08: the next of them come out of the door
     let [x, y] = [rand(box.x0, box.x1), rand(box.y0, box.y1)];
     for (let tries = 0; tries < 30 && CL.units.blocked(x, y); tries++) [x, y] = [rand(box.x0, box.x1), rand(box.y0, box.y1)];
     const e = CL.units.afoot(makeUnit(x, y, 'enemy', troopId)); // P11-18: no horses on the walls
@@ -780,6 +784,7 @@
     if (climbing) raw *= CLIMB.exposed;
     const guard = target.guard && !climbing ? guardOf(target) : 'none';
     if (!shot && source && guard !== 'none' && parries(g, target, source)) return parry(g, target, source);
+    if (g.drill) return CL.drill.blow(g, target, source, guard !== 'none' && Boolean(source) && inArc(target, source, guard === 'shield' ? blockArc(target) : WEAPON_GUARD.arc));
     if (guard === 'shield' && source && inArc(target, source, blockArc(target))) {
       sound('block', target, source);
       g.effects.push({ x: target.x, y: target.y - 17, t: 0.2, color: '#f6daa6', kind: 'block' });
@@ -927,7 +932,7 @@
    * tournament's target and Debug's switch off: always.
    */
   function lands(u, v, n) {
-    if (v.wagon || v.contestTarget || !tun('melee.accuracy', true)) return true;
+    if (v.wagon || v.contestTarget || game().drill || !tun('melee.accuracy', true)) return true;
     return Math.random() < aimOf(u) * (n ? tun('melee.secondAim', MELEE.secondAim) : 1) * CL.clash.chance(game(), u, v); // P17-07: a wary man in a small fight
   }
 
@@ -1085,6 +1090,7 @@
   }
 
   function ai(u, dt) {
+    if (game().drill && CL.drill.drive(game(), u, dt)) return; // P17-08: the post, and the witness
     if (CL.units.mounted(u) && u.alive) return cavalryAi(u, dt); // P11-04: a rider's way of fighting
     if (!u.alive) return;
     tickTimers(u, dt);
@@ -1771,7 +1777,7 @@
     for (const e of g.effects) e.t -= dt;
     g.effects = g.effects.filter((e) => e.t > 0);
     P?.begin('battle.morale');
-    CL.morale.update(g, dt); // hold · waver · fall back · rout (V2-08b)
+    if (!g.drill) CL.morale.update(g, dt); // hold · waver · fall back · rout (V2-08b)
     P?.end('battle.morale');
     CL.reinforce.update(g); // nearby parties riding in (V2-09)
     reinforce(g);
@@ -1791,7 +1797,9 @@
     g.formWas = g.formState;
     if (states || formedNow) CL.ui.groupStates?.(g.groupState);
     CL.camera.follow(g, dt);
+    if (g.drill) return CL.drill.update(g, dt); // P17-08: nobody wins or falls
     if (g.fightSteps) CL.tips?.steps(g); // P13-03: the first fight's next useful prompt
+    CL.drill?.tick(g); // P17-08: the first fight's men, waiting
     heroDownOrders(g);
     stallGuard(g);
 
@@ -1886,6 +1894,8 @@
     }
     if (cmd) {
       g.orders[div] = cmd;
+      g.waiting = null; // P17-08: the order they waited for
+      CL.drill?.ordered(g, cmd);
       if (g.fightSteps) g.fightSteps.given[cmd] = true; // P13-03: the order the first fight's prompt asked for
       if (cmd === 'hold') {
         for (const a of D.members(g, div)) {
@@ -1905,6 +1915,8 @@
   }
 
   CL.combat = {
+    tickTimers, // P17-08: these three for js/drill.js
+    aim,
     opponentsOf, // P16-04: these two for tests/combat-spatial.test.js
     enemyTarget,
     CLIMB,

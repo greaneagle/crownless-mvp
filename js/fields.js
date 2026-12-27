@@ -810,6 +810,7 @@
     }
     const L = map?.land;
     if (!L) return NAMED_WORDS[map?.id] || NAMED_WORDS[def?.map] || 'On open ground.';
+    if (L.words) return L.words; // P17-08: a yard, a green: its own
     const parts = [];
     const e = L.edge;
     const riverName = L.river?.name;

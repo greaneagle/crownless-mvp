@@ -272,6 +272,15 @@
     hold: { textKeys: 'Hold them together: press H.', textTouch: 'Hold them together: ORDERS, then Hold.', help2: 'Your men stand where they are.', control: '#ordersBtn' },
     charge: { textKeys: 'Now send them in: press C.', textTouch: 'Now send them in: ORDERS, then Charge.', help2: 'Your men go for the nearest foe.', control: '#ordersBtn' },
   };
+  // P17-08: the drill's tasks (js/drill.js), in the witness's words. An order is two of them.
+  const DRILL_TEXT = {
+    walk: { textKeys: 'Walk to the post: W A S D or the arrow keys.', textTouch: 'Walk to the post with the stick on the left.', help2: 'It stands in the middle of the green.', control: '#joystick' },
+    strike: { textKeys: 'Hit it: Space or the left mouse button. Watch your swing: a miss costs time.', textTouch: 'Hit it: tap ATTACK. Watch your swing: a miss costs time.', help2: 'Face it, and stand close.', control: '#attackBtn' },
+    guard: { textKeys: 'I’ll swing slowly. Hold Shift or the right mouse button to raise your guard.', textTouch: 'I’ll swing slowly. Hold BLOCK to raise your guard.', help2: 'Face me, and keep it up.', control: '#blockBtn' },
+    parry: { textKeys: 'Now lower it, and raise it just as my blow comes.', textTouch: 'Now let BLOCK go, and press it just as my blow comes.', help2: 'Watch my blade: it glints before I strike.', control: '#blockBtn' },
+    call: { textKeys: 'Call your men to you: press F.', textTouch: 'Call your men to you: ORDERS, then Follow.', help2: 'They come and walk with you.', control: '#ordersBtn' },
+    send: { textKeys: 'Now send them in: press C.', textTouch: 'Now send them in: ORDERS, then Charge.', help2: 'They go for the nearest foe.', control: '#ordersBtn' },
+  };
   const STEPS = ['move', 'attack', 'block', 'order'];
   const STEP_NEAR = 150; // px: your men are with you
   const STEP_FRONT = 320; // px: the foe is in front of you
@@ -298,6 +307,7 @@
     if (k === 'move') return true;
     if (k === 'block') return foes.some((e) => e.target === h && CL.units.swingPhase(e) === 'windup' && d(e, h) < (e.reach || 40) + 30);
     if (k === 'attack') return foes.some((e) => d(e, h) <= (h.reach || 40) + 10);
+    if (s.wait) return k === 'charge' && Boolean(g.waiting); // P17-08: they hold already, and wait to be sent
     if (k === 'hold') return g.allies.some((a) => a.alive && d(a, h) < STEP_NEAR) && foes.some((e) => d(e, h) < STEP_FRONT);
     return Boolean(s.given.hold) && g.allies.some((a) => a.alive);
   }
@@ -315,6 +325,16 @@
     if (CL.ui.hideTip) CL.ui.hideTip();
     if (showing) putAway();
   }
+
+  /** P17-08: the drill's prompt, kept until its task is done or passed (null: none). */
+  function prompt(k, title = '') {
+    if (showing) clear();
+    const t = DRILL_TEXT[k];
+    if (!t) return;
+    showing = { id: `drill:${k}`, step: true, key: k, title, tip: t, text: textFor(t), help2: t.help2, control: t.control };
+    CL.ui.showTip?.(showing);
+  }
+  const prompted = () => (showing?.id.startsWith('drill:') ? showing.key : null);
 
   /** From the battle's frame: what the first fight asks for now. Returns the step newly shown, or null. */
   function steps(g = CL.game) {
@@ -411,7 +431,7 @@
 
   /** Show a due tip for this screen, if any and none is showing. Returns the tip shown. */
   function check(mode = CL.game.mode) {
-    if ((mode === 'battle' && (CL.game.encounterDef?.lesson || CL.game.encounterDef?.tutorial)) || (mode === 'result' && CL.game.result?.training)) return null; // P13-03: the first fight teaches by its own steps
+    if ((mode === 'battle' && (CL.game.encounterDef?.lesson || CL.game.drill || CL.game.encounterDef?.drill || CL.game.encounterDef?.tutorial)) || (mode === 'result' && CL.game.result?.training)) return null; // P13-03: the first fight teaches by its own steps
     if (showing || CL.game.practice) return null;
     const card = guideCard(mode);
     if (card) return card;
@@ -448,7 +468,9 @@
     }
     if (showing?.story) CL.story.cueShown(CL.campaign);
     if (showing?.step && CL.game.fightSteps) CL.game.fightSteps.passed[showing.key] = true;
-    return putAway();
+    const t = putAway();
+    if (t?.id.startsWith('drill:')) CL.drill.pass(); // P17-08
+    return t;
   }
 
   /** P17-02: a card that waits: gone when its thing is done or gone, in the words of what is in hand, with help after a while. */
@@ -479,6 +501,12 @@
       if (showing) CL.ui.hideTip?.();
       return CL.ui.talkTo?.(sc);
     }
+    // P17-08: ready to ride, the witness offers to show you how to fight.
+    const lesson = !root.document?.querySelector?.('dialog[open]') && CL.drill.offer();
+    if (lesson) {
+      if (showing) CL.ui.hideTip?.();
+      return CL.ui.talkTo?.(lesson);
+    }
     tend(now);
     queue(CL.game.mode, now);
     if (['map', 'town', 'settlement', 'battle'].includes(CL.game.mode)) check();
@@ -501,7 +529,11 @@
         for (const b of [st.band, ...(st.bands || [])].filter(Boolean)) {
           const t = b.tutorial;
           if (!t) continue;
-          if (!C.battle_maps?.[t.field]) err(`quest ${id}.${st.id}: tutorial needs a battle map, not ${t.field}`);
+          if (t.field === '@yard') {
+            for (const f of Object.values(C.factions || {})) if (f.story?.opening && !C.battle_maps?.[f.story.opening.yard]) err(`faction ${f.id}: story.opening needs a yard, a battle map`);
+          } else if (!C.battle_maps?.[t.field]) err(`quest ${id}.${st.id}: tutorial needs a battle map, not ${t.field}`);
+          if (t.first != null && !(Number.isInteger(t.first) && t.first > 0)) err(`quest ${id}.${st.id}: tutorial first is a number of men`);
+          for (const k of Object.keys(t.retry || {})) if (!C.troops?.[k]) err(`quest ${id}.${st.id}: tutorial retry has an unknown troop ${k}`);
           if (!Array.isArray(t.steps) || t.steps.some((k) => !STEPS.includes(k))) err(`quest ${id}.${st.id}: tutorial steps are ${STEPS.join(', ')}`);
         }
       }
@@ -515,5 +547,5 @@
     }
   }
 
-  CL.tips = { lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
+  CL.tips = { lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

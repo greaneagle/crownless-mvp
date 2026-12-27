@@ -1,7 +1,7 @@
 // P13-01: the guidance a story stage gives (docs/PHASE-13-PLAN.md): the guide's card and its pulse on
 // what to tap, a refused Leave, volunteers, and a place marked on the map, at desktop and phone size.
 // The quest is a test fixture in Valedorn's opening (Oakford, the old mill); P13-04 writes the real one.
-const { test, expect, open, waitMode, game, press, pressAt, mapToPage, touch, newGame, fightByHand, takeTask, villageMenu, lookAround, hearDriver } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, mapToPage, touch, newGame, fightByHand, knowDrill, takeTask, villageMenu, lookAround, hearDriver } = require('./helpers');
 
 /** Add the fixture quest and stand the company in Oakford's menu, the quest begun. */
 async function guided(page) {
@@ -185,17 +185,13 @@ async function firstFight(page) {
   await waitMode(page, 'encounter');
 }
 
-test('P13-03: the first fight offers only Attack and one plan, teaches its steps, and is won by real input', async ({ page }) => {
+test('P13-03: the first fight offers one button and no plans, teaches its steps, and is won by real input', async ({ page }) => {
   test.setTimeout(120_000); // P17-07: a longer fight, slowed while a step's card shows
   await firstFight(page);
   const options = page.locator('#encounterOptions button');
   await expect(options).toHaveCount(1);
-  await expect(options.first()).toContainText('Attack');
-  await press(page, options.first());
-  await waitMode(page, 'prepare');
-  await expect(page.locator('#prepPanel button', { hasText: 'Simulate' })).toHaveCount(0);
-  await expect(page.locator('#prepPanel .prepPresets')).toHaveCount(0);
-  await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
+  await expect(options.first()).toContainText('Go in');
+  await press(page, options.first()); // P17-08: no screen to prepare on
   await waitMode(page, 'battle');
   // The first step names this device's control; the fight does not pause, but all but stops (P17-02).
   const touchy = Boolean(page.crownlessTouch);
@@ -242,9 +238,7 @@ test('P13-03: the first fight offers only Attack and one plan, teaches its steps
 test('P13-03: a lost first fight sets the company back at Oakford with nothing taken', async ({ page }) => {
   await firstFight(page);
   const before = await game(page, (CL) => ({ gold: CL.campaign.gold, roster: CL.campaign.roster.length }));
-  await press(page, page.locator('#encounterOptions button', { hasText: 'Attack' }));
-  await waitMode(page, 'prepare');
-  await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
+  await press(page, page.locator('#encounterOptions button', { hasText: 'Go in' }));
   await waitMode(page, 'battle');
   await press(page, '#tipOk');
   await game(page, (CL) => {
@@ -296,6 +290,7 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
   await press(page, '#townPriority button');
   await press(page, vol);
   await press(page, vol);
+  await knowDrill(page);
   await expect(vol).toBeHidden();
   expect(await game(page, (CL) => [CL.campaign.roster.length, CL.campaign.roster[0].name, CL.campaign.gold])).toEqual([3, 'Tam the cowherd', gold]);
   // 3. The ride: the mill is marked; a tap on it rides there, and the robbers wait.
@@ -307,7 +302,7 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
     const h = CL.story.castOf(CL.campaign).hideout;
     return [h.x, h.y];
   });
-  // 4. The first fight: Attack alone, one plan, fought by hand. A loss sets the company back whole at
+  // 4. The first fight: one button, fought by hand. A loss sets the company back whole at
   // Oakford, and the ride and the fight are tried again (a few tries: a hand on a phone's stick can lose).
   let won = false;
   for (let attempt = 0; attempt < 3 && !won; attempt++) {
@@ -322,11 +317,9 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
     if (!attempt) await lookAround(page);
     await waitMode(page, 'encounter', 30_000);
     const options = page.locator('#encounterOptions button');
-    await expect(options).toHaveCount(1);
-    await expect(page.locator('#overlayText')).toContainText('Hob Carter tied to a post');
+    await expect(options).toHaveCount(attempt ? 2 : 1); // P17-08: once lost, your men can do it
+    await expect(page.locator('#overlayText')).toContainText('Hob Carter calling out');
     await press(page, options.first());
-    await waitMode(page, 'prepare');
-    await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
     await waitMode(page, 'battle');
     await fightByHand(page);
     // The result, unless a last tap already closed it.

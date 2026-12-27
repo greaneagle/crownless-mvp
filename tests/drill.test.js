@@ -1,0 +1,229 @@
+// P17-08: the drill on the green and the first fight (js/drill.js): each task waits for its action, nothing
+// is spent, a way out at every moment; the yards; one robber, then two; your men wait for the order; a second try.
+// Real mouse, keys and touch: tests/browser/opening-play.spec.js.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { newCampaign } = require('../scripts/simulate-campaign');
+const { takeTask, meetWitness } = require('../scripts/play-opening');
+
+const REALMS = ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'saltreach'];
+const plain = (x) => JSON.parse(JSON.stringify(x));
+
+/** On the green with three at your back, the witness ready to teach. */
+function ready(realm = 'valedorn', origin = 'traveller', seed = 3) {
+  const { CL } = newCampaign(seed, origin, { realm, plain: false });
+  const c = CL.campaign;
+  takeTask(CL, c);
+  meetWitness(CL, c);
+  while (CL.story.enlist(c));
+  CL.town.enter();
+  CL.game.paused = false;
+  const said = [];
+  CL.ui.message = (m) => said.push(m);
+  return { CL, c, g: CL.game, said };
+}
+const step = (CL, s, each = () => {}) => {
+  for (let t = 0; t < s && CL.game.mode === 'battle'; t += 0.02) {
+    each();
+    CL.game.paused = false;
+    CL.combat.update(0.02);
+  }
+};
+/** Do the task that is asked for, as a player would. */
+function perform(CL) {
+  const g = CL.game;
+  const h = g.hero;
+  const post = g.drill?.post;
+  const k = CL.drill.task(g);
+  const go = (x, y) => {
+    const d = Math.hypot(x - h.x, y - h.y) || 1;
+    g.joystick = { x: (x - h.x) / d, y: (y - h.y) / d };
+  };
+  g.joystick = { x: 0, y: 0 };
+  if (k !== 'guard' && k !== 'parry') g.blockHeld = false;
+  if (k === 'walk') go(post.x - 34, post.y);
+  if (k === 'strike') {
+    if (Math.hypot(post.x - h.x, post.y - h.y) > 38 || !CL.units.inArc(h, post, CL.units.ARC.attack)) go(post.x, post.y);
+    else CL.combat.queueAttack();
+  }
+  const m = g.drill?.master;
+  if ((k === 'guard' || k === 'parry') && Math.hypot(m.x - h.x, m.y - h.y) > 1) CL.combat.aim(h, m);
+  if (k === 'guard') g.blockHeld = true;
+  if (k === 'parry') {
+    const s = m.swing;
+    const lands = CL.profile.timingOf(m).windup;
+    g.blockHeld = Boolean(s && s.t < lands && s.t > lands - 0.03);
+  }
+  if (k === 'order') CL.combat.order(null, g.drill.given.follow ? 'charge' : 'follow');
+}
+
+test('the witness offers the drill once, ready to ride; not for Just the story, nor before three are gathered', () => {
+  const { CL, c, g } = ready();
+  assert.equal(CL.drill.offer(), 'opening_drill');
+  assert.equal(CL.drill.offer(), null, 'once');
+  assert.ok(CL.drill.open(), 'but still to be had from the first steps');
+  assert.equal(CL.story.firstSteps(c).steps.find((s) => s.state === 'now').id, 'drill');
+  CL.world.leaveSettlement();
+  assert.equal(CL.story.firstSteps(c).steps.find((s) => s.state === 'now').id, 'look', 'off without it');
+  const b = ready();
+  b.CL.story.leaveGuide(b.c);
+  assert.equal(b.CL.drill.offer(), null);
+  const { CL: D } = newCampaign(3, 'traveller', { realm: 'valedorn', plain: false });
+  assert.equal(D.drill.offer(), null);
+  assert.equal(D.drill.start(), false);
+  assert.equal(g.drill || null, null);
+});
+
+test('each task waits for its action, in every kingdom; the drill spends nothing and ends on the green', () => {
+  for (const [i, realm] of REALMS.entries()) {
+    const { CL, c, g } = ready(realm, ['traveller', 'noble', 'farmhand', 'scout', 'peddler'][i % 5], 3 + i);
+    const of = (x) => {
+      const y = plain(x);
+      delete y.story.guide;
+      return y;
+    };
+    const before = of(c);
+    assert.ok(CL.drill.start(), realm);
+    const tasks = plain(g.drill.tasks);
+    step(CL, 12);
+    assert.equal(g.drill.i, 0, 'twelve seconds of nothing: still the first');
+    const seen = [];
+    step(CL, 90, () => {
+      const k = CL.drill.task();
+      if (k && seen.at(-1) !== k) seen.push(k);
+      perform(CL);
+    });
+    assert.deepEqual(seen, tasks, realm);
+    assert.equal(g.mode, 'town', realm);
+    assert.equal(g.drill, null);
+    assert.equal(g.battleMap, g.town.hub);
+    assert.deepEqual(of(c), before, `${realm}: no health, time, skill, gold or random stream spent`);
+    const done = c.story.guide.done;
+    for (const k of ['move', 'attack', 'order', 'drill']) assert.ok(done.includes(k), `${realm}: ${k}`);
+    if (tasks.includes('parry')) assert.ok(done.includes('parry') && done.includes('block'), realm);
+    assert.equal(CL.drill.open(), false, 'over');
+  }
+});
+
+test('three parries missed and it goes on, the lesson not marked; nobody is hurt', () => {
+  const { CL, c, g, said } = ready();
+  CL.drill.start();
+  const hp = g.hero.hp;
+  step(CL, 90, () => {
+    if (CL.drill.task() === 'parry') {
+      g.joystick = { x: 0, y: 0 };
+      g.blockHeld = true;
+      assert.ok(g.hero.hp === hp);
+    } else perform(CL);
+  });
+  assert.equal(g.mode, 'town');
+  assert.equal(c.story.guide.done.includes('parry'), false);
+  assert.ok(said.some((m) => /takes practice/.test(m)));
+});
+
+test('Not now passes one task; I know this ends it at once; nothing in hand that guards: no guard, no parry', () => {
+  const { CL, c, g } = ready();
+  CL.drill.start();
+  CL.drill.pass();
+  step(CL, 0.1);
+  assert.equal(CL.drill.task(), 'strike');
+  assert.equal(c.story.guide.done.includes('move'), false);
+  CL.party.endBattle(false);
+  assert.deepEqual([g.mode, g.drill, c.story.guide.done.includes('drill')], ['town', null, true]);
+  assert.equal(c.encounter?.open || false, false, 'no encounter opened');
+  const b = ready('ostrand');
+  const real = b.CL.combat.startBattle;
+  b.CL.combat.startBattle = (...a) => {
+    real(...a);
+    Object.assign(b.g.hero, { guardKind: 'none', canBlock: false });
+  };
+  b.CL.drill.start();
+  assert.deepEqual(plain(b.g.drill.tasks), ['walk', 'strike', 'order']);
+});
+
+// ---- The first fight ----
+
+/** Before the robbers' yard. */
+function atYard(realm, seed = 3, origin = 'traveller') {
+  const env = ready(realm, origin, seed);
+  const { CL, c } = env;
+  CL.world.leaveSettlement();
+  const h = CL.story.castOf(c).hideout;
+  Object.assign(c.world, { x: h.x, y: h.y, location: null });
+  CL.parties.open(c.parties.find((p) => p.questTag === 'q0_robbers').id);
+  return env;
+}
+
+test('six yards, each its realm’s own: a way through, spawns clear, the door clear, its own words', () => {
+  for (const realm of REALMS) {
+    const { CL } = atYard(realm);
+    const map = CL.arena.forEncounter(CL.parties.current().def);
+    assert.equal(map.id, `yard_${realm}`);
+    const r = CL.arena.check(map);
+    assert.ok(r.ok, `${realm}: ${r.problems}`);
+    const { door } = map.spawn;
+    const behind = CL.arena.check({ ...map, spawn: { ...map.spawn, enemies: door } });
+    assert.ok(behind.ok, `${realm}, the door: ${behind.problems}`);
+    assert.equal(CL.arena.describe(CL.parties.current().def, map), map.land.words);
+  }
+});
+
+test('one robber outside; when he is beaten two come from the door, the last with a shield, and your men wait for you', () => {
+  const { CL, g, said } = atYard('hrothmark');
+  CL.parties.attack();
+  assert.equal(g.enemies.length, 1);
+  step(CL, 2);
+  assert.ok(Object.values(g.orders).every((o) => o === 'hold'));
+  for (const e of g.enemies) e.hp = 0.01;
+  CL.combat.hit(g.enemies[0], 50, g.hero);
+  for (let i = 0; i < 300 && g.wave < 2; i++) step(CL, 0.02);
+  assert.equal(g.wave, 2);
+  const two = g.enemies.filter((e) => e.alive);
+  assert.equal(two.length, 2);
+  assert.ok(two[1].canBlock && two[1].guardKind === 'shield' && !two[0].canBlock);
+  assert.ok(two.every((e) => Math.abs(e.x - 705) < 60), 'by the door');
+  assert.ok(g.waiting);
+  assert.equal(said.filter((m) => /wait for your order/.test(m)).length, 1, 'said once');
+  CL.combat.order(null, 'charge');
+  assert.equal(g.waiting, null);
+});
+
+test('no order in ten seconds: your men go in by themselves, not before', () => {
+  const { CL, g } = atYard('ostrand');
+  CL.parties.attack();
+  CL.combat.hit(g.enemies[0], 500, g.hero);
+  step(CL, 60, () => {
+    g.hero.hp = g.hero.maxhp;
+    if (g.wave === 2 && g.waiting) assert.ok(g.t - g.waiting.since <= CL.drill.FIGHT.alone + 0.03);
+    if (g.wave === 2 && !g.waiting) g.went = true;
+  });
+  assert.ok(g.went);
+});
+
+test('lost once: one robber fewer, and your men can do it instead, with nothing won in the fight', () => {
+  const { CL, c } = atYard('valedorn');
+  assert.deepEqual([...CL.parties.choices(c, CL.parties.current())], ['attack']);
+  assert.equal(CL.parties.leaveIt(), false, 'not at first');
+  CL.parties.attack();
+  CL.debugTools.endBattleNow(false);
+  CL.world.returnToMap();
+  const id = c.parties.find((p) => p.questTag === 'q0_robbers').id;
+  CL.parties.open(id);
+  const e = CL.parties.current();
+  assert.deepEqual(plain(e.troops), { looter: 2 });
+  assert.deepEqual([...CL.parties.choices(c, e)], ['attack', 'leave_it']);
+  const had = [c.gold, c.renown, c.roster.length];
+  assert.equal(CL.parties.leaveIt(), true);
+  assert.equal(CL.parties.leaveIt(), false, 'once');
+  assert.deepEqual([c.gold, c.renown, c.roster.length], had);
+  assert.equal(CL.story.state(c).quests.q0.stage, 'q0_free');
+  assert.equal(CL.story.scene(c), 'opening_driver');
+});
+
+test('prompts only for the lessons not yet done; the fight never asks for a parry', () => {
+  const { CL, c, g } = atYard('saltreach');
+  for (const k of ['move', 'attack', 'block', 'order']) CL.story.lessonDone(c, k);
+  CL.parties.attack();
+  assert.deepEqual(plain(g.fightSteps.steps), []);
+  assert.equal(CL.tips.STEPS.includes('parry'), false);
+});

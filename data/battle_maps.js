@@ -27,7 +27,62 @@
   var bush = function (x, y, t) {
     return { shape: 'circle', x: x, y: y, r: 14, blocksArrows: false, look: 'bush', seed: t || 2 };
   };
+  // P17-08: the yards of the opening's hideouts, one for each realm a game begins in (data/factions.js
+  // story.opening.yard). One screen: you come in from the road at the left; one robber is outside, and the
+  // rest come out of the `door`. The land's own words name the place, and its town look draws it (js/art/field.js).
+  var yard = function (id, name, culture, seed, words, base, home, props, ground) {
+    var piece = function (look, x, y, w, h, extra) {
+      return Object.assign({ shape: 'rect', x: x, y: y, w: w, h: h, look: look, culture: culture, blocksArrows: true }, extra);
+    };
+    var main = piece('house', home.x, home.y, home.w, home.h, { seed: home.seed || 0, spec: home.spec });
+    var door = { x: home.x + home.w / 2, y: home.y + home.h + 30 };
+    return {
+      id: id,
+      name: name,
+      mounts: false,
+      mountsWhere: 'the yard',
+      yard: true,
+      tileset: '16x16',
+      width: 960,
+      height: 540,
+      bounds: { minX: 47, maxX: 908, minY: 65, maxY: 490 },
+      land: { kind: 'yard', seed: seed, words: words },
+      ground: Object.assign({ base: base, tracks: [{ line: [[0, 352], [250, 344], [470, 330], [door.x, door.y]], hw: 20 }], patches: [{ color: '#a28e61', x: 560, y: 330, rx: 230, ry: 110 }] }, ground),
+      decor: props.decor || [],
+      obstacles: [main].concat(props.pieces.map(function (p) {
+        return typeof p[2] === 'string' ? { shape: 'circle', x: p[0], y: p[1], look: p[2], r: p[3], culture: culture, blocksArrows: ['tree', 'pine', 'birch', 'well'].indexOf(p[2]) >= 0, seed: p[4] || 1 } : piece(p[4], p[0], p[1], p[2], p[3], { blocksArrows: p[4] !== 'fence', seed: p[5] || 1 });
+      })),
+      slow: props.slow,
+      spawn: { hero: { x: 215, y: 345 }, enemies: { x0: 545, x1: 565, y0: 330, y1: 350 }, door: { x0: door.x - 24, x1: door.x + 24, y0: door.y, y1: door.y + 22 } }
+    };
+  };
   C.battle_maps = {
+    yard_valedorn: yard('yard_valedorn', 'The Old Mill', 'valedorn', 81101, 'In the yard of the old mill.', '#7f9450', { x: 600, y: 110, w: 170, h: 116, seed: 1 }, {
+      pieces: [[800, 170, 66, 24, 'cart'], [540, 150, 'haystack', 20, 3], [860, 300, 'well', 18], [840, 420, 6, 70, 'fence'], [380, 84, 150, 8, 'fence'], [120, 130, 'tree', 20, 4], [300, 470, 'tree', 20, 7], [700, 470, 'bush', 14, 2]],
+      decor: [['leaves', 420, 430, 36, 28], ['flowers', 170, 220, 52, 56]]
+    }, { streams: [{ line: [[820, 0], [790, 60], [905, 110], [960, 125]], hw: 16, crossings: [] }] }),
+    yard_aurelian: yard('yard_aurelian', 'The Ruined Waystation', 'aurelian', 81102, 'In the yard of the ruined waystation.', '#8d9454', { x: 620, y: 100, w: 190, h: 104, seed: 1, spec: { chimney: null } }, {
+      pieces: [[420, 120, 110, 24, 'ruin', 2], [840, 260, 60, 24, 'ruin', 5], [540, 440, 'standing_stone', 13, 3], [470, 210, 'statue', 13], [250, 450, 'rock', 15, 2], [820, 420, 62, 24, 'broken_cart', 3], [130, 120, 'tree', 20, 3]],
+      decor: [['stones', 560, 250, 52, 56], ['stones', 380, 440, 52, 56]]
+    }),
+    yard_hrothmark: yard('yard_hrothmark', 'The Charcoal Burners’ Hut', 'hrothmark', 81103, 'In the charcoal burners’ clearing.', '#6f8048', { x: 630, y: 126, w: 150, h: 96, seed: 0 }, {
+      pieces: [[500, 130, 'cairn', 18, 2], [850, 330, 'cairn', 18, 6], [820, 190, 60, 24, 'cart', 2], [110, 110, 'pine', 20, 1], [230, 90, 'pine', 20, 5], [380, 95, 'pine', 20, 3], [160, 470, 'pine', 20, 6], [420, 470, 'pine', 20, 2], [700, 465, 'pine', 20, 8], [880, 460, 'pine', 20, 4]],
+      decor: [['ferns', 300, 130, 40, 31], ['leaves', 560, 440, 40, 31], ['ferns', 60, 230, 40, 31]]
+    }),
+    yard_vessaro: yard('yard_vessaro', 'The Drowned Chapel', 'vessaro', 81104, 'By the drowned chapel, on the last dry ground.', '#7c8a56', { x: 620, y: 96, w: 150, h: 116, seed: 2, spec: { chimney: null } }, {
+      pieces: [[820, 210, 40, 26, 'shrine'], [470, 120, 90, 24, 'ruin', 4], [540, 460, 'standing_stone', 12, 2], [840, 400, 'standing_stone', 12, 5], [130, 470, 'bush', 14, 3], [280, 100, 'birch', 18, 2]],
+      decor: [['reeds', 420, 440, 40, 31], ['reeds', 860, 300, 40, 31]],
+      slow: [{ shape: 'ellipse', x: 330, y: 470, rx: 90, ry: 26, factor: 0.6 }]
+    }, { tint: 'marsh', pools: [{ x: 330, y: 470, rx: 90, ry: 26 }, { x: 870, y: 110, rx: 70, ry: 34 }] }),
+    yard_ostrand: yard('yard_ostrand', 'The Old Boathouse', 'ostrand', 81105, 'By the old boathouse, above the water.', '#7d8a5e', { x: 610, y: 118, w: 180, h: 104, seed: 1, spec: { form: 'long', chimney: null } }, {
+      pieces: [[480, 126, 62, 24, 'broken_cart', 2], [850, 250, 6, 90, 'fence'], [430, 455, 'rock', 15, 2], [470, 470, 'rock', 13, 5], [800, 450, 'rock', 15, 7], [180, 120, 'birch', 18, 3], [320, 470, 'bush', 14, 2]],
+      decor: [['stones', 560, 420, 52, 56], ['reeds', 380, 90, 40, 31]]
+    }, { sea: [{ x: 0, y: 0, w: 960, h: 58 }] }),
+    yard_saltreach: yard('yard_saltreach', 'The Abandoned Saltworks', 'saltreach', 81106, 'Among the pans of the abandoned saltworks.', '#a39a6c', { x: 630, y: 108, w: 170, h: 100, seed: 0, spec: { chimney: null } }, {
+      pieces: [[500, 130, 60, 24, 'cart', 2], [840, 200, 'haystack', 18, 4], [860, 340, 6, 90, 'fence'], [540, 465, 120, 8, 'fence'], [200, 110, 110, 24, 'ruin', 3], [130, 460, 'rock', 15, 2]],
+      decor: [['stones', 420, 420, 52, 56], ['stones', 730, 420, 52, 56]],
+      slow: [{ shape: 'ellipse', x: 360, y: 455, rx: 80, ry: 24, factor: 0.6 }]
+    }, { pools: [{ x: 360, y: 455, rx: 80, ry: 24 }, { x: 380, y: 120, rx: 70, ry: 26 }] }),
     grass_field: {
       id: 'grass_field',
       name: 'Grass Field',

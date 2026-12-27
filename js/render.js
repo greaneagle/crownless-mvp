@@ -86,6 +86,7 @@
     $('#summaryText').textContent = compactHud()
       ? `${allies} v ${enemies} · Wave ${g.wave}/${g.totalWaves}${reserves ? ` · Res ${reserves[0]}/${reserves[1]}` : ''}`
       : `Allies ${allies} · Enemies ${enemies} · Wave ${g.wave}/${g.totalWaves}${reserves ? ` · Reserves ${reserves[0]}/${reserves[1]}` : ''}`;
+    if (g.drill) $('#summaryText').textContent = `The drill · ${Math.min(g.drill.i + 1, g.drill.tasks.length)} of ${g.drill.tasks.length}`; // P17-08
     // P7-11: the escort's wagon, while there is one.
     if (g.wagon) $('#summaryText').textContent += g.wagon.alive ? ` · Wagon ${Math.round((100 * g.wagon.hp) / g.wagon.maxhp)}%` : ' · Wagon lost';
     // W-03: the zoom button shows the current zoom.
