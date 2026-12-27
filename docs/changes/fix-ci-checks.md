@@ -31,7 +31,7 @@ _One file per task branch (docs/AGENTS-WORKFLOW.md §4). The integrator folds it
 | `world-sim`, `happenings-bots` | Test | They timed by the clock, so other programs counted. They now count their own computing time, at the same limits: the worst day is 2.0 times the median (limit 3), twice alike; by the clock it was 4.9 on a busy computer. |
 | `battle-parity`, outnumbered with Auto | **Game** | 0 wins of 90 against odds of 11%. Marked `todo`. |
 | `battle-parity`, storming a fort | **Game** | 0 wins of 30 against odds of 18%. Known since 6.23.0. Marked `todo`. |
-| `long-run` | **Game**, not measured on 9.15.0 | One realm ends with over half the land: open since Phase 9, and 224 problems, all this one, in Phase 15. That check is now a test of its own, marked `todo`; every other check of the ten years stays strict. It needs about 45 minutes on this computer, over the 20-minute rule, so it was not run to its end. |
+| `long-run` | **Game** | A realm passes half the land: Aurelian on day 1,685, Hrothmark on day 3,423 (52% each that day). Open since Phase 9. That check is now a test of its own, marked `todo`; every other check of the ten years stays strict, and passes. |
 
 The new sizes in `battle-extras` were chosen by one rule, not by the result: where the company without the effect wins nearest half its fights.
 
@@ -43,7 +43,7 @@ The new sizes in `battle-extras` were chosen by one rule, not by the result: whe
 3. **Storming a fort:** the besiegers never win when it is fought, while Simulate says 18%. P17-18 (sieges) is the place.
 4. **An escort's wagon is always lost against nine ambushers or more** (the test's bot hero, a company of 6): saved in 15 of 20 fights against 8 foes, in none of 80 against 9 to 12. Every third ambusher goes for the wagon alone (`raidEvery` in `js/objective.js`), two among 8 but three among 9, and three burn it in about ten seconds. The soldiers' care for it changes nothing. The contract fails with the wagon, even if you win.
 5. **The ford:** should wading in a wedge cost something you can feel?
-6. **The runaway realm** in the ten-year world (`long-run`), as before.
+6. **The runaway realm** in the ten-year world (`long-run`): still there on 9.15.0, as above.
 7. **The mark itself:** if you would rather have these keep the checks red until they are mended, take `todo` off.
 
 ## Release notes (player-facing, plain words)
@@ -58,15 +58,12 @@ The new sizes in `battle-extras` were chosen by one rule, not by the result: whe
 ## Measured (for the relevant phase validation, e.g. docs/PHASE-16-VALIDATION.md)
 - 9.15.0, Windows, a busy computer (another agent's tests beside these).
 - `battle-parity`, each row by itself, 30 seeds, fought against odds: Auto lone hero 60/54, small 100/90, close 100/82, veterans 100/90, outnumbered 0/11; Balanced the same but outnumbered 7/11; storming 0/18, defending 67/60 (20 of 30); sieges at a battle size of 40 all end (20 of 20); big battles, 20 seeds: 100/33, 45/33, 100/77, 95/77.
-- Checks run / failed / deferred: `npm test` 1513 of 1513; lint and types clean but the 2 old warnings; `gear.spec.js` 14 of 14, both screens. The slow files pass, each by itself, but for three not run whole:
+- Checks run / failed / deferred: `npm test` 1513 of 1513; lint and types clean but the 2 old warnings; `gear.spec.js` 14 of 14, both screens. The slow files pass, each by itself, but for one not run whole:
   - `battle-parity` (26 to 45 minutes): every row it asserts was measured separately, above: all inside the limits but the two marked. The edited file was run with 2 seeds to check its wiring only.
-  - `long-run`: only its first year was seen (no problems); its new sorting of the problems was checked on a ten-day run.
-  - `gate-d-campaigns` (about 41 minutes): not run.
+- With the owner's yes, whole, on 63d5cfa: `long-run` passes in 14 minutes, the runaway realm printed as `todo`; `gate-d-campaigns` passes, all 42 campaigns in 24 minutes and the sandbox after the ending in 3 (its two tests run side by side).
 - Also not run: the whole browser suite (P17-06 ran it on this same 9.15.0; nothing here changes a page); the workflow itself, on GitHub.
 
 ## Pending checks (for docs/PENDING-CHECKS.md)
 | Run | What to look for |
 |---|---|
 | The first push after this merge | All ten jobs before `deploy` end green, each browser job well under 15 minutes. |
-| `node --test tests/slow/long-run.test.js` (about 45 minutes; asked) | The first test passes; the second prints the runaway realm as `todo`, or passes. |
-| `node --test tests/slow/gate-d-campaigns.test.js` (about 41 minutes; asked) | Passes on 9.15.0 or later. It last passed in the night run of 2026-12-14, and nobody has run it alone since the new opening. |
