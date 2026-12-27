@@ -69,7 +69,7 @@
       pieces: [[500, 130, 'cairn', 18, 2], [850, 330, 'cairn', 18, 6], [820, 190, 60, 24, 'cart', 2], [110, 110, 'pine', 20, 1], [230, 90, 'pine', 20, 5], [380, 95, 'pine', 20, 3], [160, 470, 'pine', 20, 6], [420, 470, 'pine', 20, 2], [700, 465, 'pine', 20, 8], [880, 460, 'pine', 20, 4]],
       decor: [['ferns', 300, 130, 40, 31], ['leaves', 560, 440, 40, 31], ['ferns', 60, 230, 40, 31]]
     }),
-    yard_vessaro: yard('yard_vessaro', 'The Drowned Chapel', 'vessaro', 81104, 'By the drowned chapel, on the last dry ground.', '#7c8a56', { x: 620, y: 96, w: 150, h: 116, seed: 2, spec: { chimney: null } }, {
+    yard_vessaro: yard('yard_vessaro', 'The Drowned Chapel', 'vessaro', 81104, 'By the drowned chapel, on the last dry ground.', '#7c8a56', { x: 620, y: 96, w: 150, h: 116, seed: 2, spec: { chimney: null, roof: 'slate', form: 'gable' } }, {
       pieces: [[820, 210, 40, 26, 'shrine'], [470, 120, 90, 24, 'ruin', 4], [540, 460, 'standing_stone', 12, 2], [840, 400, 'standing_stone', 12, 5], [130, 470, 'bush', 14, 3], [280, 100, 'birch', 18, 2]],
       decor: [['reeds', 420, 440, 40, 31], ['reeds', 860, 300, 40, 31]],
       slow: [{ shape: 'ellipse', x: 330, y: 470, rx: 90, ry: 26, factor: 0.6 }]
@@ -77,7 +77,7 @@
     yard_ostrand: yard('yard_ostrand', 'The Old Boathouse', 'ostrand', 81105, 'By the old boathouse, above the water.', '#7d8a5e', { x: 610, y: 118, w: 180, h: 104, seed: 1, spec: { form: 'long', chimney: null } }, {
       pieces: [[480, 126, 62, 24, 'broken_cart', 2], [850, 250, 6, 90, 'fence'], [430, 455, 'rock', 15, 2], [470, 470, 'rock', 13, 5], [800, 450, 'rock', 15, 7], [180, 120, 'birch', 18, 3], [320, 470, 'bush', 14, 2]],
       decor: [['stones', 560, 420, 52, 56], ['reeds', 380, 90, 40, 31]]
-    }, { sea: [{ x: 0, y: 0, w: 960, h: 58 }] }),
+    }, { sea: [{ x: -30, y: -30, w: 1020, h: 88 }] }),
     yard_saltreach: yard('yard_saltreach', 'The Abandoned Saltworks', 'saltreach', 81106, 'Among the pans of the abandoned saltworks.', '#a39a6c', { x: 630, y: 108, w: 170, h: 100, seed: 0, spec: { chimney: null } }, {
       pieces: [[500, 130, 60, 24, 'cart', 2], [840, 200, 'haystack', 18, 4], [860, 340, 6, 90, 'fence'], [540, 465, 120, 8, 'fence'], [200, 110, 110, 24, 'ruin', 3], [130, 460, 'rock', 15, 2]],
       decor: [['stones', 420, 420, 52, 56], ['stones', 730, 420, 52, 56]],

@@ -79,7 +79,7 @@
    */
   const sigOf = (B, u, soldier) => (u.role === 'hero'
     ? `${B.g.loadout?.which || 'primary'}|${CL.character?.lookSig?.(CL.campaign?.character?.look) ?? ''}`
-    : soldier ? 'roster' : ''); // P12-07: and the look
+    : soldier ? 'roster' : u.shielded ? 'shielded' : ''); // P12-07: and the look
 
   /**
    * P14-03: who a unit is to the painted figure (G.v02.ROLES): the hero; a lord in person as a sergeant
@@ -107,6 +107,7 @@
     else if (u.companion && CL.content.table('companions')[u.companion]) L = G.fig.companionLook(u.companion, side, companionGear(u));
     else {
       L = soldier ? G.ui.soldierLook(soldier, side) : G.fig.troopLook(u.troop, side, ((u.soldierId ?? u.id) % 4) + 1);
+      if (u.shielded) L.shield = 'wood'; // P17-08: the robbers' leader, a round of planks
       if (u.named) Object.assign(L, { helmet: L.helmet === 'great' ? 'great' : 'plumed', plume: PAL.gold, cloak: G.realm(side).color, cloakTrim: PAL.gold, lord: true });
       if (u.duelist) {
         // P11-04: a tournament fighter in the format's kit (the loaner kit), in colours of their own.
@@ -118,7 +119,7 @@
       }
     }
     // P11-04: the key carries the kit's signature, so a look in other gear is baked apart.
-    L.key = `${u.role === 'hero' ? 'hero' : u.companion || u.troop}|${typeof L.realm === 'object' ? L.realm.color : L.realm}|${L.seed}${soldier ? '|roster' : ''}${L.lord ? `|lord${u.house || ''}` : ''}${L.sig ? `|${L.sig}` : ''}`;
+    L.key = `${u.role === 'hero' ? 'hero' : u.companion || u.troop}|${typeof L.realm === 'object' ? L.realm.color : L.realm}|${L.seed}${soldier ? '|roster' : ''}${u.shielded ? '|shielded' : ''}${L.lord ? `|lord${u.house || ''}` : ''}${L.sig ? `|${L.sig}` : ''}`;
     L.sigKey = sig;
     L.paintedRole = paintedRole(u, L);
     B.looks.set(u, L);
