@@ -181,7 +181,7 @@
     ctx.restore();
     // Far out, only towns and capitals keep their names (W-02; from "fit" on today's map, all do).
     const marked = storyMarks.some((k) => k.id === s.id); // P13-01: a story mark: its name first, in gold
-    if (marked || s.type === 'town' || s.capital || CL.mapView.showMinorLabels()) label(s.name, x, y + below(24, m), marked ? '#ffd34d' : undefined, { prio: marked ? LABEL_PRIORITY.quest : LABEL_PRIORITY.settlement, iy: y - above(m) });
+    if (marked || s.type === 'town' || s.capital || CL.mapView.showMinorLabels()) label(s.name, x, y + below(24, m), marked ? '#ffd34d' : undefined, { prio: marked ? LABEL_PRIORITY.quest : LABEL_PRIORITY.settlement, iy: y - (marked ? Math.max(18, above(m)) : above(m)), goal: marked });
   }
 
   /** P13-01: the guide's ring, pulsing (a still ring with reduced effects). */
@@ -199,11 +199,26 @@
   /** The story's marks this frame (P13-01): settlements, sites and the hideout, from the current stages. */
   let storyMarks = [];
 
-  /** P13-01: a marked place on the map: the gold ring of a quest band, and for a point with no icon (the hideout), its name. */
+  /**
+   * P13-01, P17-03: a marked place on the map: one mark, one size at every zoom, over the names: the gold ring,
+   * a pointer above it, and for a point with no icon (the hideout) a dot. Its name is queued with the others.
+   */
   function drawStoryMark(k) {
     if (!CL.mapView.inView(k.x, k.y, 60)) return;
     const [x, y] = CL.mapView.toScreen(k.x, k.y);
     guideRing(x, y - 2, 19);
+    ctx.save();
+    ctx.fillStyle = '#ffd34d';
+    ctx.strokeStyle = '#1b1208';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y - 38);
+    ctx.lineTo(x + 8, y - 38);
+    ctx.lineTo(x, y - 27);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
     if (k.id === 'hideout') {
       ctx.save();
       ctx.fillStyle = '#ffd34d';
@@ -214,9 +229,13 @@
       ctx.fill();
       ctx.stroke();
       ctx.restore();
-      label(k.name, x, y + below(24, 1), '#ffd34d', { prio: LABEL_PRIORITY.quest, iy: y });
     }
   }
+  /** Where a mark is drawn, for the names to keep off. */
+  const markBox = (k) => {
+    const [x, y] = CL.mapView.toScreen(k.x, k.y);
+    return { x: x - 21, y: y - 38, w: 42, h: 57 };
+  };
 
   function drawSite(st) {
     const m = mini('site');
@@ -234,7 +253,7 @@
     const m = mini('party');
     const edge = 60 * Math.max(1, m);
     if (x < -edge || x > W + edge || y < -edge || y > H + edge) return; // culled: off the screen (W-02)
-    if ((p.contractId && !p.ambush) || p.questTag) {
+    if (((p.contractId && !p.ambush) || p.questTag) && !storyMarks.some((k) => Math.hypot(k.x - p.x, k.y - p.y) < 0.5)) { // P17-03: one mark where the story's own is
       // Contract or quest target (or the caravan you escort): pulsing gold ring.
       const pulse = 17 + Math.sin(performance.now() / 250) * 2;
       ctx.save();
@@ -310,7 +329,9 @@
         [l.x + w / 2 + 14, l.iy + 5],
         [l.x - w / 2 - 14, l.iy + 5],
       ].map(([cx, cy]) => ({ cx, cy, box: { x: cx - w / 2, y: cy - 13 * k, w, h: 17 * k } }));
-      const inside = spots.filter((s) => s.box.x >= 0 && s.box.x + s.box.w <= W && s.box.y >= 0 && s.box.y + s.box.h <= H);
+      // P17-03: the goal's own name keeps out from under the HUD's panels too, where it can.
+      const hidden = (b) => (l.goal ? CL.mapView.covered(b) : false);
+      const inside = spots.filter((s) => !hidden(s.box) && s.box.x >= 0 && s.box.x + s.box.w <= W && s.box.y >= 0 && s.box.y + s.box.h <= H);
       let spot = inside.find((s) => !overlap(s.box));
       if (!spot) {
         if (l.fallback) {
@@ -397,6 +418,20 @@
     ctx.restore();
   }
 
+  /** P17-03: beside a story mark's arrow, the place and how far it is: "Stonebridge, about 5 hours". */
+  let farAway = { key: '', text: '' };
+  function edgeName(e, k, w) {
+    const key = [k.id, k.name, Math.round(w.x), Math.round(w.y)].join();
+    if (farAway.key !== key) farAway = { key, text: `${k.name}, ${CL.scout.howLong(CL.world.estimateHours(k.x, k.y))}` };
+    ctx.font = font(14);
+    const half = ctx.measureText(farAway.text).width / 2 + 4;
+    const f = CL.mapView.free();
+    const inward = Math.cos(e.angle); // the words on the arrow's inner side, inside the free area
+    const x = Math.max(f.x + half, Math.min(f.x + f.w - half, e.x - inward * (half + 14)));
+    const y = Math.max(f.y + 16, Math.min(f.y + f.h - 6, e.y + 5 - (Math.abs(inward) < 0.5 ? Math.sign(Math.sin(e.angle)) * 20 : 0)));
+    drawLabel(farAway.text, x, y, '#ffd34d');
+  }
+
   /** Arrows on the screen's edge toward what matters off it: contract and quest targets, and you. */
   function drawEdgeMarkers(w, known) {
     const V = CL.mapView;
@@ -406,11 +441,12 @@
       const at = known.get(p); // where you know it is (P7-04)
       if (at) marks.push([at.x, at.y, '#ffd34d']);
     }
-    for (const k of storyMarks) marks.push([k.x, k.y, '#ffd34d']); // P13-01: the story's marked places
+    for (const k of storyMarks) marks.push([k.x, k.y, '#ffd34d', k]); // P13-01: the story's marked places
     marks.push([w.x, w.y, '#fff3cf']);
-    for (const [mx, my, color] of marks) {
+    for (const [mx, my, color, k] of marks) {
       const e = V.edgeMarker(mx, my);
       if (!e) continue;
+      if (k) edgeName(e, k, w);
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.rotate(e.angle);
@@ -525,7 +561,11 @@
     const goal = CL.story.route(CL.campaign)?.to; // P13-02: a route's goal pulses too
     if (goal && !storyMarks.some((k) => k.id === goal.id)) storyMarks.push({ quest: null, ...goal });
     for (const s of Object.values(CL.content.table('settlements'))) if (seen(s.mapX, s.mapY)) drawSettlement(s, s.id === w.location);
-    for (const k of storyMarks) drawStoryMark(k);
+    for (const k of storyMarks) {
+      if (k.id !== 'hideout' || !V.inView(k.x, k.y, 60)) continue;
+      const [x, y] = V.toScreen(k.x, k.y);
+      label(k.name, x, y + below(24, 1), '#ffd34d', { prio: LABEL_PRIORITY.quest, iy: y - 18, goal: true });
+    }
     P.end('map.places');
     P.begin('map.shown');
     const known = new Map();
@@ -569,6 +609,19 @@
       ctx.arc(tx, ty, 5, 0, Math.PI * 2);
       ctx.stroke();
     }
+    // P17-03: the mouse over the goal shows the way there.
+    const hovered = !g.travel && g.mapHover ? V.goalAt(...g.mapHover) : null;
+    if (hovered) {
+      ctx.save();
+      ctx.strokeStyle = '#ffd34d';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([2, 5]);
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(...V.toScreen(hovered.x, hovered.y));
+      ctx.stroke();
+      ctx.restore();
+    }
     // Your company: one recognisable hero, mounted or on foot; walking while travelling; beside a
     // settlement's icon when you are at one.
     const cm = mini('company');
@@ -576,7 +629,8 @@
     const box = CL.gfx.worldmap.company(ctx, mx, my, Boolean(g.travel), g.travel ? g.travelFace : 'down', backing, performance.now() / 1000, cm);
     label(`Your company · ${CL.campaign.roster.length}`, mx, my + below(14, cm), '#f9d991', { prio: 0, iy: my - box.h });
     P.begin('map.labels');
-    placeLabels([box]);
+    placeLabels([box, ...storyMarks.map(markBox)]);
+    for (const k of storyMarks) drawStoryMark(k); // P17-03: over the names
     P.end('map.labels');
     P.begin('map.edges');
     drawEdgeMarkers(w, known);

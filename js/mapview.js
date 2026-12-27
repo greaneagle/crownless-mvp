@@ -13,6 +13,11 @@
  * zoom runs from "fit" to 7× (the approved landscape uses 2× world pixels); along an axis where the map is smaller than the view
  * it is centred, and clamped only along axes where it is larger.
  *
+ * P17-03: the HUD's panels lie over the map's edges (`CL.ui.mapPanels`; none in Node). `free` is the largest
+ * rectangle clear of them: Centre, the following camera and the edge arrows use it. `frame` shows the company
+ * and the story's goal together, each clear of every panel, when the map opens or the goal changes: at the
+ * player's own zoom if it can, else at the nearest that does. That zoom is lent, never kept as a setting.
+ *
  * Nothing here touches gameplay: distance, speed, contact and every rule use map units (CL.world).
  * The camera is transient (CL.mapView.state); only the zoom level is kept, as a device setting. */
 (function (root) {
@@ -28,7 +33,17 @@
   const LABEL_FADE = 0.75; // below this zoom only towns and capitals keep their names
   const EDGE_INSET = 16; // where edge markers sit, in canvas px from the edge
 
-  const state = { cx: 50, cy: 50, zoom: 1, following: true };
+  const CLEAR = 24; // CSS px kept between a framed point and every panel (P17-03)
+  const FRAME_AT = [0.55, 0.75, ...STEPS.slice(0, 3), 3.2, ...STEPS.slice(3)]; // the zooms a goal may be framed at: the farthest is still easy to read
+  const ROOM = 150; // canvas px: how far from the middle of the free area a framed pair may sit before a closer zoom is tried
+  const GOAL_FINGER = 22; // CSS px around the goal that a tap reaches it from: a finger's half width
+  const GOAL_BOX = [19, 21, 19, 17]; // its ring as drawn, in canvas px: left, up, right, down (the pointer above it is inside CLEAR)
+  const NO_PANELS = { list: [], k: 1 };
+
+  // `framed`: held still on the 'goal' and the company, or on the 'company' alone; `lent`: at a zoom the framing chose.
+  const state = { cx: 50, cy: 50, zoom: 1, following: true, framed: /** @type {string | null} */ (null), lent: false };
+  let known = { campaign: null, goal: null }; // the goal this campaign's map last opened for
+  let look = 0; // seconds until the goal is looked at again
   let lastMode = null;
   let lastTravel = null;
   let test = null; // the Debug panel's map drawing test, while it runs
@@ -76,12 +91,137 @@
 
   /** Keep the view on the map: centred along an axis the map doesn't fill, clamped along the others. */
   function clamp() {
+    [state.cx, state.cy] = fromWorld(...clamped(...toWorld(state.cx, state.cy), state.zoom));
+  }
+  /** The nearest view centre to (ox, oy), in world pixels, that keeps the view on the map at `zoom`. */
+  function clamped(ox, oy, zoom) {
     const e = extent();
-    let [ox, oy] = toWorld(state.cx, state.cy);
-    const half = { w: W / 2 / state.zoom, h: H / 2 / state.zoom };
-    ox = 2 * half.w >= e.w ? e.w / 2 : Math.max(half.w, Math.min(e.w - half.w, ox));
-    oy = 2 * half.h >= e.h ? e.h / 2 : Math.max(half.h, Math.min(e.h - half.h, oy));
-    [state.cx, state.cy] = fromWorld(ox, oy);
+    const half = { w: W / 2 / zoom, h: H / 2 / zoom };
+    return [
+      2 * half.w >= e.w ? e.w / 2 : Math.max(half.w, Math.min(e.w - half.w, ox)),
+      2 * half.h >= e.h ? e.h / 2 : Math.max(half.h, Math.min(e.h - half.h, oy)),
+    ];
+  }
+
+  // ---- P17-03: the free area, and framing ----
+
+  /** The panels over the map, in canvas px, and canvas px per CSS px: { list: [{ x, y, w, h }], k }. */
+  const panels = () => CL.ui?.mapPanels?.() || NO_PANELS;
+  /** The space between two boxes (0 when they touch). */
+  const gap = (a, b) => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h));
+
+  /** Is any of this box, in canvas px, under a panel? */
+  const covered = (b) => panels().list.some((q) => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
+
+  let freeOf = null; // the panels `freeIs` was worked out for
+  let freeIs = { x: 0, y: 0, w: W, h: H };
+  /** The largest rectangle of the canvas with no panel in it. */
+  function free() {
+    const p = panels();
+    if (p === freeOf) return freeIs;
+    freeOf = p;
+    const cut = (v, max) => Math.max(0, Math.min(max, v));
+    const xs = [...new Set([0, W, ...p.list.flatMap((b) => [cut(b.x, W), cut(b.x + b.w, W)])])].sort((a, b) => a - b);
+    const ys = [...new Set([0, H, ...p.list.flatMap((b) => [cut(b.y, H), cut(b.y + b.h, H)])])].sort((a, b) => a - b);
+    let best = { x: 0, y: 0, w: 0, h: 0 };
+    for (const x of xs) for (const x1 of xs) for (const y of ys) for (const y1 of ys) {
+      if (x1 <= x || y1 <= y || (x1 - x) * (y1 - y) <= best.w * best.h) continue;
+      if (!p.list.some((b) => b.x < x1 && b.x + b.w > x && b.y < y1 && b.y + b.h > y)) best = { x, y, w: x1 - x, h: y1 - y };
+    }
+    freeIs = best.w ? best : { x: 0, y: 0, w: W, h: H };
+    return freeIs;
+  }
+  const freeMiddle = () => {
+    const f = free();
+    return [f.x + f.w / 2, f.y + f.h / 2];
+  };
+
+  /** The story's goal on the map: its first mark, or where its road leads; { id, x, y, name }, or null. */
+  function goal() {
+    const c = CL.campaign;
+    if (!c?.story || !CL.story) return null;
+    return CL.story.marks(c)[0] || CL.story.route(c)?.to || null;
+  }
+  const goalKey = (g) => (g ? `${g.quest || ''}:${g.id}` : null);
+  /** Is this canvas point on the goal's mark, by a finger's width at least? The goal, or null. */
+  function goalAt(px, py) {
+    const g = goal();
+    if (!g) return null;
+    const [x, y] = toScreen(g.x, g.y);
+    return Math.hypot(px - x, py - y) <= Math.max(28, GOAL_FINGER * panels().k) ? g : null;
+  }
+
+  /** The company's figures at `zoom`: { x, y } on the map, and the room they take around that point, in canvas px. */
+  function companyPoint(zoom) {
+    const w = party();
+    const m = CL.gfx?.worldmap?.scaleOf('company', zoom) ?? 1;
+    const was = state.zoom;
+    state.zoom = zoom;
+    const at = CL.world.companyDrawPos(); // beside a settlement when at one
+    const [x, y] = toScreen(w.x, w.y);
+    state.zoom = was;
+    const [dx, dy] = [at.x - x, at.y - y];
+    return { x: w.x, y: w.y, room: [16 * m - dx, 32 * m - dy, 16 * m + dx, 6 * m + dy] };
+  }
+  const goalPoint = (g) => ({ x: g.x, y: g.y, room: GOAL_BOX });
+  /** Is a point's box (its room: left, up, right, down), with its spot at (sx, sy), on the canvas and clear of every panel? */
+  function clearAt(sx, sy, /** @type {number[]} */ [l, u, r, d], p) {
+    const b = { x: sx - l, y: sy - u, w: l + r, h: u + d };
+    const edge = (CLEAR / 2) * p.k;
+    if (b.x < edge || b.y < edge || b.x + b.w > W - edge || b.y + b.h > H - edge) return false;
+    return p.list.every((q) => gap(b, q) >= CLEAR * p.k);
+  }
+  const isClear = (pt) => {
+    const [sx, sy] = toScreen(pt.x, pt.y);
+    return clearAt(sx, sy, pt.room, panels());
+  };
+
+  let placed = { key: '', of: null, at: null }; // the last answer: the loading screen and the idle painting ask again and again
+  /**
+   * Where to look so that every point is clear, with their middle as near to (nx, ny) on the canvas as can be:
+   * the first of `zooms` that brings it within ROOM, or else the one that brings it nearest (at the map's edge). `pointsAt(zoom)` gives the points. { cx, cy, zoom }, or null.
+   */
+  function place(pointsAt, zooms, nx, ny) {
+    const p = panels();
+    const key = JSON.stringify([zooms, pointsAt(zooms[0]), nx, ny]);
+    if (placed.key === key && placed.of === p) return placed.at;
+    placed = { key, of: p, at: null };
+    const STEP = 8;
+    let nearest = null;
+    for (const zoom of zooms) {
+      const pts = pointsAt(zoom).map((q) => ({ at: toWorld(q.x, q.y), room: q.room }));
+      const mean = (i) => (Math.min(...pts.map((q) => q.at[i])) + Math.max(...pts.map((q) => q.at[i]))) / 2;
+      const [mx, my] = [mean(0), mean(1)];
+      let best = null;
+      for (let ty = 0; ty <= H; ty += STEP) {
+        for (let tx = 0; tx <= W; tx += STEP) {
+          const d = Math.hypot(tx - nx, ty - ny);
+          if (best && d >= best.d) continue;
+          const [ox, oy] = clamped(mx - (tx - W / 2) / zoom, my - (ty - H / 2) / zoom, zoom);
+          if (pts.every((q) => clearAt((q.at[0] - ox) * zoom + W / 2, (q.at[1] - oy) * zoom + H / 2, q.room, p))) best = { d, ox, oy };
+        }
+      }
+      if (best && (!nearest || best.d < nearest.d)) nearest = { ...best, zoom };
+      if (nearest && nearest.d <= ROOM) break;
+    }
+    if (!nearest) return null;
+    const [cx, cy] = fromWorld(nearest.ox, nearest.oy);
+    placed.at = { cx, cy, zoom: nearest.zoom };
+    return placed.at;
+  }
+
+  /** The zooms a goal may be framed at, the player's own first, then the nearest to it. */
+  function frameZooms(own) {
+    const all = FRAME_AT.filter((z) => z > fitZoom() && z !== own);
+    return [own, ...all.sort((a, b) => Math.abs(Math.log(a / own)) - Math.abs(Math.log(b / own)))];
+  }
+
+  /** Show the company and the goal, both clear of every panel, at the first of `zooms` that can. False if none does. */
+  function frame(g, zooms) {
+    const at = place((z) => [companyPoint(z), goalPoint(g)], zooms, ...freeMiddle());
+    if (!at) return false;
+    Object.assign(state, at, { following: true, framed: 'goal', lent: state.lent || at.zoom !== state.zoom });
+    return true;
   }
 
   /** Move the view by a drag of (dx, dy) canvas px: the map moves with the finger. */
@@ -93,6 +233,7 @@
 
   /** Zoom by `factor` around canvas point (sx, sy), which stays still under the fingers or cursor. */
   function zoomAt(factor, sx = W / 2, sy = H / 2) {
+    Object.assign(state, { framed: null, lent: false }); // the player's own zoom from here
     const [mx, my] = toMap(sx, sy);
     state.zoom = clampZoom(state.zoom * factor);
     const [px, py] = toWorld(mx, my);
@@ -103,8 +244,9 @@
   /** Set a zoom level (around the canvas centre, or the party while following). */
   function setZoom(z) {
     if (state.following) {
-      state.zoom = clampZoom(z);
-      centre(true);
+      const was = state.framed === 'goal' ? goal() : null;
+      Object.assign(state, { zoom: clampZoom(z), lent: false });
+      if (!was || !frame(was, [state.zoom])) centre(true); // a framed goal stays in view if it can
     } else zoomAt(clampZoom(z) / state.zoom);
   }
 
@@ -122,44 +264,88 @@
   /** The party's map position. */
   const party = () => CL.campaign?.world || { x: 50, y: 50 };
 
-  /** Back to the party, and follow it again. */
-  function centre(snap = true) {
-    state.following = true;
-    if (snap) [state.cx, state.cy] = [party().x, party().y];
+  /** Back to the party, at the player's own zoom, and follow it again. `borrow`: another zoom if a panel must cover it at theirs. */
+  function centre(snap = true, borrow = false) {
+    if (!snap) {
+      if (!state.following) Object.assign(state, { following: true, framed: null });
+      return clamp();
+    }
+    if (state.lent) restore();
+    Object.assign(state, { following: true, framed: null });
+    const [fx, fy] = freeMiddle();
+    if (fx === W / 2 && fy === H / 2) [state.cx, state.cy] = [party().x, party().y];
+    else {
+      const [px, py] = toWorld(party().x, party().y);
+      [state.cx, state.cy] = fromWorld(px - (fx - W / 2) / state.zoom, py - (fy - H / 2) / state.zoom);
+    }
     clamp();
+    // At the map's edge the view stops, and the middle may lie under a panel: then beside it.
+    if (!panels().list.length || isClear(companyPoint(state.zoom))) return;
+    const at = place((z) => [companyPoint(z)], borrow ? frameZooms(state.zoom) : [state.zoom], fx, fy);
+    if (at) Object.assign(state, at, { framed: 'company', lent: at.zoom !== state.zoom });
+  }
+
+  /** The Centre button and C: the party; pressed again there, the party and the goal together. */
+  function home() {
+    const g = goal();
+    if (g && state.following && state.framed !== 'goal' && frame(g, frameZooms(state.zoom))) return;
+    centre(true, true);
   }
 
   /** Keep the party inside a central box, easing after it (a no-op while the whole map fits). */
   function follow(p, dt) {
     if (!state.following) return;
+    const hasPanels = panels().list.length > 0;
+    if (state.framed) {
+      if (isClear(companyPoint(state.zoom))) return; // held still while the company is in the open
+      state.framed = null;
+    }
+    const f = free();
+    const [mx, my] = freeMiddle();
     const [sx, sy] = toScreen(p.x, p.y);
-    const bx = W * FOLLOW_BOX;
-    const by = H * FOLLOW_BOX;
+    const bx = Math.min(W * FOLLOW_BOX, f.w * 0.35);
+    const by = Math.min(H * FOLLOW_BOX, f.h * 0.35);
     const over = (v, c, b) => (v > c + b ? v - (c + b) : v < c - b ? v - (c - b) : 0);
-    const dx = over(sx, W / 2, bx);
-    const dy = over(sy, H / 2, by);
-    if (!dx && !dy) return;
+    const dx = over(sx, mx, bx);
+    const dy = over(sy, my, by);
     const k = 1 - Math.exp(-FOLLOW_RATE * Math.max(0, dt));
     const [ox, oy] = toWorld(state.cx, state.cy);
+    if (hasPanels) {
+      // The map's edge can stop the view with the company under a panel: ease to the nearest view that clears it.
+      const me = companyPoint(state.zoom);
+      const [px, py] = toWorld(p.x, p.y);
+      const [tx, ty] = clamped(ox + dx / state.zoom, oy + dy / state.zoom, state.zoom);
+      const [ax, ay] = [(px - tx) * state.zoom + W / 2, (py - ty) * state.zoom + H / 2];
+      const at = clearAt(ax, ay, me.room, panels()) ? null : place((z) => [companyPoint(z)], [state.zoom], Math.round(ax), Math.round(ay));
+      if (at) {
+        const [gx, gy] = toWorld(at.cx, at.cy);
+        if (Math.hypot(gx - ox, gy - oy) * state.zoom < 1) Object.assign(state, { cx: at.cx, cy: at.cy, framed: 'company' });
+        else [state.cx, state.cy] = fromWorld(ox + (gx - ox) * k, oy + (gy - oy) * k);
+        return;
+      }
+    }
+    if (!dx && !dy) return;
     [state.cx, state.cy] = fromWorld(ox + (dx * k) / state.zoom, oy + (dy * k) / state.zoom);
     clamp();
   }
 
   /** A manual pan or zoom: stop following until the next journey or Centre. */
   function release() {
-    state.following = false;
+    Object.assign(state, { following: false, framed: null });
   }
 
   /**
-   * Where to point at an off-screen map point: { x, y, angle } on the canvas edge, or null when it is
-   * in view. For the contract target, quest bands and the party itself when panned away.
+   * Where to point at a map point off the screen or under a panel: { x, y, angle } on the free area's edge,
+   * or null when it is in view. For the contract target, quest bands and the party itself when panned away.
    */
   function edgeMarker(mx, my) {
     const [sx, sy] = toScreen(mx, my);
-    if (sx >= 0 && sx <= W && sy >= 0 && sy <= H) return null;
-    const [dx, dy] = [sx - W / 2, sy - H / 2];
-    const t = Math.min((W / 2 - EDGE_INSET) / Math.abs(dx || 1e-9), (H / 2 - EDGE_INSET) / Math.abs(dy || 1e-9));
-    return { x: W / 2 + dx * t, y: H / 2 + dy * t, angle: Math.atan2(dy, dx) };
+    if (sx >= 0 && sx <= W && sy >= 0 && sy <= H && !panels().list.some((b) => sx > b.x && sx < b.x + b.w && sy > b.y && sy < b.y + b.h)) return null;
+    const f = free();
+    const [fx, fy] = freeMiddle();
+    const [dx, dy] = [sx - fx, sy - fy];
+    const t = Math.min((f.w / 2 - EDGE_INSET) / Math.abs(dx || 1e-9), (f.h / 2 - EDGE_INSET) / Math.abs(dy || 1e-9));
+    return { x: fx + dx * t, y: fy + dy * t, angle: Math.atan2(dy, dx) };
   }
 
   /** Whether a map point (within `margin` canvas px) is in view: the renderer's culling test. */
@@ -175,10 +361,12 @@
   function restore() {
     // The player's own zoom, or the world's opening one (W-04 `view.zoom`) until they pick one.
     state.zoom = clampZoom(Number(CL.settings?.get('mapZoom')) || CL.world.map().view?.zoom || 1);
+    state.lent = false;
   }
 
   /** Keep the current zoom as the device setting (after a gesture, not on every frame of it). */
   function remember() {
+    if (state.lent) return; // P17-03: a zoom the framing chose is not the player's
     const z = Math.round(state.zoom * 100) / 100;
     if (CL.settings && CL.settings.get('mapZoom') !== z) CL.settings.set('mapZoom', z);
   }
@@ -193,11 +381,36 @@
     panBy(-dx * KEY_PAN * dt, -dy * KEY_PAN * dt);
   }
 
+  /**
+   * P17-03: look at the party, or at it and the goal. A new goal may change the zoom; one the map has opened on
+   * before keeps the player's. A campaign just loaded has no new goal for a player who has a zoom of their own.
+   */
+  function openOn() {
+    restore();
+    const g = goal();
+    if (known.campaign !== CL.campaign) known = { campaign: CL.campaign, goal: CL.settings?.get('mapZoom') ? goalKey(g) : null };
+    if (!g || !frame(g, goalKey(g) !== known.goal ? frameZooms(state.zoom) : [state.zoom])) centre(true, true);
+  }
+
+  /** On the map: a quest's step that names another goal shows it, and a panel that has grown over the goal moves the view. */
+  let framedFor = null; // the panels the goal was last framed clear of
+  function watchGoal(dt) {
+    look -= dt;
+    if (look > 0) return;
+    look = 0.25;
+    const g = goal();
+    const key = goalKey(g);
+    if (key !== known.goal) {
+      known.goal = key;
+      if (g) frame(g, frameZooms(state.zoom));
+    } else if (g && state.framed === 'goal' && panels() !== framedFor && !isClear(goalPoint(g))) frame(g, frameZooms(state.zoom));
+    framedFor = panels();
+  }
+
   /** P16-06: what the map will show when it opens (`update` below), without moving the camera: { zoom, rect }. */
   function openingView() {
     const was = { ...state };
-    restore();
-    centre(true);
+    openOn();
     const out = { zoom: state.zoom, rect: visibleRect() };
     Object.assign(state, was);
     return out;
@@ -206,8 +419,7 @@
   /** P16-09: draw with the camera where the map will open, then put it back. */
   function atOpening(fn) {
     const was = { ...state };
-    restore();
-    centre(true);
+    openOn();
     try {
       fn();
     } finally {
@@ -220,8 +432,9 @@
     const g = CL.game;
     if (g.mode !== lastMode) {
       if (g.mode === 'map' && lastMode !== 'map') {
-        restore();
-        centre(true);
+        openOn();
+        known.goal = goalKey(goal());
+        framedFor = panels();
       }
       lastMode = g.mode;
     }
@@ -230,6 +443,7 @@
     lastTravel = g.travel;
     if (test) return runTest(dt);
     keyPan(dt);
+    watchGoal(dt);
     follow(party(), dt);
   }
 
@@ -237,7 +451,8 @@
   function reset() {
     lastMode = null;
     lastTravel = null;
-    Object.assign(state, { cx: 50, cy: 50, following: true });
+    known = { campaign: null, goal: null };
+    Object.assign(state, { cx: 50, cy: 50, following: true, framed: null });
     restore();
   }
 
@@ -309,6 +524,13 @@
     setZoom,
     step,
     centre,
+    home,
+    free,
+    covered,
+    goal,
+    goalAt,
+    frame,
+    frameZooms,
     follow,
     release,
     edgeMarker,

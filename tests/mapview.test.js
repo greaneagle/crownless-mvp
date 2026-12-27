@@ -264,3 +264,112 @@ test('the bigger world (W-05b): "fit" shows all of it below 1×, and a new game 
     assert.ok(close(bx, p.mapX) && close(by, p.mapY), p.id);
   }
 });
+
+// ---- P17-03: the free area and framing ----
+
+/** A phone's panels at 812 × 375, normal text, in canvas px. */
+const PHONE = { k: 1.45, list: [{ x: 19, y: 11, w: 499, h: 67 }, { x: 636, y: 11, w: 305, h: 64 }, { x: 158, y: 456, w: 645, h: 75 }, { x: 615, y: 391, w: 325, h: 64 }] };
+const apart = (a, b) => Math.hypot(Math.max(0, b.x - a.x - a.w, a.x - b.x - b.w), Math.max(0, b.y - a.y - a.h, a.y - b.y - b.h));
+
+function onPhone(realm) {
+  const { newCampaign } = require('../scripts/simulate-campaign');
+  const { CL } = newCampaign(35, 'traveller', { realm, plain: false });
+  CL.ui.mapPanels = () => PHONE;
+  CL.story.setStage(CL.campaign, 'q0', 'q0_mill');
+  CL.game.mode = 'map';
+  CL.campaign.world.location = null;
+  CL.mapView.update(0.016);
+  return { CL, V: CL.mapView, c: CL.campaign };
+}
+
+test('P17-03: with no panels the free area is the whole canvas; with a phone’s, the largest rectangle none touches', () => {
+  const { CL } = loadGame();
+  const V = CL.mapView;
+  assert.deepEqual({ ...V.free() }, { x: 0, y: 0, w: 960, h: 540 });
+  CL.ui.mapPanels = () => PHONE;
+  const f = V.free();
+  assert.deepEqual({ ...f }, { x: 0, y: 78, w: 960, h: 313 });
+  assert.equal(V.covered({ x: 200, y: 470, w: 10, h: 10 }), true);
+  assert.equal(V.covered({ x: 10, y: 470, w: 100, h: 10 }), false);
+});
+
+test('P17-03: the map opens on the company and the goal, clear of every panel, in every kingdom; the zoom is only lent', () => {
+  for (const realm of ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'saltreach']) {
+    const { CL, V, c } = onPhone(realm);
+    assert.equal(V.state.framed, 'goal', realm);
+    const g = V.goal();
+    const [x, y] = V.toScreen(g.x, g.y);
+    const [mx, my] = V.toScreen(c.world.x, c.world.y);
+    for (const p of PHONE.list) {
+      assert.ok(apart({ x: x - 19, y: y - 21, w: 38, h: 38 }, p) >= 24 * PHONE.k, `${realm}: the goal`);
+      assert.ok(apart({ x: mx, y: my, w: 0, h: 0 }, p) >= 24 * PHONE.k, `${realm}: the company`);
+    }
+    assert.ok(V.state.zoom >= 1 && V.state.zoom <= 4.2, `${realm}: ${V.state.zoom}`);
+    V.remember();
+    assert.equal(CL.settings.get('mapZoom'), V.state.lent ? null : V.state.zoom, 'never kept unless it was the player’s');
+    // The same picture is foretold (P16-06, P16-09).
+    const at = { zoom: V.state.zoom, ...V.visibleRect() };
+    const o = V.openingView();
+    if (o.zoom === at.zoom) assert.ok(Math.abs(o.rect.x0 - at.x0) < 1e-9 && Math.abs(o.rect.y0 - at.y0) < 1e-9, realm);
+  }
+});
+
+test('P17-03: a pan ends the framing; a pinch makes the zoom yours; a step naming another goal shows it', () => {
+  const { CL, V, c } = onPhone('vessaro');
+  assert.equal(V.state.lent, true, 'by the south coast a closer zoom is borrowed');
+  V.release();
+  V.panBy(30, 0);
+  V.remember();
+  assert.deepEqual([V.state.framed, V.state.following, CL.settings.get('mapZoom')], [null, false, null]);
+  V.zoomAt(1.1);
+  V.remember();
+  assert.ok(CL.settings.get('mapZoom') > 1, 'pinched: yours');
+  const far = Object.values(CL.content.table('settlements')).find((s) => s.type === 'town' && Math.hypot(s.mapX - c.world.x, s.mapY - c.world.y) < 40);
+  CL.story.marks = () => [{ quest: 'q9', id: far.id, x: far.mapX, y: far.mapY, name: far.name }];
+  for (let i = 0; i < 20; i++) V.update(0.05);
+  assert.equal(V.state.framed, 'goal');
+  const [x, y] = V.toScreen(far.mapX, far.mapY);
+  assert.ok(!V.covered({ x: x - 19, y: y - 21, w: 38, h: 38 }) && x > 0 && x < 960);
+  assert.equal(V.edgeMarker(far.mapX, far.mapY), null, 'in view: no arrow');
+});
+
+test('P17-03: a goal too far to show: the company in the open, and the arrow inside the free area', () => {
+  const { CL, V, c } = onPhone('saltreach');
+  const far = Object.values(CL.content.table('settlements')).sort((a, b) => Math.abs(b.mapX - c.world.x) - Math.abs(a.mapX - c.world.x))[0];
+  CL.story.marks = () => [{ quest: 'q9', id: far.id, x: far.mapX, y: far.mapY, name: far.name }];
+  V.home();
+  V.home();
+  assert.notEqual(V.state.framed, 'goal');
+  const [mx, my] = V.toScreen(c.world.x, c.world.y);
+  assert.equal(V.covered({ x: mx - 5, y: my - 5, w: 10, h: 10 }), false);
+  const e = V.edgeMarker(far.mapX, far.mapY);
+  const f = V.free();
+  assert.ok(e && e.x > f.x && e.x < f.x + f.w && e.y > f.y && e.y < f.y + f.h);
+});
+
+test('P17-03: riding along the map’s edge the company never stays under a panel, and the view settles', () => {
+  const { CL, V, c } = onPhone('vessaro');
+  CL.story.marks = () => [];
+  V.centre(true);
+  CL.game.travel = { type: 'point', x: c.world.x + 60, y: c.world.y };
+  for (let i = 0; i < 600; i++) {
+    c.world.x += 0.1;
+    V.update(0.05);
+  }
+  CL.game.travel = null;
+  for (let i = 0; i < 200; i++) V.update(0.05);
+  const [x, y] = V.toScreen(c.world.x, c.world.y);
+  assert.equal(V.covered({ x: x - 8, y: y - 20, w: 16, h: 20 }), false, `${x}, ${y}`);
+  const still = JSON.stringify(V.state);
+  for (let i = 0; i < 50; i++) V.update(0.05);
+  assert.equal(JSON.stringify(V.state), still, 'no drifting');
+});
+
+test('P17-03: a tap near the goal is the goal, unless another place is nearer', () => {
+  const { CL, V } = onPhone('valedorn');
+  const g = V.goal();
+  const [x, y] = V.toScreen(g.x, g.y);
+  assert.match(CL.world.targetAt(x + 20, y + 22).type, /party|site|settlement/);
+  const oak = CL.content.get('settlements', 'oakford');
+  assert.deepEqual(CL.world.targetAt(...V.toScreen(oak.mapX, oak.mapY)).id, 'oakford', 'the village beside it is still the village');
+});

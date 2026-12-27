@@ -7485,7 +7485,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** One card or one battle prompt at a time, placed clear of its target, the hero, foes and controls; each step waits until it is done, names only what is on screen, and has *Not now*; a checklist on the map and in the Journal. **Done:** 9.11.0; see the plan's P17-02.
 
 ### P17-03 · The goal always in view (S–M)
-**Brief.** The map frames the company and the goal inside the area no panel covers, in all six kingdoms and at every size; arrows stay clear of panels; the player's own zoom is never changed. **Done:** not started.
+**Brief.** The map frames the company and the goal inside the area no panel covers, in all six kingdoms and at every size; arrows stay clear of panels; the player's own zoom is never changed. **Done:** built and tested on its branch, version at merge; see the plan's P17-03.
 
 ### P17-04 · Three ways into the game (M)
 **Brief.** A quick start with a recommended captain; creation in four short steps; *Show me how to play*, *Just the story* or *Skip the opening*, for everyone; leaving the guide or skipping at any point, always reaching the same state. **Done:** not started.

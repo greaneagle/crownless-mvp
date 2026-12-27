@@ -179,6 +179,32 @@
     const room = (right.width ? right.left : stage.right - stage.width * 0.02) - left.getBoundingClientRect().left - 8;
     left.style.maxWidth = `${Math.max(150, Math.floor(room))}px`;
     $('#message').style.top = `${Math.ceil(left.getBoundingClientRect().bottom - stage.top + 6)}px`;
+    panelsStale = true;
+  }
+
+  // P17-03: the panels that lie over the map, for its camera (js/mapview.js).
+  let panelsNow = null;
+  let panelsStale = true;
+  /**
+   * The map's panels as it stands open and idle, measured from any screen (the camera is ready before the map
+   * opens): { list: [{ x, y, w, h }], k }, in canvas px; k is canvas px per CSS px. The same object until one changes.
+   */
+  function mapPanels() {
+    if (!panelsStale && panelsNow) return panelsNow;
+    const stage = $('#stage');
+    const dock = $('#campaignDock');
+    const was = [stage.dataset.mode, dock.classList.contains('hidden')];
+    stage.dataset.mode = 'map'; // for the measuring only: nothing is painted before it is put back
+    dock.classList.remove('hidden');
+    const c = $('#game').getBoundingClientRect();
+    const k = CL.W / (c.width || CL.W);
+    const list = ['#topLeft', '#topRight', '#campaignDock', '#mapZoom'].map((s) => $(s).getBoundingClientRect()).filter((b) => b.width && b.height)
+      .map((b) => ({ x: Math.round((b.left - c.left) * k), y: Math.round((b.top - c.top) * k), w: Math.round(b.width * k), h: Math.round(b.height * k) }));
+    stage.dataset.mode = was[0];
+    dock.classList.toggle('hidden', was[1]);
+    panelsStale = false;
+    if (JSON.stringify(panelsNow) !== JSON.stringify({ list, k })) panelsNow = { list, k };
+    return panelsNow;
   }
 
   /**
@@ -235,6 +261,8 @@
     else $('#leavePracticeBtn').classList.toggle('hidden', !g.encounterDef?.lesson);
     $('#stage').dataset.art = mode === 'town' ? 'storybook' : ''; // P11-12b/c: the storybook town HUD (P11-12d: every screen)
     if (mode !== 'encounter') g.waitCut = null; // P10-01: the note belongs to the encounter it led to
+    renderSteps(); // P17-03: at once, or the panel would grow after the map has opened
+    panelsStale = true;
     requestAnimationFrame(fitHud); // the top-right buttons change with the mode
     if (!g.menuBattle) CL.audio?.onMode(mode);
     // A tip belongs to the screen it explains: a new screen closes it, then may bring its own.
@@ -5220,7 +5248,7 @@
     if (g.mode === 'map' && CL.campaign) {
       for (const m of CL.story.marks(CL.campaign)) {
         const [x, y] = CL.mapView.toScreen(m.x, m.y);
-        hard.push(fromCanvas(x - 22, y - 24, 44, 60)); // its ring, and its name below
+        hard.push(fromCanvas(x - 22, y - 40, 44, 76)); // its pointer and ring, and its name below
       }
       const [x, y] = CL.mapView.toScreen(CL.campaign.world.x, CL.campaign.world.y);
       hard.push(fromCanvas(x - 45, y - 44, 90, 76)); // and its name, above or below
@@ -5339,7 +5367,7 @@
     const key = s ? `${mode}:${JSON.stringify(s)}` : '';
     if (key === stepsDrawn) return;
     stepsDrawn = key;
-    $('#hudSteps').replaceChildren(...(s && mode !== 'settlement' ? [stepsList(s, 'hudStepsList')] : []));
+    $('#hudSteps').replaceChildren(...(s ? [stepsList(s, 'hudStepsList')] : []));
     $('#townSteps').replaceChildren(...(s && mode === 'settlement' ? [stepsList(s, 'townStepsList')] : []));
   }
 
@@ -5468,6 +5496,7 @@
     refreshFullscreen,
     showStale,
     showTip,
+    mapPanels,
     placeTip,
     keepTipClear,
     onScreen,

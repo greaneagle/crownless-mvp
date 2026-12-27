@@ -358,6 +358,15 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 **Brief.** `js/mapview.js`, `drawEdgeMarkers` in `js/render.js`, `Centre` in `js/input.js`. Ready beside P17-07.
 
+**Done (version at merge).** In every kingdom, on both screens and at both text sizes, the map opens with the company and the first goal clear of every panel by 24 CSS px.
+- **The panels.** `CL.ui.mapPanels` measures the four panels as the open map will have them, from any screen, so the loading screen foretells the same view. `free` in `js/mapview.js` is the largest rectangle none of them touches.
+- **Framing.** `place` tests each point against the panels themselves, not only the free rectangle. It takes your own zoom if the pair fits near the middle, else the nearest zoom from 0.55× to 7× that does. That zoom is `lent`: `remember` never keeps it.
+- **When.** A goal new to this visit may change the zoom. A goal the map has already opened on keeps your zoom, and so does one in a game just loaded, if you have a zoom of your own.
+- **Centre.** The first press is you at your zoom. The next is you and the goal, and so on in turn. If you are on yourself already, the first press shows both.
+- **At the map's edge** the view stops, so the company could sit under a panel. The camera then stands beside it, or borrows a zoom when you press Centre.
+- **Too far.** The arrow gives the name and the ride ("Hrothgard, about 5.5 hours").
+- **The way there** shows with the mouse over the goal. On a phone the tap starts the ride, and its line was there already.
+
 ---
 
 ### P17-04 · Three ways into the game (M) — Needs P17-02
