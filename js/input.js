@@ -285,7 +285,7 @@
       if (g.mode === 'map' && !e.ctrlKey && !e.metaKey && (e.code in MAP_KEYS || e.code === 'KeyC')) {
         // W-02: + and − zoom the map, C centres it on the party.
         e.preventDefault();
-        if (e.code === 'KeyC') CL.mapView.centre(true);
+        if (e.code === 'KeyC') CL.mapView.home();
         else if (!e.repeat) CL.mapView.step(MAP_KEYS[e.code]);
         return;
       }
@@ -376,6 +376,10 @@
         else mapGestures.cancel(); // the map closed under the fingers
         return;
       }
+      if (g.mode === 'map' && e.pointerType === 'mouse') {
+        const r = canvas.getBoundingClientRect();
+        g.mapHover = [((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height]; // P17-03: over the goal, the way there shows
+      }
       if (g.mode !== 'prepare' || !g.prep?.drag) return;
       const r = canvas.getBoundingClientRect();
       CL.prep.moveFlag(g.prep.plan, g.prep.map, g.prep.drag, ((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height);
@@ -406,6 +410,7 @@
       },
       { passive: false },
     );
+    canvas.addEventListener('pointerleave', () => (g.mapHover = null));
     canvas.addEventListener('pointercancel', () => {
       mapGestures.cancel();
       battleGestures.cancel();
@@ -513,7 +518,7 @@
     const V = () => CL.mapView;
     $('#zoomInBtn').onclick = () => V().step(1);
     $('#zoomOutBtn').onclick = () => V().step(-1);
-    $('#centreBtn').onclick = () => V().centre(true);
+    $('#centreBtn').onclick = () => V().home();
     $('#zoomBtn').onclick = () => {
       if (CL.game.mode === 'battle') CL.camera.toggleZoom(CL.game);
     };

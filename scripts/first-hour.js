@@ -477,15 +477,18 @@ class Player {
     else await this.page.mouse.click(x, y);
   }
 
-  /** Tap the goal on the map; if a panel is over it, Centre, then zoom in, as someone hunting for it would. */
+  /** Tap the goal on the map; if a panel is over it, Centre, then zoom in, as someone hunting for it would; if it is off the screen (P17-03: an arrow names it), zoom out. */
   async tapGoal() {
-    for (const help of [null, '#centreBtn', '#zoomInBtn', '#zoomInBtn', '#zoomInBtn']) {
+    let away = false;
+    for (const step of [null, '#centreBtn', '#zoomInBtn', '#zoomInBtn', '#zoomInBtn']) {
+      const help = step === '#zoomInBtn' && away ? '#zoomOutBtn' : step;
       if (help) await this.press(help, `${help} (the goal could not be tapped)`);
       let { goal } = await this.look();
       if (goal.underCard) {
         await this.press('#tipOk', 'Got it (the card was over the goal)');
         ({ goal } = await this.look());
       }
+      away = !goal.onScreen;
       if (!goal.tappable) continue;
       await this.at(goal.at.x, goal.at.y);
       this.note(`goal: ${goal.name}`);

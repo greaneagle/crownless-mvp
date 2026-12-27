@@ -357,6 +357,22 @@
    * the hit radius is the same 28 px at every zoom.
    */
   function targetAt(px, py) {
+    // P17-03: the story's goal first, from a finger's width around it, unless another place is nearer to the tap.
+    const goal = CL.mapView?.goalAt(px, py);
+    if (goal) {
+      const off = (x, y) => {
+        const [sx, sy] = toScreen(x, y);
+        return Math.hypot(px - sx, py - sy);
+      };
+      const mine = off(goal.x, goal.y);
+      const others = [...settlements(), ...Object.values(map().sites)].filter((s) => s.id !== goal.id);
+      if (!others.some((s) => off(s.mapX, s.mapY) < mine)) {
+        const band = (CL.campaign.parties || []).find((p) => p.questTag && Math.hypot(p.x - goal.x, p.y - goal.y) < 0.5 && CL.sight.playerSees(CL.campaign, p));
+        if (band) return { type: 'party', id: band.id, x: band.x, y: band.y };
+        const type = CL.content.table('settlements')[goal.id] ? 'settlement' : map().sites[goal.id] ? 'site' : null;
+        if (type) return { type, id: goal.id, x: goal.x, y: goal.y };
+      }
+    }
     // Moving parties first: they can stand on top of places. P13-T: a story band first among them (the
     // rescue's robbers win a tap on their marked hideout over a patrol passing through).
     const parties = [...(CL.campaign.parties || [])].sort((a, b) => Number(Boolean(b.questTag)) - Number(Boolean(a.questTag)));

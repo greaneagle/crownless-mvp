@@ -85,11 +85,16 @@ test('Centre brings the view back to the party, at the first press after a drag'
   await zoomRightIn(page);
   const m = await middle(page);
   await drag(page, m, { x: m.x - 250, y: m.y - 120 });
-  const party = () => game(page, (CL) => CL.mapView.toScreen(CL.campaign.world.x, CL.campaign.world.y).map(Math.round));
-  expect(await party()).not.toEqual([480, 270]);
+  // P17-03: the middle of the area the panels leave free, not of the whole canvas.
+  const party = () => game(page, (CL) => {
+    const f = CL.mapView.free();
+    const [x, y] = CL.mapView.toScreen(CL.campaign.world.x, CL.campaign.world.y);
+    return Math.hypot(x - f.x - f.w / 2, y - f.y - f.h / 2);
+  });
+  expect(await party()).toBeGreaterThan(50);
   await press(page, '#centreBtn');
   expect((await view(page)).following).toBe(true);
-  expect(await party()).toEqual([480, 270]);
+  expect(await party()).toBeLessThan(1);
   await expect(page.locator('#centreBtn')).not.toHaveClass(/away/);
 });
 
