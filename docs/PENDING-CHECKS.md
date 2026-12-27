@@ -23,7 +23,9 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-05 (build 9.14.0 or later) ·** On a phone, start a new game with the guide | You know at once where you are, who needs help and how to walk to them. No name or button is in your way |
 | **P17-05 (build 9.14.0 or later) ·** Walk to the gate before you talk to anyone | You understand why you cannot leave, and what the two other ways out do |
 | **P17-05 (build 9.14.0 or later) ·** Start in each of the six kingdoms | Each village looks like its land. The people look right |
-| P17-06 · A new game, *Show me how to play*, up to the mill; any kingdom, then a second one | Could you say who is missing, where to go and who rules here? Which line did you skip? Did you ever look for a button? |
+| **P17-06 (build 9.15.0 or later) ·** A new game, *Show me how to play*, up to the letter; any kingdom, then a second one | Could you say who is missing, where to go and who rules here? Which line did you skip? Did you ever look for a button? |
+| **P17-06 (build 9.15.0 or later) ·** The first ride, on a phone | The three places are worth the stop, and not in your way |
+| **P17-06 (build 9.15.0 or later) ·** The driver's scene, on a phone | The small picture is clear, and you knew the gift was yours to wear |
 | P17-08 · The drill and the first fight, on a PC and on a phone | Did each lesson wait for you? Did anything cover the fight? Too long, too short? Then lose it once on purpose. |
 | P17-16 (M11) · The whole first hour on a PC and on a phone; the three ways in; skip in the middle; then five newcomers, watched | The moments in the plan's P17-16; every "wait, what?" and where. |
 | P17-14, P17-22, P17-28 · Samples and mock-ups | Pick one before it is built. |

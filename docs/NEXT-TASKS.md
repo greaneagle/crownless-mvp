@@ -7442,7 +7442,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-03 | S–M | P17-00 | ✅ 9.12.0 |
 | P17-04 | M | P17-02 | ✅ 9.13.0 |
 | P17-05 | M–L | P17-00 | ✅ 9.14.0 |
-| P17-06 | L | P17-02 to P17-05 | Ready |
+| P17-06 | L | P17-02 to P17-05 | ✅ 9.15.0 |
 | P17-07 | M | P17-00 | Ready (question 4 for the parry only) |
 | P17-08 | L | P17-02, P17-05, P17-06, P17-07 | Specified |
 | P17-09 | L | P17-06, P17-13 | Specified |
@@ -7494,7 +7494,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A small walkable green for each kingdom's start village, so the game begins in a place and not in a menu; the menu stays one tap away. **Done:** 9.14.0; see the plan's P17-05.
 
 ### P17-06 · The Missing Driver, told clearly (L)
-**Brief.** The first quest rewritten: the giver comes to you, three short lines say who, where and why, the witness joins, two neighbours are hired, the ride shows who rules and who is at war, and the letter scene is seen. **Done:** built (version at merge), waiting for the owner's reading; see the plan's P17-06.
+**Brief.** The first quest rewritten: the giver comes to you, three short lines say who, where and why, the witness joins, two neighbours are hired, the ride shows who rules and who is at war, and the letter scene is seen. **Done:** 9.15.0, the owner's reading to come before P17-08; see the plan's P17-06.
 
 ### P17-07 · Small fights that last (M)
 **Brief.** Fights of about five a side get 30 to 60 seconds of contact and real decisions; big battles unchanged; the timed parry taught or removed (question 4). **Done:** not started.

@@ -170,7 +170,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-03 The goal always in view | S–M | P17-00 | ✅ 9.12.0 |
 | P17-04 Three ways into the game | M | P17-02 | ✅ 9.13.0 |
 | P17-05 A village to begin in | M–L | P17-00 | ✅ 9.14.0 |
-| P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | Ready |
+| P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | ✅ 9.15.0 |
 | P17-07 Small fights that last | M | P17-00 | Ready (question 4 for the parry only) |
 | P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | Specified |
 | P17-09 The first day in town | L | P17-06, P17-13 | Specified |
@@ -457,7 +457,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-06 · The Missing Driver, told clearly (L) — Built, waiting for the owner's reading
+### P17-06 · The Missing Driver, told clearly (L) — ✅ Done in 9.15.0 (the owner's reading to come, before P17-08)
 
 **Problem.** The first quest is good but not intuitive. Who is missing, why you, and where to go arrive in one speech. The steps are cards. Some lines are wrong for some origins. And nothing introduces the world. All six kingdoms share it word for word but for names (PT-14); P17-17 changes that later.
 
@@ -491,7 +491,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `data/quests.js` q0, `data/dialogue.js` `opening_giver` and `opening_driver`, `data/factions.js` `story.opening`, `js/story.js`, `js/journal.js`. Write all six kingdoms' words in one pass, then read them aloud once. Commit the words apart from the code.
 
-**Done (version at merge); the owner has not read or played it yet.** Beats 1 to 4, 6, 7 and 9 of §4, in all six kingdoms.
+**Done (9.15.0); the owner has not read or played it yet.** Beats 1 to 4, 6, 7 and 9 of §4, in all six kingdoms.
 - **The words** are in `data/dialogue.js` (`opening_giver`, the new `opening_witness`, `opening_driver`) and, by kingdom, in `story.opening.words` of `data/factions.js`, used as `{opening:key}`. All six are at most 25 words a speech. `tests/missing-driver.test.js` reads every line of the 30 starts.
 - **The robbers are two**, not the three of §4's draft: there are two in the fight.
 - **The quest** has a stage more, `q0_witness`. A stage can now have `comes` (who walks up to you), `steps` (the first steps, each with where it is), and `look` (what is pointed out on the ride). The top of `js/story.js` explains them.

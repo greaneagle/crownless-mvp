@@ -1,3 +1,19 @@
+## v9.15.0 — The Missing Driver, told clearly (P17-06) · 2026-12-27
+
+### New
+- The one who needs help walks up to you and says it in three short lines: who is missing, where, and what to do. Ask *Who rules here?*, *What is this place?* or *Why me?* if you like.
+- The one who saw it happen waits by the empty cart, and joins you there. Your company walks beside you on the green.
+- On the first ride they point out three things, and the map shows each: your town and its ruler, the border, and the other crown.
+- The driver thanks you before the result of the fight, with a small picture: tied up, on their feet, and the letter in hand. You get a piece of the robbers' gear, and can put it on at once.
+- The first steps are seven. Tap one to see where it is.
+### Changed
+- Each volunteer shows a weapon and a weekly wage, and the screen says who pays the fee.
+- The Farmhand's two neighbours stand beside you from the start. They are thanked by name, and there is nobody to hire.
+- *Leave the guide or skip the opening* is now *I have my own road*, in the same conversation.
+- The driver's gift is part of the first fight's loot, not more of it.
+### Under the hood
+- A story stage can say who comes to you, its steps and where each is, and what is pointed out on the ride. A dialogue node can name a picture.
+
 ## v9.14.0 — A village to begin in (P17-05) · 2026-12-27
 
 ### New

@@ -82,6 +82,16 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **The rules are untouched:** `node scripts/p16-map-trace.js` gives the recorded 30 days exactly.
 - **Checks run:** `npm test` 1506 of 1506; lint without errors. The full browser suite in two halves, before the women's look was corrected: desktop 284 passed, 9 skipped, 3 failed; phone 290 passed, 4 skipped, 2 failed. `gear.spec.js:106` fails on both, known from Phase 16. `portraits.spec.js:33` and `world-map.spec.js:54` (desktop) passed alone, five times each; `battle-size.spec.js:37` (phone) passed alone. After the correction: `village`, `opening`, `opening-play`, `settlement` and `portraits` on both screens, `art` on the phone. `opening.spec.js:188` (desktop) timed out once in that run, beside the Node tests, and passed alone five times.
 
+### What P17-06 changed
+
+- **Words:** `tests/missing-driver.test.js` reads every line, card and step of 30 starts (six kingdoms, five origins): none over 25 words, none against what the company holds. The longest speech on the way is 23 words. The longest card is 41, *Map speed*, a hint from before this task that comes after the letter.
+- **`node scripts/first-hour.js`**, seed 1, `--fights 0`: all 24 starts reach the letter's town at normal text (digest `2e64b4d95a36`) and at Larger text (`1357e23e39d2`). No card covers what it should not, on either screen. The letter's town is out of view in 1 of 6 on the phone at Larger text, as in 9.12.0.
+- **Taps**, because there is more to do: to the map 8 to 18 (6 to 16 in 9.14.0), to the fight 14 to 24 (9 to 19), to the town 19 to 35, 37 at Larger text (12 to 28, 30). The menu to the village is still 2.
+- **The first fight is as before:** contact 1.8 to 4.6 s, won by the learner in 24 of 24. The weak pilot won 100 of 100 (run before the last changes to how the cards are placed).
+- **Found by that script and put right:** at Larger text on the phone no place was clear for the witness's card, so it hid and the ride waited for ever. The zoom buttons now step aside, and that card is always shown.
+- **The rules are untouched:** `node scripts/p16-map-trace.js` gives the recorded 30 days exactly. `tests/slow/origins.test.js` passes: every origin in every kingdom within its band.
+- **Checks run:** `npm test` 1513 of 1513; lint without errors. The full browser suite, desktop and phone side by side, was cut at 20 minutes with 20 desktop and 10 phone tests to go; their files were then run by themselves. `gear.spec.js:106` fails on both screens, known from Phase 16. The others that failed were put right and passed: `look:66` (a title hidden by mistake), `startup:182` (old words), and `guide-clear:42`, `opening:265` and `ways-in:15`, which raced the giver walking up. After the last change to the code, `ways-in`, `opening-play` and `guide-clear` ran again, not the whole suite.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -102,7 +112,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-03 | 9.12.0 | `npm test`, lint, every browser spec in two halves, map traces, map speed | First goal 24 px clear of every panel: 5 of 6 (desktop) and 3 of 6 (phone) → 6 of 6 on both; below | Hrothmark's letter town on the phone at Larger text is named by an arrow; `gear.spec.js:106` known; the owner's phone play and speed |
 | P17-04 | 9.13.0 | `npm test`, lint, every browser spec in two halves, map traces, 300 first weeks | Two taps to the village; the opening skipped from any point to one state; below | The first fight with the five points placed is not measured; the recommended pair rests on 10 weeks; `gear.spec.js:106` known; the owner's phone play |
 | P17-05 | 9.14.0 | `npm test`, lint, every browser spec in two halves, map traces, first-hour script, town speed | Every start begins on a green; everyone on it can be reached and tapped; no slower than Stonebridge; below | The full suite ran before the women's look was corrected; `gear.spec.js:106` known; the owner's look at the six villages and phone play |
-| P17-06 | | | | |
+| P17-06 | 9.15.0 | `npm test`, lint, the browser suite in two halves (cut at 20 minutes, the rest by file), slow origins, map trace, first-hour script at two text sizes | No line over 25 words; every start reaches the letter's town; no card covers what it should not; more taps than before; below | The owner has not read or played it; `gate-d-campaigns` not run; the whole suite did not run again after the last change; `gear.spec.js:106` known |
 | P17-07 | | | | |
 | P17-08 | | | | |
 | P17-09 | | | | |
