@@ -295,7 +295,7 @@
     if (B.art) Object.assign(P, { art: B.art, role: L.paintedRole }); // P14-03: the painted figure
     // P11-09: the glint is a setting (on); with Reduced effects it stays, as a still mark on the windup's
     // weapon (part of the pose), not one that grows to the strike.
-    P.glint = CL.settings?.get?.('glint') !== false;
+    P.glint = Boolean(B.g.drill) || CL.settings?.get?.('glint') !== false; // P17-08: the drill teaches by it
     P.reducedGlint = reduced;
     const busy = CL.render?.busyBattle?.();
     if (busy) P.reduced = true; // no blade trail in a big battle

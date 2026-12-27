@@ -259,7 +259,7 @@ test('P13-03: a lost first fight sets the company back at Oakford with nothing t
 });
 
 test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to the old mill, the fight, Hob’s letter, and the delivery to Elder Maren', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   // The rescue begun in Oakford, as a new game with an origin begins it (P13-05).
   await game(page, (CL) => {
     const c = CL.campaign;

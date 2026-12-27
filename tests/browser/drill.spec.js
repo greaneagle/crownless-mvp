@@ -44,13 +44,13 @@ async function walk(page, dx, dy, ms) {
   for (const k of keys) await page.keyboard.up(k);
 }
 /** Up to the post, by steps. */
-async function toPost(page, near) {
+async function toPost(page) {
   for (let i = 0; i < 40; i++) {
     const [dx, dy, on] = await game(page, (CL) => {
       const { hero, drill } = CL.game;
       return drill ? [drill.post.x - hero.x, drill.post.y - hero.y, CL.drill.task()] : [0, 0, null];
     });
-    if (Math.hypot(dx, dy) < near || (near > 50 && on !== 'walk')) return;
+    if (on !== 'walk') return;
     await walk(page, dx, dy, 160);
   }
   throw new Error('the post was not reached');
@@ -69,9 +69,8 @@ test('P17-08: the drill by real input: every task waits, is done, and nothing is
   await expect(page.locator('#leavePracticeBtn')).toHaveText('I know this');
   await page.waitForTimeout(2500);
   expect(await task(page)).toBe('walk');
-  await toPost(page, 60);
+  await toPost(page);
   await until(page, 'strike');
-  await toPost(page, 38);
   for (let i = 0; i < 30 && (await task(page)) === 'strike'; i++) {
     // Past it (a key held a little long)? Turn to it by a step, as a player would.
     const [dx, dy, faces] = await game(page, (CL) => {

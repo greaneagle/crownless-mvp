@@ -22,7 +22,7 @@
   const LESSON = { walk: 'move', strike: 'attack', guard: 'block', parry: 'parry', order: 'order' };
   const NUM = {
     up: 74, // px: the post's place above the green's open spot, clear of a phone's buttons
-    post: 62, // px: near enough to the post
+    post: 44, // px: near enough to the post to hit it
     solid: 24, // px: nobody walks through it
     blows: 2, // that land on it
     slow: { guard: 4.5, parry: 3 }, // the witness's wind-up is so many times longer

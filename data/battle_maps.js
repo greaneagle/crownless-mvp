@@ -34,9 +34,9 @@
     var piece = function (look, x, y, w, h, extra) {
       return Object.assign({ shape: 'rect', x: x, y: y, w: w, h: h, look: look, culture: culture, blocksArrows: true }, extra);
     };
-    var main = piece('house', home.x, home.y, home.w, home.h, { seed: home.seed || 0, spec: home.spec });
+    var main = piece('house', home.x, home.y, home.w, home.h, Object.assign({ seed: home.seed || 0 }, home.spec && { spec: home.spec }));
     var door = { x: home.x + home.w / 2, y: home.y + home.h + 30 };
-    return {
+    return Object.assign({
       id: id,
       name: name,
       mounts: false,
@@ -52,9 +52,8 @@
       obstacles: [main].concat(props.pieces.map(function (p) {
         return typeof p[2] === 'string' ? { shape: 'circle', x: p[0], y: p[1], look: p[2], r: p[3], culture: culture, blocksArrows: ['tree', 'pine', 'birch', 'well'].indexOf(p[2]) >= 0, seed: p[4] || 1 } : piece(p[4], p[0], p[1], p[2], p[3], { blocksArrows: p[4] !== 'fence', seed: p[5] || 1 });
       })),
-      slow: props.slow,
       spawn: { hero: { x: 215, y: 345 }, enemies: { x0: 545, x1: 565, y0: 330, y1: 350 }, door: { x0: door.x - 24, x1: door.x + 24, y0: door.y, y1: door.y + 22 } }
-    };
+    }, props.slow && { slow: props.slow });
   };
   C.battle_maps = {
     yard_valedorn: yard('yard_valedorn', 'The Old Mill', 'valedorn', 81101, 'In the yard of the old mill.', '#7f9450', { x: 600, y: 110, w: 170, h: 116, seed: 1 }, {
