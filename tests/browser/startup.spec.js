@@ -1,5 +1,5 @@
 // Flows 1 and 2: the page starts cleanly, and a new character can be made (W-00).
-const { test, expect, open, waitMode, game, press, newGame, fixtureCampaign, expectLayoutSound } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, villageMenu, fixtureCampaign, expectLayoutSound } = require('./helpers');
 
 test('the page loads without errors and the title screen shows the version', async ({ page }) => {
   await open(page);
@@ -39,8 +39,7 @@ test('character creation: name, presentation, origin and cloak, then the first s
   await press(page, '#primaryBtn'); // Next: strengths
   await press(page, '#primaryBtn'); // Next: how to begin
   await press(page, '#primaryBtn'); // Begin
-  await waitMode(page, 'town'); // P17-05: the village green, its menu a tap away
-  await press(page, '#townMenuBtn');
+  await villageMenu(page); // P17-05: the village green, its menu a tap away; P17-06: the giver put off first
   await waitMode(page, 'settlement');
   const ch = await game(page, (CL) => ({ ...CL.campaign.character, place: CL.campaign.world.location, saved: Boolean(localStorage.getItem('crownless_save')) }));
   expect(ch.name).toBe('Ada Tester');
