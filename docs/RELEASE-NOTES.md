@@ -1,3 +1,10 @@
+## v9.16.1 — High ground in small fights, and the checks mended (P17-07, FIX-CI) · 2026-12-27
+
+### Changed
+- High ground helps archers in small fights again: from a rise they shoot at their usual pace. The last version had taken that advantage away by mistake. It counts for both sides.
+### Under the hood
+- The checks on GitHub are split into jobs that fit their time, and the tests that had fallen behind the game are up to date.
+
 ## v9.16.0 — Small fights that last (P17-07) · 2026-12-27
 
 ### New
