@@ -69,6 +69,7 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 | D-P17h | Phase 16's speed is kept. A task that draws more on the map or in battle runs `scripts/phone-suite.js` (Quick) before and after | Agent's default |
 | D-P17i | No new systems beyond the ones named here (as D-P12a) | Agent's default |
 | D-P17j | Part A comes first. Parts B to E start after M11, unless the owner picks one or §5 lists it as safe beside a Part A task | Agent's default |
+| **D-P17k** | **The timed parry is taught, as the hero's skill move** (question 4). It is planned into P17-08, and P17-08's build waits for the owner's verdict on the first quest (P17-06). How it works is the agent's default: P17-08, "The parry" | **Owner, 2026-12-27** |
 
 Kept from before: the village start (D-P13a), the sealed letter (D-P13b), q1 as the delivery (D-P13c), one flow for all origins (D-P13d), no capture after the first fight (D-P13g), old saves ignored (D-P10g, D-P11a) until question 9 is answered, art drawn in code or traced (D-P10k, D-P14a), gameplay and art in separate commits.
 
@@ -81,7 +82,7 @@ None of these blocks the core of the first hour (P17-00 to P17-06). Each task sa
 | 1 | Three difficulty choices? D-P12j says "no difficulty system" | Yes: Story, Captain, Veteran | P17-20 |
 | 2 | Which lettering? | Choose from three samples made in the task | P17-14 |
 | 3 | May recorded sounds be shipped, with a clear licence for each? Today every sound is made in code | Yes, for effects and music | P17-21 |
-| 4 | The timed parry has been a switched-off experiment since M1. Teach it or remove it? | Teach it as the hero's skill move | P17-07 |
+| 4 | ✅ **Answered 2026-12-27: teach it** (D-P17k). The timed parry has been a switched-off experiment since M1. Teach it or remove it? | Teach it as the hero's skill move | P17-08 |
 | 5 | Until storming a fort works, should an attack offer only *Simulate*? | Yes, as a stopgap, with corrected odds | P17-18 |
 | 6 | What should land mainly give: crowns, soldiers or influence? | Soldiers and influence first, modest crowns | P17-27 |
 | 7 | May a sandbox campaign end by choice, with an epilogue? | Yes, and you may always play on | P17-30 |
@@ -504,7 +505,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-07 · Small fights that last (M) — ✅ Done in 9.16.0, without the parry (question 4)
+### P17-07 · Small fights that last (M) — ✅ Done in 9.16.0, without the parry (now in P17-08)
 
 **Problem.** A seven against four fight was a 12-second walk and about five seconds of contact (PT-10). The first fight of all is as short (PT-02). Every player's first ten fights are this size. Large battles are already good.
 
@@ -515,7 +516,7 @@ It is not offered in the middle of a fight.
 2. **Start closer** in small fights, so the walk is about four seconds.
 3. **A slower clash.** Try, one at a time: a short standoff as lines meet; fewer men striking one target at once; foes who step back when hurt; a leader who calls them in. Prefer behaviour to more health.
 4. **The hero matters but does not decide alone.** Clear wind-ups on enemy blows, so blocking is a choice.
-5. **The parry (question 4).** If taught: on by default, a visible cue, a small reward, and it joins the drill of P17-08. If removed: take out the setting and the code.
+5. **The parry (question 4).** Moved to P17-08: the owner chose to teach it (D-P17k).
 6. **Keep big battles as they are.** Changes fade out by about 20 a side.
 
 **Save.** None.
@@ -528,7 +529,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/combat.js` (`begin`, `enemyTarget`, `ai`), `js/groups.js`, `js/tuning.js` for the numbers, so each can be tried from Debug. Two tries a number.
 
-**Done (9.16.0), except the parry (step 5), which waits for question 4.** A fight of five a side has about 31 seconds of contact, from 10; the walk is 3.5 seconds, from 9.
+**Done (9.16.0), except the parry (step 5), which is now P17-08's.** A fight of five a side has about 31 seconds of contact, from 10; the walk is 3.5 seconds, from 9.
 - **`js/clash.js`** holds all of it, and its top comment explains it: a closer start, a breath between blows, wary men, turns at one man, the hurt falling back, a leader who calls the rest in, and longer wind-ups at the hero. Both sides breathe, are wary and take turns alike. No health was changed.
 - **By size:** all of it up to 10 a side, less above, nothing from 20. Riders-in count. Never in a duel, a contest, a practice battle, an escort's wagon fight or a siege.
 - **Story bands have it too,** so the opening's first fight does.
@@ -539,20 +540,21 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-08 · Learn on the green, then fight (L) — Needs P17-02, P17-05, P17-06, P17-07
+### P17-08 · Learn on the green, then fight (L) — Needs P17-02, P17-05, P17-06, P17-07, and the owner's verdict on the first quest (P17-06)
 
 **Problem.** The first fight teaches move, strike, block and orders while the enemy is hitting you, and it is over in five seconds (PT-01, PT-02). It takes place in a tournament ring.
 
-**Outcome.** You practise where nobody can hurt you, then use it in a short fight that you win by what you learned.
+**Outcome.** You practise where nobody can hurt you, then use it in a short fight that you win by what you learned. You also know one skill move, the parry, and never need it to win.
 
 **Build.**
-1. **The drill**, on the green with the witness. Four small tasks, each waiting for you:
+1. **The drill**, on the green with the witness. Five small tasks, each waiting for you:
 
 | Task | Done when |
 |---|---|
 | "Walk to the post" | You stand by it |
 | "Hit it. Watch your swing: a miss costs time" | Two blows land |
 | "I'll swing slowly. Raise your guard" | One blow is blocked |
+| "Now lower it, and raise it just as my blow comes" | One blow is parried. After three misses the witness says "It takes practice" and goes on |
 | "Call them to you, then send them in" | *Follow*, then *Charge* are given |
 
 *I know this* ends it at once. No health is lost, no time passes, no skill is gained (D-P17g).
@@ -562,21 +564,48 @@ It is not offered in the middle of a fight.
 4. **Prompts, not cards**, one line at the top, only for a lesson not yet done. If you did it in the drill, the fight says nothing.
 5. **Prepare** is skipped here: one button, *Go in*.
 6. **Losing** is as D-P13g: back in the village, nothing taken. The second try offers one robber fewer, or to skip the fight.
+7. **The parry** (D-P17k), below. Its rule is built first, in a commit of its own.
+
+**The parry.** Raise Block just before a blow lands: it is turned aside, and the man who struck is open to your answer.
+
+*Today's code is not ready to teach.* Run on 9.16.1:
+
+| Today | So |
+|---|---|
+| The attacker is not opened, though Settings says so. His swing ends, but his wait for the next one only goes from 0.42 to 0.45 s | There is no reward |
+| In a small fight he is "wary" again at once (P17-07), so your answer lands at a fifth of the usual chance. Before the parry, while he was still swinging, it would have landed at the full chance | A parry is worse than a plain hit |
+| Tapping Block ten times a second is inside the window half the time | Mashing beats timing |
+| An arrow can be parried, and it stops an archer 400 px away | It makes no sense to the eye |
+| Settings are stored whole, so any device that ever changed one has the parry stored as off | A new default would not reach those players |
+
+*The rule to build:*
+- **Who:** the hero only, with anything that guards (a shield, a two-handed weapon, a spear). Not with a bow in hand. Soldiers and enemies never parry.
+- **When:** Block goes up at most 0.15 s before the blow lands. A second try may be 0.2 s: an enemy's wind-up at the hero in a small fight is only about 0.32 s, and a phone adds delay. Pressing too early is still a plain block, so trying costs nothing.
+- **Timing, not tapping:** a press counts only if Block was down for 0.4 s before it.
+- **The reward:** the attacker is open for 0.8 s (a second try: 1.0 s). He cannot strike, and he is not wary. No extra damage, no health, no XP.
+- **Arrows and bolts** are blocked as today, never parried. **A rider's** blow is turned aside, but the horse rides on and the rider is not opened.
+- **The cue** is the glint already drawn on a weapon wound up at you. The drill shows it even if the glint is switched off. "Parried! Strike now" is said when it works.
+- **Everywhere the hero fights:** big battles, duels and tournaments too. Simulate and its odds are not touched.
+- **Setting:** "Timed parry", on by default, without "an experiment". It is stored under a new name, so the old stored "off" is not read.
+- **Debug → Tuning, "Parry":** the window, the pause, the opening, and a switch. The golden battles and seeded traces run with the switch off and are not recorded again.
+- **Taught once:** in the drill. The fight never asks for it. Help has a short entry for those who skipped.
 
 **Save.** Lessons done, in `c.story.guide.done`.
 
-**Edges.** A bow or a two-handed weapon in hand at the start; keyboard only; reduced effects; a hero who hangs back (the men do not win it without you in the first ten seconds); the witness falls (he is only wounded).
+**Edges.** A bow or a two-handed weapon in hand at the start (nothing that guards: the block and parry tasks are left out); two blows landing together (one press parries one blow, the other is blocked); Block pressed during your own swing; keyboard only; reduced effects; a hero who hangs back (the men do not win it without you in the first ten seconds); the witness falls (he is only wounded).
 
 **Tests and acceptance.**
 - A weak pilot (walks in, strikes slowly, never blocks) wins at least 95 of 100, for five origins. One that does the four things loses nobody in most runs.
 - Contact 30 to 60 seconds. Each lesson waited for its action in the browser, by mouse, keys and touch.
 - The drill leaves the campaign's random streams, day, health and XP untouched.
+- **The parry:** a test for each line of its rule in `tests/melee.test.js`. A new pilot that parries wins more duels than one that only holds Block, and at most 10 points more than the `timer` pilot (`scripts/duel-lab.js`; a working target, two tries). A pilot that taps Block gains nothing over one that holds it. With the switch off, the Phase 16 traces are the same.
+- The first fight's 95 of 100 above is measured without a single parry.
 - `battle`, `opening-play` specs; the six yards pass `CL.arena.check`.
-- **The owner plays this one** before chapter 2 is built.
+- **The owner plays this one** before chapter 2 is built, and says if the parry can be done on a phone.
 
 **Out.** A general tutorial mode. Archery and riding lessons: towns already have those (`js/training.js`).
 
-**Brief.** `band.tutorial` in `data/quests.js`, `steps` in `js/tips.js`, `g.fightSteps` in `js/combat.js`, `data/battle_maps.js`, `js/fields.js`, and `js/training.js` for a bout that costs nothing. Rules in one commit, the six yards' art in another.
+**Brief.** `band.tutorial` in `data/quests.js`, `steps` in `js/tips.js`, `g.fightSteps` in `js/combat.js`, `data/battle_maps.js`, `js/fields.js`, and `js/training.js` for a bout that costs nothing. For the parry: `strike` in `js/combat.js`, `chance` in `js/clash.js`, `js/settings.js`, `index.html`, `js/ui.js`, `data/help.js`, `tests/melee.test.js`, `tests/helpers/pilots.js`. The parry's rule in one commit, the drill and the fight in a second, the six yards' art in a third.
 
 ---
 
@@ -1345,7 +1374,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 | §7 | Wrong and broken words; labels, faces, tolls, the Captured card, hidden scenes | P17-01 |
 | §7 | The Farmhand's purse | P17-06 |
 | §7 | Visual faults | P17-26 |
-| §8.1 | Timed parry undecided | P17-07 |
+| §8.1 | Timed parry undecided | Decided (D-P17k); P17-08 |
 | §8.4 | Services end in a list on a dark panel | P17-22 |
 | §8.6 | Few scenes after the second quest | P17-29 |
 | §8.7 | Land and politics unseen early | P17-10, P17-28 |
