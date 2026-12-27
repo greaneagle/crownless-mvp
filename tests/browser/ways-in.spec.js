@@ -1,6 +1,6 @@
 // P17-04: three ways into the game: the quick start, the creator's four steps, how to begin; and the
 // opening's window (Leave the guide, Skip the opening) from the village, the map, the Journal and the giver.
-const { test, expect, open, waitMode, game, press, newGame, takeTask, expectLayoutSound } = require('./helpers');
+const { test, expect, open, waitMode, inVillage, game, press, newGame, takeTask, expectLayoutSound } = require('./helpers');
 
 const state = (page) => game(page, (CL) => {
   const c = CL.campaign;
@@ -20,7 +20,7 @@ test('P17-04: three taps to the village with the recommended captain, or New gam
   await expect(page.locator('[data-begin="full"]')).toHaveAttribute('aria-checked', 'true'); // a new device
   await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn', '#createMenuBtn', '[data-begin="full"]', '[data-begin="story"]']);
   await press(page, '#primaryBtn'); // 2
-  await waitMode(page, 'town'); // P17-05: on the green
+  await inVillage(page); // P17-05: on the green
   const s = await game(page, (CL) => [CL.campaign.character.origin, CL.campaign.startRealm, CL.campaign.world.location, CL.campaign.character.attributePoints, CL.story.guideLevel()]);
   expect(s).toEqual(['farmhand', 'valedorn', 'oakford', 0, 'full']);
   await waitMode(page, 'talk'); // P17-06: Edda comes over
@@ -100,7 +100,7 @@ test('P17-04: Make my own: four short steps, Back keeps every choice, Begin only
   await press(page, next);
   await expect(page.locator('[data-begin="story"]')).toHaveAttribute('aria-checked', 'true');
   await press(page, next);
-  await waitMode(page, 'town');
+  await inVillage(page);
   expect(await game(page, (CL) => [CL.campaign.character.name, CL.campaign.character.origin, CL.campaign.startRealm, CL.campaign.character.attributePoints, CL.story.guideLevel()])).toEqual(['Ines', 'peddler', 'vessaro', 1, 'story']);
 });
 

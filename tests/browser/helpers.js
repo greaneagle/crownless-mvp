@@ -80,6 +80,9 @@ async function waitMode(page, mode, timeout = 15_000) {
   await page.waitForFunction((m) => window.Crownless.game.mode === m, mode, { timeout });
 }
 
+/** In the starting village. The giver walks up at once, so on a busy machine they may be speaking already. */
+const inVillage = (page) => page.waitForFunction(() => ['town', 'talk'].includes(window.Crownless.game.mode), null, { timeout: 15_000 });
+
 /** Read something from the game: a function run in the page with window.Crownless as CL. */
 function game(page, fn, arg) {
   return page.evaluate(({ src, arg }) => new Function('CL', 'arg', `return (${src})(CL, arg);`)(window.Crownless, arg), { src: fn.toString(), arg });
@@ -443,6 +446,7 @@ module.exports = {
   prepare,
   open,
   waitMode,
+  inVillage,
   game,
   isTouch,
   press,

@@ -15,7 +15,8 @@ module.exports = defineConfig({
   workers: CI ? 2 : undefined,
   timeout: 45_000,
   expect: { timeout: 8_000 },
-  reporter: CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  // 'github' writes each failure on the run's page, readable without signing in or fetching the report.
+  reporter: CI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
