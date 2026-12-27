@@ -257,7 +257,11 @@ async function takeTask(page) {
 async function lookAround(page) {
   for (let i = 1; i <= 3; i++) {
     await expect(page.locator('#tipOk')).toHaveText(`Go on (${i} of 3)`, { timeout: 20_000 });
-    await press(page, '#tipOk');
+    // The card moves as the map pans to its place, so a tap on a busy machine can miss it: tap again until it goes.
+    await expect(async () => {
+      if ((await page.locator('#tipOk').textContent()) === `Go on (${i} of 3)` && (await page.locator('#tipOk').isVisible())) await press(page, '#tipOk');
+      await expect(page.locator('#tipOk').filter({ hasText: `Go on (${i} of 3)`, visible: true })).toHaveCount(0, { timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
   }
 }
 
@@ -385,12 +389,13 @@ const test = base.test.extend({
 });
 
 /** P13-04: hit the nearest foe until the battle ends, by real input: W A S D and Space, or the stick and ATTACK (a card that pauses is closed). */
-async function fightByHand(page, tries = 160) {
+async function fightByHand(page, seconds = 75) {
+  const until = Date.now() + seconds * 1000; // by time, not by presses: a step's card slows the fight while it shows (P17-07)
   const touchy = Boolean(page.crownlessTouch);
   const joy = touchy ? await page.locator('#joystick').boundingBox() : null;
   const atk = touchy ? await page.locator('#attackBtn').boundingBox() : null;
   const t = touchy ? await touch(page) : null;
-  for (let i = 0; i < tries; i++) {
+  while (Date.now() < until) {
     const s = await game(page, (CL) => {
       const g = CL.game;
       const f = g.enemies.filter((e) => e.alive).sort((a, b) => Math.hypot(a.x - g.hero.x, a.y - g.hero.y) - Math.hypot(b.x - g.hero.x, b.y - g.hero.y))[0];

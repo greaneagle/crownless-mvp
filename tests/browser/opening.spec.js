@@ -186,6 +186,7 @@ async function firstFight(page) {
 }
 
 test('P13-03: the first fight offers only Attack and one plan, teaches its steps, and is won by real input', async ({ page }) => {
+  test.setTimeout(120_000); // P17-07: a longer fight, slowed while a step's card shows
   await firstFight(page);
   const options = page.locator('#encounterOptions button');
   await expect(options).toHaveCount(1);
@@ -206,7 +207,8 @@ test('P13-03: the first fight offers only Attack and one plan, teaches its steps
   const joy = touchy ? await page.locator('#joystick').boundingBox() : null;
   const atk = touchy ? await page.locator('#attackBtn').boundingBox() : null; // tapped at its place: the fight may end between a look and a tap
   const t = touchy ? await touch(page) : null;
-  for (let i = 0; i < 80; i++) {
+  const until = Date.now() + 75_000;
+  while (Date.now() < until) {
     const s = await game(page, (CL) => {
       const g = CL.game;
       const f = g.enemies.filter((e) => e.alive).sort((a, b) => Math.hypot(a.x - g.hero.x, a.y - g.hero.y) - Math.hypot(b.x - g.hero.x, b.y - g.hero.y))[0];

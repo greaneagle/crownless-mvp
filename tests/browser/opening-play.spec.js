@@ -5,13 +5,16 @@
 // Tam, the old mill, Hob. Then the Farmhand, whose two neighbours stand beside them.
 const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, mapToPage, fightByHand, say, lookAround, hearDriver } = require('./helpers');
 
+/** In the village. The giver walks up at once, so on a busy machine she may be speaking already. */
+const inVillage = (page) => page.waitForFunction(() => ['town', 'talk'].includes(window.Crownless.game.mode), null, { timeout: 15_000 });
+
 async function begin(page, origin, realm = 'valedorn') {
   await open(page);
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
   await game(page, (CL, [origin, realm]) => CL.ui.setCreator({ name: 'Ada', origin, realm, begin: 'full' }), [origin, realm]);
   await press(page, '#primaryBtn');
-  await waitMode(page, 'town');
+  await inVillage(page);
 }
 
 const stage = (page) => game(page, (CL) => CL.story.state(CL.campaign).quests.q0.stage);
@@ -26,7 +29,8 @@ async function reload(page, mode) {
   await page.reload();
   await waitMode(page, 'title');
   await press(page, '#primaryBtn'); // Continue
-  await waitMode(page, mode);
+  if (mode === 'town') await inVillage(page);
+  else await waitMode(page, mode);
   expect([await stage(page), await company(page)]).toEqual(before);
 }
 
