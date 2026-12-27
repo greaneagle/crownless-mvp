@@ -31,6 +31,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-07 (build 9.16.1 or later) ·** A small fight with archers on a hill, on a PC or a phone | Worth taking the rise, and not a sure win |
 | **FIX-CI ·** The first push after this merge | All ten jobs before `deploy` end green, each browser job well under 15 minutes. |
 | P17-08 · The drill and the first fight, on a PC and on a phone | Did each lesson wait for you? Did anything cover the fight? Too long, too short? Then lose it once on purpose. |
+| P17-08 · The parry, on a PC and on a phone | Can you do it on purpose? Do you see when to press? Is the opening worth it, without making fights easy? |
 | P17-16 (M11) · The whole first hour on a PC and on a phone; the three ways in; skip in the middle; then five newcomers, watched | The moments in the plan's P17-16; every "wait, what?" and where. |
 | P17-14, P17-22, P17-28 · Samples and mock-ups | Pick one before it is built. |
 | P17-18 · One prepared siege, fought | Did the soldiers do what you ordered? Did you know why you won or lost? |

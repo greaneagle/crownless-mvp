@@ -172,8 +172,8 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-04 Three ways into the game | M | P17-02 | ✅ 9.13.0 |
 | P17-05 A village to begin in | M–L | P17-00 | ✅ 9.14.0 |
 | P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | ✅ 9.15.0 |
-| P17-07 Small fights that last | M | P17-00 | ✅ 9.16.0 (the parry waits for question 4) |
-| P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | Specified |
+| P17-07 Small fights that last | M | P17-00 | ✅ 9.16.0 (the parry moved to P17-08) |
+| P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | Specified, with the parry (D-P17k); waits for the owner's verdict on P17-06 |
 | P17-09 The first day in town | L | P17-06, P17-13 | Specified |
 | P17-10 The first week | L | P17-08, P17-09, P17-12 | Specified |
 | P17-11 Hints after the guide | S–M | P17-02, P17-10 | Specified |

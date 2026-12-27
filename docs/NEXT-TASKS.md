@@ -7443,8 +7443,8 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-04 | M | P17-02 | ✅ 9.13.0 |
 | P17-05 | M–L | P17-00 | ✅ 9.14.0 |
 | P17-06 | L | P17-02 to P17-05 | ✅ 9.15.0 |
-| P17-07 | M | P17-00 | ✅ 9.16.0 (the parry waits for question 4) |
-| P17-08 | L | P17-02, P17-05, P17-06, P17-07 | Specified |
+| P17-07 | M | P17-00 | ✅ 9.16.0 (the parry moved to P17-08) |
+| P17-08 | L | P17-02, P17-05, P17-06, P17-07 | Specified, with the parry (D-P17k); waits for the owner's verdict on P17-06 |
 | P17-09 | L | P17-06, P17-13 | Specified |
 | P17-10 | L | P17-08, P17-09, P17-12 | Specified |
 | P17-11 | S–M | P17-02, P17-10 | Specified |
