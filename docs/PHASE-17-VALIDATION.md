@@ -73,6 +73,15 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **The rules are untouched:** `node scripts/p16-map-trace.js` gives the recorded 30 days exactly. But a new captain now has the five starting points placed, where they used to be left unspent unless you placed them, so most players begin a little stronger. The first fight was not measured again with this.
 - **Checks run:** `npm test` 1498 of 1498; lint without errors; the full browser suite in two halves, desktop 281 passed, 9 skipped, 2 failed, phone 287 passed, 4 skipped, 1 failed. `gear.spec.js:106` fails on both, known from Phase 16. `battle-size.spec.js:37` (desktop) passed alone, twice. The help text was corrected while the desktop half ran.
 
+### What P17-05 changed
+
+- **Reach:** `tests/village.test.js` walks every 8 px cell in all six villages: every person, spot and the gate can be reached. `village.spec.js`: all eight people can be tapped at 812×375 with Larger text.
+- **`node scripts/first-hour.js --fights 0`**, seed 1, now plays the green: all 24 starts reach the letter's town at normal text (digest `21bead7fb1fc`) and at Larger text (`651b428d5927`). No card covers what it should not; the first goal is clear in 6 of 6. The letter's town is out of view in 1 of 6 on the phone at Larger text, as in 9.12.0. Taps to the map 6 to 16, to the fight 9 to 19, to the town 12 to 28 (30 at Larger text). These ran before the women's look was corrected, which changes only the picture.
+- **Speed**, `scripts/bench-browser.js`, headless on one machine, not a phone. Phone profile, 20 s each: Stonebridge 8.1 and 8.4 ms to draw a frame (p95 10.2 and 10.7), Oakford 6.8 (8.5), Eldmoor 6.4 (7.8). Desktop, 5 s each: Stonebridge 1.46 ms, the greens 1.16 to 1.20. Frame p95 was the same for all. `bench-browser` was used in place of `phone-suite`, which knows only Stonebridge.
+- **The map's opening view:** `goal-view.spec.js` at Larger text on the phone failed 1 run in 3 to 1 in 10 on this branch, never in 10 on `main`: the map was framed before its panel had its own words and width. It passes 32 of 32 now, and the view is the same from its first frame.
+- **The rules are untouched:** `node scripts/p16-map-trace.js` gives the recorded 30 days exactly.
+- **Checks run:** `npm test` 1506 of 1506; lint without errors. The full browser suite in two halves, before the women's look was corrected: desktop 284 passed, 9 skipped, 3 failed; phone 290 passed, 4 skipped, 2 failed. `gear.spec.js:106` fails on both, known from Phase 16. `portraits.spec.js:33` and `world-map.spec.js:54` (desktop) passed alone, five times each; `battle-size.spec.js:37` (phone) passed alone. After the correction: `village`, `opening`, `opening-play`, `settlement` and `portraits` on both screens, `art` on the phone. `opening.spec.js:188` (desktop) timed out once in that run, beside the Node tests, and passed alone five times.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -92,7 +101,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-02 | 9.11.0 | `npm test`, lint, every browser spec (not in one run), map traces | Covering cards 6 of 6 → 0 of 6, both screens and text sizes; below | The goal under panels on the phone (P17-03); `gear.spec.js:106` known; the owner's phone play |
 | P17-03 | 9.12.0 | `npm test`, lint, every browser spec in two halves, map traces, map speed | First goal 24 px clear of every panel: 5 of 6 (desktop) and 3 of 6 (phone) → 6 of 6 on both; below | Hrothmark's letter town on the phone at Larger text is named by an arrow; `gear.spec.js:106` known; the owner's phone play and speed |
 | P17-04 | 9.13.0 | `npm test`, lint, every browser spec in two halves, map traces, 300 first weeks | Two taps to the village; the opening skipped from any point to one state; below | The first fight with the five points placed is not measured; the recommended pair rests on 10 weeks; `gear.spec.js:106` known; the owner's phone play |
-| P17-05 | | | | |
+| P17-05 | 9.14.0 | `npm test`, lint, every browser spec in two halves, map traces, first-hour script, town speed | Every start begins on a green; everyone on it can be reached and tapped; no slower than Stonebridge; below | The full suite ran before the women's look was corrected; `gear.spec.js:106` known; the owner's look at the six villages and phone play |
 | P17-06 | | | | |
 | P17-07 | | | | |
 | P17-08 | | | | |

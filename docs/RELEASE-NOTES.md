@@ -1,3 +1,16 @@
+## v9.14.0 — A village to begin in (P17-05) · 2026-12-27
+
+### New
+- A new game begins on the green of your village, not in a menu. The one who needs help stands a few steps away. Tap or click a person to walk over and talk, or walk with the arrow keys or W A S D.
+- Each of the six kingdoms has its own village: its houses, trees and ground, neighbours with something to say about the place, a child at the well and hens.
+- The two men you can enlist stand on the green, with names. They keep them in your company.
+- The gate leads to the map. If you leave too early, it says why, and lets you leave the guide or skip the opening.
+- *Village menu* is always one tap away, with everything the village offers. After the opening the village opens on its menu, and *Walk the green* takes you back out.
+### Changed
+- The women who ask for help look like women, on the green and in conversation.
+### Under the hood
+- The map opens steady. It used to open framed for the last screen's panel, and could jump a frame later.
+
 ## v9.13.0 — Three ways into the game (P17-04) · 2026-12-27
 
 ### New

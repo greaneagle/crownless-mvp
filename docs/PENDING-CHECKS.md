@@ -20,6 +20,9 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-03 (build 9.12.0 or later) ·** On the phone, Debug → Performance → Quick | The map scenes are no slower than in 9.11.0 |
 | **P17-04 (build 9.13.0 or later) ·** On a phone, *New game*, then *Make my own* | Each step is easy to read. You never wonder what to press next |
 | **P17-04 (build 9.13.0 or later) ·** Start with the guide, then leave it or skip the opening half way | You understood what you would keep. The game that follows makes sense |
+| **P17-05 (build 9.14.0 or later) ·** On a phone, start a new game with the guide | You know at once where you are, who needs help and how to walk to them. No name or button is in your way |
+| **P17-05 (build 9.14.0 or later) ·** Walk to the gate before you talk to anyone | You understand why you cannot leave, and what the two other ways out do |
+| **P17-05 (build 9.14.0 or later) ·** Start in each of the six kingdoms | Each village looks like its land. The people look right |
 | P17-06 · A new game, *Show me how to play*, up to the mill; any kingdom, then a second one | Could you say who is missing, where to go and who rules here? Which line did you skip? Did you ever look for a button? |
 | P17-08 · The drill and the first fight, on a PC and on a phone | Did each lesson wait for you? Did anything cover the fight? Too long, too short? Then lose it once on purpose. |
 | P17-16 (M11) · The whole first hour on a PC and on a phone; the three ways in; skip in the middle; then five newcomers, watched | The moments in the plan's P17-16; every "wait, what?" and where. |

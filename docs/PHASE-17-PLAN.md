@@ -169,8 +169,8 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-02 A guide that never gets in the way | M | P17-00 | ✅ 9.11.0 |
 | P17-03 The goal always in view | S–M | P17-00 | ✅ 9.12.0 |
 | P17-04 Three ways into the game | M | P17-02 | ✅ 9.13.0 |
-| P17-05 A village to begin in | M–L | P17-00 | Ready |
-| P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | Specified |
+| P17-05 A village to begin in | M–L | P17-00 | ✅ 9.14.0 |
+| P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | Ready |
 | P17-07 Small fights that last | M | P17-00 | Ready (question 4 for the parry only) |
 | P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | Specified |
 | P17-09 The first day in town | L | P17-06, P17-13 | Specified |
@@ -420,7 +420,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-05 · A village to begin in (M–L) — Needs P17-00
+### P17-05 · A village to begin in (M–L) — ✅ Done in 9.14.0
 
 **Problem.** The game begins in a menu. Villages cannot be walked: `data/town_hubs.js` has the eight capitals and free cities only. So the player's first step, first talk and first swing all happen in a fight or a panel. On the map a village is four small houses in an empty space.
 
@@ -445,7 +445,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/town.js`, `data/town_hubs.js` (its comment at the top explains hubs), `js/art/town.js`, `js/art/kit.js`. Rules and layout in one commit, dressing in another. Safe beside P17-07.
 
-**Done (version at merge).** A new game begins on a green in all six kingdoms, with the menu one tap away.
+**Done (9.14.0).** A new game begins on a green in all six kingdoms, with the menu one tap away.
 - **One plan** (`GREEN` and `green()` at the end of `data/town_hubs.js`): `village: true`, `entry: 'opening'`, `begin`, `places` (giver, witness, drill) and `volunteers`. The six differ in walls, roofs, trees, ground, landmark, names and lines. The file's top comment explains the fields.
 - **One screen, not one and a half.** A town has no moving camera, and a longer green would need one.
 - **While the opening runs** the village opens on the green (`js/town.js`); afterwards on its menu, with *Walk the green*. A raided village has only its menu until it recovers.

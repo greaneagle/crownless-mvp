@@ -7441,8 +7441,8 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-02 | M | P17-00 | ✅ 9.11.0 |
 | P17-03 | S–M | P17-00 | ✅ 9.12.0 |
 | P17-04 | M | P17-02 | ✅ 9.13.0 |
-| P17-05 | M–L | P17-00 | Ready |
-| P17-06 | L | P17-02 to P17-05 | Specified |
+| P17-05 | M–L | P17-00 | ✅ 9.14.0 |
+| P17-06 | L | P17-02 to P17-05 | Ready |
 | P17-07 | M | P17-00 | Ready (question 4 for the parry only) |
 | P17-08 | L | P17-02, P17-05, P17-06, P17-07 | Specified |
 | P17-09 | L | P17-06, P17-13 | Specified |
@@ -7491,7 +7491,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A quick start with a recommended captain; creation in four short steps; *Show me how to play*, *Just the story* or *Skip the opening*, for everyone; leaving the guide or skipping at any point, always reaching the same state. **Done:** 9.13.0; see the plan's P17-04.
 
 ### P17-05 · A village to begin in (M–L)
-**Brief.** A small walkable green for each kingdom's start village, so the game begins in a place and not in a menu; the menu stays one tap away. **Done:** built on its branch; see the plan.
+**Brief.** A small walkable green for each kingdom's start village, so the game begins in a place and not in a menu; the menu stays one tap away. **Done:** 9.14.0; see the plan's P17-05.
 
 ### P17-06 · The Missing Driver, told clearly (L)
 **Brief.** The first quest rewritten: the giver comes to you, three short lines say who, where and why, the witness joins, two neighbours are hired, the ride shows who rules and who is at war, and the letter scene is seen. **Done:** not started.
