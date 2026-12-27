@@ -88,7 +88,9 @@ test('Prototype D: lose the fort while away, lose the office, live landless, cha
   CL.game.mode = 'settlement';
   // P10-T: with Aurelia's army held back (step 5) Westholt's garrison is whole (59 men), so you bring
   // what a season in Aurelia's service would give you: enough to storm it.
-  for (let i = 0; i < 48; i++) CL.save.addSoldier(c, 'footman');
+  // 98 since P12-26 (48 before): the odds count the fighters, and 70 men in all had 22 to 35% against the
+  // walls, never over the half this test waits for, until the fort was relieved. 120 have 60%.
+  for (let i = 0; i < 98; i++) CL.save.addSoldier(c, 'footman');
   const s = CL.sieges.begin(c, 'westholt_castle');
   assert.ok(s, `besiege: ${CL.rights.why(c, 'player', 'besiege', 'westholt_castle')}`);
   for (let d = 0; d < 20 && CL.sieges.at(c, 'westholt_castle'); d++) {
