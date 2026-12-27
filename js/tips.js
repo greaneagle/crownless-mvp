@@ -48,8 +48,8 @@
     }
   }
 
-  // P13-05 (D-P13i): this device has played the opening once (beside the seen tips, never in the save):
-  // character creation then offers Skip the opening.
+  // P13-05 (D-P13i): this device has played the opening once (beside the seen tips, never in the save).
+  // P17-04: the skip is offered to everyone; a new game here then begins on Just the story.
   const OPENING_KEY = 'crownless_opening_done';
   function openingDone() {
     try {
@@ -62,7 +62,7 @@
     try {
       root.localStorage.setItem(OPENING_KEY, '1');
     } catch {
-      // storage blocked: the skip is not offered next time, which is harmless
+      // storage blocked: the next new game begins with the guide on, which is harmless
     }
   }
 

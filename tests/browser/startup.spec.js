@@ -25,16 +25,19 @@ test('character creation: name, presentation, origin and cloak, then the first s
   await open(page);
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
-  await expect(page.locator('#overlayTitle')).toHaveText('A NEW WANDERER');
-  await page.locator('#heroName').fill('Ada Tester');
-  await page.locator('#heroGender').selectOption('woman');
+  await expect(page.locator('#overlayTitle')).toHaveText('A NEW GAME');
+  await press(page, '#secondaryBtn'); // P17-04: Make my own
   const origins = page.locator('#bgChoices button');
   await expect(origins).toHaveCount(5); // P10-05: the traveller, the noble, the farmhand, the scout, the peddler
   await press(page, origins.nth(3)); // Scout
-  await expect(page.locator('#skipOpeningRow')).toBeHidden(); // P13-05: a device that has not played the opening
+  await press(page, '#primaryBtn'); // Next
+  await page.locator('#heroName').fill('Ada Tester');
+  await page.locator('#heroGender').selectOption('woman');
   const cloaks = page.locator('#cloakChoices button');
   expect(await cloaks.count()).toBeGreaterThan(1);
   await press(page, cloaks.nth(2));
+  await press(page, '#primaryBtn'); // Next: strengths
+  await press(page, '#primaryBtn'); // Next: how to begin
   await press(page, '#primaryBtn'); // Begin
   await waitMode(page, 'settlement');
   const ch = await game(page, (CL) => ({ ...CL.campaign.character, place: CL.campaign.world.location, saved: Boolean(localStorage.getItem('crownless_save')) }));
@@ -50,8 +53,10 @@ test('P12-07: your look in the creator: a face, hair, beard, a custom skin; Rand
   await open(page);
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
+  await game(page, (CL) => CL.ui.setCreator({ step: 'look' }));
   await page.locator('#heroGender').selectOption('man');
   const ed = page.locator('#lookEditor');
+  await press(page, ed.locator('.lookMore > summary')); // P17-04: the rest of the look
   const choose = (name) => press(page, ed.getByRole('radio', { name, exact: true }));
   await choose('Weathered');
   await choose('Hair: Red');
@@ -73,6 +78,7 @@ test('P12-07: your look in the creator: a face, hair, beard, a custom skin; Rand
   await press(page, '#lookGear'); // the preview in the origin's kit
   await game(page, (CL) => {
     CL.game.plainStart = true;
+    CL.ui.setCreator({ step: 'begin' });
   });
   await press(page, '#primaryBtn'); // Begin
   await waitMode(page, 'settlement');
@@ -84,6 +90,7 @@ test('P12-08: your strengths in the creator: five points placed with + and −, 
   await open(page);
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
+  await game(page, (CL) => CL.ui.setCreator({ step: 'strengths', strengths: {} }));
   const ed = page.locator('#strengthsEditor');
   const row = (a) => ed.locator(`[data-strength="${a}"]`);
   await expect(page.locator('#strengthsLeft')).toContainText('5 points to place');
@@ -105,23 +112,28 @@ test('P12-08: your strengths in the creator: five points placed with + and −, 
   await row('str').scrollIntoViewIfNeeded();
   await expectLayoutSound(page, ['[data-strength="str"] .strBtn >> nth=1', '[data-strength="cha"] .strBtn >> nth=0'], { info: ['[data-strength="str"] .strEffect'] });
   // Another origin keeps what was placed (its own +1 elsewhere).
+  await press(page, '#secondaryBtn'); // Back to the look, and to the origin
+  await press(page, '#secondaryBtn');
   await press(page, page.locator('#bgChoices button', { hasText: 'Scout' }));
+  await press(page, '#primaryBtn');
+  await press(page, '#primaryBtn');
   await expect(row('str').locator('.strValue')).toHaveText('4');
   await expect(row('agi').locator('.strValue')).toHaveText('3');
   await game(page, (CL) => {
     CL.game.plainStart = true;
   });
+  await press(page, '#primaryBtn'); // Next: how to begin
   await press(page, '#primaryBtn'); // Begin
   await waitMode(page, 'settlement');
   const ch = await game(page, (CL) => JSON.parse(JSON.stringify(CL.campaign.character)));
   expect([ch.attributes, ch.attributePoints, ch.level, ch.spent.attributes]).toEqual([{ str: 4, agi: 3, int: 1, cha: 1 }, 1, 1, { str: 3, agi: 1 }]);
 });
 
-test('Back from character creation returns to the title without starting a game', async ({ page }) => {
+test('Main menu from character creation returns to the title without starting a game', async ({ page }) => {
   await open(page);
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
-  await press(page, '#secondaryBtn'); // Back
+  await press(page, '#createMenuBtn');
   await waitMode(page, 'title');
   expect(await game(page, () => localStorage.getItem('crownless_save'))).toBeNull();
 });
@@ -145,6 +157,7 @@ test('P10-04: choose your kingdom: six realms on the new-game screen; Ostrand be
   await open(page);
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
+  await press(page, '#secondaryBtn'); // Make my own
   const realms = page.locator('#realmChoices button');
   await expect(realms).toHaveCount(6);
   await expect(realms.nth(0)).toHaveAttribute('aria-checked', 'true'); // Valedorn, as before
@@ -152,7 +165,9 @@ test('P10-04: choose your kingdom: six realms on the new-game screen; Ostrand be
   await expect(realms.nth(4)).toHaveAttribute('aria-checked', 'true');
   await expect(realms.nth(4)).toContainText('from Harrowgate');
   await expect(page.locator('#realmNote')).toContainText('Kingdom of Ostrand');
+  await expect(page.locator('#realmNote')).toContainText('Fights behind shields'); // P17-04
   await game(page, (CL) => (CL.game.plainStart = true)); // right after the rescue (P13-04; the origins have their own tests)
+  for (let i = 0; i < 3; i++) await press(page, '#primaryBtn'); // Next
   await press(page, '#primaryBtn'); // Begin
   await waitMode(page, 'settlement');
   await expect(page.locator('#overlayTitle')).toHaveText('HARROWGATE');
@@ -175,23 +190,4 @@ test('P13-05: a new game opens on the rescue’s card, not the old guide steps; 
   expect(await due(page)).toEqual([null, null, null, null, null]); // P17-02: its Party button is not on this screen
   await game(page, (CL) => (CL.ui.onScreen = () => true)); // Test setup: as if each screen's buttons were there
   expect(await due(page)).toEqual([null, null, 'points', null, null]);
-});
-
-test('P13-05: Skip the opening is offered once this device has played it, and begins after the rescue', async ({ page }) => {
-  await open(page);
-  await page.evaluate(() => localStorage.setItem('crownless_opening_done', '1'));
-  await press(page, '#primaryBtn'); // New game
-  await waitMode(page, 'create');
-  await page.locator('#heroName').fill('Returner');
-  await press(page, page.locator('#bgChoices button', { hasText: 'Peddler' }));
-  await expect(page.locator('#skipOpeningRow')).toBeVisible();
-  await page.locator('#skipOpening').check();
-  await press(page, '#primaryBtn'); // Begin
-  await waitMode(page, 'settlement');
-  const s = await game(page, (CL) => {
-    const c = CL.campaign;
-    return { q0: CL.story.questStatus(c, 'q0'), q1: CL.story.currentQuest()?.objective, letter: c.inventory.sealed_letter, men: c.roster.length, tam: c.roster.some((x) => x.name === 'Tam the cowherd'), gold: c.gold, saved: JSON.parse(localStorage.getItem('crownless_save')).story ? 'ok' : 'none' };
-  });
-  expect(s).toEqual({ q0: 'done', q1: 'Take the sealed letter to Elder Maren in Stonebridge.', letter: 1, men: 3, tam: true, gold: 105, saved: 'ok' });
-  await expect(page.locator('#tipTitle')).not.toHaveText('The Missing Driver');
 });

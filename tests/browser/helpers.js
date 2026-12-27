@@ -211,8 +211,12 @@ async function settlementOnPage(page, id) {
 async function newGame(page, { name = 'Tester', origin = null, opening = false } = {}) {
   await press(page, '#primaryBtn'); // New game
   await waitMode(page, 'create');
-  await page.locator('#heroName').fill(name);
-  if (origin) await press(page, page.locator('#bgChoices button', { hasText: origin }));
+  // P17-04: the last of the creator's steps, its choices set (startup.spec.js presses them); the five
+  // creation points kept, so every spec starts from the bare attributes.
+  await game(page, (CL, { name, origin }) => {
+    const o = Object.values(CL.content.table('origins')).find((x) => x.name.includes(origin || 'Farmhand'));
+    CL.ui.setCreator({ name, origin: o.id, strengths: {}, begin: 'full' });
+  }, { name, origin });
   await game(page, (CL, plain) => (CL.game.plainStart = plain), !opening);
   await press(page, '#primaryBtn'); // Begin
   await waitMode(page, 'settlement');

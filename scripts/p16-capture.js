@@ -74,7 +74,7 @@ async function shoot(browser, profile, label, names, { zoomed = false, places = 
   await page.evaluate(() => (window.Crownless.autoresolve.newSeed = () => 1600)); // the world's own random stream, fixed too
   await page.locator('#primaryBtn').click();
   await mode('create');
-  await page.locator('#heroName').fill('Capture');
+  await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Capture', strengths: {}, begin: 'full' })); // P17-04: the last step
   await page.evaluate(() => (window.Crownless.game.plainStart = true));
   await page.locator('#primaryBtn').click();
   await mode('settlement');

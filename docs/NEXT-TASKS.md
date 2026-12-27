@@ -7488,7 +7488,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The map frames the company and the goal inside the area no panel covers, in all six kingdoms and at every size; arrows stay clear of panels; the player's own zoom is never changed. **Done:** 9.12.0; see the plan's P17-03.
 
 ### P17-04 · Three ways into the game (M)
-**Brief.** A quick start with a recommended captain; creation in four short steps; *Show me how to play*, *Just the story* or *Skip the opening*, for everyone; leaving the guide or skipping at any point, always reaching the same state. **Done:** not started.
+**Brief.** A quick start with a recommended captain; creation in four short steps; *Show me how to play*, *Just the story* or *Skip the opening*, for everyone; leaving the guide or skipping at any point, always reaching the same state. **Done:** built and tested on its branch, version at merge; see the plan's P17-04.
 
 ### P17-05 · A village to begin in (M–L)
 **Brief.** A small walkable green for each kingdom's start village, so the game begins in a place and not in a menu; the menu stays one tap away. **Done:** not started.

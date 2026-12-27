@@ -67,13 +67,15 @@
       };
     }
     if (mode === 'create') {
+      // P17-04: the first screen starts at once or goes on to four short steps.
+      const steps = createSteps();
+      const n = steps.indexOf(createStep);
+      if (createStep === 'quick') return { title: 'A NEW GAME', text: '', button: 'Start with a recommended captain', secondary: 'Make my own' };
       return {
-        title: g.newGame ? 'A NEW WANDERER' : 'WHO ARE YOU?',
-        text: g.newGame
-          ? 'You come with little more than a sword. Where do you begin, and who were you before the road?' // P10-04: any kingdom
-          : 'Your party remembers your deeds, but not your name. Tell them who leads them.',
-        button: 'Begin',
-        secondary: g.newGame ? 'Back' : null,
+        title: `${g.newGame ? STEP_TITLES[createStep] : 'WHO ARE YOU?'} · ${n + (g.newGame ? 0 : 1)} of ${steps.length - (g.newGame ? 1 : 0)}`,
+        text: g.newGame ? '' : 'Your party remembers your deeds, but not your name. Tell them who leads them.',
+        button: n === steps.length - 1 ? 'Begin' : 'Next',
+        secondary: n || g.newGame ? 'Back' : null,
       };
     }
     if (mode === 'talk') {
@@ -261,6 +263,8 @@
     else $('#leavePracticeBtn').classList.toggle('hidden', !g.encounterDef?.lesson);
     $('#stage').dataset.art = mode === 'town' ? 'storybook' : ''; // P11-12b/c: the storybook town HUD (P11-12d: every screen)
     if (mode !== 'encounter') g.waitCut = null; // P10-01: the note belongs to the encounter it led to
+    if (mode === 'create' && previous !== 'create') openCreator(); // P17-04
+    $('#createMenuBtn').classList.toggle('hidden', mode !== 'create' || createStep !== 'quick');
     renderSteps(); // P17-03: at once, or the panel would grow after the map has opened
     panelsStale = true;
     requestAnimationFrame(fitHud); // the top-right buttons change with the mode
@@ -330,7 +334,7 @@
         $('#titleExtras').prepend($('#primaryBtn'), $('#titleSave'), $('#secondaryBtn'));
         $('#titleSave').textContent = savedLine();
         $('#titleSave').classList.toggle('hidden', !savedLine());
-      } else actions.append($('#primaryBtn'), $('#secondaryBtn'));
+      } else actions.append($('#primaryBtn'), $('#secondaryBtn'), $('#createMenuBtn'));
     }
     $('#primaryBtn').classList.toggle('hidden', !screen.button);
     if (screen.button) $('#primaryBtn').textContent = screen.button;
@@ -623,6 +627,8 @@
         } else if (CL.game.mode !== 'ending') CL.town.backToPlace(); // an ending panel stays up
       });
     }
+    // P17-04: the giver too can be told you will not play the rescue, or not be taught.
+    if (conv?.dialogue === 'opening_giver' && CL.story.openingOn(c)) opt(CL.story.firstSteps(c) ? 'Leave the guide or skip the opening' : 'Skip the opening', openOpening);
     const replyCount = opts.length;
     const services = !conv || conv.services;
     if (!services) {
@@ -2285,7 +2291,45 @@
 
   // P12-07: the look being chosen (`touched` once the player changes it: a new presentation then keeps it).
   // P12-08: `strengths`, the creation points placed (the rest are kept for the sheet).
-  const draft = { origin: 'farmhand', realm: null, look: null, touched: false, gear: false, strengths: {} };
+  // P17-04: `placed` once the player has placed them (until then they follow the origin's suggestion), `begin`: how to begin.
+  const draft = { origin: 'farmhand', realm: null, look: null, touched: false, gear: false, strengths: {}, placed: false, begin: null };
+
+  // P17-04: the creator's screens: the quick start, then four short steps (an old save without a character: three).
+  const STEP_TITLES = { who: 'YOUR KINGDOM AND PAST', look: 'YOUR NAME AND LOOK', strengths: 'YOUR STRENGTHS', begin: 'HOW TO BEGIN' };
+  const BEGIN = [
+    ['full', 'Show me how to play', 'A rescue that teaches as you go. You can leave the guide at any time.'],
+    ['story', 'Just the story', 'The same rescue, without the lessons.'],
+    ['skip', 'Skip the opening', 'Begin after the rescue, with the letter and three soldiers.'],
+  ];
+  const createSteps = () => (CL.game.newGame ? ['quick', 'who', 'look', 'strengths', 'begin'] : ['who', 'look', 'strengths']);
+  let createStep = 'quick';
+
+  /** The creator opened from another screen: its first step, with what was chosen before kept. */
+  function openCreator() {
+    createStep = createSteps()[0];
+    draft.begin ||= CL.tips.openingDone() ? 'story' : 'full';
+    if (!CL.story.startRealms().includes(draft.realm)) draft.realm = CL.story.recommended().realm;
+    if (!draft.placed) draft.strengths = CL.character.suggestedStrengths(draft.origin);
+  }
+
+  /** Next (+1) or Back (−1). False at either end: past the last is Begin, before the first the main menu. */
+  function creatorGo(by) {
+    const steps = createSteps();
+    const to = steps[steps.indexOf(createStep) + by];
+    if (!to) return false;
+    createStep = to;
+    changeMode('create');
+    return true;
+  }
+
+  /** Set the creator's choices and its step at once (the browser tests and the measuring scripts). */
+  function setCreator({ step = 'begin', name, ...patch } = {}) {
+    if (name !== undefined) $('#heroName').value = name;
+    if (patch.strengths) patch.placed = true;
+    Object.assign(draft, patch);
+    createStep = step;
+    changeMode('create');
+  }
 
   function choiceButton(label, checked, onPick, html) {
     const b = document.createElement('button');
@@ -2298,11 +2342,49 @@
     return b;
   }
 
+  /** P17-04: the captain as they stand, beside every step but the look's own. */
+  function renderCreatorSide(who) {
+    const look = createStep === 'look';
+    $('#createSide').classList.toggle('hidden', look);
+    const o = CL.content.get('origins', who.origin);
+    $('#createWho').textContent = `${$('#heroName').value.trim() || 'Wanderer'}, ${o.name}`;
+    if (look) return;
+    const L = CL.gfx.fig.heroFrom({ name: $('#heroName').value, gender: who.gender, look: who.look }, o.kit?.equipment || {}, { campaign: null });
+    livePortrait($('#createPortrait'), 120, 120, portraitScale(), (x, again) => CL.gfx.ui.heroPortrait(x, 0, 0, 120, L, { onSettle: again }));
+  }
+
   function renderCreator() {
+    for (const s of document.querySelectorAll('#createMain [data-step]')) s.classList.toggle('hidden', s.dataset.step !== createStep);
+    renderCreatorSteps();
+    const quick = createStep === 'quick';
+    const best = recommendedChoices();
+    renderCreatorSide(quick ? best : { origin: draft.origin, gender: $('#heroGender').value, look: draft.look });
+    const o = CL.content.get('origins', best.origin);
+    $('#quickNote').textContent = `A good first captain: a ${o.name} of ${CL.realm.faction(best.realm).short}. ${o.gain} ${o.days}`;
+    $('#beginNote').textContent = 'How would you like to start?';
+    $('#beginChoices').classList.toggle('hidden', !quick && createStep !== 'begin');
+    $('#beginChoices').replaceChildren(...BEGIN.map(([id, title, words]) => {
+      const b = choiceButton(title, draft.begin === id, () => {
+        draft.begin = id;
+        renderCreator();
+        $(`#beginChoices [data-begin="${id}"]`).focus({ preventScroll: true });
+      }, [el('b', { textContent: title }), words]);
+      b.dataset.begin = id;
+      return b;
+    }));
+  }
+
+  /** The recommended captain (chosen by measurement: `recommended` in data/origins.js), as Begin takes it. */
+  function recommendedChoices() {
+    const { origin, realm } = CL.story.recommended();
+    return { origin, realm, gender: 'unspecified', look: CL.character.defaultLook('unspecified'), strengths: CL.character.suggestedStrengths(origin) };
+  }
+
+  function renderCreatorSteps() {
     // P10-04: which kingdom you begin in, at a new game: you start in its start town, and the story
     // is told from there.
     const realms = CL.story.startRealms();
-    if (!realms.includes(draft.realm)) draft.realm = CL.story.defaultRealm();
+    if (!realms.includes(draft.realm)) draft.realm = CL.story.recommended().realm;
     $('#realmPick').classList.toggle('hidden', !(CL.game.newGame && realms.length > 1));
     $('#realmChoices').replaceChildren(
       ...realms.map((id) => {
@@ -2317,7 +2399,7 @@
       }),
     );
     const chosen = CL.realm.faction(draft.realm);
-    $('#realmNote').textContent = chosen ? `${chosen.name}: ${chosen.description}` : '';
+    $('#realmNote').textContent = chosen ? `${chosen.fights || ''} ${chosen.name}: ${chosen.description}`.trim() : '';
     // P12-07: Your look: the editor and its preview (in the origin's kit with "Show my gear").
     const gender = $('#heroGender').value;
     if (!draft.look || (!draft.touched && draft.lookFor !== gender)) {
@@ -2332,6 +2414,7 @@
         gear: draft.gear,
         kit: CL.content.get('origins', draft.origin)?.kit?.equipment || {},
         campaign: null,
+        brief: true,
         name: () => $('#heroName').value,
         onChange(look, { gear } = {}) {
           draft.look = look;
@@ -2347,8 +2430,9 @@
         const title = Object.assign(document.createElement('b'), { textContent: bg.name });
         return choiceButton(bg.name, draft.origin === bg.id, () => {
           draft.origin = bg.id;
+          if (!draft.placed) draft.strengths = CL.character.suggestedStrengths(bg.id);
           renderCreator();
-        }, [title, `+1 ${CL.character.ATTRIBUTE_NAMES[bg.attribute]}, +1 ${CL.content.get('skills', bg.skill).name}`]);
+        }, [title, bg.gain]);
       }),
     );
     const o = CL.content.get('origins', draft.origin);
@@ -2357,10 +2441,8 @@
     // P10-05: an origin's start is its opening quest; its edge is what it keeps.
     const plus = `${CL.content.get('attributes', o.attribute).name}: ${CL.content.get('attributes', o.attribute).effect}. ${CL.content.get('skills', o.skill).name}: ${CL.content.get('skills', o.skill).effect}.`; // P11-03
     $('#createNote').textContent = CL.game.newGame
-      ? `${o.description} ${plus} You start with ${kit.gold} crowns, ${gear.join(', ')} and ${CL.party.describeItems(kit.items)}. You begin in your kingdom's village, where someone needs help. Its edge: ${o.edge}`
+      ? `${o.days} ${o.description} ${plus} You start with ${kit.gold} crowns, ${gear.join(', ')} and ${CL.party.describeItems(kit.items)}.`
       : 'Your gold, soldiers and gear are kept.';
-    // P13-05 (D-P13i): Skip the opening, only on a device that has played it once.
-    $('#skipOpeningRow').classList.toggle('hidden', !(CL.game.newGame && CL.tips.openingDone()));
     $('#strengthsEditor').replaceChildren(strengthsEditor(o));
   }
 
@@ -2378,6 +2460,7 @@
     const set = (a, v) => {
       draft.strengths = { ...draft.strengths, [a]: v };
       if (!v) delete draft.strengths[a];
+      draft.placed = true;
       renderCreator();
     };
     const btn = (text, label, disabled, onclick) => {
@@ -2406,10 +2489,12 @@
       el('div', { className: 'row' },
         btn('Suggested', `Suggested for the ${o.name}`, !Object.keys(suggested).length, () => {
           draft.strengths = suggested;
+          draft.placed = false;
           renderCreator();
         }),
         btn('Clear', 'Take back every point placed', !used, () => {
           draft.strengths = {};
+          draft.placed = true;
           renderCreator();
         }),
       ),
@@ -2437,7 +2522,8 @@
    * each colour row ends in Custom (any #rrggbb). Every change calls `onChange(look)`; the gear toggle
    * `onChange(look, { gear })`. The cloak's row keeps the id #cloakChoices in the creator.
    */
-  function lookEditor({ look, gender, gear, kit, campaign, name, onChange, idPrefix = '', inspection = null }) {
+  let lookMoreOpen = false;
+  function lookEditor({ look, gender, gear, kit, campaign, name, onChange, idPrefix = '', inspection = null, brief = false }) {
     const C = CL.character;
     const A = CL.content.table('appearance');
     const L0 = C.sanitizeLook(look, gender);
@@ -2555,18 +2641,24 @@
         Object.assign(el('button', { type: 'button', id: `${idPrefix}lookReset`, textContent: 'Reset', title: inspection ? 'Back to the character’s appearance' : 'Back to the default look' }), { onclick: () => onChange(inspection?.baseline || C.defaultLook(gender)) }),
       ),
     );
+    // P17-04: in the creator the choices that show most come first, the rest behind one more tap.
+    const short = brief && [faces, colours('Skin', 'skin', A.skin), colours('Hair', 'hair', A.hair), colours('Cloak', 'cloak', A.cloak, 'cloakChoices')];
+    const more = short && el('details', { className: 'lookMore', open: lookMoreOpen }, el('summary', { textContent: 'More of your look' }));
+    if (more) more.ontoggle = () => (lookMoreOpen = more.open);
     const fields = el('div', { className: 'lookFields' },
-      faces,
+      ...(short || [faces]),
+      more,
       ...parts,
       markings,
-      colours('Skin', 'skin', A.skin),
-      colours('Hair', 'hair', A.hair),
+      brief ? null : colours('Skin', 'skin', A.skin),
+      brief ? null : colours('Hair', 'hair', A.hair),
       row('Hair style', `${idPrefix}look-hairStyle`, A.hairStyles.map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
       row('Beard', `${idPrefix}look-beard`, A.beards.map((s) => choiceButton(s.name, L0.beardStyle === s.id, () => set({ beardStyle: s.id })))),
       L0.beardStyle !== 'clean' ? colours('Beard colour', 'beard', A.hair) : null,
       colours('Eyes', 'eyes', A.eyes),
-      colours('Cloak', 'cloak', A.cloak, idPrefix ? '' : 'cloakChoices'),
+      brief ? null : colours('Cloak', 'cloak', A.cloak, idPrefix ? '' : 'cloakChoices'),
     );
+    if (more) more.append(...[...fields.children].slice([...fields.children].indexOf(more) + 1));
     return el('div', { className: 'lookArea' }, preview, fields);
   }
 
@@ -2732,7 +2824,9 @@
 
   function creatorChoices() {
     // CL.game.plainStart (debug, and the browser tests): the bare start, without the opening quest.
-    return { name: $('#heroName').value, gender: $('#heroGender').value, look: draft.look, origin: draft.origin, realm: draft.realm, strengths: { ...draft.strengths }, plain: Boolean(CL.game.plainStart), skip: !$('#skipOpeningRow').classList.contains('hidden') && $('#skipOpening').checked };
+    const who = createStep === 'quick' ? recommendedChoices()
+      : { gender: $('#heroGender').value, look: draft.look, origin: draft.origin, realm: draft.realm, strengths: { ...draft.strengths } };
+    return { ...who, name: $('#heroName').value, plain: Boolean(CL.game.plainStart), skip: draft.begin === 'skip', guide: draft.begin === 'story' ? 'story' : 'full' };
   }
 
   // ---- Character sheet ----
@@ -4917,12 +5011,12 @@
     glance.append(gl);
     // P17-02: the opening's first steps, ticked as they are done.
     const first = CL.story.firstSteps(CL.campaign);
-    if (first) {
+    if (CL.story.openingOn(CL.campaign)) {
       const card = el('div', 'newsCard');
       card.id = 'journalSteps';
       const list = el('ol', 'firstStepsList');
-      for (const x of first.steps) list.append(el('li', x.state, `${x.state === 'done' ? '✓ ' : x.state === 'now' ? '▸ ' : ''}${x.text}`));
-      card.append(el('h3', '', first.title), list);
+      if (first) list.append(...stepRows(first));
+      card.append(el('h3', '', first ? first.title : 'The opening'), ...(first ? [list] : []), openingButton('journalStepsBtn', first ? 'Leave the guide or skip the opening' : 'Skip the opening')); // P17-04
       extra.push(card);
     }
     // P12-22: the campaign's milestones, kept for the whole campaign (js/chronicle.js).
@@ -5346,29 +5440,83 @@
     else pointTip(r, o.target);
   }
 
-  /** P17-02: the list of first steps, one line until it is opened: under the HUD's words, and in a village. */
-  let stepsOpen = false;
+  /**
+   * P17-02: the first steps in one line, under the HUD's words and in a village. P17-04: it opens the
+   * opening's own window (the steps, Leave the guide, Skip the opening); with the guide left, it offers the skip.
+   */
   let stepsDrawn = '';
-  function stepsList(s, id) {
-    const box = el('details', { className: 'firstSteps', id, open: stepsOpen },
-      el('summary', { textContent: `${s.title} ${s.n} of ${s.of}: ${s.steps[s.n - 1].text}` }),
-      el('ol', {}, ...s.steps.map((x) => el('li', { className: x.state, textContent: `${x.state === 'done' ? '✓ ' : x.state === 'now' ? '▸ ' : ''}${x.text}` }))));
-    box.addEventListener('toggle', () => {
-      stepsOpen = box.open;
-      keepTipClear(Infinity);
-      tipLook = 0;
-    });
-    box.addEventListener('click', (e) => e.stopPropagation()); // the panel it sits in tells the time on a tap
-    return box;
+  const stepRows = (s) => s.steps.map((x) => el('li', { className: x.state, textContent: `${x.state === 'done' ? '✓ ' : x.state === 'now' ? '▸ ' : ''}${x.text}` }));
+  function openingButton(id, text) {
+    const b = el('button', { type: 'button', className: 'openingLine', id, textContent: text });
+    b.onclick = (e) => {
+      e.stopPropagation(); // the panel it sits in tells the time on a tap
+      openOpening();
+    };
+    return b;
   }
   function renderSteps() {
     const mode = CL.game.mode;
-    const s = CL.campaign && ['map', 'town', 'settlement'].includes(mode) ? CL.story.firstSteps(CL.campaign) : null;
-    const key = s ? `${mode}:${JSON.stringify(s)}` : '';
+    const on = CL.campaign?.character && ['map', 'town', 'settlement'].includes(mode) && CL.story.openingOn(CL.campaign);
+    const s = on ? CL.story.firstSteps(CL.campaign) : null;
+    const text = !on ? '' : s ? `▸ ${s.title} ${s.n} of ${s.of}: ${s.steps[s.n - 1].text}` : '▸ Skip the opening';
+    const key = on ? `${mode}:${text}` : '';
     if (key === stepsDrawn) return;
     stepsDrawn = key;
-    $('#hudSteps').replaceChildren(...(s ? [stepsList(s, 'hudStepsList')] : []));
-    $('#townSteps').replaceChildren(...(s && mode === 'settlement' ? [stepsList(s, 'townStepsList')] : []));
+    $('#hudSteps').replaceChildren(...(on ? [openingButton('hudStepsBtn', text)] : []));
+    $('#townSteps').replaceChildren(...(on && mode === 'settlement' ? [openingButton('townStepsBtn', text)] : []));
+  }
+
+  /** P17-04: the opening's window: where you are in it, and the two ways out. It is the question before a skip. */
+  function openOpening() {
+    const c = CL.campaign;
+    if (!CL.story.openingOn(c) || $('#openingDialog')) return false;
+    const s = CL.story.firstSteps(c);
+    const ride = CL.game.travel; // a ride waits while you read
+    CL.game.travel = null;
+    const dialog = el('dialog', { id: 'openingDialog' });
+    dialog.setAttribute('aria-labelledby', 'openingTitle');
+    const p = (text) => el('p', { textContent: text });
+    const act = (id, text, onclick) => el('button', { type: 'button', id, textContent: text, onclick });
+    const o = CL.content.get('origins', c.character.origin);
+    const edge = ['hideout', 'handoff'].some((k) => o[k] && !CL.story.state(c).flags[`origin_${k}`]); // still to come
+    const words = CL.story.format('You keep three soldiers, {cast:witness.short} among them, and the sealed letter for {cast:recipient} in {cast:home}.', c);
+    dialog.append(
+      el('h2', { id: 'openingTitle', textContent: s ? s.title : 'The opening' }),
+      ...(s ? [el('ol', { className: 'firstStepsList' }, ...stepRows(s)), p('Leave the guide: the rescue goes on, without cards and lessons.')] : []),
+      p(`Skip the opening: the rescue is behind you. ${words}${edge ? ` ${o.gain}` : ''}`),
+      el('div', { className: 'row' },
+        act('openingBack', 'Go on', () => dialog.close()),
+        ...(s ? [act('leaveGuideBtn', 'Leave the guide', () => {
+          dialog.close();
+          CL.story.leaveGuide(c);
+          afterOpening('You are on your own now. The gold rings still show the way.');
+        })] : []),
+        act('skipOpeningBtn', 'Skip the opening', () => {
+          dialog.returnValue = 'skip';
+          dialog.close();
+          if (CL.story.skipOpening(c)) afterOpening(CL.story.format('The rescue is behind you. Take the sealed letter to {cast:recipient} in {cast:home}.', c));
+        }),
+      ),
+    );
+    dialog.addEventListener('keydown', (e) => e.stopPropagation()); // no game shortcut from inside it
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (ride && dialog.returnValue !== 'skip' && CL.game.mode === 'map' && !CL.game.travel) CL.game.travel = ride;
+    }, { once: true });
+    $('#stage').append(dialog);
+    dialog.showModal();
+    $('#openingBack').focus();
+    return true;
+  }
+
+  /** The guide left or the opening skipped: the screen drawn again, saved, and what it means said. */
+  function afterOpening(text) {
+    if (CL.tips.showing()) hideTip();
+    CL.save.write();
+    if (CL.game.mode === 'talk') CL.town.backToPlace();
+    else if (CL.game.mode !== 'map' && CL.game.mode !== 'town') changeMode(CL.game.mode);
+    renderSteps();
+    message(text);
   }
 
   function showTip(t) {
@@ -5502,6 +5650,10 @@
     onScreen,
     canPoint,
     renderSteps,
+    openOpening,
+    creatorGo,
+    setCreator,
+    creatorStep: () => createStep,
     hideTip,
     pointGuide,
     openHelp,

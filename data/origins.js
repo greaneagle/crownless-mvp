@@ -14,6 +14,8 @@
  *                     The rescue gives them with { origin: 'hideout' } and { origin: 'handoff' }, once.
  *   situation         a line shown as the game begins
  *   edge              the small advantage it keeps (the owner's rule: balanced, not equal in kind)
+ *   gain, days        P17-04, for the creator: the edge in a few plain words, and how hard the first days
+ *                     are (measured: scripts/early-game.js --rescued)
  * Every origin ends the rescue within `origin_rules.band` (tests/origins.test.js). Nobody starts
  * sworn, landed or at court. */
 (function (root) {
@@ -38,6 +40,8 @@
       start: '@start',
       hideout: [{ equip: 'nag' }, { message: 'Tethered behind the robbers’ fire: your horse. It knows you before they do.' }],
       situation: 'You limp into {cast:start}, bruised and on foot. Bandits on this road threw you from your horse, and the village has trouble of its own.',
+      gain: 'You win back your horse: faster on the road.',
+      days: 'Harder first days.',
       edge: 'Your horse, tethered at the robbers’ hideout: a little faster on the roads.'
     },
     noble: {
@@ -50,6 +54,8 @@
       kit: kit(60, 'hand_axe'),
       start: '@start',
       situation: 'You come to {cast:start} with your grandfather’s axe and little else. The village has trouble: its carter is missing.',
+      gain: 'You start with a better weapon.',
+      days: 'Gentler first days.',
       edge: 'Your grandfather’s axe, from the start: it hits harder than a worn sword.'
     },
     farmhand: {
@@ -63,6 +69,8 @@
       start: '@start',
       begin: [{ recruit: '@crown', n: 2 }],
       situation: 'Home in {cast:start}, two of the village’s men are ready to follow you. Then word comes: {cast:driver} never came back from the road.',
+      gain: 'Two men follow you from the start.',
+      days: 'Gentler first days.',
       edge: 'Two of your village’s men, who follow you without a recruit’s fee.'
     },
     // P10-06: the last two of today's backgrounds, rewritten as origins.
@@ -77,6 +85,8 @@
       start: '@start',
       handoff: [{ attribute: 'agi', by: 1 }, { message: 'The road taught you something: +1 Agility.' }],
       situation: 'You come into {cast:start} off the road, as you always have, and find the village looking for someone who reads the ground.',
+      gain: 'You grow quicker: +1 Agility.',
+      days: 'Fair first days.',
       edge: 'Quick feet and quicker eyes: +1 Agility when the letter is handed over.'
     },
     peddler: {
@@ -90,12 +100,17 @@
       start: '@start',
       handoff: [{ gold: 45 }, { message: '{Cast:driver.short} presses a purse on you: “One trader to another. Forty-five crowns.”' }],
       situation: 'You come into {cast:start} with a nearly empty pack, and find the village worried for its carter.',
+      gain: 'You are paid 45 more crowns.',
+      days: 'Fair first days.',
       edge: 'A fellow trader’s thanks: 45 crowns when the letter is handed over.'
     }
   };
   // Where every origin ends the rescue (the owner's rule: about the same gold, soldiers, gear, level and
   // renown, within a small band). gear: the worth of what you wear, in crowns (loot in the pack is money).
+  // P17-04: the captain Start with a recommended captain gives: the origin and kingdom measured to have
+  // the fewest early defeats and the shortest ride with the letter (docs/PHASE-17-PLAN.md, P17-04).
   C.origin_rules = {
+    recommended: { id: 'recommended', origin: 'farmhand', realm: 'valedorn' },
     band: { id: 'band', gold: [30, 130], soldiers: [2, 3], gear: [40, 90], level: [1, 2], renown: [3, 12] }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

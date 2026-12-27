@@ -43,13 +43,13 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   await open(page);
   await newGame(page, { origin: 'Scout', opening: true });
   const text = page.locator('#tipText');
-  const steps = page.locator('#townSteps summary');
+  const steps = page.locator('#townStepsBtn');
   // 1. The one who asks.
   await expect(text).toHaveText('Goodwife Edda is asking for help. Talk to her.');
   await expect(page.locator('#tipOk')).toHaveText('Not now');
   await clear(page, 'the giver');
   expect(await game(page, (CL) => CL.ui.canPoint('@giver'))).toBe(true);
-  await expect(steps).toHaveText('First steps 1 of 4: Talk to Goodwife Edda');
+  await expect(steps).toHaveText('▸ First steps 1 of 4: Talk to Goodwife Edda');
   // It waits: another screen, a reload, and it is back.
   await press(page, '#campaignDock [data-dock="journal"]');
   await waitMode(page, 'journal');
@@ -99,11 +99,13 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   await waitMode(page, 'map');
   await expect(text).toHaveText(say(page, 'Ride to the old mill: tap it on the map.'));
   await clear(page, 'the map');
-  const list = page.locator('#hudSteps');
-  await expect(list.locator('summary')).toHaveText('First steps 3 of 4: Ride to the old mill and beat the robbers');
-  await press(page, list.locator('summary'));
-  await expect(list.locator('li')).toHaveText(['✓ Talk to Goodwife Edda', '✓ Gather a company of three', '▸ Ride to the old mill and beat the robbers', 'Hear Hob out']);
-  await clear(page, 'the list open');
+  const line = page.locator('#hudStepsBtn');
+  await expect(line).toHaveText('▸ First steps 3 of 4: Ride to the old mill and beat the robbers');
+  await press(page, line); // P17-04: the line opens the opening's window
+  await expect(page.locator('#openingDialog li')).toHaveText(['✓ Talk to Goodwife Edda', '✓ Gather a company of three', '▸ Ride to the old mill and beat the robbers', 'Hear Hob out']);
+  await press(page, '#openingBack');
+  await expect(page.locator('#openingDialog')).toHaveCount(0);
+  await clear(page, 'the list closed');
   // Not now passes it: it stays away.
   await press(page, '#tipOk');
   await page.waitForTimeout(2500); // two of the guide's own looks

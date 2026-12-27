@@ -409,6 +409,15 @@ It is not offered in the middle of a fight.
 
 **Brief.** `#create` in `index.html`, `js/ui.js` around 2330 and 2706, `opening` and `skipQuest` in `js/story.js`, `q0.skip` and `skipKeeps` in `data/quests.js`, `openingDone` in `js/tips.js`. Rewrite D-P13i's tests, and say so in the change note.
 
+**Done (version at merge).** A newcomer is in the village after two taps; anyone can leave the guide or skip the opening at any point outside a fight, and always ends in the same place.
+- **The creator** (`js/ui.js`): a first screen, then four steps; `creatorGo` moves, `setCreator` sets it for tests and scripts. *How to begin* is on the first screen too, so a veteran skips as fast.
+- **The recommended captain** is `origin_rules.recommended` in `data/origins.js`, a Farmhand of Valedorn, by `scripts/early-game.js --rescued`. `gain` and `days` are each origin's plain words, `fights` each kingdom's.
+- **The look step** shows face, skin, hair and cloak; the rest is under *More of your look*.
+- **The five starting points** follow the origin's suggestion until the player moves one.
+- **Skipping** is `CL.story.skipOpening`: `skipKeeps` gives what is missing, then the quest's rewards, the letter and q1. The bots' `plain` start is as it was.
+- **Leaving the guide** sets `story.guide.level` to `story`: no cards, no list, no drill. The marks, the village's hold and the harmless first loss stay. A skip sets it to `off`.
+- **The opening's window** (`openOpening`) is the one question before a skip. It opens from the *First steps* line, the Journal and the giver's conversation; a ride waits behind it. It takes the place of P17-02's folding list.
+
 ---
 
 ### P17-05 · A village to begin in (M–L) — Needs P17-00

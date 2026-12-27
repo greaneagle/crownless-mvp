@@ -51,7 +51,7 @@ test('without a save: New game first, and each button opens its screen and comes
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
   expect(await behind(page)).toBe(0);
-  await press(page, '#secondaryBtn'); // Back
+  await press(page, '#createMenuBtn'); // P17-04: Main menu, on the creator's first screen
   await waitMode(page, 'title');
   expect(await shown(page)).toEqual(['New game', 'Load game', 'Settings', 'How to play']);
 });
@@ -85,7 +85,7 @@ test('with a save: Continue says whose game it is; New game asks first, anew eac
   await press(page, '#secondaryBtn');
   await press(page, '#secondaryBtn');
   await waitMode(page, 'create');
-  await press(page, '#secondaryBtn');
+  await press(page, '#createMenuBtn');
   await waitMode(page, 'title');
   await expect(page.locator('#titleSave')).toHaveText(line);
   await press(page, '#primaryBtn');
