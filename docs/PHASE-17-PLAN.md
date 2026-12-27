@@ -457,7 +457,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-06 · The Missing Driver, told clearly (L) — Needs P17-02 to P17-05
+### P17-06 · The Missing Driver, told clearly (L) — Built, waiting for the owner's reading
 
 **Problem.** The first quest is good but not intuitive. Who is missing, why you, and where to go arrive in one speech. The steps are cards. Some lines are wrong for some origins. And nothing introduces the world. All six kingdoms share it word for word but for names (PT-14); P17-17 changes that later.
 
@@ -490,6 +490,17 @@ It is not offered in the middle of a fight.
 **Out.** The drill and the fight (P17-08). Different stories by kingdom (P17-17).
 
 **Brief.** `data/quests.js` q0, `data/dialogue.js` `opening_giver` and `opening_driver`, `data/factions.js` `story.opening`, `js/story.js`, `js/journal.js`. Write all six kingdoms' words in one pass, then read them aloud once. Commit the words apart from the code.
+
+**Done (version at merge); the owner has not read or played it yet.** Beats 1 to 4, 6, 7 and 9 of §4, in all six kingdoms.
+- **The words** are in `data/dialogue.js` (`opening_giver`, the new `opening_witness`, `opening_driver`) and, by kingdom, in `story.opening.words` of `data/factions.js`, used as `{opening:key}`. All six are at most 25 words a speech. `tests/missing-driver.test.js` reads every line of the 30 starts.
+- **The robbers are two**, not the three of §4's draft: there are two in the fight.
+- **The quest** has a stage more, `q0_witness`. A stage can now have `comes` (who walks up to you), `steps` (the first steps, each with where it is), and `look` (what is pointed out on the ride). The top of `js/story.js` explains them.
+- **The giver** walks over by themselves (`comeOver` in `js/town.js`). Put off, they go back to their spot. Your company walks beside you on the green.
+- **The ride** stops once, about a fifth of the way, for the three places (`lookAround` in `js/tips.js`, `show` in `js/mapview.js`).
+- **The driver's scene** comes before the result. Its picture is `js/art/moment.js`: bound, standing, the letter. A dialogue node names it with `moment`.
+- **The gift** is the armour piece of this fight's loot, for an empty place on the hero, so the loot is no larger.
+- **No list or places for *Just the story*,** but the giver still comes, and the driver's scene is the same.
+- **For P17-08:** the drill's step can go in as another entry of a stage's `steps`; the witness is already beside you on the green.
 
 ---
 

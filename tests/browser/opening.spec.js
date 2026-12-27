@@ -1,7 +1,7 @@
 // P13-01: the guidance a story stage gives (docs/PHASE-13-PLAN.md): the guide's card and its pulse on
 // what to tap, a refused Leave, volunteers, and a place marked on the map, at desktop and phone size.
 // The quest is a test fixture in Valedorn's opening (Oakford, the old mill); P13-04 writes the real one.
-const { test, expect, open, waitMode, game, press, pressAt, mapToPage, touch, newGame, fightByHand } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, mapToPage, touch, newGame, fightByHand, takeTask, villageMenu, lookAround, hearDriver } = require('./helpers');
 
 /** Add the fixture quest and stand the company in Oakford's menu, the quest begun. */
 async function guided(page) {
@@ -274,11 +274,10 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
     CL.town.enterPlace('oakford');
     CL.ui.refreshRoster();
   });
-  await waitMode(page, 'town'); // P17-05: the green first; here by its menu (village.spec.js walks)
-  await press(page, '#townMenuBtn');
+  await villageMenu(page); // P17-05: the green first; here by its menu (village.spec.js walks)
   await waitMode(page, 'settlement');
   // 1. The card names the giver and points at her on the Talk to list; Leave is refused.
-  await expect(page.locator('#tipText')).toHaveText('Goodwife Edda is asking for help. Talk to her.');
+  await expect(page.locator('#tipText')).toHaveText('Edda needs help. Talk to her.');
   await expect(page.locator('#tipTitle')).toHaveText('The Missing Driver');
   const edda = page.locator('#peopleHere button[data-cast="giver"]');
   await expect(edda).toHaveClass(/guidePulse/);
@@ -287,13 +286,8 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
   await expect(page.locator('#message')).toHaveText('“Wait,” calls Edda. “Hear me first. Someone is missing.”');
   await press(page, '#tipOk');
   // 2. Edda: Tam goes with you, the purse pays for two more.
-  await press(page, edda);
-  await waitMode(page, 'talk');
-  await expect(page.locator('#overlayTitle')).toHaveText('Goodwife Edda');
-  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll bring Hob back.' }));
-  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll see to it.' }));
-  await waitMode(page, 'settlement');
-  await expect(page.locator('#tipText')).toHaveText('Enlist men until there are three. Edda’s purse pays their fee.');
+  await takeTask(page);
+  await expect(page.locator('#tipText')).toHaveText('Enlist until you are three. Edda pays their fee; you pay their weekly wage.');
   await press(page, '#tipOk');
   const gold = await game(page, (CL) => CL.campaign.gold);
   const vol = page.locator('#volunteersBtn');
@@ -323,6 +317,7 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
     }, mill);
     const at = await mapToPage(page, ...mill);
     await pressAt(page, at.x, at.y);
+    if (!attempt) await lookAround(page);
     await waitMode(page, 'encounter', 30_000);
     const options = page.locator('#encounterOptions button');
     await expect(options).toHaveCount(1);
@@ -343,11 +338,11 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
     }
   }
   expect(won).toBe(true);
-  // 5. Back on the map, Hob speaks: the sealed letter, for Elder Maren in Stonebridge.
+  // 5. Hob speaks, before the result: the gift, and the sealed letter for Elder Maren in Stonebridge.
   await waitMode(page, 'talk', 10_000);
   await expect(page.locator('#overlayTitle')).toHaveText('Hob Carter');
-  await expect(page.locator('#overlayText')).toContainText('Elder Maren in Stonebridge');
-  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll take it to Stonebridge.' }));
+  await hearDriver(page, 'Stonebridge');
+  await press(page, '#primaryBtn');
   await waitMode(page, 'map');
   const handed = await game(page, (CL) => ({ q0: CL.story.questStatus(CL.campaign, 'q0'), q1: CL.story.currentQuest()?.objective, letter: CL.campaign.inventory.sealed_letter, marks: CL.story.marks().map((m) => m.id), route: CL.story.route() }));
   expect(handed).toEqual({ q0: 'done', q1: 'Take the sealed letter to Elder Maren in Stonebridge.', letter: 1, marks: ['stonebridge'], route: null });

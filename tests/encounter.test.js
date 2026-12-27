@@ -338,6 +338,9 @@ test('P13-03: a won first fight frees the stage', () => {
   assert.equal(c.parties.some((x) => x.questTag === 'ff_band'), false, 'the band is gone');
 });
 
+/** The drill's lessons done (P17-06: the ride's own steps are kept beside them). */
+const fightLessons = (c) => [...c.story.guide.done].filter((x) => ['move', 'attack', 'block', 'order'].includes(x)).sort();
+
 test('P13-03, P17-02: a step comes when it is useful, waits until it is done, and is asked for again when it was not', () => {
   const { CL, c } = firstFight();
   for (let i = 0; i < 2; i++) CL.save.addSoldier(c, 'levy');
@@ -387,7 +390,7 @@ test('P13-03, P17-02: a step comes when it is useful, waits until it is done, an
   assert.equal(CL.tips.steps(g), null);
   assert.equal(now(), null, 'all done');
   assert.deepEqual(pauses, [], 'nothing pauses the fight');
-  assert.deepEqual([...c.story.guide.done].sort(), ['attack', 'block', 'move', 'order'], 'the campaign remembers the lessons done');
+  assert.deepEqual(fightLessons(c), ['attack', 'block', 'move', 'order'], 'the campaign remembers the lessons done');
   // Ordinary battles have no steps.
   const { CL: CL2 } = bandEncounter();
   CL2.parties.attack();
@@ -412,7 +415,7 @@ test('P17-02: Not now passes a step; two done at once both count; one whose butt
   CL.input = { lastUsed: () => 'touch' };
   CL.ui.onScreen = (sel) => sel !== '#ordersBtn';
   assert.equal(CL.tips.steps(g), null);
-  assert.deepEqual([...c.story.guide.done].sort(), ['attack', 'move'], 'both at once');
+  assert.deepEqual(fightLessons(c), ['attack', 'move'], 'both at once');
   CL.ui.onScreen = () => true;
   assert.equal(CL.tips.steps(g), 'hold');
   assert.equal(CL.tips.showing().text, CL.tips.STEP_TEXT.hold.textTouch);

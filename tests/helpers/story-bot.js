@@ -250,7 +250,9 @@ function makeStoryBot(CL, rnd, { winChance = 0.85, reloadChance = 0.04, until = 
     if (!st) return;
     if (st.scene) return converse({ id: st.scene, at: null }); // P13-04: the freed driver speaks
     if (work(st)) return;
-    const giver = CL.content.get('quests', focus).giver;
+    // P17-06: whom the stage points at (the witness by the cart), else the quest's giver.
+    const role = st.guide?.point?.startsWith('@') && st.guide.point.slice(1);
+    const giver = people().find((p) => CL.content.table('dialogue')[p.id]?.cast === role)?.id || CL.content.get('quests', focus).giver;
     const who = people().find((p) => p.id === giver);
     if (who) converse(who);
     else {

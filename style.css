@@ -306,6 +306,11 @@
 .firstStepsList{list-style:none;margin:2px 0;padding:0}
 .firstStepsList li{line-height:1.4}
 .firstStepsList li.done{opacity:.7}
+.firstStepsList .stepWhere{background:none;border:0;box-shadow:none;padding:0 6px 0 0;margin:0;color:inherit;font:inherit;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;min-height:calc(30px * var(--ui-grow));cursor:pointer}
+#stage.lookingOn #mapZoom{display:none}
+/* P17-06: a story moment above its words. */
+#talkMoment{display:block;clear:both;width:min(100%,calc(420px * var(--ui-scale)));height:auto;margin:6px auto;border:1px solid var(--gold-lo);border-radius:4px}
+@media(max-height:430px){#openingDialog .firstStepsList{columns:2}#openingDialog .firstStepsList li{break-inside:avoid}#talkMoment{width:auto;height:66px;clear:none;margin:3px auto}}
 .firstStepsList li.now{color:var(--gold-hi)}
 #townSteps:empty{display:none}
 #townSteps{grid-column:1/-1;font-size:calc(clamp(11px,1.1vw,14px) * var(--ui-scale));margin-top:6px}

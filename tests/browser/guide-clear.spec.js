@@ -2,7 +2,7 @@
 // screen, its thing pressable, its card over nothing that matters; it waits, comes back after a reload,
 // and passes with Not now; the list of first steps; a battle's prompts and hints on one line, clear of
 // every fighter. All six kingdoms and both origins are played by scripts/first-hour.js.
-const { test, expect, open, waitMode, game, press, newGame } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, takeTask, villageMenu } = require('./helpers');
 
 /** What the tip card covers of what it must not: controls, the goal, the company, living fighters. */
 const covered = (page) => page.evaluate(() => {
@@ -37,7 +37,7 @@ const covered = (page) => page.evaluate(() => {
   return out;
 });
 const clear = (page, what) => expect.poll(() => covered(page), what).toEqual([]);
-const say = (page, text) => (page.crownlessTouch ? text : text.replace('tap', 'click'));
+const worded = (page, text) => (page.crownlessTouch ? text : text.replace('tap', 'click'));
 
 test('P17-02: each step of the opening on its real screen: its thing pressable, its card clear, waiting until it is done', async ({ page }) => {
   await open(page);
@@ -45,34 +45,29 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   const text = page.locator('#tipText');
   const steps = page.locator('#townStepsBtn');
   // 1. The one who asks.
-  await expect(text).toHaveText('Goodwife Edda is asking for help. Talk to her.');
+  await expect(text).toHaveText('Edda needs help. Talk to her.');
   await expect(page.locator('#tipOk')).toHaveText('Not now');
   await clear(page, 'the giver');
   expect(await game(page, (CL) => CL.ui.canPoint('@giver'))).toBe(true);
-  await expect(steps).toHaveText('▸ First steps 1 of 4: Talk to Goodwife Edda');
+  await expect(steps).toHaveText('▸ First steps 1 of 7: Talk to Edda');
   // It waits: another screen, a reload, and it is back.
   await press(page, '#campaignDock [data-dock="journal"]');
   await waitMode(page, 'journal');
-  await expect(page.locator('#journalSteps li')).toHaveCount(4);
-  await expect(page.locator('#journalSteps li.now')).toHaveText('▸ Talk to Goodwife Edda');
+  await expect(page.locator('#journalSteps li')).toHaveCount(7);
+  await expect(page.locator('#journalSteps li.now')).toHaveText('▸ Talk to Edda');
   await press(page, '#campaignDock [data-dock="town"]');
   await waitMode(page, 'settlement');
-  await expect(text).toHaveText('Goodwife Edda is asking for help. Talk to her.');
+  await expect(text).toHaveText('Edda needs help. Talk to her.');
   await page.reload();
   await waitMode(page, 'title');
   await press(page, '#primaryBtn');
-  await waitMode(page, 'town'); // P17-05: on the green, its menu a tap away
-  await press(page, '#townMenuBtn');
+  await villageMenu(page); // P17-05: on the green, its menu a tap away
   await waitMode(page, 'settlement');
-  await expect(text).toHaveText('Goodwife Edda is asking for help. Talk to her.');
+  await expect(text).toHaveText('Edda needs help. Talk to her.');
   await clear(page, 'after a reload');
   // 2. The volunteers: by the pulsing button, under More in town, and on their own page.
-  await press(page, page.locator('#peopleHere button[data-cast="giver"]'));
-  await waitMode(page, 'talk');
-  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll bring Hob back.' }));
-  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll see to it.' }));
-  await waitMode(page, 'settlement');
-  const enlist = 'Enlist men until there are three. Edda’s purse pays their fee.';
+  await takeTask(page);
+  const enlist = 'Enlist until you are three. Edda pays their fee; you pay their weekly wage.';
   await expect(text).toHaveText(enlist);
   await clear(page, 'at home');
   await expect(page.locator('#townPriority button')).toHaveClass(/guidePulse/);
@@ -99,12 +94,12 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   // 3. The ride.
   await press(page, '#campaignDock [data-dock="road"]');
   await waitMode(page, 'map');
-  await expect(text).toHaveText(say(page, 'Ride to the old mill: tap it on the map.'));
+  await expect(text).toHaveText(worded(page, 'Ride to the old mill: tap it on the map.'));
   await clear(page, 'the map');
   const line = page.locator('#hudStepsBtn');
-  await expect(line).toHaveText('▸ First steps 3 of 4: Ride to the old mill and beat the robbers');
+  await expect(line).toHaveText('▸ First steps 4 of 7: Take the road out of Oakford');
   await press(page, line); // P17-04: the line opens the opening's window
-  await expect(page.locator('#openingDialog li')).toHaveText(['✓ Talk to Goodwife Edda', '✓ Gather a company of three', '▸ Ride to the old mill and beat the robbers', 'Hear Hob out']);
+  await expect(page.locator('#openingDialog li')).toHaveText(['✓ Talk to Edda', '✓ Meet Tam by the cart', '✓ Enlist two men', '▸ Take the road out of Oakford', 'Reach the old mill', 'Beat the two robbers', 'Hear Hob out']);
   await press(page, '#openingBack');
   await expect(page.locator('#openingDialog')).toHaveCount(0);
   await clear(page, 'the list closed');

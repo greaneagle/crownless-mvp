@@ -60,6 +60,12 @@
  * current (the driver, freed at the hideout); a quest's `skip` effects give what playing it would,
  * for the plain start (`skipQuest`). { recruit, name: '@witness' } names the recruit after the person.
  *
+ * P17-06: a dialogue node's `moment` is the painted scene above its words (js/art/moment.js); an option's `note`
+ * a small line under it. { gift: 'wear' | 'pack' } gives the quest's `gift` (the first piece of the list the hero
+ * can wear in an empty place), once. { recruit, name: '@neighbours' } names recruits after the start village's
+ * volunteers who are not with you. {opening:key} is your realm's own line (data/factions.js story.opening.words),
+ * {company} your soldiers' names, {soldiers} how many, {gift} the gift and what it does.
+ *
  * Text may use {name}, {gold}, {renown}, {settlement}, {veteran} and {flag:some_flag}. P13-07: {veteran} is
  * the soldier born here with the most battles, else the one longest in the company; {fallen} the last
  * soldier lost; {lastPlace} the last place reached; {companion} a companion with you (not the one
@@ -96,7 +102,12 @@
  *                            a person ('@giver': the Talk to button, or the person in the streets) or a
  *                            map place ('@hideout'). Shown when the stage begins and after a refused action.
  *                            P17-02: the card waits until the stage ends, or until Not now.
- *   step: 'text'             P17-02: the stage's line in the list of first steps (the opening's quest).
+ *   steps: [{ id, text, where?, point?, if?, done? }]   the stage's lines in the list of first steps (P17-02; the
+ *                            opening's quest). P17-06: `where` and `point` say where to look, when tapped; `id` is
+ *                            kept in the save once done; `done`, a condition, ticks it before its stage.
+ *   comes: '@giver'          P17-06: on the stage's green this person walks up to you and speaks first.
+ *   look: [{ at, text }]     P17-06: on the ride, places pointed out one at a time, the map showing each
+ *                            (step id 'look'; with the guide on only).
  *   hold: { place, until?, text }   Leave (and the streets' gate) is refused there, with `text` and the
  *                            card again, until the condition `until` holds.
  *   mark: '@role' | id       the settlement, site or hideout is marked on the map, in the Journal and in
@@ -115,12 +126,15 @@
   const EVENTS = ['battle', 'enter', 'recruit', 'trade', 'contract', 'talk', 'parley', 'hire', 'stores', 'venture'];
   const GUIDE_LEVELS = ['full', 'story', 'off']; // P17-02: how much the guide says (the choice itself is P17-04)
   const LESSONS = ['move', 'attack', 'block', 'order']; // js/tips.js STEPS
+  /** What the guide remembers as done: a fight's lessons, and the opening's own steps (P17-06). */
+  const lessons = () => [...LESSONS, ...Object.values(CL.content.table('quests') || {}).filter((q) => q.opening).flatMap((q) => q.stages.flatMap((st) => (st.steps || []).map((x) => x.id)))];
   const QUEST_STATUS = ['active', 'done', 'failed'];
   const MAX_FLAGS = 200;
   const MAX_NOTES = 20;
   const PLACE_ROLES = ['home', 'village', 'border', 'fort', 'rival_fort', 'rival_town', 'fence_town', 'start'];
   const REALM_ROLES = ['crown', 'rival'];
   const OPENING_PEOPLE = ['giver', 'witness', 'driver']; // P13-00: the opening's people, data/factions.js story.opening
+  const OPENING_WORDS = ['saw', 'rules', 'place', 'look_home', 'look_border', 'look_rival']; // P17-06: {opening:key}
   const PEOPLE_ROLES = ['elder', 'recruiter', 'innkeeper', 'merchant', 'crown_agent', 'rival_agent', 'caravan', ...OPENING_PEOPLE, 'recipient'];
   const STREET_ROLES = ['elder', 'recruiter', 'innkeeper', 'merchant']; // spoken in person by your start town's people
   const ROLES = [...REALM_ROLES, ...PLACE_ROLES, 'camp', 'hideout', ...PEOPLE_ROLES];
@@ -143,9 +157,9 @@
   const QUIET_DAYS = 3;
   const MOTIVE_IDS = ['guard', 'glory', 'loyal', 'restless', 'coin', 'land']; // js/nobles.js MOTIVES
   // Every placeholder text may use; {lord} only where a lord can be cast (a place, or a remark on reaching one).
-  const WORDS = ['name', 'gold', 'renown', 'settlement', 'veteran', 'fallen', 'lastPlace', 'companion', 'lord', 'region'];
+  const WORDS = ['name', 'gold', 'renown', 'company', 'soldiers', 'gift', 'settlement', 'veteran', 'fallen', 'lastPlace', 'companion', 'lord', 'region'];
   const MAX_VISITED = 400;
-  const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue', 'origin', 'loyalty'];
+  const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue', 'origin', 'loyalty', 'gift'];
 
   const ORIGIN_MOMENTS = ['hideout', 'handoff']; // P13-05: when an origin's edge comes in the rescue
   const camp = () => CL.campaign;
@@ -314,6 +328,7 @@
       const f = F(id);
       if (!f) return role;
       if (field === 'name') return f.name;
+      if (field === 'ruler') return CL.realm.titled(CL.realm.rulerOf(id, c), c); // P17-06
       if (field === 'banner' || field === 'colour' || field === 'court') return f.story?.[field] || f.short;
       if (field === 'a') return `${/^[AEIOU]/.test(f.short) ? 'an' : 'a'} ${f.short}`;
       return f.short;
@@ -326,6 +341,10 @@
       const h = CL.content.table('settlements')[k.home];
       const a = Math.atan2(-(s.mapY - h.mapY), s.mapX - h.mapX);
       return COMPASS[(Math.round(a / (Math.PI / 4)) + 8) % 8];
+    }
+    if (field === 'lord') { // P17-06: who holds it now
+      const pid = CL.content.table('settlements')[id] ? CL.realm.holderOf(id, c) : null;
+      return pid == null ? 'the lord' : pid === CL.realm.PLAYER ? 'you' : CL.realm.titled(pid, c);
     }
     if (field === 'place') return s.placeName || s.name;
     return s.name;
@@ -511,6 +530,13 @@
     for (const e of effects || []) if (!e.if || test(e.if, c)) applyOne(e, c, ctx);
   }
 
+  const NEIGHBOURS = '@neighbours';
+  /** P17-06: the start village's volunteers (its green's) who are not in your company, by name. */
+  function neighbours(c) {
+    const mine = new Set(c.roster.map((x) => x.name));
+    return (CL.town?.hubFor(castOf(c)?.start)?.volunteers || []).map((v) => v.name).filter((n) => !mine.has(n));
+  }
+
   function applyOne(e, c, ctx) {
     const s = state(c);
     if ('set' in e) s.flags[e.set] = 'to' in e ? e.to : true;
@@ -543,8 +569,16 @@
       const troop = isRole(e.recruit) ? F(resolve(e.recruit, c))?.recruits?.[0] : e.recruit;
       for (let i = 0; troop && i < (e.n || 1) && CL.party.headcount(c) < CL.party.partyCap(c); i++) {
         const s = CL.save.addSoldier(c, troop);
-        if (e.name) s.name = person(roleOf(e.name), c)?.name || s.name; // P13-04: a cast person joins (the witness)
+        if (e.name) s.name = (e.name === NEIGHBOURS ? neighbours(c)[0] : person(roleOf(e.name), c)?.name) || s.name; // P13-04: a cast person joins (the witness); P17-06: or a neighbour
         CL.events.emit(c, 'SoldierRecruited', { soldierId: s.id, troop, settlement: c.world?.location ?? null, via: 'story' });
+      }
+    } else if ('gift' in e) {
+      // P17-06: the driver's gift, once.
+      const it = s.flags.q0_gift ? null : giftOf(c);
+      if (it) {
+        s.flags.q0_gift = true;
+        c.inventory[it.id] = (c.inventory[it.id] || 0) + 1;
+        if (e.gift === 'wear') CL.character.equip(it.id, c);
       }
     } else if ('start' in e) start(c, e.start);
     else if ('stage' in e) setStage(c, e.quest || ctx.quest, e.stage);
@@ -617,6 +651,7 @@
     const q = quest(id);
     const r = state(c).quests[id];
     if (!q || r?.status !== 'active' || !q.stages.some((st) => st.id === stageId)) return false;
+    for (const x of q.stages.find((st) => st.id === r.stage)?.steps || []) lessonDone(c, x.id); // P17-06
     r.stage = stageId;
     r.stageDay = c.day;
     delete r.expired;
@@ -658,7 +693,7 @@
    * over, so every way in ends in one state. Never in a fight, and never twice.
    */
   function skipOpening(c = camp()) {
-    if (!SKIP_MODES.includes(CL.game.mode)) return false;
+    if (!SKIP_MODES.includes(CL.game.mode) || CL.game.resultNext) return false; // P17-06: nor in the scene before a fight's result
     const q = Object.values(CL.content.table('quests') || {}).find((x) => x.opening && x.skip);
     const s = state(c);
     if (!q || s.quests[q.id] && s.quests[q.id].status !== 'active') return false;
@@ -943,6 +978,10 @@
   function format(text, c = camp()) {
     const here = c.world?.location ? CL.content.get('settlements', c.world.location).name : 'the road';
     return String(text)
+      .replace(/\{opening:([a-z_]+)\}/g, (_, k) => F(castOf(c)?.crown)?.story?.opening?.words?.[k] ?? '') // P17-06: first, for it names people too
+      .replace(/\{company\}/g, () => joined(c.roster.map((x) => x.name)))
+      .replace(/\{soldiers\}/g, () => String(c.roster.length))
+      .replace(/\{gift\}/g, () => giftWords(c))
       .replace(/\{name\}/g, c.character?.name || 'wanderer')
       .replace(/\{gold\}/g, String(c.gold))
       .replace(/\{renown\}/g, String(c.renown))
@@ -964,6 +1003,19 @@
         return k === 'C' ? w.charAt(0).toUpperCase() + w.slice(1) : w;
       })
       .replace(/\{flag:([a-z0-9_:]+)\}/g, (_, f) => String(state(c).flags[f] ?? 0));
+  }
+
+  const joined = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] || 'you');
+
+  /** P17-06: the opening quest's gift: the first piece of its list the hero can wear in a place still empty (else the first), or null. */
+  function giftOf(c = camp()) {
+    const q = Object.values(CL.content.table('quests') || {}).find((x) => x.opening && x.gift);
+    const items = (q?.gift || []).map((id) => CL.content.table('items')[id]).filter(Boolean);
+    return items.find((it) => !c.equipment[it.slot] && !CL.gear.stops(CL.gear.checkItem(c, it.id))) || items[0] || null;
+  }
+  function giftWords(c) {
+    const it = giftOf(c);
+    return it ? `${it.name}: +${it.stats.armor || 0} armour` : '';
   }
 
   /**
@@ -1004,9 +1056,9 @@
     const t = tree(dialogueId);
     const node = t.nodes[nodeId];
     const options = (node.options || [])
-      .map((o, i) => ({ ...o, index: i, text: format(o.text, c) }))
+      .map((o, i) => ({ ...o, index: i, text: format(o.text, c), ...(o.note ? { note: format(o.note, c) } : {}) }))
       .filter((o) => test(o.if, c));
-    return { dialogue: dialogueId, speaker: format(t.speaker, c), node: nodeId, text: nodeText(node, c, Math.max(0, visit)), options, services: node.services !== false };
+    return { dialogue: dialogueId, speaker: format(t.speaker, c), node: nodeId, moment: node.moment || null, text: nodeText(node, c, Math.max(0, visit)), options, services: node.services !== false };
   }
 
   /** Pick an option: apply its effects and move on. Returns the next view, or null when the talk ends. */
@@ -1077,19 +1129,39 @@
   /** P17-02: the guide's own memory in the campaign: how much it says, and the lessons done in a fight. */
   const guideState = (c = camp()) => (state(c).guide ||= { level: 'full', done: [] });
   function lessonDone(c, id) {
-    if (!c || !LESSONS.includes(id)) return;
+    if (!c || !lessons().includes(id)) return;
     const { done } = guideState(c);
     if (!done.includes(id)) done.push(id);
   }
 
-  /** P17-02: the first steps while the opening's quest is on and the guide is with you: { title, n, of, steps: [{ text, state: 'done' | 'now' | 'next' }] }, or null. */
+  /**
+   * P17-02: the first steps while the opening's quest is on and the guide is with you, or null:
+   * { title, n, of, steps: [{ id, text, where, point, state: 'done' | 'now' | 'next' }] }. P17-06: a stage may
+   * have several; those before the current stage are done, and so is one the guide remembers or whose `done` holds.
+   */
   function firstSteps(c = camp()) {
     const hit = currentStages(c).find(({ id }) => quest(id).opening);
     if (!hit || guideState(c).level !== 'full') return null;
-    const all = quest(hit.id).stages.filter((st) => st.step);
-    const at = all.findIndex((st) => st.id === hit.r.stage);
-    if (at < 0) return null;
-    return { title: 'First steps', n: at + 1, of: all.length, steps: all.map((st, i) => ({ text: format(st.step, c), state: i < at ? 'done' : i === at ? 'now' : 'next' })) };
+    const stages = quest(hit.id).stages;
+    const at = stages.indexOf(hit.st);
+    const { done } = guideState(c);
+    const all = stages.flatMap((st, i) => (st.steps || []).filter((x) => !x.if || test(x.if, c)).map((x) => ({ x, over: i < at || (i === at && done.includes(x.id)) || Boolean(x.done && test(x.done, c)) })));
+    const now = all.findIndex((s) => !s.over);
+    if (now < 0) return null;
+    return { title: 'First steps', n: now + 1, of: all.length, steps: all.map(({ x, over }, i) => ({ id: x.id, text: format(x.text, c), where: x.where ? format(x.where, c) : null, point: x.point || null, state: over ? 'done' : i === now ? 'now' : 'next' })) };
+  }
+
+  /** P17-06: who walks up to you in `sid` for a current stage (a dialogue's cast), or null. */
+  function comes(c, sid) {
+    const st = currentStages(c).find((x) => x.st.comes && resolve(x.st.hold?.place || '@start', c) === sid)?.st;
+    return st ? roleOf(st.comes) : null;
+  }
+
+  /** P17-06: what is still to be pointed out on this ride: [{ text, spot }], or null (no such stage, told already, or no guide). */
+  function looks(c = camp()) {
+    const st = currentStages(c).find((x) => x.st.look)?.st;
+    if (!st || guideState(c).level !== 'full' || guideState(c).done.includes('look')) return null;
+    return st.look.map((l) => ({ text: format(l.text, c), spot: spotOf(l.at, c) })).filter((l) => l.spot);
   }
 
   /** The guide's card has been shown: not again until the next stage, or the next refusal. */
@@ -1157,7 +1229,7 @@
     if (!v || v.left < 1 || CL.party.headcount(c) >= CL.party.partyCap(c) || c.gold < v.fee) return false;
     if (v.fee) CL.accounts.spend(c, v.fee, `hiring a ${CL.content.troop(v.troop).name}`);
     const s = CL.save.addSoldier(c, v.troop);
-    if (who?.name) s.name = who.name;
+    s.name = who?.name || neighbours(c)[0] || s.name;
     CL.events.emit(c, 'SoldierRecruited', { soldierId: s.id, troop: v.troop, settlement: sid, via: 'volunteer' });
     CL.diag.log('info', 'Volunteer enlisted', { quest: v.quest, troop: v.troop, fee: v.fee });
     emit('recruit', { troop: v.troop, settlement: sid }, c);
@@ -1319,7 +1391,7 @@
       const str = typeof t === 'string' ? t : t?.text;
       if (typeof str !== 'string') continue;
       for (const [, w] of str.matchAll(/\{([A-Za-z]+)(?::[^}]*)?\}/g)) {
-        if (['flag', 'cast', 'Cast', 'compass'].includes(w)) continue;
+        if (['flag', 'cast', 'Cast', 'compass', 'opening'].includes(w)) continue;
         if (!WORDS.includes(w)) err(`${where}: unknown placeholder {${w}}`);
         else if (w === 'lord' && !lord) err(`${where}: {lord} can't be cast here (no lord to speak of)`);
       }
@@ -1385,7 +1457,8 @@
       if (k === 'rep' && (!realmKnown(e.rep, C) || !Number.isFinite(e.by))) err(`${where}: bad rep effect`);
       if ((k === 'give' || k === 'take') && !C.items?.[e[k]]) err(`${where}: unknown item ${e[k]}`);
       if (k === 'recruit' && !(C.troops?.[e.recruit] || realmKnown(e.recruit, C) && isRole(e.recruit))) err(`${where}: unknown troop ${e.recruit}`);
-      if (k === 'recruit' && e.name != null && !(isRole(e.name) && PEOPLE_ROLES.includes(roleOf(e.name)))) err(`${where}: recruit name needs a person role, not ${e.name}`);
+      if (k === 'recruit' && e.name != null && !(isRole(e.name) && (e.name === NEIGHBOURS || PEOPLE_ROLES.includes(roleOf(e.name))))) err(`${where}: recruit name needs a person role, not ${e.name}`);
+      if (k === 'gift' && !['wear', 'pack'].includes(e.gift)) err(`${where}: gift is wear or pack`);
       if (k === 'equip' && !C.items?.[e.equip]?.slot) err(`${where}: equip needs an item that is worn`);
       if (k === 'attribute' && (!['str', 'agi', 'int', 'cha'].includes(e.attribute) || ('by' in e && !Number.isInteger(e.by)))) err(`${where}: attribute needs str, agi, int or cha`);
       if (['start', 'complete', 'fail'].includes(k) && !C.quests?.[e[k]]) err(`${where}: unknown quest ${e[k]}`);
@@ -1421,6 +1494,11 @@
           err(`${at}: the story cannot be cast (no rival, fort or village)`);
           continue;
         }
+        const said = w.faction(realm).story?.opening?.words || {}; // P17-06
+        for (const key of OPENING_WORDS) {
+          if (typeof said[key] !== 'string' || !said[key]) err(`${at}: its people have no words for ${key}`);
+          else checkText(said[key], `${at} ${key}`, err);
+        }
         if (!(w.S[k.start]?.services || []).includes('recruit')) err(`${at}: the start ${k.start} offers no hiring`);
         if (!k.hideout) err(`${at}: no hideout within a ride of ${HIDEOUT.least}–${HIDEOUT.most} hours over open ground from ${k.start}`);
         const hub = Object.values(C.town_hubs || {}).find((h) => h.settlement === k.home);
@@ -1432,13 +1510,27 @@
   /** P13-01: a stage's guide, hold, mark and volunteers name things that exist. */
   function checkGuidance(st, C, where, err) {
     const mapSpot = (v) => v === '@hideout' || spotKnown(v, C);
+    const pointKnown = (p) => GUIDE_BUTTONS.includes(p) || (isRole(p) && (PEOPLE_ROLES.includes(roleOf(p)) || mapSpot(p)));
     if (st.guide) {
       const p = st.guide.point;
       if (typeof st.guide.text !== 'string' || !st.guide.text) err(`${where}: guide needs text`);
-      const ok = p == null || GUIDE_BUTTONS.includes(p) || (isRole(p) && (PEOPLE_ROLES.includes(roleOf(p)) || mapSpot(p)));
+      const ok = p == null || pointKnown(p);
       if (!ok) err(`${where}: guide points at unknown ${p}`);
     }
-    if (st.step != null && (typeof st.step !== 'string' || !st.step)) err(`${where}: step needs text`);
+    if (st.steps != null && !Array.isArray(st.steps)) err(`${where}: steps are a list`);
+    for (const x of Array.isArray(st.steps) ? st.steps : []) {
+      if (!/^[a-z_]+$/.test(x?.id || '')) err(`${where}: a step needs an id`);
+      for (const key of ['text', 'where']) if (typeof x?.[key] !== 'string' || !x[key]) err(`${where}: step ${x?.id} needs ${key}`);
+      if (x?.point != null && !pointKnown(x.point)) err(`${where}: step ${x.id} points at unknown ${x.point}`);
+      checkText(`${x?.text} ${x?.where}`, `${where} step ${x?.id}`, err);
+      checkCond(x?.if, C, `${where} step ${x?.id}`, err);
+      checkCond(x?.done, C, `${where} step ${x?.id}`, err);
+    }
+    if (st.comes != null && !(isRole(st.comes) && OPENING_PEOPLE.includes(roleOf(st.comes)))) err(`${where}: comes needs one of the opening's people, not ${st.comes}`);
+    for (const l of st.look || []) {
+      if (!(isRole(l.at) && mapSpot(l.at))) err(`${where}: look needs a known place, not ${l.at}`);
+      checkText(l.text, `${where} look`, err);
+    }
     if (st.hold) {
       if (!placeKnown(st.hold.place, C)) err(`${where}: hold needs a known place, not ${st.hold.place}`);
       if (typeof st.hold.text !== 'string' || !st.hold.text) err(`${where}: hold needs text`);
@@ -1600,7 +1692,7 @@
     }
     // P17-02: the guide's memory.
     if (GUIDE_LEVELS.includes(src.guide?.level)) s.story.guide.level = src.guide.level;
-    if (Array.isArray(src.guide?.done)) s.story.guide.done = LESSONS.filter((id) => src.guide.done.includes(id));
+    if (Array.isArray(src.guide?.done)) s.story.guide.done = [...new Set(lessons())].filter((id) => src.guide.done.includes(id));
     CL.training?.sanitize(s, src.training);
     for (const [id, n] of Object.entries(src.visits || {})) {
       if (tree(id) && Number.isInteger(n) && n >= 0) s.story.visits[id] = Math.min(n, 99999);
@@ -1669,6 +1761,9 @@
     currentQuest,
     guide,
     firstSteps,
+    comes,
+    looks,
+    giftOf,
     lessonDone,
     cueShown,
     remind,

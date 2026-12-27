@@ -14,7 +14,9 @@
     // in your realm's village (`@start`): a carter is missing, the witness saw where he was taken, and
     // the giver pays for two more men. The ride to the hideout is leashed, the fight there is the first
     // fight (a tutorial: Attack alone, the steps taught one by one, a loss sets you back whole), and the
-    // freed driver hands over the sealed letter that starts Q1. `skip` is the plain start for bots and
+    // freed driver hands over the sealed letter that starts Q1. P17-06: the giver comes to you, the
+    // witness joins when you have talked, and the ride shows you the land (`look`); `gift`: the robbers'
+    // gear the driver offers, the first piece you can wear in an empty place (it takes the place of gear in the fight's loot). `skip` is the plain start for bots and
     // scripts: the state right after the rescue; with `skipKeeps`, Skip the opening (P13-05, P17-04). `opening` keeps it out of Gate D's four story quests.
     q0: {
       id: 'q0',
@@ -23,6 +25,7 @@
       common: true,
       opening: true,
       summary: '{Cast:driver} never came back from the road. {Cast:witness.short} saw where the robbers took {cast:driver.him}.',
+      gift: ['leather_cap', 'gloves', 'boots'],
       skip: [{ give: 'sealed_letter', if: { not: { has: 'sealed_letter' } } }, { start: 'q1' }],
       // P13-05: what a player who skips the opening also keeps: the company of three, the witness among
       // them, and the origin's edges from the hideout and the handoff. P17-04: only what is still missing,
@@ -30,33 +33,56 @@
       skipKeeps: [
         { recruit: '@crown', name: '@witness', if: { not: { flag: 'q0_witness' } } },
         { set: 'q0_witness' },
-        { recruit: '@crown', if: { not: { soldiers: 3 } } },
-        { recruit: '@crown', if: { not: { soldiers: 3 } } },
+        { recruit: '@crown', name: '@neighbours', if: { not: { soldiers: 3 } } },
+        { recruit: '@crown', name: '@neighbours', if: { not: { soldiers: 3 } } },
         { origin: 'hideout' },
+        { gift: 'wear' },
         { origin: 'handoff' },
         { set: 'origin_done' }
       ],
       stages: [
         {
           id: 'q0_ask',
-          step: 'Talk to {cast:giver}',
+          comes: '@giver',
+          steps: [{ id: 'ask', text: 'Talk to {cast:giver.short}', where: '{Cast:giver.short} is on the green in {cast:start}, looking for you.', point: '@giver' }],
           journal: 'Speak to {cast:giver} in {cast:start}.',
           mark: '@start',
-          guide: { text: '{Cast:giver} is asking for help. Talk to {cast:giver.him}.', point: '@giver' },
+          guide: { text: '{Cast:giver.short} needs help. Talk to {cast:giver.him}.', point: '@giver' },
           hold: { place: '@start', text: '“Wait,” calls {cast:giver.short}. “Hear me first. Someone is missing.”' }
         },
         {
+          id: 'q0_witness',
+          steps: [{ id: 'witness', text: 'Meet {cast:witness.short} by the cart', where: '{Cast:witness.short} is by the empty cart, on the green in {cast:start}.', point: '@witness' }],
+          journal: 'Speak to {cast:witness} by the empty cart in {cast:start}. {Cast:witness.short} saw where the robbers went.',
+          mark: '@start',
+          guide: { text: '{Cast:witness.short} saw the robbers. Talk to {cast:witness.him} by the empty cart.', point: '@witness' },
+          hold: { place: '@start', text: '“Not without {cast:witness.short},” calls {cast:giver.short}. “Only {cast:witness.short} knows where they went.”' }
+        },
+        {
           id: 'q0_gather',
-          step: 'Gather a company of three',
-          journal: 'Gather three for the company: {cast:witness.short} rides with you, and {cast:giver.short}’s purse pays for the rest.',
-          guide: { text: 'Enlist men until there are three. {Cast:giver.short}’s purse pays their fee.', point: '#volunteersBtn' },
+          steps: [
+            { id: 'gather', text: 'Enlist two men', where: 'Two men wait on the green in {cast:start}. {Cast:giver.short} pays their fee.', point: '#volunteersBtn', if: { not: { origin: 'farmhand' } } },
+            { id: 'gather', text: 'Two neighbours at your side', where: 'They follow you from the start.', if: { origin: 'farmhand' }, done: { soldiers: 2 } }
+          ],
+          journal: 'Gather three for the company: {cast:witness.short} rides with you, and {cast:giver.short} pays the fee of the rest.',
+          guide: { text: 'Enlist until you are three. {Cast:giver.short} pays their fee; you pay their weekly wage.', point: '#volunteersBtn' },
           hold: { place: '@start', until: { soldiers: 3 }, text: '“Not with so few,” says {cast:giver.short}. “Three at least, or they will cut you down.”' },
           volunteers: { troop: '@crown', n: 3, fee: 'giver' },
           on: [{ event: 'recruit', if: { soldiers: 3 }, do: [{ stage: 'q0_mill' }, { message: 'Three at your back. {Cast:witness.short} knows the way to {cast:hideout}.' }] }]
         },
         {
           id: 'q0_mill',
-          step: 'Ride to {cast:hideout} and beat the robbers',
+          steps: [
+            { id: 'look', text: 'Take the road out of {cast:start}', where: 'Leave {cast:start}, then ride toward {cast:hideout}.', point: '@hideout' },
+            { id: 'ride', text: 'Reach {cast:hideout}', where: '{Cast:hideout} has a gold ring on the map.', point: '@hideout' },
+            { id: 'beat', text: 'Beat the two robbers', where: 'They are at {cast:hideout}.', point: '@hideout' }
+          ],
+          // P17-06: on the road, what the witness points out, one at a time; the map shows each.
+          look: [
+            { at: '@home', text: '{opening:look_home}' },
+            { at: '@border', text: '{opening:look_border}' },
+            { at: '@rival_town', text: '{opening:look_rival}' }
+          ],
           journal: 'Ride to {cast:hideout} and free {cast:driver}.',
           mark: '@hideout',
           guide: { text: 'Ride to {cast:hideout}: tap it on the map.', point: '@hideout' },
@@ -73,7 +99,7 @@
           },
           on: [{ event: 'battle', match: { win: true, tag: 'q0_robbers' }, do: [{ stage: 'q0_free' }, { note: 'The robbers at {cast:hideout} are broken.' }, { origin: 'hideout' }] }]
         },
-        { id: 'q0_free', step: 'Hear {cast:driver.short} out', journal: 'Free {cast:driver} and hear what {cast:driver.he} has to say.', scene: 'opening_driver' }
+        { id: 'q0_free', steps: [{ id: 'free', text: 'Hear {cast:driver.short} out', where: '{Cast:driver.short} is with you, at {cast:hideout}.' }], journal: 'Free {cast:driver} and hear what {cast:driver.he} has to say.', scene: 'opening_driver' }
       ],
       rewards: { renown: 3, xp: 30 }
     },

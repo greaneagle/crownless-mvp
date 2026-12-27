@@ -27,6 +27,13 @@ const answer = (CL) => {
   for (let conv = CL.game.talk.conv; conv; conv = CL.story.choose(conv, conv.options[0].index));
   CL.town.backToPlace();
 };
+/** The task taken from the giver, and the witness met. */
+const taken = (CL) => {
+  for (const id of ['opening_giver', 'opening_witness']) {
+    tapOn(CL, id);
+    answer(CL);
+  }
+};
 const leave = (CL) => {
   const z = CL.game.town.hub.exitZone;
   CL.town.tap(z.x + z.w / 2, z.y + z.h / 2);
@@ -95,13 +102,19 @@ test('the opening played on the green: the ask, two volunteers by name, and out 
   for (const realm of REALMS) {
     const { CL, c, t, hub } = begin(realm);
     assert.equal(CL.town.pointAt('@giver').npc.dialogue, 'opening_giver');
+    run(CL, 10); // P17-06: the giver comes over; not now
+    assert.equal(CL.game.talk.npc.id, 'opening_giver');
+    CL.town.backToPlace();
     leave(CL);
     assert.equal(CL.game.mode, 'town', `${realm}: held`);
     assert.deepEqual([t.hero.x, t.hero.y], [hub.spawn.x, hub.spawn.y], 'back from the gate');
     tapOn(CL, 'opening_witness');
-    assert.doesNotMatch(CL.game.talk.line, /\{/);
+    assert.match(CL.game.talk.conv.text, /Talk to (him|her|them) first/);
     CL.town.backToPlace();
     tapOn(CL, 'opening_giver');
+    answer(CL);
+    assert.equal(CL.town.pointAt('@witness').npc.dialogue, 'opening_witness');
+    tapOn(CL, 'opening_witness');
     answer(CL);
     assert.equal(CL.game.town.npcs.some((n) => n.id === 'opening_witness'), false, 'the witness rides with you');
     const offered = CL.game.town.npcs.filter((n) => n.action === 'volunteer');
@@ -124,14 +137,12 @@ test('the opening played on the green: the ask, two volunteers by name, and out 
 
 test('one enlisted from the menu leaves one on the green; the Farmhand, who brings two, meets none', () => {
   const a = begin('valedorn');
-  tapOn(a.CL, 'opening_giver');
-  answer(a.CL);
+  taken(a.CL);
   a.CL.story.enlist(a.c);
   a.CL.town.refresh();
   assert.equal(a.CL.game.town.npcs.filter((n) => n.action === 'volunteer').length, 1);
   const b = begin('valedorn', 'farmhand');
-  tapOn(b.CL, 'opening_giver');
-  answer(b.CL);
+  taken(b.CL);
   assert.equal(b.CL.game.town.npcs.filter((n) => n.action === 'volunteer').length, 0);
   assert.equal(b.CL.story.state(b.c).quests.q0.stage, 'q0_mill');
 });

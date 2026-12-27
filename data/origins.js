@@ -39,7 +39,7 @@
       kit: kit(60),
       start: '@start',
       hideout: [{ equip: 'nag' }, { message: 'Tethered behind the robbers’ fire: your horse. It knows you before they do.' }],
-      situation: 'You limp into {cast:start}, bruised and on foot. Bandits on this road threw you from your horse, and the village has trouble of its own.',
+      situation: 'You limp into {cast:start} on foot. Robbers on this road took your horse, and the village has trouble of its own.',
       gain: 'You win back your horse: faster on the road.',
       days: 'Harder first days.',
       edge: 'Your horse, tethered at the robbers’ hideout: a little faster on the roads.'
@@ -67,8 +67,8 @@
       strengths: { str: 3, agi: 2 },
       kit: kit(60),
       start: '@start',
-      begin: [{ recruit: '@crown', n: 2 }],
-      situation: 'Home in {cast:start}, two of the village’s men are ready to follow you. Then word comes: {cast:driver} never came back from the road.',
+      begin: [{ recruit: '@crown', n: 2, name: '@neighbours' }],
+      situation: 'Home in {cast:start}, with two neighbours at your side. The village has trouble: its carter is missing.',
       gain: 'Two men follow you from the start.',
       days: 'Gentler first days.',
       edge: 'Two of your village’s men, who follow you without a recruit’s fee.'
@@ -84,7 +84,7 @@
       kit: kit(60),
       start: '@start',
       handoff: [{ attribute: 'agi', by: 1 }, { message: 'The road taught you something: +1 Agility.' }],
-      situation: 'You come into {cast:start} off the road, as you always have, and find the village looking for someone who reads the ground.',
+      situation: 'You come into {cast:start} off the road, as you always have. The village is looking for someone who reads the ground.',
       gain: 'You grow quicker: +1 Agility.',
       days: 'Fair first days.',
       edge: 'Quick feet and quicker eyes: +1 Agility when the letter is handed over.'

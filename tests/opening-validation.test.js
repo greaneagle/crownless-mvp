@@ -5,6 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { newCampaign } = require('../scripts/simulate-campaign');
+const { takeTask, meetWitness, hearDriver } = require('../scripts/play-opening');
 
 const opt = (conv, re) => {
   const o = conv.options.find((x) => re.test(x.text));
@@ -49,10 +50,14 @@ test('P13-T: save and reload at every beat resume the same stage, with every gra
   assert.equal(c.world.location, k.start);
   assert.ok(S.holdAt(c, k.start));
   assert.equal(S.guide(c).due, false, 'the card is not shown twice for one stage');
-  let v = S.talk('opening_giver', c);
-  const go = opt(v, /bring .+ back/);
-  S.choose(v, go.index);
-  // 2. Gather three: the witness once, the volunteers counted across a reload.
+  takeTask(CL, c);
+  // 2. The witness by the cart joins once; the volunteers counted across a reload.
+  c = reload(CL);
+  assert.equal(stage(), 'q0_witness');
+  assert.equal(c.roster.length, 0, 'nobody rides with you yet');
+  assert.ok(S.holdAt(c, k.start));
+  const go = opt(S.talk('opening_witness', c), /Show me the way/);
+  meetWitness(CL, c);
   c = reload(CL);
   assert.equal(stage(), 'q0_gather');
   assert.equal(c.roster.length, 1);
@@ -90,8 +95,16 @@ test('P13-T: save and reload at every beat resume the same stage, with every gra
   assert.equal(stage(), 'q0_free');
   assert.equal(S.scene(c), 'opening_driver');
   const agi = c.character.attributes.agi;
-  v = S.talk('opening_driver', c);
-  S.choose(v, opt(v, /take it/).index);
+  // The gift taken, the page closed: the scene opens again at the letter, and the gift is not given twice.
+  let v = S.talk('opening_driver', c);
+  v = S.choose(v, opt(v, /Up you get/).index);
+  S.choose(v, opt(v, /Put it on/).index);
+  const gear = JSON.stringify([c.equipment, c.inventory]);
+  c = reload(CL);
+  assert.equal(S.talk('opening_driver', c).node, 'letter');
+  S.apply([{ gift: 'wear' }, { gift: 'pack' }], c);
+  assert.equal(JSON.stringify([c.equipment, c.inventory]), gear, 'one gift');
+  hearDriver(CL, c);
   // 5. After the rescue: the letter once, the edge once, every restriction gone, after a reload too.
   c = reload(CL);
   assert.equal(S.questStatus(c, 'q0'), 'done');
@@ -112,8 +125,8 @@ test('P13-T: after the rescue, ride away, do a contract, come back and carry on 
   let c = CL.campaign;
   const k = c.story.cast;
   // The rescue, played through.
-  let v = S.talk('opening_giver', c);
-  S.choose(v, opt(v, /bring .+ back/).index);
+  takeTask(CL, c);
+  meetWitness(CL, c);
   while (S.enlist(c));
   const band = c.parties.find((p) => p.questTag === 'q0_robbers');
   CL.world.leaveSettlement();
@@ -122,8 +135,7 @@ test('P13-T: after the rescue, ride away, do a contract, come back and carry on 
   CL.parties.attack();
   CL.debugTools.endBattleNow(true);
   CL.world.returnToMap();
-  v = S.talk('opening_driver', c);
-  S.choose(v, opt(v, /take it/).index);
+  hearDriver(CL, c);
   assert.equal(S.questStatus(c, 'q1'), 'active');
   // Ride away to the town and take a letter to deliver elsewhere, nothing to do with the story.
   c.food = 999;
@@ -144,7 +156,7 @@ test('P13-T: after the rescue, ride away, do a contract, come back and carry on 
   assert.deepEqual([...S.marks(c).map((m) => m.id)], [k.home]);
   // Come back, and carry on: the Elder takes the letter and the story goes on to Eastwatch.
   travel(CL, k.home);
-  v = S.talk('story_elder', c);
+  let v = S.talk('story_elder', c);
   assert.equal(v.node, 'q1_deliver');
   v = S.choose(v, opt(v, /What does it mean/).index);
   assert.equal(S.questStatus(c, 'q1'), 'done');
@@ -169,8 +181,8 @@ test('P13-06: until the handoff the road is quiet, the giver feeds the company a
     const c = CL.campaign;
     const k = c.story.cast;
     assert.equal(S.openingOn(c), true, `${realm}: the opening is on`);
-    let v = S.talk('opening_giver', c);
-    S.choose(v, opt(v, /bring .+ back/).index);
+    takeTask(CL, c);
+    meetWitness(CL, c);
     while (S.enlist(c));
     assert.equal(S.state(c).quests.q0.stage, 'q0_mill', `${realm}: the ride`);
     CL.world.leaveSettlement();
@@ -220,8 +232,7 @@ test('P13-06: until the handoff the road is quiet, the giver feeds the company a
     CL.parties.attack();
     CL.debugTools.endBattleNow(true);
     CL.world.returnToMap();
-    v = S.talk('opening_driver', c);
-    S.choose(v, opt(v, /take it/).index);
+    hearDriver(CL, c);
     assert.equal(S.openingOn(c), false, `${realm}: the handoff ends the opening`);
     assert.equal(S.openingWay(c), null);
     const handoff = c.day;

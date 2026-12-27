@@ -184,6 +184,7 @@
   /** Every unseen tip for this screen whose situation holds and whose controls are there, in the table's order. */
   function allDue(mode) {
     if (CL.settings?.get('tips') === false || !CL.campaign) return [];
+    if (mode === 'map' && CL.story?.looks(CL.campaign)) return []; // P17-06: the witness speaks first on this ride
     loadSeen();
     return tips().filter((t) => t.on === mode && !seen.has(t.id) && (!t.when || WHEN[t.when]?.(CL.campaign))
       && (!t.needs || !CL.ui.onScreen || t.needs.every(CL.ui.onScreen)));
@@ -224,6 +225,7 @@
   function guideHere(mode, asked = false) {
     if (!CL.campaign || !GUIDE_MODES.includes(mode)) return null;
     const g = CL.story?.guide(CL.campaign);
+    if (mode === 'town' && CL.game.town?.comer && !asked) return null; // P17-06: the giver is on the way to you
     if (!g?.due || !guideScreens(g.point).includes(mode) || (mode === 'map' && CL.game.travel && !asked)) return null;
     return !CL.ui.canPoint || CL.ui.canPoint(g.point) ? g : null;
   }
@@ -363,6 +365,50 @@
     return dt;
   }
 
+  // ---- P17-06: the ride's three places, pointed out by the witness (a stage's `look`) ----
+
+  const LOOK_AFTER = 0.2; // of the way to the goal ridden before the first
+  let looking = null; // { i, list, travel }: the ride waits while they are shown
+
+  /** Each frame of a ride: is it time to look around? The company halts, and the first place is shown. */
+  function lookAround(g = CL.game) {
+    if (looking || g.mode !== 'map' || !g.travel || (showing && !showing.story) || !CL.campaign || !CL.story.openingOn(CL.campaign)) return false;
+    const rt = CL.story.route?.(CL.campaign);
+    const list = rt && CL.story.looks(CL.campaign);
+    if (!list?.length) return false;
+    const w = CL.campaign.world;
+    const d = CL.world.mapDist;
+    if (d(w.x, w.y, rt.from.x, rt.from.y) < LOOK_AFTER * d(rt.from.x, rt.from.y, rt.to.x, rt.to.y)) return false;
+    if (showing) CL.ui.hideTip?.(); // the card that sent you here
+    looking = { i: -1, list, travel: g.travel };
+    g.travel = null;
+    lookOn();
+    return true;
+  }
+
+  /** The next place, or on with the ride. */
+  function lookOn() {
+    const l = looking;
+    if (!l) return;
+    if (showing?.look) {
+      showing = null;
+      CL.ui.hideTip?.();
+    }
+    const at = l.list[++l.i];
+    if (!at) {
+      looking = null;
+      CL.story.lessonDone(CL.campaign, 'look');
+      CL.save.write();
+      CL.mapView.show(null);
+      if (CL.game.mode === 'map' && !CL.game.travel) CL.game.travel = l.travel;
+      return;
+    }
+    showing = { id: 'look', look: true, title: CL.story.format('{cast:witness.short}', CL.campaign), text: at.text, spot: at.spot, ok: `Go on (${l.i + 1} of ${l.list.length})` };
+    CL.ui.showTip?.(showing);
+    CL.mapView.show(at.spot); // after the card: the zoom buttons have stepped aside for it
+    CL.diag.log('info', 'Pointed out', { place: at.spot.id });
+  }
+
   /** Show a due tip for this screen, if any and none is showing. Returns the tip shown. */
   function check(mode = CL.game.mode) {
     if ((mode === 'battle' && (CL.game.encounterDef?.lesson || CL.game.encounterDef?.tutorial)) || (mode === 'result' && CL.game.result?.training)) return null; // P13-03: the first fight teaches by its own steps
@@ -384,12 +430,22 @@
   function putAway() {
     const t = showing;
     showing = null;
+    if (t?.look && looking) { // the screen moved on: it is told on the next stretch of road
+      looking = null;
+      CL.mapView.show(null);
+    }
     if (t?.pause && CL.game.mode === 'battle') CL.ui.setPaused?.(false, 'tip');
     return t;
   }
 
   /** The player closed it: Got it, or Not now, which passes a guide's step until it is asked for again. */
   function dismiss() {
+    if (showing?.look) {
+      const t = showing;
+      showing = null;
+      lookOn();
+      return t;
+    }
     if (showing?.story) CL.story.cueShown(CL.campaign);
     if (showing?.step && CL.game.fightSteps) CL.game.fightSteps.passed[showing.key] = true;
     return putAway();
@@ -414,6 +470,7 @@
   /** From the main loop: situation tips (low food, points, wounded) are checked once a second. */
   function tick(now) {
     CL.ui.keepTipClear?.(now); // P17-02: the card out of the way of what has moved
+    if (lookAround()) return;
     if (now - lastCheck < CHECK_EVERY) return;
     lastCheck = now;
     // P13-04: a stage's scene (the freed driver) opens on the map, again after a reload, until it is answered.
@@ -458,5 +515,5 @@
     }
   }
 
-  CL.tips = { SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
+  CL.tips = { lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

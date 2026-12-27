@@ -31,18 +31,57 @@
   const openingHere = (sid, c = CL.campaign) => Boolean(c?.story && CL.story.openingOn(c) && CL.story.castOf(c)?.start === sid);
 
   /**
-   * P17-05: the opening's people on its village's green: who saw it, by the cart, until they ride with you;
-   * then the volunteers, while the giver's purse has places. Those who joined are not there again.
+   * P17-05: on its village's green, the opening's volunteers, while the giver's purse has places. Those who
+   * joined are not there again. (P17-06: who saw it stands by the cart as a story person, below.)
    */
   function openingPeople(sid, hub, c) {
     if (!hub.places || !openingHere(sid, c)) return [];
-    const out = [];
-    const w = CL.story.state(c).flags.q0_witness ? null : CL.story.person('witness', c);
-    if (w) out.push({ id: 'opening_witness', name: w.name, tag: 'Saw it happen', gender: w.he === 'she' ? 'female' : undefined, role: w.he === 'she' ? 'townswoman' : 'townsman', ...hub.places.witness, action: 'talk', cast: 'witness', lines: [CL.story.format('I saw them take {cast:driver.short}. {Cast:giver.short} is looking for someone with a sword. Talk to {cast:giver.him}.', c)] });
     const left = CL.story.volunteers(c, sid)?.left || 0;
     const joined = new Set(c.roster.map((s) => s.name));
-    for (const v of (hub.volunteers || []).filter((x) => !joined.has(x.name)).slice(0, left)) out.push({ ...v, action: 'volunteer' });
-    return out;
+    return (hub.volunteers || []).filter((x) => !joined.has(x.name)).slice(0, left).map((v) => ({ ...v, action: 'volunteer' }));
+  }
+
+  // P17-06: where your people walk, beside and behind you.
+  const BESIDE = [[-34, 8], [-20, -26], [-54, -14]];
+  const FOLLOW_SPEED = 118; // px/s, a little under yours: they catch up when you stop
+  const COME_SPEED = 96; // px/s: the giver, walking up to you
+  const COME_NEAR = 46; // px: near enough to speak
+  const COME_FOR = 8; // s she tries before she waits to be asked
+
+  /** P17-06: while the opening is played here, your company as it stands with you: the neighbours and the witness as they looked before they joined. */
+  function besideYou(sid, hub, c, hero) {
+    if (!hub.places || !openingHere(sid, c)) return [];
+    const w = CL.story.person('witness', c);
+    const known = [...(hub.volunteers || []), ...(w ? [{ id: 'opening_witness', name: w.name, gender: w.he === 'she' ? 'female' : undefined, role: w.he === 'she' ? 'townswoman' : 'townsman', ...hub.places.witness }] : [])];
+    return c.roster.map((s) => known.find((k) => k.name === s.name)).filter(Boolean).slice(0, BESIDE.length)
+      .map((k, i) => ({ ...k, x: hero.x + BESIDE[i][0], y: hero.y + BESIDE[i][1], face: hero.face, anim: 0 }));
+  }
+
+  /** One step of `n` toward (x, y); true once there (within `near`). */
+  function stepTo(n, x, y, speed, dt, near = ARRIVE) {
+    const d = Math.hypot(x - n.x, y - n.y);
+    if (d <= near) return true;
+    const step = Math.min(d, speed * dt);
+    n.x += ((x - n.x) / d) * step;
+    n.y += ((y - n.y) / d) * step;
+    n.face = Math.abs(x - n.x) > Math.abs(y - n.y) ? (x < n.x ? 'left' : 'right') : y < n.y ? 'up' : 'down';
+    return false;
+  }
+
+  /** P17-06: the giver walks up to you and speaks; true when the talk has opened. */
+  function comeOver(t, dt) {
+    if (!t.comer || CL.loading?.active?.()) return false;
+    const n = t.npcs.find((x) => x.dialogue && CL.content.table('dialogue')[x.dialogue]?.cast === t.comer.role);
+    t.comer.left -= dt;
+    if (!n || t.comer.left <= 0) {
+      t.comer = null;
+      if (n) n.back = true;
+      return false;
+    }
+    if (!stepTo(n, t.hero.x, t.hero.y, COME_SPEED, dt, COME_NEAR)) return false;
+    t.hero.face = n.x < t.hero.x ? 'left' : 'right';
+    open(n);
+    return true;
   }
 
   /**
@@ -89,7 +128,11 @@
       npcs: present(sid),
       near: null,
       walkTo: null,
+      company: besideYou(sid, hub, CL.campaign, hero), // P17-06
+      comer: null,
     };
+    const role = CL.story.comes(CL.campaign, sid);
+    if (role) g().town.comer = { role, left: COME_FOR };
     g().battleMap = hub; // buildings collide like battle obstacles
     g().placeMode = 'town';
     CL.ui.changeMode('town');
@@ -155,6 +198,10 @@
   }
 
   function paceNpc(n, dt) {
+    if (n.back) { // P17-06: the giver, gone back to her place
+      if (stepTo(n, n.home.x, n.home.y, NPC_SPEED, dt)) Object.assign(n, { back: false, face: 'down' });
+      return;
+    }
     if (!n.pace) return;
     if (n.wait > 0) {
       n.wait -= dt;
@@ -207,7 +254,9 @@
     }
     CL.perf?.begin('town.sim'); // P16-00: Debug → Performance (nothing while no test runs)
     for (const n of t.npcs) paceNpc(n, dt);
+    for (const [i, n] of t.company.entries()) stepTo(n, t.hero.x + BESIDE[i][0], t.hero.y + BESIDE[i][1], FOLLOW_SPEED, dt); // P17-06
     CL.perf?.end('town.sim');
+    if (comeOver(t, dt)) return;
     t.near = nearest(t);
     if (inExit(t)) leave();
   }
@@ -229,6 +278,7 @@
 
   function open(n) {
     if (n.action === 'leave') return leave();
+    if (g().town?.comer) g().town.comer = null; // P17-06: whoever spoke first
     if (n.dialogue) {
       // A dialogue tree, run by the story interpreter.
       const conv = CL.story.talk(n.dialogue);
@@ -272,6 +322,10 @@
     if (!t) return;
     const here = new Map(t.npcs.map((n) => [n.id, n]));
     t.npcs = present(t.hub.settlement).map((n) => (here.get(n.id)?.dialogue === n.dialogue ? here.get(n.id) || n : n));
+    // P17-06: who joined walks with you from where they stood; the giver goes back to her place.
+    const beside = new Map(t.company.map((n) => [n.id, n]));
+    t.company = besideYou(t.hub.settlement, t.hub, CL.campaign, t.hero).map((n) => beside.get(n.id) || (here.has(n.id) ? { ...n, x: here.get(n.id).x, y: here.get(n.id).y } : n));
+    for (const n of t.npcs) if (!n.pace && !n.back && Math.hypot(n.x - n.home.x, n.y - n.home.y) > ARRIVE) n.back = true;
     t.near = null;
   }
 
@@ -295,6 +349,10 @@
 
   /** Back to the place you were in: the town streets or the settlement menu. */
   function backToPlace() {
+    if (g().resultNext) { // P17-06: the scene on the field is over: the fight's result
+      g().resultNext = false;
+      return CL.ui.changeMode('result');
+    }
     if (!CL.campaign.world.location) return CL.ui.changeMode('map'); // P13-04: a scene held on the map
     if (g().placeMode === 'town' && g().town) {
       refresh();

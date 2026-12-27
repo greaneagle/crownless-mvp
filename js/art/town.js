@@ -649,7 +649,7 @@
     // P14-02 (D-P14b): the painted figures or the original ones, by the device's art setting.
     const art = G.art.style().figures === 'painted' ? 'v02' : null;
     const hasWater = life(ctx, hub, C, time, items, art);
-    for (const n of t.npcs) {
+    for (const n of t.company?.length ? [...t.npcs, ...t.company] : t.npcs) {
       const tr = stride(n, dt);
       const L = art ? paintedLook(n, C.realm) : personLook(n, C.realm);
       items.push([n.y, () => {

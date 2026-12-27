@@ -107,7 +107,7 @@
     CL.gfx.town.draw(ctx, g.town, { font, verbs: TALK_VERB, k: backing, canBlock: CL.character?.heroCombat?.(CL.campaign, CL.campaign?.equipment)?.canBlock ?? true });
     ctx.imageSmoothingEnabled = false;
     // P13-01: the story guide's person in the streets: a gold ring at their feet (P17-05: or at the gate, the way to its place).
-    const at = CL.town.pointAt(CL.story.guide(CL.campaign)?.point);
+    const at = CL.town.pointAt(CL.ui.lookedFor?.() || CL.story.guide(CL.campaign)?.point);
     if (at) guideRing(at.x, at.y + 2, at.npc ? 18 : 26);
     updateMapHud();
   }
@@ -440,7 +440,7 @@
     }
     for (const k of storyMarks) marks.push([k.x, k.y, '#ffd34d', k]); // P13-01: the story's marked places
     marks.push([w.x, w.y, '#fff3cf']);
-    for (const [mx, my, color, k] of marks) {
+    for (const [mx, my, color, k] of V.shown() ? [] : marks) { // P17-06: none over a place being pointed out
       const e = V.edgeMarker(mx, my);
       if (!e) continue;
       if (k) edgeName(e, k, w);
@@ -555,6 +555,8 @@
     const pointAt = CL.story.guide(CL.campaign)?.point; // P13-01: a guide pointing at a map place pulses it too
     const pointed = pointAt?.[0] === '@' ? CL.story.spotOf(pointAt, CL.campaign) : null;
     if (pointed && !storyMarks.some((k) => k.id === pointed.id)) storyMarks.push({ quest: null, ...pointed });
+    const look = V.shown(); // P17-06: a place pointed out on the ride has the ring too
+    if (look && !storyMarks.some((k) => k.x === look.x && k.y === look.y)) storyMarks.push({ quest: null, ...CL.tips.looking()?.list.find((l) => l.spot.x === look.x && l.spot.y === look.y)?.spot });
     const goal = CL.story.route(CL.campaign)?.to; // P13-02: a route's goal pulses too
     if (goal && !storyMarks.some((k) => k.id === goal.id)) storyMarks.push({ quest: null, ...goal });
     for (const s of Object.values(CL.content.table('settlements'))) if (seen(s.mapX, s.mapY)) drawSettlement(s, s.id === w.location);
@@ -961,7 +963,7 @@
       drawPrepare(g);
       return;
     }
-    if ((!g.menuBattle && g.mode !== 'battle' && g.mode !== 'result') || (g.mode === 'result' && g.result?.auto)) {
+    if ((!g.menuBattle && g.mode !== 'battle' && g.mode !== 'result' && !g.resultNext) || (g.mode === 'result' && g.result?.auto)) {
       drawWorld();
       if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';
       return;
@@ -990,7 +992,7 @@
     if (CL.ui.$('#stage').dataset.field !== field) CL.ui.$('#stage').dataset.field = field; // shows the MAP button
 
     P.begin('hud');
-    if (g.mode === 'battle' || (g.mode === 'result' && g.hero)) updateHud(); // the final tally, not the frame before
+    if (g.mode === 'battle' || ((g.mode === 'result' || g.resultNext) && g.hero)) updateHud(); // the final tally, not the frame before
     P.end('hud');
     if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';
 

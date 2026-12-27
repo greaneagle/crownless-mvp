@@ -209,44 +209,77 @@
       }
     },
     // ---- P13-04: the opening's people (data/factions.js story.opening, cast from your realm).
-    // The giver, in the start village's Talk to list: the witness joins you and the giver pays for two more.
+    // P17-06: the giver walks up to you and says it in three short lines (at most 25 words each, with an
+    // answer between them); what the village is and who rules it are there to be asked, never needed. A
+    // line about your company tests the company itself, so it is never wrong.
     opening_giver: {
       id: 'opening_giver',
       speaker: '{cast:giver}',
       cast: 'giver',
       place: '@start',
       visible: { not: { quest: 'q0', is: 'unstarted' } },
-      start: [{ if: { quest: 'q0', stage: 'q0_ask' }, node: 'ask' }, { if: { quest: 'q0', stage: 'q0_gather' }, node: 'gather' }, { if: { quest: 'q0', is: 'active' }, node: 'go' }, 'after'],
+      start: [{ if: { quest: 'q0', stage: 'q0_ask' }, node: 'ask' }, { if: { quest: 'q0', stage: 'q0_witness' }, node: 'witness' }, { if: { quest: 'q0', stage: 'q0_gather' }, node: 'gather' }, { if: { quest: 'q0', is: 'active' }, node: 'go' }, 'after'],
       nodes: {
         ask: {
           services: false,
           text: [
-            'You there, with the sword. {Cast:driver} took the carts out at dawn for {cast:home} and never came there. Robbers had {cast:driver.him}.',
-            '{Cast:witness} saw them drag {cast:driver.him} off to {cast:hideout}. Two of them, maybe more.',
-            { if: { origin: 'traveller' }, text: 'On foot, are you? Then you have met these robbers already. Horse thieves, the lot of them.' },
-            { if: { origin: 'noble' }, text: 'That axe has a crest on it. Your family was good to this village once. Be good to it now.' },
-            { if: { origin: 'farmhand' }, text: 'Your two from the farms will go with you, I see. Good: they know these woods.' },
-            { if: { origin: 'scout' }, text: 'You have a scout’s eyes. You will see their watch before they see you.' },
-            { if: { origin: 'peddler' }, text: 'A peddler? {Cast:driver.short} is a trader too. Bring {cast:driver.him} back and {cast:driver.he} will not forget it.' },
-            'Take {cast:witness.short}: {cast:witness.he} knows the way. And here is a purse for more men. They will follow a sword when the fee is paid.'
+            { if: { origin: 'traveller' }, text: 'On foot, and bruised? You have met our robbers, then.' },
+            { if: { origin: 'noble' }, text: 'That axe has a crest on it. Good. We need someone who can use it.' },
+            { if: { origin: 'farmhand' }, text: 'There you are, and with a blade. Good.' },
+            { if: { origin: 'scout' }, text: 'You know the roads, by the look of you. Good.' },
+            { if: { origin: 'peddler' }, text: 'A peddler, with a blade. Good.' },
+            '{Cast:driver.short} drives our cart, and {cast:driver.he} never came home.'
+          ],
+          options: [{ text: 'What happened to {cast:driver.him}?', next: 'where' }]
+        },
+        where: {
+          services: false,
+          text: ['Robbers have {cast:driver.him} at {cast:hideout}. {Cast:witness.short} saw it. Two of them, and nobody here can fight.'],
+          options: [{ text: 'What can I do?', next: 'task' }]
+        },
+        task: {
+          services: false,
+          text: [
+            { if: { not: { soldiers: 2 } }, text: 'Take {cast:witness.short} and two of ours. I will pay them. Bring {cast:driver.short} back.' },
+            { if: { soldiers: 2 }, text: '{company}, thank you for standing up. Take {cast:witness.short} too. Bring {cast:driver.short} back, all of you.' }
           ],
           options: [
-            {
-              text: 'I’ll bring {cast:driver.short} back.',
-              do: [{ recruit: '@crown', name: '@witness', if: { not: { flag: 'q0_witness' } } }, { set: 'q0_witness' }, { stage: 'q0_gather', quest: 'q0' }, { stage: 'q0_mill', quest: 'q0', if: { soldiers: 3 } }],
-              next: 'sent'
-            }
+            { text: 'I’ll bring {cast:driver.short} back.', do: [{ stage: 'q0_witness', quest: 'q0' }] },
+            { text: 'I have a question first.', next: 'more' }
           ]
         },
-        sent: {
+        more: {
           services: false,
-          text: ['{Cast:witness.short} is with you. Enlist the others here: the purse pays. Then go, before they move {cast:driver.him}.'],
-          options: [{ text: 'I’ll see to it.' }]
+          text: ['Ask, then.'],
+          options: [
+            { text: 'Who rules here?', next: 'rules' },
+            { text: 'What is this place?', next: 'village' },
+            { text: 'Why me?', next: 'why' },
+            { text: 'I’ll bring {cast:driver.short} back.', do: [{ stage: 'q0_witness', quest: 'q0' }] }
+          ]
+        },
+        rules: { services: false, text: ['{opening:rules}'], options: [{ text: 'I’ll bring {cast:driver.short} back.', do: [{ stage: 'q0_witness', quest: 'q0' }] }, { text: 'Another question.', next: 'more' }] },
+        village: { services: false, text: ['{opening:place}'], options: [{ text: 'I’ll bring {cast:driver.short} back.', do: [{ stage: 'q0_witness', quest: 'q0' }] }, { text: 'Another question.', next: 'more' }] },
+        why: {
+          services: false,
+          text: [
+            { if: { origin: 'traveller' }, text: 'They took your horse and our cart. We want the same two men.' },
+            { if: { origin: 'noble' }, text: 'Your family was good to this village once. And nobody else here owns an axe like that.' },
+            { if: { origin: 'farmhand' }, text: 'You grew up with {cast:driver.short}. And when you stand up, people here stand up with you.' },
+            { if: { origin: 'scout' }, text: 'You read the ground. You will see them before they see you.' },
+            { if: { origin: 'peddler' }, text: 'You live by the road, as {cast:driver.he} does. If it can take {cast:driver.short}, it can take you.' }
+          ],
+          options: [{ text: 'I’ll bring {cast:driver.short} back.', do: [{ stage: 'q0_witness', quest: 'q0' }] }, { text: 'Another question.', next: 'more' }]
+        },
+        witness: {
+          services: false,
+          text: ['{Cast:witness.short} is by the empty cart. Talk to {cast:witness.him}: {cast:witness.he} knows the way.'],
+          options: [{ text: 'I will.' }]
         },
         gather: {
           services: false,
-          text: ['Not alone, and not with so few. Enlist the men the purse pays for, then go.'],
-          options: [{ text: 'I will.' }]
+          text: ['Three of you, at least. The men waiting here are ready, and I pay their fee.'],
+          options: [{ text: 'I’ll see to it.' }]
         },
         go: {
           services: false,
@@ -261,20 +294,80 @@
         }
       }
     },
-    // The driver, freed at the hideout (a stage's scene): the sealed letter, and who it is for.
+    // P17-06: the witness, by the empty cart: joins you when you have talked, not before.
+    opening_witness: {
+      id: 'opening_witness',
+      speaker: '{cast:witness}',
+      cast: 'witness',
+      place: '@start',
+      visible: [{ quest: 'q0', is: 'active' }, { not: { flag: 'q0_witness' } }],
+      start: [{ if: { quest: 'q0', stage: 'q0_ask' }, node: 'early' }, 'meet'],
+      nodes: {
+        early: {
+          services: false,
+          text: ['I saw them take {cast:driver.short}. {Cast:giver.short} wants someone with a blade. Talk to {cast:giver.him} first.'],
+          options: [{ text: 'I will.' }]
+        },
+        meet: {
+          services: false,
+          text: ['{opening:saw}'],
+          options: [
+            {
+              text: 'Show me the way, {cast:witness.short}.',
+              do: [
+                { recruit: '@crown', name: '@witness', if: { not: { flag: 'q0_witness' } } },
+                { set: 'q0_witness' },
+                { stage: 'q0_gather', quest: 'q0' },
+                { message: '{Cast:witness.short} joins you. Your company: {soldiers}.', if: { not: { soldiers: 3 } } },
+                { stage: 'q0_mill', quest: 'q0', if: { soldiers: 3 } },
+                { message: '{Cast:witness.short} joins you. Three at your back: ride for {cast:hideout}.', if: { soldiers: 3 } }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    // The driver, freed at the hideout (a stage's scene; P17-06: before the result window, with a painted
+    // moment, `moment` in js/art/moment.js): thanks, something of the robbers' to wear, then the letter and why
+    // it matters. The gift is given once; a scene left there opens again at the letter.
     opening_driver: {
       id: 'opening_driver',
       speaker: '{cast:driver}',
       cast: 'driver',
-      start: 'free',
+      tag: 'Carter',
+      start: [{ if: { flag: 'q0_gift' }, node: 'letter' }, 'free'],
       nodes: {
         free: {
           services: false,
-          text: [
-            '{Cast:driver.short} rubs the rope burns on {cast:driver.his} wrists. “They took the carts, and the post with them, on to their camp on the {cast:rival_town} road. All but this. I had it sewn in my coat.”',
-            'A letter, sealed under the old imperial eagle. “It is for {cast:recipient} in {cast:home}. I am in no state to take it. Will you?”'
-          ],
-          options: [{ text: 'I’ll take it to {cast:home}.', do: [{ give: 'sealed_letter' }, { note: '{Cast:driver.short} gave you a sealed letter for {cast:recipient} in {cast:home}.', quest: 'q0' }, { origin: 'handoff' }, { set: 'origin_done' }, { complete: 'q0' }, { start: 'q1' }] }]
+          moment: 'bound',
+          text: ['You came for me! I had stopped hoping. Cut these ropes, and I am on my feet.'],
+          options: [{ text: 'Up you get, {cast:driver.short}.', next: 'gift' }]
+        },
+        gift: {
+          services: false,
+          moment: 'standing',
+          text: ['Thank you, friend. Here, one of them dropped this. Better on you than on him.'],
+          options: [
+            { text: 'Put it on.', note: '{gift}', do: [{ gift: 'wear' }], next: 'letter' },
+            { text: 'Keep it in the pack.', do: [{ gift: 'pack' }], next: 'letter' }
+          ]
+        },
+        letter: {
+          services: false,
+          moment: 'letter',
+          text: ['They missed this in my coat. It is for {cast:recipient} in {cast:home}. Both crowns would kill for this seal.'],
+          options: [
+            { text: 'I’ll take it to {cast:home}.', do: [{ give: 'sealed_letter' }, { note: '{Cast:driver.short} gave you a sealed letter for {cast:recipient} in {cast:home}.', quest: 'q0' }, { origin: 'handoff' }, { set: 'origin_done' }, { complete: 'q0' }, { start: 'q1' }] },
+            { text: 'What else did they take?', next: 'post' }
+          ]
+        },
+        post: {
+          services: false,
+          moment: 'letter',
+          text: ['The cart, and the post with it. Friends of theirs drove it off, to a camp on the {cast:rival_town} road.'],
+          options: [
+            { text: 'I’ll take the letter to {cast:home}.', do: [{ give: 'sealed_letter' }, { note: '{Cast:driver.short} gave you a sealed letter for {cast:recipient} in {cast:home}.', quest: 'q0' }, { origin: 'handoff' }, { set: 'origin_done' }, { complete: 'q0' }, { start: 'q1' }] }
+          ]
         }
       }
     },
