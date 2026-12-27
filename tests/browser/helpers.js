@@ -219,6 +219,11 @@ async function newGame(page, { name = 'Tester', origin = null, opening = false }
   }, { name, origin });
   await game(page, (CL, plain) => (CL.game.plainStart = plain), !opening);
   await press(page, '#primaryBtn'); // Begin
+  if (opening) {
+    // P17-05: the opening begins on the village's green; its menu is a tap away.
+    await waitMode(page, 'town');
+    await press(page, '#townMenuBtn');
+  }
   await waitMode(page, 'settlement');
 }
 

@@ -61,6 +61,8 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   await page.reload();
   await waitMode(page, 'title');
   await press(page, '#primaryBtn');
+  await waitMode(page, 'town'); // P17-05: on the green, its menu a tap away
+  await press(page, '#townMenuBtn');
   await waitMode(page, 'settlement');
   await expect(text).toHaveText('Goodwife Edda is asking for help. Talk to her.');
   await clear(page, 'after a reload');

@@ -27,7 +27,7 @@ function reach(CL, hub) {
   return cells;
 }
 
-test('every capital and free city has walkable streets; villages and forts have none', () => {
+test('every capital and free city has walkable streets; the start villages a green, other villages and forts none', () => {
   const { CL } = loadGame();
   const towns = TOWNS(CL);
   assert.equal(towns.length, 8, 'the six capitals, Merrow and Gullhaven');
@@ -35,7 +35,7 @@ test('every capital and free city has walkable streets; villages and forts have 
     assert.ok(CL.town.hubFor(s.id), `${s.id} has streets`);
     assert.equal(s.explorable, true, s.id);
   }
-  for (const s of Object.values(CL.content.table('settlements')).filter((x) => x.type !== 'town')) assert.equal(CL.town.hubFor(s.id), null, s.id);
+  for (const s of Object.values(CL.content.table('settlements')).filter((x) => x.type !== 'town')) assert.equal(Boolean(CL.town.hubFor(s.id)?.village), CL.story.startRealms().some((r) => CL.story.castFor(r).start === s.id), s.id);
   assert.deepEqual(Array.from(CL.content.validate()), []);
 });
 
@@ -49,7 +49,7 @@ test('each town has its innkeeper, merchant, recruiter and an elder or official,
     }
   }
   assert.equal(CL.town.cast('stonebridge', 'recruiter').id, 'sergeant');
-  assert.equal(CL.town.cast('oakford', 'innkeeper'), null, 'a village has no streets');
+  assert.equal(CL.town.cast('oakford', 'innkeeper'), null, 'a village has nobody to cast');
   // Names are each town's own.
   const names = TOWNS(CL).flatMap((s) => CL.town.hubFor(s.id).npcs.filter((n) => n.role && n.role !== 'guard').map((n) => n.name));
   assert.equal(new Set(names).size, names.length, 'nobody is in two towns');

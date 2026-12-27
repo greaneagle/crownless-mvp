@@ -126,6 +126,7 @@ test('every town in the storybook look (P11-12c), its layout exactly as in 5.11'
   // Footprints, collision, spawns, exits, NPC anchors and streets, fingerprinted at 5.11.0 (ff54781).
   const AT_5_11 = { stonebridge: '9be2fa6461de', eastwatch: '1ad69e8b6f05', hrothgard: '20a9339f59ae', vessara: 'd8543b7db2d4', merrow: '74de2e85dbf4', gullhaven: 'b889f38c0489', harrowgate: '2e4201b6b743', calder: '100176af44bc' };
   for (const h of Object.values(hubs)) {
+    if (h.village) continue; // P17-05: later than 5.11
     const geo = { obs: h.obstacles.map((o) => [o.shape, o.x, o.y, o.w, o.h, o.r, !!o.blocksArrows]), spawn: h.spawn, exit: h.exitZone, npcs: h.npcs.map((n) => [n.id, n.x, n.y, n.pace || null, n.action]), spots: h.spots || null, roads: h.ground?.roads || null, plaza: h.ground?.plaza || null };
     assert.equal(crypto.createHash('sha1').update(JSON.stringify(geo)).digest('hex').slice(0, 12), AT_5_11[h.id], `${h.id}: geometry unchanged`);
   }

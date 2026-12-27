@@ -1,7 +1,8 @@
 /* Crownless content: town_hubs. Plain classic script; no modules, no fetch.
  * Walkable towns (GDD §8; P10-03): every capital and free city has streets to walk, each laid out
  * its own way (a ford town, a forum, a hill town, harbours, a river city, a cliff town, a salt
- * market). Villages and forts stay menu-only. NPCs stand in place or pace a short loop; talking
+ * market). Of the villages, the six a game can begin in have a green (P17-05, at the end of this file);
+ * the others and the forts stay menu-only. NPCs stand in place or pace a short loop; talking
  * opens their menu. The scene uses the battle-map format (ground, decor, obstacles) on the same
  * 960×540 canvas, so the same collision and drawing code applies. People walk inside x 47–908,
  * y 65–490 (js/units.js BOUNDS); an obstacle with no `look` is an unseen wall (the sea, a river).
@@ -30,7 +31,13 @@
  *                  wear's seed, the ground's base colour, and the puddles as [x, y, width] spots or a count
  *                  the seed places on the roads (js/art/town.js)
  *   every town is drawn with the storybook kit (P11-12c, js/art/story.js); drawing only
- *   entry: 'menu' (default) or 'streets': what arriving opens. Menu first, with "Walk the streets"
+ *   village: true for a village's green (P17-05): the six share one plan. It needs no innkeeper, merchant,
+ *          recruiter or elder; its menu has the services. A raided one cannot be walked (js/town.js)
+ *   begin: { x, y } where you stand when the opening starts here (else you arrive at `spawn`, by the gate)
+ *   places: { giver, witness, drill } the opening's spots: who asks for help, who saw it, and an open patch
+ *   volunteers: the men the opening's giver pays for, each { id, name, x, y, lines }, while there are places (men, as regular soldiers are: D-P8g)
+ *   entry: 'menu' (default) or 'streets': what arriving opens; 'opening': the streets while the opening is
+ *          played from here, the menu after. Menu first, with "Walk the streets"
  *          one tap away (owner playtest finding F-3); people with conversations are also listed there. */
 (function (root) {
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
@@ -910,4 +917,118 @@
       ]
     }
   };
+
+  // ---- P17-05: the villages a game begins in ----
+  // Nobody stands above y 245 on the left: a phone's status panel is there. One plan for all six: a green round a well, five houses, a cart, a fence and a gate to the west. The
+  // road comes in by the gate; each has one landmark of its own; the open grass south of the well is kept clear for the drill (P17-08).
+  var GREEN = {
+    begin: { x: 352, y: 336 },
+    spawn: { x: 112, y: 300 },
+    exitZone: { x: 47, y: 262, w: 20, h: 72 },
+    places: { giver: { x: 455, y: 352 }, witness: { x: 612, y: 330 }, drill: { x: 510, y: 425, r: 52 } },
+    spots: [{ x: 250, y: 262 }, { x: 580, y: 236 }],
+    volunteers: [{ x: 716, y: 352 }, { x: 806, y: 338 }],
+    neighbours: [{ x: 182, y: 284 }, { x: 408, y: 262, pace: [345, 262] }, { x: 690, y: 228 }, { x: 262, y: 356 }]
+  };
+  var green = function (id, name, barn, landmark, base, weathered, neighbours, volunteers) {
+    var at = function (list) {
+      return function (p, i) {
+        return Object.assign({ id: [id, i + 1].join('_'), action: 'talk' }, list[i], p);
+      };
+    };
+    return {
+      id: id,
+      settlement: id,
+      name: name,
+      village: true,
+      entry: 'opening',
+      ground: {
+        base: base,
+        roads: [{ x: 30, y: 262, w: 750, h: 44 }, { x: 268, y: 300, w: 34, h: 98 }],
+        plaza: { x: 505, y: 288, rx: 66, ry: 34 },
+        patches: [{ x: 490, y: 350, rx: 190, ry: 110 }]
+      },
+      weathered: weathered,
+      decor: [],
+      obstacles: [
+        building('house', 90, 108, 140, 96),
+        building('house', 330, 100, 130, 96),
+        building('house', 590, 96, 190, 108, barn, null, { form: 'long' }),
+        building('house', 800, 176, 120, 96),
+        building('house', 215, 398, 140, 96),
+        { shape: 'circle', x: 505, y: 280, r: 20, look: 'well' },
+        { shape: 'rect', x: 636, y: 292, w: 44, h: 24, look: 'cart' },
+        { shape: 'rect', x: 40, y: 96, w: 6, h: 150, look: 'fence' },
+        { shape: 'rect', x: 40, y: 352, w: 6, h: 142, look: 'fence' },
+        Object.assign({ x: 604, y: 455, r: 14, shape: 'circle' }, landmark),
+        tree(270, 150), tree(520, 130), tree(890, 330), tree(410, 474), tree(700, 470), tree(120, 440)
+      ],
+      begin: GREEN.begin,
+      spawn: GREEN.spawn,
+      exitZone: GREEN.exitZone,
+      places: GREEN.places,
+      spots: GREEN.spots,
+      npcs: GREEN.neighbours.map(at(neighbours)),
+      volunteers: GREEN.volunteers.map(function (p, i) {
+        return Object.assign({ id: [id, 'volunteer', i + 1].join('_'), tag: 'Volunteer' }, volunteers[i], p);
+      })
+    };
+  };
+
+  Object.assign(C.town_hubs, {
+    oakford: green('oakford', 'Oakford', 'The Grain Barn', { look: 'haystack' }, '#708c4c', { seed: 61211, ground: '#7a7f58', puddles: 2 }, [
+      { name: 'Wat the Miller', tag: 'Miller', lines: ['Good grain here, and cheap. They pay more for it in town.'] },
+      { name: 'Alys the Shepherd', tag: 'Shepherd', gender: 'female', lines: ['This is {lord}’s land. We pay our dues and hope for quiet.'] },
+      { name: 'Joan the Thatcher', tag: 'Thatcher', gender: 'female', lines: ['Keep to the road and you travel faster. The woods slow everyone.'] },
+      { name: 'Old Perkin', tag: 'Elder', lines: ['The Aurelians say Greywall is theirs. So does the King. I have buried sons over it.'] }
+    ], [
+      { name: 'Rafe', lines: ['I can swing a hay fork. A blade cannot be so different.'] },
+      { name: 'Osbert', lines: ['Hob brought my mother’s medicine every month. I will walk with you.'] }
+    ]),
+    redfield: green('redfield', 'Redfield', 'The Threshing Hall', { look: 'statue' }, '#84904f', { seed: 61223, ground: '#858358', puddles: 2 }, [
+      { name: 'Marcus the Ploughman', tag: 'Ploughman', lines: ['Red earth, good wheat. The tax man knows every sack of it.'] },
+      { name: 'Flavia the Weaver', tag: 'Weaver', gender: 'female', lines: ['We answer to {lord}. There is a law for everything, and a form for each law.'] },
+      { name: 'Cassia the Beekeeper', tag: 'Beekeeper', gender: 'female', lines: ['The legions built the road. Stay on it and you travel faster.'] },
+      { name: 'Old Tullus', tag: 'Elder', lines: ['Valedorn holds Greywall. My grandfather paved its yard. Tell me whose fort it is.'] }
+    ], [
+      { name: 'Titus', lines: ['My father marched with the Ninth. I have his boots, at least.'] },
+      { name: 'Gaius', lines: ['Robbers on a built road. It cannot be allowed. I am coming.'] }
+    ]),
+    eldmoor: green('eldmoor', 'Eldmoor', 'The Longhouse', { look: 'standing_stone' }, '#7f8a62', { seed: 61231, ground: '#7c7f62', puddles: 2 }, [
+      { name: 'Gunnar the Shepherd', tag: 'Shepherd', lines: ['Wool is cheap here and grain is dear. Remember it, if you mean to trade.'] },
+      { name: 'Astrid the Smith’s wife', tag: 'Smithy', gender: 'female', lines: ['We hold this land from {lord}. He eats what we eat, when the winter is long.'] },
+      { name: 'Hilda the Dyer', tag: 'Dyer', gender: 'female', lines: ['Hills are slow and woods are slower. Take the road when there is one.'] },
+      { name: 'Old Orm', tag: 'Elder', lines: ['The feuds stop when the snow comes. Mostly.'] }
+    ], [
+      { name: 'Bjarni', lines: ['I have an axe and nothing to cut until spring.'] },
+      { name: 'Kettil', lines: ['Thora is my cousin. Whoever took her will be sorry.'] }
+    ]),
+    marenna: green('marenna', 'Marenna', 'The Wine Press', { look: 'haystack' }, '#7c9450', { seed: 61243, ground: '#80845a', puddles: 2 }, [
+      { name: 'Paolo the Vintner', tag: 'Vintner', lines: ['Our wine is cheap here and dear in the north. Somebody should do something about that.'] },
+      { name: 'Giulia the Lacemaker', tag: 'Lacemaker', gender: 'female', lines: ['{lord} has this village. The League has {lord}. And the banks have the League.'] },
+      { name: 'Carla the Fishwife', tag: 'Fishwife', gender: 'female', lines: ['Marsh is slow going. Keep to the road and you will be there by supper.'] },
+      { name: 'Old Beppe', tag: 'Elder', lines: ['A patrol will leave you be, if you leave its friends be.'] }
+    ], [
+      { name: 'Dario', lines: ['Matteo owes me four crowns. I want him back alive.'] },
+      { name: 'Vito', lines: ['I row, I climb, and I throw a good stone. Will that do?'] }
+    ]),
+    fenwick: green('fenwick', 'Fenwick', 'The Net Loft', { look: 'cairn' }, '#74875c', { seed: 61253, ground: '#767e60', puddles: 2 }, [
+      { name: 'Eirik the Farmer', tag: 'Farmer', lines: ['Thin soil and good barley. We sell grain cheap, for here it is all we have.'] },
+      { name: 'Ragna the Spinner', tag: 'Spinner', gender: 'female', lines: ['This is {lord}’s land. When the horn sounds from the cliffs, we go.'] },
+      { name: 'Inga the Fowler', tag: 'Fowler', gender: 'female', lines: ['Follow the road. The moor looks short and it is not.'] },
+      { name: 'Old Halvard', tag: 'Elder', lines: ['Saltreach has the salt and we have the cliffs. We fight about both.'] }
+    ], [
+      { name: 'Sten', lines: ['Ingrid carried my nets for years and never lost one. My turn.'] },
+      { name: 'Eskil', lines: ['I am cold standing here. I would sooner be cold and useful.'] }
+    ]),
+    marlow: green('marlow', 'Marlow', 'The Salt Store', { look: 'rock' }, '#8a9660', { seed: 61261, ground: '#878862', puddles: 2 }, [
+      { name: 'Tonio the Salter', tag: 'Salter', lines: ['Salt is cheap here. Carry it inland and they will thank you with silver.'] },
+      { name: 'Bianca the Baker', tag: 'Baker', gender: 'female', lines: ['{lord} rules here. The bread tax is new. The bread is smaller.'] },
+      { name: 'Rina the Potter', tag: 'Potter', gender: 'female', lines: ['The road is quick and the marsh is not. My jars taught me that.'] },
+      { name: 'Old Sandro', tag: 'Elder', lines: ['Ostrand comes down from the cliffs in a bad year. Watch the north.'] }
+    ], [
+      { name: 'Enzo', lines: ['I rake salt from dawn to dusk. Robbers will be a holiday.'] },
+      { name: 'Tullio', lines: ['Carlo taught me to drive a cart. I am not leaving him out there.'] }
+    ])
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

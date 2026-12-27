@@ -1149,13 +1149,14 @@
     return null;
   }
 
-  /** Enlist one volunteer here, if there is one, room and the fee. Not from the place's own men. */
-  function enlist(c = camp()) {
+  /** Enlist one volunteer here, if there is one, room and the fee. Not from the place's own men. `who`: { name }, one met on the green (P17-05). */
+  function enlist(c = camp(), who = null) {
     const sid = c.world?.location;
     const v = sid ? volunteers(c, sid) : null;
     if (!v || v.left < 1 || CL.party.headcount(c) >= CL.party.partyCap(c) || c.gold < v.fee) return false;
     if (v.fee) CL.accounts.spend(c, v.fee, `hiring a ${CL.content.troop(v.troop).name}`);
     const s = CL.save.addSoldier(c, v.troop);
+    if (who?.name) s.name = who.name;
     CL.events.emit(c, 'SoldierRecruited', { soldierId: s.id, troop: v.troop, settlement: sid, via: 'volunteer' });
     CL.diag.log('info', 'Volunteer enlisted', { quest: v.quest, troop: v.troop, fee: v.fee });
     emit('recruit', { troop: v.troop, settlement: sid }, c);

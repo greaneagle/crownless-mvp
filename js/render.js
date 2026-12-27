@@ -95,7 +95,7 @@
 
   // ---- Walkable towns (P10-03: every capital and free city) ----
 
-  const TALK_VERB = { trade: 'Trade', recruit: 'Hire troops', tavern: 'Inn', talk: 'Talk', leave: 'Leave town' };
+  const TALK_VERB = { trade: 'Trade', recruit: 'Hire troops', tavern: 'Inn', talk: 'Talk', leave: 'Leave town', volunteer: 'Enlist' };
 
   /**
    * A town's streets (P10-G3), drawn by the art kit (js/art/town.js): its buildings, people and light.
@@ -106,12 +106,9 @@
     ctx.imageSmoothingEnabled = true;
     CL.gfx.town.draw(ctx, g.town, { font, verbs: TALK_VERB, k: backing, canBlock: CL.character?.heroCombat?.(CL.campaign, CL.campaign?.equipment)?.canBlock ?? true });
     ctx.imageSmoothingEnabled = false;
-    // P13-01: the story guide's person in the streets: a gold ring at their feet.
-    const point = CL.story.guide(CL.campaign)?.point;
-    const role = point?.[0] === '@' ? point.slice(1) : null;
-    const npc = role && CL.story.person(role, CL.campaign)?.npc; // a town's own person (the recipient: its elder)
-    const n = role && g.town.npcs.find((x) => (npc && x.id === npc) || (x.dialogue && CL.content.table('dialogue')[x.dialogue]?.cast === role));
-    if (n) guideRing(n.x, n.y + 2, 18);
+    // P13-01: the story guide's person in the streets: a gold ring at their feet (P17-05: or at the gate, the way to its place).
+    const at = CL.town.pointAt(CL.story.guide(CL.campaign)?.point);
+    if (at) guideRing(at.x, at.y + 2, at.npc ? 18 : 26);
     updateMapHud();
   }
 

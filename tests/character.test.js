@@ -111,7 +111,7 @@ test('starting a new game builds a fresh campaign from the kit and enters the vi
   assert.equal(CL.save.existed, true);
   assert.equal(CL.game.newGame, false);
   assert.equal(JSON.parse(storage.data.crownless_save).character.origin, 'peddler');
-  assert.ok(uiCalls.some((x) => x[0] === 'changeMode' && x[1] === 'settlement'), 'starts at the village menu (F-3)');
+  assert.ok(uiCalls.some((x) => x[0] === 'changeMode' && x[1] === 'town'), 'starts on the village green (P17-05)');
   assert.equal(CL.campaign.world.location, 'oakford');
   assert.equal(CL.story.state(c).quests.q0?.stage, 'q0_ask');
 });
