@@ -1,6 +1,6 @@
 // P17-05: a village to begin in, by real input: you stand on the green, walk to people by a tap or the
 // keys, the gate holds you with the giver's words and the ways out, and the menu is a tap away.
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, expectLayoutSound } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, expectLayoutSound, say } = require('./helpers');
 
 const REALMS = ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'saltreach'];
 async function begin(page, realm = 'valedorn', options = {}) {
@@ -23,15 +23,27 @@ const personAt = (page, id) => game(page, (CL, id) => {
   const n = CL.game.town.npcs.find((x) => x.id === id || x.dialogue === id);
   return n && [n.x, n.y - 16];
 }, id);
+/** P17-06: the giver walks up and speaks; put off, the green is yours. */
+async function putOff(page) {
+  await waitMode(page, 'talk');
+  await say(page, 'Goodbye');
+  await waitMode(page, 'town');
+  await expect(page.locator('#tipCard')).toBeVisible();
+  await press(page, '#tipOk');
+}
 async function talkTo(page, id) {
   expect(await tapScene(page, ...(await personAt(page, id))), `${id} can be tapped`).toBe(true);
   await waitMode(page, 'talk');
 }
 
-test('P17-05: the opening on the green: the card, the gate that holds you, the ask, two volunteers, and out', async ({ page }) => {
+test('P17-05: the opening on the green: the giver comes to you, the gate that holds you, the ask, the witness, two volunteers, and out', async ({ page }) => {
   await begin(page);
   await expect(page.locator('#townMenuBtn')).toHaveText('Village menu');
-  await expect(page.locator('#tipText')).toContainText('Goodwife Edda is asking for help. Talk to her.');
+  await waitMode(page, 'talk'); // P17-06: Edda comes over by herself
+  await expect(page.locator('#overlayTitle')).toHaveText('Goodwife Edda');
+  await say(page, 'Goodbye');
+  await waitMode(page, 'town');
+  await expect(page.locator('#tipText')).toContainText('Edda needs help. Talk to her.');
   await expect(page.locator('#tipText')).toContainText(page.crownlessTouch ? 'Tap a person' : 'W A S D');
   // The gate: the giver's words first, then the ways out; Stay keeps everything.
   await press(page, '#tipOk');
@@ -48,10 +60,14 @@ test('P17-05: the opening on the green: the card, the gate that holds you, the a
   await press(page, '#tipOk');
   // The ask.
   await talkTo(page, 'opening_giver');
-  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll bring Hob back.' }));
-  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll see to it.' }));
+  for (const words of ['What happened', 'What can I do?', /^I’ll bring .+ back/]) await say(page, words);
   await waitMode(page, 'town');
-  await expect(page.locator('#tipText')).toHaveText('Enlist men until there are three. Edda’s purse pays their fee.');
+  await expect(page.locator('#tipText')).toHaveText('Tam saw the robbers. Talk to him by the empty cart.');
+  await press(page, '#tipOk');
+  await talkTo(page, 'opening_witness');
+  await say(page, 'Show me the way');
+  await waitMode(page, 'town');
+  await expect(page.locator('#tipText')).toHaveText('Enlist until you are three. Edda pays their fee; you pay their weekly wage.');
   for (const name of ['Rafe', 'Osbert']) {
     if (await page.locator('#tipCard').isVisible()) await press(page, '#tipOk');
     await talkTo(page, await game(page, (CL, name) => CL.game.town.npcs.find((n) => n.name === name).id, name));
@@ -59,7 +75,7 @@ test('P17-05: the opening on the green: the card, the gate that holds you, the a
     await waitMode(page, 'town');
   }
   expect(await game(page, (CL) => CL.campaign.roster.map((s) => s.name))).toEqual(['Tam the cowherd', 'Rafe', 'Osbert']);
-  await expect(page.locator('#hudStepsBtn')).toContainText('First steps 3 of 4');
+  await expect(page.locator('#hudStepsBtn')).toContainText('First steps 4 of 7');
   await tapScene(page, ...gate);
   await waitMode(page, 'map');
 });
@@ -74,8 +90,7 @@ test('P17-05: every person on all six greens can be tapped where the game begins
       CL.character.begin({ name: 'Ada', gender: 'woman', origin: 'traveller', realm, guide: 'full' });
     }, realm);
     await waitMode(page, 'town');
-    await expect(page.locator('#tipText')).toContainText('is asking for help');
-    await press(page, '#tipOk');
+    await putOff(page);
     await expect(page.locator('#tipCard')).toBeHidden();
     await expectLayoutSound(page, ['#townMenuBtn', '#partyBtn', '#journalBtn', '#settingsBtn', '#attackBtn'], { info: ['#topLeft'] });
     const people = await game(page, (CL) => {
@@ -92,7 +107,7 @@ test('P17-05: every person on all six greens can be tapped where the game begins
 
 test('P17-05: walking by keys or the stick, the menu a tap away, and back to the green', async ({ page }) => {
   await begin(page);
-  await press(page, '#tipOk');
+  await putOff(page);
   const at = () => game(page, (CL) => CL.game.town.hero.x);
   const x0 = await at();
   if (page.crownlessTouch) await tapScene(page, x0 - 90, 296);

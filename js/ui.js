@@ -81,7 +81,9 @@
     if (mode === 'talk') {
       const t = g.talk;
       // P10-08 (reference 05): the speaker's own name, and what they are beneath it.
-      return { title: t.npc.name, sub: t.npc.tag || null, text: t.conv && t.line.includes('“') ? t.line : `“${t.line}”`, button: null }; // P13-12: a line that is part telling marks its own speech
+      const cast = t.npc.dialogue && CL.content.table('dialogue')[t.npc.dialogue]?.cast;
+      const own = cast && CL.story.person(cast)?.short === t.npc.tag; // P17-06: on the green the opening's people wear their names: not said twice
+      return { title: t.npc.name, sub: (!own && t.npc.tag) || null, text: t.conv && t.line.includes('“') ? t.line : `“${t.line}”`, button: null }; // P13-12: a line that is part telling marks its own speech
     }
     if (mode === 'journal') {
       return { title: 'JOURNAL', text: '', button: 'Back' };
@@ -288,6 +290,7 @@
     $('#ordersPanel').classList.add('hidden');
     $('#prepPanel').classList.toggle('hidden', mode !== 'prepare');
     if (mode === 'prepare') renderPrep();
+    if (mode !== 'talk') g.resultNext = false; // P17-06
     if (mode === 'map' || mode === 'town' || mode === 'prepare' || mode === 'battle') {
       $('#overlay').classList.add('hidden');
       g.messageUntil = 0; // drop leftover battle/menu messages
@@ -313,6 +316,7 @@
     $('#savesScreen').classList.toggle('hidden', mode !== 'saves');
     $('#talkOptions').classList.toggle('hidden', mode !== 'talk');
     $('#talkPortrait')?.classList.toggle('hidden', mode !== 'talk');
+    if (mode !== 'talk') $('#talkMoment')?.remove();
     $('#talkHero')?.classList.toggle('hidden', mode !== 'talk');
     $('#ransomOptions').classList.toggle('hidden', !['ransom', 'grant', 'conquest', 'siegeAlarm'].includes(mode)); // the decisions that interrupt the map
     $('#titleExtras').classList.toggle('hidden', mode !== 'title');
@@ -612,6 +616,12 @@
     const U = CL.upkeep;
     const n = CL.game.talk.npc;
     const opts = [];
+    /** Back to the place; what the story just said is said again there (a new screen clears the line). */
+    const leaveTalk = (since) => {
+      const said = CL.game.messageUntil !== since ? CL.game.message : '';
+      CL.town.backToPlace();
+      if (said && CL.game.mode !== 'result') message(said);
+    };
     const opt = (label, onClick, disabled = false, note = '', troop = null) => {
       const b = Object.assign(document.createElement('button'), { type: 'button', disabled });
       if (troop) b.append(troopImg(troop, null, 'troopFig btn')); // P10-G5
@@ -628,16 +638,17 @@
     const conv = CL.game.talk.conv;
     for (const o of conv?.options || []) {
       opt(o.text, () => {
+        const since = CL.game.messageUntil;
         const next = CL.story.choose(conv, o.index);
         CL.save.write();
         if (next) {
           CL.game.talk = { ...CL.game.talk, conv: next, line: next.text };
           changeMode('talk');
-        } else if (CL.game.mode !== 'ending') CL.town.backToPlace(); // an ending panel stays up
-      });
+        } else if (CL.game.mode !== 'ending') leaveTalk(since); // an ending panel stays up
+      }, false, o.note);
     }
     // P17-04: the giver too can be told you will not play the rescue, or not be taught.
-    if (conv?.dialogue === 'opening_giver' && CL.story.openingOn(c)) opt(CL.story.firstSteps(c) ? 'Leave the guide or skip the opening' : 'Skip the opening', () => openOpening());
+    if (conv?.dialogue === 'opening_giver' && CL.story.openingOn(c)) opt('I have my own road.', () => openOpening(), false, CL.story.firstSteps(c) ? 'Leave the guide, or skip the opening' : 'Skip the opening');
     const replyCount = opts.length;
     const services = !conv || conv.services;
     if (!services) {
@@ -681,11 +692,15 @@
       const v = CL.story.volunteers(c, c.world.location);
       if (v?.left) {
         const t = CL.content.troop(v.troop);
+        const payer = CL.story.person('giver', c)?.short;
+        const arm = CL.content.table('weapon_families')[t.weapon]?.name || CL.content.table('items')[t.weapon]?.name; // P17-06: his weapon
         opt(`Enlist ${n.name}`, () => {
+          const since = CL.game.messageUntil;
           if (!CL.story.enlist(c, n)) return;
           CL.save.write();
-          CL.town.backToPlace();
-        }, P.headcount(c) >= P.partyCap(c) || c.gold < v.fee, `${t.name} · ${v.fee ? `${v.fee} crowns` : 'paid for you'} · wage ${t.wage}/week`, v.troop);
+          if (CL.game.messageUntil === since) message(v.fee ? `${n.name} joins you.` : `${n.name} joins you. ${payer} pays the fee. Your company: ${c.roster.length}.`);
+          leaveTalk(since);
+        }, P.headcount(c) >= P.partyCap(c) || c.gold < v.fee, `${t.name}${arm ? ` with ${/^[aeiou]/i.test(arm) ? 'an' : 'a'} ${arm.toLowerCase()}` : ''} · ${v.fee ? `${v.fee} crowns` : `${payer} pays the fee`} · you pay ${t.wage} crowns a week`, v.troop);
       }
     } else if (n.action === 'trade') {
       opt('See my wares', () => changeMode('trade'), false, `${c.gold} crowns · cargo ${CL.trade.cargoWeight(c)}/${CL.trade.capacity(c)}`);
@@ -727,6 +742,36 @@
     opt('Goodbye', () => CL.town.backToPlace());
     $('#talkOptions').replaceChildren(...opts);
     talkPortrait(n);
+    talkMoment(conv);
+  }
+
+  /** P17-06: a story moment painted above its words (js/art/moment.js), while its conversation is open. */
+  let momentAt = 0;
+  function talkMoment(conv) {
+    let cv = $('#talkMoment');
+    const kind = conv?.moment;
+    if (!kind || !CL.gfx.moment) return void cv?.remove();
+    if (!cv) {
+      cv = el('canvas', { id: 'talkMoment', width: 1, height: 1 });
+      cv.setAttribute('role', 'img');
+    }
+    $('#overlayText').before(cv); // a new screen puts the words back at the top
+    cv.setAttribute('aria-label', CL.story.format(CL.gfx.moment.WORDS[kind], CL.campaign));
+    const began = performance.now();
+    const mine = ++momentAt;
+    const still = CL.settings.get('reducedEffects');
+    const { W: w, H: h } = CL.gfx.moment;
+    const k = Math.min(3, Math.max(1, Math.ceil(window.devicePixelRatio || 1))) * 1.5;
+    [cv.width, cv.height] = [Math.round(w * k), Math.round(h * k)];
+    const x = cv.getContext('2d');
+    const draw = () => {
+      if (mine !== momentAt || !cv.isConnected || CL.game.mode !== 'talk') return;
+      const t = still ? 9 : (performance.now() - began) / 1000;
+      x.setTransform(k, 0, 0, k, 0, 0);
+      CL.gfx.moment.draw(x, kind, t, CL.campaign);
+      if (!still) requestAnimationFrame(draw);
+    };
+    draw();
   }
 
   // ---- The hero's portrait (P14-07): painted by Settings → Art, the bust while its records load ----
@@ -5035,7 +5080,7 @@
       const card = el('div', 'newsCard');
       card.id = 'journalSteps';
       const list = el('ol', 'firstStepsList');
-      if (first) list.append(...stepRows(first));
+      if (first) list.append(...stepRows(first, null));
       card.append(el('h3', '', first ? first.title : 'The opening'), ...(first ? [list] : []), openingButton('journalStepsBtn', first ? 'Leave the guide or skip the opening' : 'Skip the opening')); // P17-04
       extra.push(card);
     }
@@ -5340,7 +5385,7 @@
   }
 
   /** What the card must keep clear of, and what it had better not cover: { hard, soft, target }. */
-  function tipObstacles() {
+  function tipObstacles(give = null) {
     const g = CL.game;
     const inCard = (e) => e.closest('#tipCard');
     const stage = boxOf($('#stage'));
@@ -5356,13 +5401,18 @@
     const soft = [...$('#stage').querySelectorAll(WORDS)].filter(visible).map(boxOf);
     const guide = tip?.t.story ? pointed(CL.story.guide(CL.campaign)?.point) : null;
     let target = guide?.rect || null;
+    if (tip?.t.spot && g.mode === 'map') {
+      const [x, y] = CL.mapView.toScreen(tip.t.spot.x, tip.t.spot.y); // P17-06: the place pointed out
+      target = fromCanvas(x - 30, y - 34, 60, 56);
+    }
     if (g.mode === 'map' && CL.campaign) {
+      const keep = give ? soft : hard;
       for (const m of CL.story.marks(CL.campaign)) {
         const [x, y] = CL.mapView.toScreen(m.x, m.y);
-        hard.push(fromCanvas(x - 22, y - 40, 44, 76)); // its pointer and ring, and its name below
+        keep.push(fromCanvas(x - 22, y - 40, 44, 76)); // its pointer and ring, and its name below
       }
       const [x, y] = CL.mapView.toScreen(CL.campaign.world.x, CL.campaign.world.y);
-      hard.push(fromCanvas(x - 45, y - 44, 90, 76)); // and its name, above or below
+      keep.push(fromCanvas(x - 45, y - 44, 90, 76)); // and its name, above or below
     } else if (g.mode === 'town' && g.town) hard.push(fromCanvas(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60));
     else if (g.mode === 'battle') {
       hard.push(...fighters(g));
@@ -5402,11 +5452,17 @@
     return best;
   }
 
-  /** Put the card where it hides nothing that matters, in the widest shape that fits. */
-  function placeTip() {
+  /**
+   * Put the card where it hides nothing that matters, in the widest shape that fits. P17-06: the ride waits
+   * on the card of a place pointed out, so that one is always shown: `give` is what it may cover when nothing
+   * is clear, 'marks' (the goal and the company: the place pointed out comes first), then 'all'.
+   */
+  function placeTip(give = null) {
+    if (typeof give !== 'string') give = null; // called by a frame
     const card = $('#tipCard');
     if (!tip || card.classList.contains('hidden')) return;
-    const o = tipObstacles();
+    const o = tipObstacles(give);
+    if (give === 'all') o.hard = o.target ? [o.target] : [];
     const battle = CL.game.mode === 'battle';
     let best = null;
     for (const line of battle ? [true] : [false, true]) {
@@ -5421,6 +5477,7 @@
       }
       if (best) break;
     }
+    if (!best && tip.t.look && give !== 'all') return placeTip(give ? 'all' : 'marks');
     card.style.visibility = best ? '' : 'hidden';
     if (!best) return;
     card.classList.toggle('tipLine', best.line);
@@ -5462,7 +5519,30 @@
    * opening's own window (the steps, Leave the guide, Skip the opening); with the guide left, it offers the skip.
    */
   let stepsDrawn = '';
-  const stepRows = (s) => s.steps.map((x) => el('li', { className: x.state, textContent: `${x.state === 'done' ? '✓ ' : x.state === 'now' ? '▸ ' : ''}${x.text}` }));
+  // P17-06: a step still to do can be tapped: it says where, and points there.
+  const stepRows = (s, before) => s.steps.map((x) => {
+    const text = `${x.state === 'done' ? '✓ ' : x.state === 'now' ? '▸ ' : ''}${x.text}`;
+    if (x.state === 'done' || !x.where) return el('li', { className: x.state, textContent: text });
+    const b = el('button', { type: 'button', className: 'stepWhere', textContent: text, onclick: () => showWhere(x, before) });
+    b.dataset.step = x.id;
+    b.setAttribute('aria-description', 'Shows where');
+    return el('li', { className: x.state }, b);
+  });
+
+  const LOOK_FOR = 6000; // ms a step's place stays ringed after it was asked for
+  let sought = null; // { point, until }
+  /** The place of a step the player asked about, while its ring shows (js/render.js, the streets). */
+  const lookedFor = () => (sought && performance.now() < sought.until ? sought.point : null);
+  /** Where a step is: back to the place or the map, its words said, and its person or place shown. */
+  function showWhere(step, before) {
+    before?.();
+    if (CL.game.mode === 'journal') closeJournal();
+    sought = step.point ? { point: step.point, until: performance.now() + LOOK_FOR } : null;
+    const spot = CL.game.mode === 'map' && step.point?.[0] === '@' ? CL.story.spotOf(step.point, CL.campaign) : null;
+    if (spot) CL.mapView.lookAt(spot);
+    message(step.where);
+    if (step.state === 'now') CL.story.remind(CL.campaign);
+  }
   function openingButton(id, text) {
     const b = el('button', { type: 'button', className: 'openingLine', id, textContent: text });
     b.onclick = (e) => {
@@ -5501,7 +5581,7 @@
     dialog.append(
       el('h2', { id: 'openingTitle', textContent: s ? s.title : 'The opening' }),
       ...(why ? [el('p', { id: 'openingWhy', textContent: why })] : []),
-      ...(s && !why ? [el('ol', { className: 'firstStepsList' }, ...stepRows(s))] : []),
+      ...(s && !why ? [el('ol', { className: 'firstStepsList' }, ...stepRows(s, () => dialog.close()))] : []),
       ...(s ? [p('Leave the guide: the rescue goes on, without cards and lessons.')] : []),
       p(`Skip the opening: the rescue is behind you. ${words}${edge ? ` ${o.gain}` : ''}`),
       el('div', { className: 'row' },
@@ -5545,11 +5625,12 @@
     // and the whole guide can be skipped.
     $('#tipTitle').textContent = t.guide ? `${t.title} · guide` : t.title;
     $('#tipSkip').classList.toggle('hidden', !t.guide);
-    $('#tipOk').textContent = t.story || t.step ? 'Not now' : 'Got it'; // P17-02: a step waits until it is done, or passed
+    $('#tipOk').textContent = t.ok || (t.story || t.step ? 'Not now' : 'Got it'); // P17-02: a step waits until it is done, or passed
     $('#tipMore').classList.toggle('hidden', !t.help || CL.game.mode === 'battle'); // P13-01: a story guide's card has no help topic
     $('#tipText').textContent = t.late ? `${t.text} ${t.help2}` : t.text;
     $('#tipMore').dataset.topic = t.help;
     $('#tipCard').classList.remove('hidden');
+    $('#stage').classList.toggle('lookingOn', Boolean(t.look)); // P17-06: the view is led: no zoom buttons
     tip = { t };
     placeTip();
     requestAnimationFrame(placeTip); // again once the new screen has settled
@@ -5559,6 +5640,7 @@
   /** The card goes; `passed`: the player closed it (else the screen moved on, and a guide's step still waits). */
   function hideTip(passed = false) {
     $('#tipCard').classList.add('hidden');
+    $('#stage').classList.remove('lookingOn');
     tip = null;
     if (passed === true) CL.tips?.dismiss();
     else CL.tips?.putAway();
@@ -5671,6 +5753,7 @@
     onScreen,
     canPoint,
     renderSteps,
+    lookedFor,
     openOpening,
     creatorGo,
     setCreator,

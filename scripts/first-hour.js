@@ -505,6 +505,20 @@ class Player {
     await this.until(['talk', 'map'], 20_000);
   }
 
+  /** On to the robbers; what the witness points out on the way is read and gone on from (P17-06). */
+  async ride() {
+    for (let t = 0, seen = 0; t < 240_000; t += 200) {
+      if ((await this.mode()) === 'encounter') return;
+      const look = await this.page.evaluate(() => window.Crownless.tips.looking()?.i ?? null);
+      if (look != null) {
+        await this.wait(1500); // the view turns
+        await this.see(`the road: place ${++seen}`);
+        await this.press('#tipOk', 'Go on');
+      } else await this.wait(200);
+    }
+    throw new Error('the robbers were never reached');
+  }
+
   async tapGoal() {
     let away = false;
     for (const step of [null, '#centreBtn', '#zoomInBtn', '#zoomInBtn', '#zoomInBtn']) {
@@ -657,13 +671,18 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     await p.wait(1200);
     await p.see('village');
 
-    // The ask, on the village's green (P17-05): walk to the one who asks, then to each volunteer, then out.
-    await p.tapSpot();
-    await p.until('talk');
+    // The ask, on the village's green: the giver comes over (P17-06); then the witness by the cart, each volunteer, and out.
+    await p.until('talk', 20_000);
     for (let i = 0; i < 8 && (await p.mode()) === 'talk'; i++) {
       await p.see(`the ask ${i + 1}`);
       await p.press('#talkOptions button', 'an answer');
     }
+    await p.until('town');
+    await p.wait(1200);
+    await p.see('meet the witness');
+    await p.tapSpot();
+    await p.see('the witness');
+    await p.press('#talkOptions button', 'an answer');
     await p.until('town');
     await p.wait(1200);
     await p.see('gather');
@@ -691,7 +710,7 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
       await p.see('map, first card closed');
     }
     await p.tapGoal();
-    await p.until('encounter', 240_000);
+    await p.ride();
     await p.wait(1200);
     await p.see('encounter');
     await p.press('#encounterOptions button', 'Attack');
@@ -716,6 +735,7 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
       row.fight ??= fightRow(f);
       won = f.win;
       await p.until(['result', 'map', 'talk']);
+      if (won) break; // P17-06: the driver speaks first
       if (!row.fightTries) {
         await p.wait(1200);
         await p.see('after the fight');
@@ -724,8 +744,15 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
       if (!won) await p.until('map');
     }
     await p.until('talk');
-    await p.see('the driver');
-    for (let i = 0; i < 6 && (await p.mode()) === 'talk'; i++) await p.press('#talkOptions button', 'an answer');
+    for (let i = 0; i < 6 && (await p.mode()) === 'talk'; i++) {
+      await p.wait(1200);
+      await p.see(`the driver ${i + 1}`);
+      await p.press('#talkOptions button', 'an answer');
+    }
+    await p.until('result');
+    await p.wait(1200);
+    await p.see('after the fight');
+    await p.press('#primaryBtn', 'Continue');
     await p.until('map');
     row.reached = 'letter';
     await p.wait(1200);
@@ -798,12 +825,14 @@ function fightRow(f) {
 
 /** One first fight by a player who walks in, strikes slowly (every 1.5 s), never blocks and gives no order. */
 function weakFight(seed) {
+  const { takeTask, meetWitness } = require('./play-opening');
   const { newCampaign } = require('./simulate-campaign');
   const [realm, origin] = [REALMS[seed % REALMS.length], ALL_ORIGINS[seed % ALL_ORIGINS.length]];
   const { CL } = newCampaign(seed, origin, { realm, plain: false });
   const c = CL.campaign;
   const S = CL.story;
-  S.choose(S.talk('opening_giver', c), 0);
+  takeTask(CL, c);
+  meetWitness(CL, c);
   while (S.enlist(c));
   const at = c.story.cast.hideout;
   CL.world.leaveSettlement();

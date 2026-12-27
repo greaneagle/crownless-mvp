@@ -305,7 +305,8 @@
       }
       if (e.code === 'Space' && !e.repeat) {
         if (g.mode === 'map') {
-          if (g.travel) CL.world.stop();
+          if (CL.tips.looking()) CL.ui.hideTip(true); // P17-06
+          else if (g.travel) CL.world.stop();
           else if (!g.waitPlan) CL.ui.openWait(); // P10-01
         }
         else CL.combat.queueAttack();

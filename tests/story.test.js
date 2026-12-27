@@ -636,6 +636,8 @@ const opt = (_CL, conv, re) => {
   return o;
 };
 
+const { takeTask, meetWitness, hearDriver } = require('../scripts/play-opening');
+
 test('P13-04: the rescue walks through every realm’s cast: the giver, three gathered, the hideout, the driver, the letter to the recipient', () => {
   const realms = Array.from(loadGame().CL.story.startRealms());
   assert.equal(realms.length, 6);
@@ -655,12 +657,17 @@ test('P13-04: the rescue walks through every realm’s cast: the giver, three ga
     let v = S.talk('opening_giver', c);
     assert.equal(v.node, 'ask');
     assert.equal(v.speaker, op.giver.name);
-    for (const who of [op.driver.name, op.witness.name, op.hideout]) assert.ok(v.text.includes(who), `${at}: the giver names ${who}`);
-    words.push(v.text);
-    const go = opt(CL, v, /bring .+ back/);
-    v = S.choose(v, go.index);
-    words.push(v.text);
-    // 2. The witness joins, named; the purse pays two more; the hold lifts at three.
+    const told = takeTask(CL, c);
+    for (const who of [op.driver.short, op.witness.short, op.hideout]) assert.ok(told.join(' ').includes(who), `${at}: the giver names ${who}`);
+    words.push(...told);
+    // 2. The witness, met by the cart, joins, named; the purse pays two more; the hold lifts at three.
+    assert.equal(stage(), 'q0_witness');
+    assert.equal(c.roster.length, 0);
+    assert.ok(S.holdAt(c, k.start), `${at}: held until the witness is met`);
+    v = S.talk('opening_witness', c);
+    assert.equal(v.speaker, op.witness.name);
+    const go = opt(CL, v, /Show me the way/);
+    words.push(...meetWitness(CL, c));
     assert.equal(c.roster.length, 1);
     assert.equal(c.roster[0].name, op.witness.name, `${at}: the witness rides with you`);
     assert.equal(stage(), 'q0_gather');
@@ -704,13 +711,12 @@ test('P13-04: the rescue walks through every realm’s cast: the giver, three ga
     CL.campaign = CL.save.load();
     const c2 = CL.campaign;
     assert.equal(S.scene(c2), 'opening_driver', `${at}: the scene survives a reload`);
-    v = S.talk('opening_driver', c2);
-    assert.equal(v.speaker, op.driver.name);
+    assert.equal(S.talk('opening_driver', c2).speaker, op.driver.name);
     const recipient = S.person('recipient', c2).name;
     const home = CL.content.get('settlements', k.home).name;
-    assert.ok(v.text.includes(`${recipient} in ${home}`), `${at}: the letter is for ${recipient} in ${home}`);
-    words.push(v.text);
-    assert.equal(S.choose(v, opt(CL, v, /take it/).index), null);
+    const heard = hearDriver(CL, c2);
+    assert.ok(heard.at(-1).includes(`${recipient} in ${home}`), `${at}: the letter is for ${recipient} in ${home}`);
+    words.push(...heard);
     // The rescue ends, every restriction lifts, the delivery begins: one letter, marked home, no deadline.
     assert.equal(S.questStatus(c2, 'q0'), 'done');
     assert.equal(S.questStatus(c2, 'q1'), 'active');
@@ -746,9 +752,9 @@ test('P13-04: the plain start skips the rescue (bots, scripts); a lost first fig
   assert.equal(c.inventory.sealed_letter, 1);
   // The content checks name a bad scene, skip and recruit name.
   const C = loadContent();
-  C.quests.q0.stages[3].scene = 'nobody';
+  C.quests.q0.stages.at(-1).scene = 'nobody';
   C.quests.q0.skip = [{ give: 'nothing' }];
-  C.dialogue.opening_giver.nodes.ask.options[0].do[0].name = 'witness';
+  C.dialogue.opening_giver.nodes.task.options[0].do = [{ recruit: '@crown', name: 'witness' }];
   const errors = [];
   CL.story.validate(C, (e) => errors.push(e));
   const errs = errors.join('\n');

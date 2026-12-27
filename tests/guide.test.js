@@ -179,14 +179,15 @@ test('P17-02: the first steps follow the opening’s stages, in every kingdom, a
     const { CL } = newCampaign(35, 'traveller', { realm, plain: false });
     const c = CL.campaign;
     const seen = [];
-    for (const st of ['q0_ask', 'q0_gather', 'q0_mill', 'q0_free']) {
+    for (const st of ['q0_ask', 'q0_witness', 'q0_gather', 'q0_mill', 'q0_free']) {
       if (st !== 'q0_ask') CL.story.setStage(c, 'q0', st);
       const s = CL.story.firstSteps(c);
       assert.equal(s.steps.filter((x) => x.state === 'now').length, 1);
-      assert.equal(s.steps.filter((x) => x.state === 'done').length, seen.length, `${realm} ${st}: ticked`);
+      assert.equal(s.steps.filter((x) => x.state === 'done').length, s.n - 1, `${realm} ${st}: ticked`);
+      assert.equal(s.steps.length, 7);
       seen.push(s.steps[s.n - 1].text);
     }
-    assert.equal(new Set(seen).size, 4);
+    assert.equal(new Set(seen).size, 5);
     assert.ok(seen.every((x) => x && !/[{}]|undefined|null/.test(x)), `${realm}: ${seen.join(' | ')}`);
     CL.story.finish(c, 'q0', 'done');
     assert.equal(CL.story.firstSteps(c), null);
@@ -202,7 +203,7 @@ test('P17-02: the first steps follow the opening’s stages, in every kingdom, a
   saved.story.guide.done.push('moon', 7);
   s.startRealm = c.startRealm;
   CL.story.sanitize(s, saved);
-  assert.deepEqual(JSON.parse(JSON.stringify(s.story.guide)), { level: 'full', done: ['attack'] });
+  assert.deepEqual(JSON.parse(JSON.stringify(s.story.guide)), { level: 'full', done: ['attack', 'ask'] }, 'the steps passed are kept; anything unknown is not');
   assert.equal(s.story.quests.q0.cue, undefined, 'a card not yet passed comes back after a reload');
   CL.story.sanitize(s, { ...saved, story: { ...saved.story, guide: 'junk' } });
   assert.deepEqual(JSON.parse(JSON.stringify(s.story.guide)), { level: 'full', done: [] });

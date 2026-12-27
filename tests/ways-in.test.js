@@ -3,10 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { newCampaign } = require('../scripts/simulate-campaign');
+const { takeTask, meetWitness } = require('../scripts/play-opening');
 
 const REALMS = ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'saltreach'];
 const ORIGINS = ['traveller', 'noble', 'farmhand', 'scout', 'peddler'];
-const pick = (CL, v, re) => CL.story.choose(v, v.options.find((o) => re.test(o.text)).index);
 
 /** What the story and the company look like, leaving out what the road itself brings (days, food, battle XP). */
 function end(CL) {
@@ -24,9 +24,10 @@ function end(CL) {
 /** Play up to a point of the opening. */
 const POINTS = {
   ask() {},
+  task: (CL, c) => takeTask(CL, c),
   gather(CL, c) {
-    const v = CL.story.talk('opening_giver', c);
-    pick(CL, v, /bring .+ back/);
+    POINTS.task(CL, c);
+    meetWitness(CL, c);
   },
   one(CL, c) {
     POINTS.gather(CL, c);

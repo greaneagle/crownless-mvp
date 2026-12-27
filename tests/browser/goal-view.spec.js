@@ -20,6 +20,7 @@ const start = (page, realm, letter = false) => game(page, async (CL, [realm, let
     CL.ui.changeMode('map');
   } else {
     CL.story.setStage(CL.campaign, 'q0', 'q0_mill');
+    CL.story.lessonDone(CL.campaign, 'look'); // P17-06: the witness's three places are opening-play.spec.js's
     CL.world.leaveSettlement();
   }
   await new Promise((done) => setTimeout(done, 400));

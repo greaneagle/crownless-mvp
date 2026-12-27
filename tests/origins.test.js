@@ -8,11 +8,7 @@ const { loadGame, loadContent } = require('./helpers/load');
 const { newCampaign } = require('../scripts/simulate-campaign');
 const { endState } = require('./helpers/origins');
 
-const opt = (conv, re) => {
-  const o = conv.options.find((x) => re.test(x.text));
-  assert.ok(o, `no option ${re} in ${conv.options.map((x) => x.text).join(' | ')}`);
-  return o;
-};
+const { takeTask, meetWitness, hearDriver } = require('../scripts/play-opening');
 
 const ORIGINS = ['traveller', 'noble', 'farmhand', 'scout', 'peddler'];
 
@@ -30,9 +26,8 @@ function inBand(CL, c, who) {
 function rescue(CL, c) {
   const S = CL.story;
   const k = c.story.cast;
-  let v = S.talk('opening_giver', c);
-  const said = v.text;
-  S.choose(v, opt(v, /bring .+ back/).index);
+  const said = takeTask(CL, c).join(' ');
+  meetWitness(CL, c);
   while (S.enlist(c));
   assert.equal(S.state(c).quests.q0.stage, 'q0_mill', 'three gathered');
   const p = c.parties.find((x) => x.questTag === 'q0_robbers');
@@ -43,8 +38,7 @@ function rescue(CL, c) {
   CL.debugTools.endBattleNow(true);
   CL.world.returnToMap();
   assert.equal(S.scene(c), 'opening_driver');
-  v = S.talk('opening_driver', c);
-  S.choose(v, opt(v, /take it/).index);
+  hearDriver(CL, c);
   return said;
 }
 

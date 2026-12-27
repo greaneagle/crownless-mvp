@@ -424,6 +424,7 @@
 
   function click(px, py) {
     if (CL.game.mode !== 'map' || CL.game.waitPlan) return;
+    if (CL.tips?.looking?.()) return CL.ui.hideTip(true); // P17-06: a tap goes on
     travelTo(targetAt(px, py));
   }
 

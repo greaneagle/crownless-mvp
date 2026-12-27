@@ -670,6 +670,8 @@ declare global {
     medicineTaken?: number;
     /** P13-03: the opening's first fight lost: nothing taken, set back at the start. */
     safe?: boolean;
+    /** P17-06: the opening's first fight won: the piece of gear the driver hands over (data/quests.js `gift`). */
+    gift?: ContentId;
     xp: XpAward;
   }
 

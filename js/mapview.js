@@ -46,6 +46,7 @@
   let look = 0; // seconds until the goal is looked at again
   let lastMode = null;
   let lastTravel = null;
+  let shown = null; // P17-06: a place pointed out on the ride: { x, y, to: { cx, cy } }
   let test = null; // the Debug panel's map drawing test, while it runs
 
   const view = () => CL.world.VIEW;
@@ -411,6 +412,34 @@
     }
   }
 
+  /** P17-06: the company and a place asked about, both in view if they can be; else the place. */
+  function lookAt(spot) {
+    if (frame(spot, frameZooms(state.zoom))) return;
+    release();
+    Object.assign(state, { cx: spot.x, cy: spot.y });
+    clamp();
+  }
+
+  /** P17-06: turn the view to a place for a while, clear of the panels; null: back to where it was looking. */
+  function show(at) {
+    if (!at) {
+      if (shown) openOn();
+      shown = null;
+      return;
+    }
+    const to = place(() => [{ x: at.x, y: at.y, room: GOAL_BOX }], [state.zoom], ...freeMiddle());
+    shown = { x: at.x, y: at.y, to: to || { cx: at.x, cy: at.y } };
+    if (CL.settings?.get('reducedEffects')) Object.assign(state, { cx: shown.to.cx, cy: shown.to.cy });
+  }
+  /** The view eases to the place shown. */
+  function turn(dt) {
+    const k = 1 - Math.exp(-FOLLOW_RATE * Math.max(0, dt));
+    const [ox, oy] = toWorld(state.cx, state.cy);
+    const [tx, ty] = toWorld(shown.to.cx, shown.to.cy);
+    [state.cx, state.cy] = fromWorld(ox + (tx - ox) * k, oy + (ty - oy) * k);
+    clamp();
+  }
+
   /** P16-06: what the map will show when it opens (`update` below), without moving the camera: { zoom, rect }. */
   function openingView() {
     const was = { ...state };
@@ -436,6 +465,7 @@
     const g = CL.game;
     if (g.mode !== lastMode) {
       if (g.mode === 'map' && lastMode !== 'map') {
+        shown = null;
         CL.ui?.readyMapHud?.(); // P17-05: the panels as they will stand, or the first frame is framed clear of the last screen's
         openOn();
         known.goal = goalKey(goal());
@@ -447,6 +477,7 @@
     if (g.travel && g.travel !== lastTravel) centre(false); // a new journey: follow again
     lastTravel = g.travel;
     if (test) return runTest(dt);
+    if (shown) return turn(dt);
     keyPan(dt);
     watchGoal(dt);
     follow(party(), dt);
@@ -456,6 +487,7 @@
   function reset() {
     lastMode = null;
     lastTravel = null;
+    shown = null;
     known = { campaign: null, goal: null };
     Object.assign(state, { cx: 50, cy: 50, following: true, framed: null });
     restore();
@@ -545,6 +577,9 @@
     remember,
     update,
     reset,
+    lookAt,
+    show,
+    shown: () => shown,
     startTest,
     testFrame,
     testing,

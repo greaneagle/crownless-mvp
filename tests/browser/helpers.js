@@ -208,6 +208,14 @@ async function settlementOnPage(page, id) {
  * Start a new game through the title and creation screens, ending in the first settlement's menu.
  * P10-05: the bare start (Stonebridge, the common quest) unless `opening` plays the origin's quest.
  */
+/** P17-06: on the green as the opening begins: the giver comes over and speaks; put off, then the village's menu. */
+async function villageMenu(page) {
+  await waitMode(page, 'talk');
+  await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
+  await waitMode(page, 'town');
+  await press(page, '#townMenuBtn');
+}
+
 async function newGame(page, { name = 'Tester', origin = null, opening = false } = {}) {
   await press(page, '#primaryBtn'); // New game
   await waitMode(page, 'create');
@@ -221,10 +229,42 @@ async function newGame(page, { name = 'Tester', origin = null, opening = false }
   await press(page, '#primaryBtn'); // Begin
   if (opening) {
     // P17-05: the opening begins on the village's green; its menu is a tap away.
-    await waitMode(page, 'town');
-    await press(page, '#townMenuBtn');
+    await villageMenu(page);
   }
   await waitMode(page, 'settlement');
+}
+
+/** P17-06: press the answer with these words in the conversation on screen. */
+const say = (page, hasText) => press(page, page.locator('#talkOptions button', { hasText }));
+
+/** P17-06: the opening's task from the village menu: the giver heard out, then the witness, who joins. */
+async function takeTask(page) {
+  const card = async () => {
+    if (await page.locator('#tipCard').isVisible()) await press(page, '#tipOk');
+  };
+  await press(page, page.locator('#peopleHere button[data-cast="giver"]'));
+  await waitMode(page, 'talk');
+  for (const words of ['What happened', 'What can I do?', /^I’ll bring .+ back/]) await say(page, words);
+  await waitMode(page, 'settlement');
+  await card();
+  await press(page, page.locator('#peopleHere button[data-cast="witness"]'));
+  await waitMode(page, 'talk');
+  await say(page, 'Show me the way');
+  await waitMode(page, 'settlement');
+}
+
+/** P17-06: the three places the witness points out on the first ride, each gone on from. */
+async function lookAround(page) {
+  for (let i = 1; i <= 3; i++) {
+    await expect(page.locator('#tipOk')).toHaveText(`Go on (${i} of 3)`, { timeout: 20_000 });
+    await press(page, '#tipOk');
+  }
+}
+
+/** P17-06: the driver, freed: up, the gift put on, the letter taken; then the fight's result. */
+async function hearDriver(page, home) {
+  for (const words of ['Up you get', 'Put it on.', `I’ll take it to ${home}.`]) await say(page, words);
+  await waitMode(page, 'result');
 }
 
 /** Leave the settlement menu for the map. */
@@ -382,6 +422,11 @@ async function fightByHand(page, tries = 160) {
 
 module.exports = {
   fightByHand,
+  say,
+  takeTask,
+  villageMenu,
+  lookAround,
+  hearDriver,
   holdMessage,
   test,
   expect,

@@ -7494,7 +7494,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A small walkable green for each kingdom's start village, so the game begins in a place and not in a menu; the menu stays one tap away. **Done:** 9.14.0; see the plan's P17-05.
 
 ### P17-06 · The Missing Driver, told clearly (L)
-**Brief.** The first quest rewritten: the giver comes to you, three short lines say who, where and why, the witness joins, two neighbours are hired, the ride shows who rules and who is at war, and the letter scene is seen. **Done:** not started.
+**Brief.** The first quest rewritten: the giver comes to you, three short lines say who, where and why, the witness joins, two neighbours are hired, the ride shows who rules and who is at war, and the letter scene is seen. **Done:** built (version at merge), waiting for the owner's reading; see the plan's P17-06.
 
 ### P17-07 · Small fights that last (M)
 **Brief.** Fights of about five a side get 30 to 60 seconds of contact and real decisions; big battles unchanged; the timed parry taught or removed (question 4). **Done:** not started.

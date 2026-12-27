@@ -787,6 +787,7 @@
     g.caught = caught;
     g.travel = null;
     CL.encounter.begin(); // whatever the player chooses commits under this result ID
+    if (find(CL.campaign, partyId)?.questTag && current()?.tutorial) for (const id of ['look', 'ride']) CL.story.lessonDone(CL.campaign, id); // P17-06: there
     CL.ui.changeMode('encounter');
   }
 

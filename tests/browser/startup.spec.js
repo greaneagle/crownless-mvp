@@ -184,7 +184,7 @@ test('P13-05: a new game opens on the rescue’s card, not the old guide steps; 
   await newGame(page, { opening: true });
   await expect(page.locator('#tipCard')).toBeVisible();
   await expect(page.locator('#tipTitle')).toHaveText('The Missing Driver');
-  await expect(page.locator('#tipText')).toHaveText('Goodwife Edda is asking for help. Talk to her.');
+  await expect(page.locator('#tipText')).toHaveText('Edda needs help. Talk to her.');
   await expect(page.locator('#tipSkip')).toBeHidden();
   await press(page, '#tipOk');
   // No guide step anywhere the rescue teaches; on the map only the hint for the five creation points, kept.

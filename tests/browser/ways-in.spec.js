@@ -1,6 +1,6 @@
 // P17-04: three ways into the game: the quick start, the creator's four steps, how to begin; and the
 // opening's window (Leave the guide, Skip the opening) from the village, the map, the Journal and the giver.
-const { test, expect, open, waitMode, game, press, newGame, expectLayoutSound } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, takeTask, expectLayoutSound } = require('./helpers');
 
 const state = (page) => game(page, (CL) => {
   const c = CL.campaign;
@@ -23,7 +23,10 @@ test('P17-04: three taps to the village with the recommended captain, or New gam
   await waitMode(page, 'town'); // P17-05: on the green
   const s = await game(page, (CL) => [CL.campaign.character.origin, CL.campaign.startRealm, CL.campaign.world.location, CL.campaign.character.attributePoints, CL.story.guideLevel()]);
   expect(s).toEqual(['farmhand', 'valedorn', 'oakford', 0, 'full']);
-  await expect(page.locator('#hudStepsBtn')).toHaveText('▸ First steps 1 of 4: Talk to Goodwife Edda');
+  await waitMode(page, 'talk'); // P17-06: Edda comes over
+  await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
+  await waitMode(page, 'town');
+  await expect(page.locator('#hudStepsBtn')).toHaveText('▸ First steps 1 of 7: Talk to Edda');
 });
 
 test('P17-04: a device that has played the opening begins on Just the story: no list, no cards, the marks kept', async ({ page }) => {
@@ -31,8 +34,10 @@ test('P17-04: a device that has played the opening begins on Just the story: no 
   await create(page);
   await expect(page.locator('[data-begin="story"]')).toHaveAttribute('aria-checked', 'true');
   await press(page, '#primaryBtn');
+  await waitMode(page, 'talk'); // P17-06: the giver comes over all the same
+  await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
   await waitMode(page, 'town');
-  await page.waitForTimeout(1500); // the guide's own look
+  await page.waitForTimeout(2500); // the guide's own look
   await expect(page.locator('#tipCard')).toBeHidden();
   await expect(page.locator('#hudStepsBtn')).toHaveText('▸ Skip the opening');
   expect(await game(page, (CL) => [CL.story.questStatus(CL.campaign, 'q0'), CL.story.marks().length > 0])).toEqual(['active', true]);
@@ -133,13 +138,17 @@ test('P17-04: skipped from the giver’s conversation, and from the Journal; on 
   await press(page, '#tipOk');
   await press(page, page.locator('#peopleHere button[data-cast="giver"]'));
   await waitMode(page, 'talk');
-  await press(page, page.locator('#talkOptions button', { hasText: 'Leave the guide or skip the opening' }));
+  await press(page, page.locator('#talkOptions button', { hasText: 'I have my own road.' }));
   await press(page, '#openingBack');
   await waitMode(page, 'talk');
-  await press(page, page.locator('#talkOptions button', { hasText: 'I’ll bring Hob back.' }));
+  await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
+  await waitMode(page, 'settlement');
+  if (await page.locator('#tipCard').isVisible()) await press(page, '#tipOk');
+  await takeTask(page);
   // Test setup: the company gathered and on the road.
   await game(page, (CL) => {
     while (CL.story.enlist(CL.campaign));
+    CL.story.lessonDone(CL.campaign, 'look'); // the places on the way: opening-play.spec.js
     CL.world.leaveSettlement();
     const at = CL.story.castOf(CL.campaign).hideout;
     CL.game.travel = { type: 'point', x: at.x, y: at.y };
@@ -147,7 +156,7 @@ test('P17-04: skipped from the giver’s conversation, and from the Journal; on 
   await waitMode(page, 'map');
   expect(await game(page, (CL) => Boolean(CL.game.travel))).toBe(true);
   await press(page, '#hudStepsBtn');
-  await expect(page.locator('#openingDialog li.now')).toContainText('Ride to the old mill');
+  await expect(page.locator('#openingDialog li.now')).toContainText('Reach the old mill');
   const where = () => game(page, (CL) => [CL.campaign.world.x, CL.campaign.world.y, Boolean(CL.game.travel)]);
   const held = await where();
   expect(held[2]).toBe(false);

@@ -527,6 +527,11 @@
       result.gold = enc.reward.goldBase + spoils * enc.reward.goldPerKill;
       result.renown = enc.reward.renown;
       result.loot = rollLoot(enc, spoils, camp);
+      if (enc.tutorial && CL.story?.giftOf(camp)) {
+        // P17-06: the robbers' gear is one piece, and the driver hands it over (data/quests.js `gift`): in place of any the roll gave.
+        for (const id of Object.keys(result.loot)) if (CL.content.item(id).slot) delete result.loot[id];
+        result.gift = CL.story.giftOf(camp).id;
+      }
       camp.victories++;
       CL.accounts.earn(camp, result.gold, `spoils: ${enc.name}`);
       camp.renown += result.renown;
@@ -637,7 +642,12 @@
     });
     g.result = { win, html, ...r, slowOffer: slowOffer(g) };
     CL.diag.log('info', 'Battle ended', { ...outcome, result: r, day: CL.campaign.day });
-    CL.ui.changeMode('result');
+    // P17-06: a story scene the win opened (the freed driver) is spoken here, on the field; the result comes after it.
+    const scene = win && r ? CL.story?.scene() : null;
+    if (scene && CL.ui.talkTo) {
+      g.resultNext = true;
+      CL.ui.talkTo(scene);
+    } else CL.ui.changeMode('result');
   }
 
   /**
@@ -793,7 +803,7 @@
       const how = r.xp.personalXp ? ` (${r.xp.victoryXp} for the ${win ? 'victory' : 'fight'}, ${r.xp.personalXp} for your blows)` : ''; // P12-23
       lines.push(`+${r.xp.heroXp} XP${how}${lv}${r.xp.troopXp ? ` · troops +${r.xp.troopXp} XP` : ''}${ready}`);
     }
-    if (win) lines.push(`Loot: ${describeItems(r.loot) || 'nothing of value'}`);
+    if (win) lines.push(`Loot: ${describeItems(r.gift ? { [r.gift]: 1, ...r.loot } : r.loot) || 'nothing of value'}`);
     else if (r.lostItem) lines.push(`Taken by your captors: ${CL.content.item(r.lostItem).name}`);
     if (!win && r.medicineTaken) lines.push(`Your captors took ${r.medicineTaken} medicine`);
     if (wounded.length) lines.push(`<small>Wounded soldiers can't fight until day ${recoverDay}. Travel or rest in a settlement to pass the time.</small>`);
