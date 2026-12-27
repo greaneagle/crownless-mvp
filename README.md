@@ -258,7 +258,13 @@ To add a spec, put a `*.spec.js` file in `tests/browser/` that uses `test` and t
 
 ## Deploy
 
-On every push to `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs the tests and lint, and the browser tests in a parallel `browser` job (its report, failure screenshots and traces are uploaded as an artifact), then publishes the repository root to GitHub Pages; either job failing stops the deploy. Pull requests run the checks only. A clean checkout is published, so `node_modules/` and test output never are. In the repository settings, under **Pages**, set the source to **GitHub Actions**. If the browser shows an old copy after a deploy, hard-refresh with Ctrl+Shift+R.
+On every push to `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs three groups of jobs side by side, then publishes the repository root to GitHub Pages; any job failing stops that deploy:
+
+- `check`: the fast tests and lint.
+- `slow`: `tests/slow/` in three jobs, `battle-parity`, `gate-d-campaigns` and the rest. A test marked `todo` there is a known open problem in the game: it runs and prints, but does not fail the job.
+- `browser`: the browser tests, shared by six jobs (each uploads its own report, failure screenshots and traces).
+
+Pull requests run the checks only. A clean checkout is published, so `node_modules/` and test output never are. In the repository settings, under **Pages**, set the source to **GitHub Actions**: with "Deploy from a branch", GitHub publishes every push by itself, whatever the checks say. If the browser shows an old copy after a deploy, hard-refresh with Ctrl+Shift+R.
 
 ## Known limits
 
