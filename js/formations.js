@@ -478,11 +478,14 @@
     return false;
   }
 
+  /** Does this one have the good of high ground? @param {Unit} u */
+  const onRise = (u) => USE.hill && highAt(u.x, u.y);
+
   /** An archer's range where they stand: 25% further from high ground. @param {Unit} u */
   function rangeOf(u) {
     if (!u.ranged) return 0;
-    return u.ranged.range * (USE.hill && highAt(u.x, u.y) ? HILL.range : 1);
+    return u.ranged.range * (onRise(u) ? HILL.range : 1);
   }
 
-  CL.formations = { KINDS, NAMES, MARCH, WALL, WEDGE, HILL, USE, LEASH, FLANK, COHESION, LOOSE, FOREST, MIN_SIZE, COLUMN, SHARE, BAY, SCREEN, COVER, STATE_WORDS, screens, treesAt, coverOf, atBay, chosenFor, squared, of, formed, leash, flankOf, frontage, breakRanks, sharePressure, slotOf, denseAt, tick, note, orderStates, speed, guard, strikesOver, cover, arm, blow, slot, closeUp, set, highAt, rangeOf };
+  CL.formations = { KINDS, NAMES, MARCH, WALL, WEDGE, HILL, USE, LEASH, FLANK, COHESION, LOOSE, FOREST, MIN_SIZE, COLUMN, SHARE, BAY, SCREEN, COVER, STATE_WORDS, screens, treesAt, coverOf, atBay, chosenFor, squared, of, formed, leash, flankOf, frontage, breakRanks, sharePressure, slotOf, denseAt, tick, note, orderStates, speed, guard, strikesOver, cover, arm, blow, slot, closeUp, set, highAt, onRise, rangeOf };
 })(typeof window !== 'undefined' ? window : globalThis);
