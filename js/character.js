@@ -698,7 +698,7 @@
     }
     const fresh = !CL.campaign.character;
     CL.campaign.character = create(choices);
-    if (fresh) CL.story.opening(CL.campaign, { plain: Boolean(choices.plain), skip: Boolean(choices.skip) }); // the rescue begins (P13-04), or is skipped (P13-05)
+    if (fresh) CL.story.opening(CL.campaign, { plain: Boolean(choices.plain), skip: Boolean(choices.skip), guide: choices.guide }); // the rescue begins (P13-04), with or without its lessons (P17-04), or is skipped
     CL.save.existed = true;
     CL.save.write();
     CL.diag.log('info', 'Character created', { name: CL.campaign.character.name, origin: CL.campaign.character.origin });

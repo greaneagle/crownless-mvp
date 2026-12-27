@@ -616,10 +616,14 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
       return { realm: CL.realm.faction(r).short, origin: CL.content.get('origins', o).name, ready: [CL.story.defaultRealm() === r, o === 'farmhand'] };
     }, [realm, origin]);
     await p.see('creation');
-    row.skipOffered = await page.locator('#skipOpeningRow').isVisible();
+    row.skipOffered = await page.locator('[data-begin="skip"]').isVisible();
+    // P17-04: the recommended captain begins from the first screen; anyone else goes through the four steps.
+    const own = !names.ready[0] || !names.ready[1];
+    if (own) await p.press('#secondaryBtn', 'Make my own');
     if (!names.ready[0]) await p.press(page.locator('#realmChoices button', { hasText: names.realm }), `kingdom: ${names.realm}`);
     if (!names.ready[1]) await p.press(page.locator('#bgChoices button', { hasText: names.origin }), `origin: ${names.origin}`);
-    await p.press('#primaryBtn', 'Begin');
+    for (let i = 0; own && i < 3; i++) await p.press('#primaryBtn', 'Next');
+    await p.press('#primaryBtn', own ? 'Begin' : 'Start with a recommended captain');
     await p.until(['settlement', 'town']);
     row.taps.village = p.taps;
     row.reached = 'village';

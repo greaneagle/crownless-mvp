@@ -650,13 +650,47 @@
     return true;
   }
 
+  const SKIP_MODES = ['map', 'town', 'settlement', 'talk', 'journal', 'create', 'title'];
+
+  /**
+   * P17-04: the opening left behind, from any point of it: what is still missing is given (the quest's
+   * `skipKeeps`: the witness, the company, the origin's edges), its rewards paid and the letter handed
+   * over, so every way in ends in one state. Never in a fight, and never twice.
+   */
+  function skipOpening(c = camp()) {
+    if (!SKIP_MODES.includes(CL.game.mode)) return false;
+    const q = Object.values(CL.content.table('quests') || {}).find((x) => x.opening && x.skip);
+    const s = state(c);
+    if (!q || s.quests[q.id] && s.quests[q.id].status !== 'active') return false;
+    CL.game.travel = null;
+    const why = { quest: q.id, reason: `quest ${q.id} skipped` };
+    apply(q.skipKeeps, c, why);
+    s.quests[q.id] = { notes: [], startedDay: c.day, stageDay: c.day, ...s.quests[q.id], status: 'done', stage: null, endedDay: c.day };
+    c.renown += q.rewards?.renown || 0;
+    if (q.rewards?.xp) CL.character.award('quest', q.rewards.xp, c);
+    guideState(c).level = 'off';
+    CL.diag.log('info', 'Quest skipped', { quest: q.id });
+    apply(q.skip, c, why);
+    ensureBands(c);
+    return true;
+  }
+
+  /** P17-04: the rest of the opening without its lessons: no cards, no drill, no list of steps. */
+  function leaveGuide(c = camp()) {
+    if (guideState(c).level !== 'full') return false;
+    guideState(c).level = 'story';
+    CL.diag.log('info', 'Guide left');
+    return true;
+  }
+
   /**
    * A new game's opening: your origin's start (P10-05), then the common quest (`common: true`; P13-04 the
-   * rescue, q0) begins at once. `plain` (bots, scripts) and `skip` (Skip the opening, P13-05) pass the
-   * rescue by its `skip` effects; `skip` also keeps its `skipKeeps` (the company, the origin's edges).
+   * rescue, q0) begins at once. `plain` (bots, scripts) passes the rescue by its `skip` effects alone;
+   * `skip` (Skip the opening) is skipOpening, above. `guide` (P17-04): 'full' or 'story'.
    */
-  function opening(c = camp(), { plain = false, skip = false } = {}) {
+  function opening(c = camp(), { plain = false, skip = false, guide: level = 'full' } = {}) {
     if (state(c).flags.ending) return;
+    if (GUIDE_LEVELS.includes(level)) guideState(c).level = level;
     // P10-05: your origin's start (`plain`, for bots and scripts: none).
     const o = plain ? null : CL.content.table('origins')?.[c.character?.origin];
     apply(o?.begin, c, { reason: 'origin' });
@@ -665,11 +699,9 @@
     else {
       for (const q of Object.values(CL.content.table('quests') || {})) {
         if (!q.common) continue;
-        if ((plain || skip) && q.skip) {
-          skipQuest(c, q.id);
-          // P13-05 (D-P13i): Skip the opening keeps what playing it gives (the company, the origin's edges).
-          if (skip) apply(q.skipKeeps, c, { quest: q.id, reason: `quest ${q.id} skipped` });
-        } else start(c, q.id);
+        if (plain && q.skip) skipQuest(c, q.id);
+        else if (skip && q.opening) skipOpening(c);
+        else start(c, q.id);
       }
     }
   }
@@ -1038,7 +1070,7 @@
     const hit = currentStages(c).find((x) => x.st.guide);
     if (!hit) return null;
     const g = hit.st.guide;
-    return { quest: hit.id, title: format(quest(hit.id).title, c), text: format(g.text, c), point: g.point || null, due: hit.r.cue !== hit.r.stage };
+    return { quest: hit.id, title: format(quest(hit.id).title, c), text: format(g.text, c), point: g.point || null, due: guideState(c).level === 'full' && hit.r.cue !== hit.r.stage };
   }
 
   /** P17-02: the guide's own memory in the campaign: how much it says, and the lessons done in a fight. */
@@ -1049,10 +1081,10 @@
     if (!done.includes(id)) done.push(id);
   }
 
-  /** P17-02: the first steps while the opening's quest is on: { title, n, of, steps: [{ text, state: 'done' | 'now' | 'next' }] }, or null. */
+  /** P17-02: the first steps while the opening's quest is on and the guide is with you: { title, n, of, steps: [{ text, state: 'done' | 'now' | 'next' }] }, or null. */
   function firstSteps(c = camp()) {
     const hit = currentStages(c).find(({ id }) => quest(id).opening);
-    if (!hit) return null;
+    if (!hit || guideState(c).level !== 'full') return null;
     const all = quest(hit.id).stages.filter((st) => st.step);
     const at = all.findIndex((st) => st.id === hit.r.stage);
     if (at < 0) return null;
@@ -1614,6 +1646,10 @@
     finish,
     opening,
     skipQuest,
+    skipOpening,
+    recommended: () => ({ .../** @type {any} */ (CL.content.get('origin_rules', 'recommended')) }),
+    leaveGuide,
+    guideLevel: (c = camp()) => guideState(c).level,
     questStatus,
     ensureBands,
     bandSpec,

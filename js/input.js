@@ -67,6 +67,7 @@
           CL.loading.open(); // P16-09
         }
       } else if (game.mode === 'create') {
+        if (ui.creatorStep() !== 'quick' && ui.creatorGo(1)) return; // P17-04: Next, until the last step
         CL.character.begin(ui.creatorChoices());
         CL.loading.open();
       }
@@ -103,10 +104,8 @@
           CL.town.backToPlace();
         } else CL.town.enter();
       }
-      else if (game.mode === 'create') {
-        game.newGame = false;
-        ui.changeMode('title');
-      } else if (game.mode === 'title') {
+      else if (game.mode === 'create') ui.creatorGo(ui.creatorStep() === 'quick' ? 1 : -1); // P17-04: Make my own, or Back a step
+      else if (game.mode === 'title') {
         // New game over an existing save needs a second, explicit press (GDD §11 confirmations).
         if (!game.confirmNew) {
           game.confirmNew = true;
@@ -117,6 +116,10 @@
           ui.changeMode('create');
         }
       }
+    };
+    $('#createMenuBtn').onclick = () => {
+      game.newGame = false;
+      ui.changeMode('title');
     };
     $('#partyBtn').onclick = ui.openSheet;
     $('#journalBtn').onclick = ui.openJournal;

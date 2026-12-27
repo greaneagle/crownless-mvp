@@ -4,7 +4,9 @@
 // battle), `met` (a band reached you and the pilot chose to fight it), `contract` (the contract's
 // target) or `lair` (a lair it rode to). `forced7` counts the caught ones in the first week; the
 // safe-opening target (D-P12j, owner 2026-12-07) reads only those.
-// node scripts/early-game.js [days=30] [seeds=3] [--json] [--summary] [--jobs=N]
+// P17-04: `--rescued` begins right after the rescue, with its company and the origin's edge (Skip the
+// opening), as a player has it; without it, the bare start.
+// node scripts/early-game.js [days=30] [seeds=3] [--json] [--summary] [--jobs=N] [--rescued]
 const { newCampaign } = require('./simulate-campaign');
 const { makeBot } = require('../tests/helpers/campaign-bot');
 
@@ -12,8 +14,8 @@ const REALMS = ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'salt
 const ORIGINS = ['traveller', 'noble', 'farmhand', 'scout', 'peddler'];
 const PILOTS = ['casual', 'careful'];
 
-function runOne({ seed = 1, realm = 'valedorn', origin = 'farmhand', pilot = 'careful', days = 30, tune = null } = {}) {
-  const { CL } = newCampaign(seed, origin, { realm });
+function runOne({ seed = 1, realm = 'valedorn', origin = 'farmhand', pilot = 'careful', days = 30, tune = null, rescued = false } = {}) {
+  const { CL } = newCampaign(seed, origin, { realm, plain: !rescued, skip: rescued });
   const c = CL.campaign;
   if (tune) for (const [id, v] of Object.entries(tune)) CL.tuning.set(id, v);
   const originalChance = CL.autoresolve.winChance;
@@ -74,10 +76,10 @@ function runOne({ seed = 1, realm = 'valedorn', origin = 'farmhand', pilot = 'ca
   };
 }
 
-function jobs({ days = 30, seeds = 3, tune = null } = {}) {
+function jobs({ days = 30, seeds = 3, tune = null, rescued = false } = {}) {
   const list = [];
   for (const realm of REALMS) for (const origin of ORIGINS) for (const pilot of PILOTS) {
-    for (let seed = 1; seed <= seeds; seed++) list.push({ seed, realm, origin, pilot, days, tune });
+    for (let seed = 1; seed <= seeds; seed++) list.push({ seed, realm, origin, pilot, days, tune, rescued });
   }
   return list;
 }
@@ -147,7 +149,7 @@ if (require.main === module && process.argv.includes('--child')) {
 } else if (require.main === module) {
   const nums = process.argv.slice(2).filter((x) => /^\d+$/.test(x)).map(Number);
   const tuneArg = process.argv.find((x) => x.startsWith('--tune='));
-  const opts = { days: nums[0] || 30, seeds: nums[1] || 3, tune: tuneArg ? JSON.parse(tuneArg.slice(7)) : null };
+  const opts = { days: nums[0] || 30, seeds: nums[1] || 3, tune: tuneArg ? JSON.parse(tuneArg.slice(7)) : null, rescued: process.argv.includes('--rescued') };
   const j = Number((process.argv.find((x) => x.startsWith('--jobs=')) || '').slice(7)) || 1;
   (j > 1 ? runParallel(opts, j) : Promise.resolve(run(opts))).then((rows) => {
     if (process.argv.includes('--summary')) console.log(JSON.stringify(summary(rows), null, 2));

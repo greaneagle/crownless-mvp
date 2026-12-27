@@ -34,7 +34,7 @@ async function one(browser, profile, { suite, scenes, seconds, warm, art }) {
   await mode('title');
   await page.locator('#primaryBtn').click(); // New game
   await mode('create');
-  await page.locator('#heroName').fill('Bench');
+  await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Bench', strengths: {}, begin: 'full' })); // P17-04: the last step
   await page.evaluate(() => (window.Crownless.game.plainStart = true));
   await page.locator('#primaryBtn').click(); // Begin
   await mode('settlement');

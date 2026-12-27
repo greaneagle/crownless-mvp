@@ -147,8 +147,10 @@ test('P14-08: the creator and Appearance offer every part of the look, painted s
   await open(page);
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
+  await game(page, (CL) => CL.ui.setCreator({ step: 'look', strengths: {} })); // P17-04: the second of the creator's steps
   await page.locator('#heroGender').selectOption('man');
   const ed = page.locator('#lookEditor');
+  await press(page, ed.locator('.lookMore > summary')); // the rest of the look
   const choose = (name) => press(page, ed.getByRole('radio', { name, exact: true }));
   // Every row is there, with every choice.
   const counts = await game(page, () => Object.fromEntries(['shape', 'eyes', 'nose', 'mouth', 'expression', 'markings', 'hairStyle', 'beard'].map((k) => [k, document.querySelectorAll(`#look-${k} button`).length])));
@@ -184,6 +186,7 @@ test('P14-08: the creator and Appearance offer every part of the look, painted s
   await press(page, mark('Brow scar'));
   await game(page, (CL) => {
     CL.game.plainStart = true;
+    CL.ui.setCreator({ step: 'begin' });
   });
   await press(page, '#primaryBtn'); // Begin
   await waitMode(page, 'settlement');

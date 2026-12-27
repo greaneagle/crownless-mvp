@@ -15,7 +15,7 @@
     // the giver pays for two more men. The ride to the hideout is leashed, the fight there is the first
     // fight (a tutorial: Attack alone, the steps taught one by one, a loss sets you back whole), and the
     // freed driver hands over the sealed letter that starts Q1. `skip` is the plain start for bots and
-    // scripts: the state right after the rescue; with `skipKeeps`, Skip the opening (P13-05). `opening` keeps it out of Gate D's four story quests.
+    // scripts: the state right after the rescue; with `skipKeeps`, Skip the opening (P13-05, P17-04). `opening` keeps it out of Gate D's four story quests.
     q0: {
       id: 'q0',
       title: 'The Missing Driver',
@@ -23,9 +23,10 @@
       common: true,
       opening: true,
       summary: '{Cast:driver} never came back from the road. {Cast:witness.short} saw where the robbers took {cast:driver.him}.',
-      skip: [{ give: 'sealed_letter' }, { start: 'q1' }],
-      // P13-05 (D-P13i): what a player who skips the opening also keeps: the company of three, the witness
-      // among them, and the origin's edges from the hideout and the handoff.
+      skip: [{ give: 'sealed_letter', if: { not: { has: 'sealed_letter' } } }, { start: 'q1' }],
+      // P13-05: what a player who skips the opening also keeps: the company of three, the witness among
+      // them, and the origin's edges from the hideout and the handoff. P17-04: only what is still missing,
+      // from any stage, each guarded so it is never given twice; the quest's rewards are paid with it.
       skipKeeps: [
         { recruit: '@crown', name: '@witness', if: { not: { flag: 'q0_witness' } } },
         { set: 'q0_witness' },
@@ -33,9 +34,7 @@
         { recruit: '@crown', if: { not: { soldiers: 3 } } },
         { origin: 'hideout' },
         { origin: 'handoff' },
-        { set: 'origin_done' },
-        { renown: 3 }, // and its rewards, as playing it pays them
-        { xp: 30 }
+        { set: 'origin_done' }
       ],
       stages: [
         {
