@@ -5162,7 +5162,7 @@
     $('#setPrepSkip').value = s.prepSkip ? 'skip' : 'prepare';
     $('#setHealthBars').checked = s.healthBars;
     $('#setReduced').checked = s.reducedEffects;
-    $('#setParry').checked = s.parry; // P11-05 (D-P11j)
+    $('#setParry').checked = s.timedParry; // P17-08
     $('#setAimMouse').checked = s.aimMouse; // P11-07
     $('#setAimAssist').checked = s.aimAssist; // P11-09
     $('#setGlint').checked = s.glint;
@@ -5236,7 +5236,7 @@
     $('#setPrepSkip').onchange = () => CL.settings.set('prepSkip', $('#setPrepSkip').value === 'skip');
     $('#setHealthBars').onchange = () => CL.settings.set('healthBars', $('#setHealthBars').checked);
     $('#setReduced').onchange = () => CL.settings.set('reducedEffects', $('#setReduced').checked);
-    $('#setParry').onchange = () => CL.settings.set('parry', $('#setParry').checked);
+    $('#setParry').onchange = () => CL.settings.set('timedParry', $('#setParry').checked);
     $('#setAimMouse').onchange = () => CL.settings.set('aimMouse', $('#setAimMouse').checked);
     $('#setAimAssist').onchange = () => CL.settings.set('aimAssist', $('#setAimAssist').checked); // P11-09
     $('#setGlint').onchange = () => CL.settings.set('glint', $('#setGlint').checked);

@@ -89,7 +89,7 @@
   function defaults() {
     const touch = isTouch();
     // Full screen is on by default on phones, where the address bar costs the most room.
-    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, parry: false, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered' };
+    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, timedParry: true, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered' };
   }
 
   let current = defaults();
@@ -111,7 +111,7 @@
       prepCustom: customSetup(r.prepCustom),
       prepPlans: savedPlans(r.prepPlans),
       reducedEffects: typeof r.reducedEffects === 'boolean' ? r.reducedEffects : d.reducedEffects,
-      parry: typeof r.parry === 'boolean' ? r.parry : d.parry, // P11-05: the timed parry experiment (D-P11j), off by default
+      timedParry: typeof r.timedParry === 'boolean' ? r.timedParry : d.timedParry, // P17-08: a new name, so the experiment's stored "off" (`parry`) is not read
       aimAssist: typeof r.aimAssist === 'boolean' ? r.aimAssist : d.aimAssist, // P11-09: the game picks a bow's target (the ring); off, it shoots where you face
       glint: typeof r.glint === 'boolean' ? r.glint : d.glint, // P11-09: a glint on a weapon wound up at you
       switchControl: SWITCH_CONTROLS.includes(r.switchControl) ? r.switchControl : d.switchControl, // P11-09: the switch on ATTACK's edge, or a swipe across it
