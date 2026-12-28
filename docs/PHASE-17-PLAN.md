@@ -294,6 +294,17 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 
 **Brief.** One commit for words, one for the 18 faces (art). `tests/story.test.js`, `tests/tips.test.js`, `settlement`, `layout` and `opening` specs. The farmhand's purse speech is P17-06's.
 
+**Done (version at merge).** Every row of the table is fixed, and tests read for such mistakes.
+- One `CL.plural()` and `CL.count()` (`js/core.js`) serve every screen. The troop test found one more: "Outlaw Huntresss".
+- The "null" was also on the Detachments screen. `js/ui.js` was the only file with the pattern.
+- What is said while a fight is settled is held (`CL.game.held`) and shown once its result is closed, after that screen's own message.
+- A band you were hired to find takes no toll. If you are far stronger, it can still be scared off, as before.
+- The encounter reads `CL.prep.known()`, as Prepare does: "They number about 20", or that you cannot tell.
+- An answer that only ends the talk replaces *Goodbye*. Where the only answer takes a task, *Goodbye* stays.
+- The mill already had its own words (P17-08). A yard with no name now falls back to open grass, not the tournament's lists.
+- The 18 looks are data (`story.opening`, `look`), from parts the kit had. The witness keeps their face as a soldier; the simpler original figures in battle still wear their troop's look.
+- Tests: `tests/words.test.js`, `tests/opening-faces.test.js`, `tests/browser/words.spec.js`.
+
 ---
 
 ### P17-02 · A guide that never gets in the way (M) — ✅ Done in 9.11.0
