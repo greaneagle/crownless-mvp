@@ -492,7 +492,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `data/quests.js` q0, `data/dialogue.js` `opening_giver` and `opening_driver`, `data/factions.js` `story.opening`, `js/story.js`, `js/journal.js`. Write all six kingdoms' words in one pass, then read them aloud once. Commit the words apart from the code.
 
-**Done (9.15.0); the owner has not read or played it yet.** Beats 1 to 4, 6, 7 and 9 of §4, in all six kingdoms.
+**Done (9.15.0); the owner, 2026-12-28: "It's good."** Beats 1 to 4, 6, 7 and 9 of §4, in all six kingdoms.
 - **The words** are in `data/dialogue.js` (`opening_giver`, the new `opening_witness`, `opening_driver`) and, by kingdom, in `story.opening.words` of `data/factions.js`, used as `{opening:key}`. All six are at most 25 words a speech. `tests/missing-driver.test.js` reads every line of the 30 starts.
 - **The robbers are two**, not the three of §4's draft: there are two in the fight.
 - **The quest** has a stage more, `q0_witness`. A stage can now have `comes` (who walks up to you), `steps` (the first steps, each with where it is), and `look` (what is pointed out on the ride). The top of `js/story.js` explains them.
@@ -606,6 +606,18 @@ It is not offered in the middle of a fight.
 **Out.** A general tutorial mode. Archery and riding lessons: towns already have those (`js/training.js`).
 
 **Brief.** `band.tutorial` in `data/quests.js`, `steps` in `js/tips.js`, `g.fightSteps` in `js/combat.js`, `data/battle_maps.js`, `js/fields.js`, and `js/training.js` for a bout that costs nothing. For the parry: `strike` in `js/combat.js`, `chance` in `js/clash.js`, `js/settings.js`, `index.html`, `js/ui.js`, `data/help.js`, `tests/melee.test.js`, `tests/helpers/pilots.js`. The parry's rule in one commit, the drill and the fight in a second, the six yards' art in a third.
+
+**Done (version at merge); the owner has not played it yet, and does before chapter 2.**
+- **`js/drill.js`** holds the drill and the first fight's steps; its top comment explains both. The drill is a battle of its own (`g.drill`) that opens no encounter and writes no result.
+- **The drill is offered by the witness** once three are gathered, in the dialogue `opening_drill` (the effect `{ drill: 'start' | 'skip' }`), and stays in the first steps until you leave the village. There are eight first steps now. Not for *Just the story*.
+- **The post stands higher on the green** than `places.drill`: there a phone's ORDERS and BLOCK buttons lay over it.
+- **The yards** are `yard_<realm>` in `data/battle_maps.js`, named by `story.opening.yard`; the fight's `tutorial.field` is `'@yard'`. They use Phase 15's pieces, so the mill has a stream and a miller's cart but no wheel.
+- **The leader** is a robber with a shield, not a new troop (D-P17i).
+- **The words** said by the witness ("two of them") are left: two took the driver, the third was at the hideout.
+- **The second try** has two robbers and a second button, *Leave it to your men*: the story goes on as after a win, with nothing won in the fight.
+- **The parry's numbers** are the first try's: 0.15 s, 0.4 s down before, 0.8 s open. Debug → Tuning, "Parry".
+- **Two misses, left open:** a hand that blocks every blow and gives the order has 16 s of contact, not 30; and a perfect parrying hand is 40 points over `timer` against three huscarls, not 10. The weak hand has 29 s in the middle.
+- **For P17-09:** the first fight's gift, scene and result are as they were.
 
 ---
 
