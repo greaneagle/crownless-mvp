@@ -162,6 +162,26 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## FIX-WALK · A tap in town walks you there (9.17.1)
+
+### What was wrong
+
+1. **In every town and village:** a frame that moved the hero less than 0.2 px counted as "stuck" and ended the walk. One short frame (about 1.4 ms) was enough.
+2. **In Vessara:** the walk aimed 24 px below the person, which for the innkeeper is inside the house opposite. The hero turned this way and that at its corner until a short frame came. This is the fault P14-05 had left open on phones; the skipped test is on again.
+3. Elsewhere, from some places, steering round the nearest wall alone led into a dead end.
+
+### What it does now (`js/town.js`, `wayTo` and `walkOn`)
+
+- Straight there when the way is clear, as before. Else the shortest way round on 8 px squares, to within talking range. A walk gives up after half a second without getting on, not after one frame.
+- Only a tap's walk in a town. Keys, the stick, battles, soldiers' steering (`js/units.js`) and the art are not touched.
+
+### Measured
+
+- 12,858 walks in the 14 towns and villages, to every person from random places, at five frame rates: 3,205 missed before, 0 now. (The two columns' starting places differ a little: the first run also began some walks outside the area one can stand in.)
+- `settlement.spec.js`, Vessara: before, 3 of 16 failed on the desktop, the same in 9.16.1 and 9.17.0. Now 32 of 32, desktop and phone.
+- The search for a way, Chromium slowed four times: 39 ms at the most, once a walk; most take none.
+- Checks run: `npm test`, all files in two halves: 1540 of 1540; lint 0 errors, the 2 old warnings; types clean. The 21 browser specs that enter a town, both screens: 226 passed, 2 skipped, none failed. The other browser specs were not run: nothing they show has changed. No real phone.
+
 ## FIX-CI · The GitHub checks (9.16.1)
 
 ### Why they were red

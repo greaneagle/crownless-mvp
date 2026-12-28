@@ -1,3 +1,9 @@
+## v9.17.1 — A tap in town walks you there (FIX-WALK) · 2026-12-28
+
+### Changed
+- In towns and villages, a tap on a person or a spot now takes you all the way. Your hero finds the way round houses, and no longer stops half way or gets caught on a corner.
+- A tap's walk no longer takes you out through the gate by accident. Tap the gate to leave.
+
 ## v9.17.0 — Learn on the green, then fight (P17-08) · 2026-12-28
 
 ### New

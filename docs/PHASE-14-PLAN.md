@@ -191,7 +191,7 @@ Then P14-T.
 - **The villages:** they have no scene of their own (their menu sits over the world map, found by P14-00), so their weathered look belongs with the map's places in P14-11. Nothing here.
 - **Unchanged:** every hub's geometry (the 5.11 fingerprint test), collision, entrances, people and talk, in both settings (tests below).
 - **Measured** (`G.town.draw`, warm: 30 calls, cold: one call at a fresh scale): desktop warm 0.9–5.2 ms in either setting, the weathered no dearer; cold 10–24 ms (Original), 21–34 ms (Weathered). Phone profile (812×375 at 3×, CPU 4×): warm 5–29 ms either way; cold 60–124 ms (Original), 116–187 ms (Weathered, Merrow the most). The bake on entering a town costs more, once, as in P14-04.
-- **Found, not fixed** (outside the task): on a phone, the tap-walk to Vessara's innkeeper stops short at the inn's corner and the talk never opens, the same in both Places settings. `settlement.spec.js` marks that one case `fixme`.
+- **Found, not fixed** (outside the task): on a phone, the tap-walk to Vessara's innkeeper stops short at the inn's corner and the talk never opens, the same in both Places settings. `settlement.spec.js` marks that one case `fixme`. (Mended in 9.17.1, FIX-WALK.)
 
 ---
 
