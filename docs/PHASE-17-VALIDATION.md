@@ -133,6 +133,34 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 
 `battle-parity`, layer 1: over the odds, before P17-07 and since: close +18 and +5, veterans +10 and +3, outnumbered -11 and -11 (40 seeds). 9.16.0's note said this check failed as before; it had stopped at the outnumbered row and never reached the average. That average now leaves the outnumbered row out, which has a check of its own; the limits (2 to 18) are as they were.
 
+### What P17-08 changed
+
+- Baseline 9.16.1 (`168683b`); Windows, Node, headless unless said. Pilots in `tests/helpers/pilots.js`.
+- **The first fight, a weak hand** (walks in, a blow every 1.5 s, no block, no parry, no order), 500 seeds, six kingdoms in turn: 496 won. By origin, of 100: traveller 98, noble 100, farmhand 99, scout 100, peddler 99. Wanted: 95.
+- **Contact** for that hand: middle 29 s (10th to 90th: 19 to 58). In a first run of 100 seeds: 35 s (18 to 60). Wanted: 30 to 60.
+- **A hand that blocks and gives the order:** 100 of 100 won, nobody lost in any, contact 16 s. **Miss:** shorter than 30 s. That pilot never tires or errs.
+- **The second try** (two robbers), the weak hand: 50 of 50.
+- **A hero who never moves:** the second step starts after about 48 s, so the men do not win it alone in the first ten; 41 of 50 won in the end.
+- **The parry, hero alone against several, 40 seeds a row, wins (health left):**
+
+| Against | Timer | Holds Block | Taps Block | Parries |
+|---|---|---|---|---|
+| 5 reavers | 100 (85) | 95 (67) | 88 (38) | 100 (94) |
+| 7 reavers | 98 (66) | 48 (18) | 43 (15) | 98 (71) |
+| 4 footmen | 98 | 100 | 70 | 100 |
+| 3 huscarls | 60 | 88 | 63 | 100 |
+
+- One against one, all pilots win every time, so those duels say nothing. Holding Block never does worse than tapping it. **Miss:** against three huscarls the parrying pilot is 40 points over `timer`, not 10. It presses at the perfect moment every time; a person will not. The numbers are the first try's (0.15 s, 0.4 s, 0.8 s); an opening of 1.0 s made no real difference.
+- With the parry switched off, `scripts/p16-trace.js` gives the same trace in every scenario. The golden battles were not recorded again.
+- **`node scripts/first-hour.js --fights 60`**, seed 1 (digest `f843f3192151`): all 24 starts reach the letter's town, no card covers what it should not. The scripted learner, who skips the drill, wins 24 of 24 with 11 to 26 s of contact (1.8 to 4.6 s in 9.15.0) and does all four lessons in 15 of 24 (3 of 24 in 9.11.0). **Miss:** its contact is under 30 s. Taps to the map 9 to 19, one more for the drill's question; to the fight 14 to 24, as before.
+- **Checks run:** `npm test`, all files in two halves side by side: 1538 of 1538. Lint: 0 errors, the 2 old warnings; types clean. The whole browser suite, both screens, in two parts (74 and 526 tests): 71 passed and 3 failed, then 510 passed, 13 skipped and 3 failed. Of the six:
+  - the whole opening (`opening.spec.js`, both screens): out of time for the longer fight; its limit raised, passes.
+  - `goal-view.spec.js:154` (both screens): the witness's question came first; its setup answers it now, passes.
+  - `prep.spec.js:58`: the page closed too slowly on a busy computer; passes alone.
+  - `tourney.spec.js:113`, the archery contest: four arrows can all miss. 1 of 14 here and 1 of 14 on `main`, run side by side. Not this task's; not changed.
+- `drill.spec.js` plays the whole drill by mouse and keys, and by touch: 10 of 10 in a row.
+- **Not checked:** a real phone; a hand that really learns the parry.
+
 ## FIX-CI · The GitHub checks (9.16.1)
 
 ### Why they were red
@@ -206,7 +234,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-05 | 9.14.0 | `npm test`, lint, every browser spec in two halves, map traces, first-hour script, town speed | Every start begins on a green; everyone on it can be reached and tapped; no slower than Stonebridge; below | The full suite ran before the women's look was corrected; `gear.spec.js:106` known; the owner's look at the six villages and phone play |
 | P17-06 | 9.15.0 | `npm test`, lint, the browser suite in two halves (cut at 20 minutes, the rest by file), slow origins, map trace, first-hour script at two text sizes | No line over 25 words; every start reaches the letter's town; no card covers what it should not; more taps than before; below | The owner has not read or played it; `gate-d-campaigns` not run; the whole suite did not run again after the last change; `gear.spec.js:106` known |
 | P17-07 | 9.16.0 | `npm test`, lint, the battle specs, slow origins and campaign bots, part of battle-parity, Phase 16 traces | 5v5: 31 s of contact (10 before), a 3.5 s walk; big battles the same frame for frame; below | The parry (question 4); the owner has not played it; 5v5 only just at 30 s; the full browser suite not run; two slow balance tests fail as on 9.15.0 |
-| P17-08 | | | | |
+| P17-08 | 9.17.0 | `npm test`, lint, the whole browser suite in two parts, Phase 16 traces, first-hour script, 500 first fights | The weak hand wins 98 to 100 of 100 by origin; all four lessons 15 of 24 (3 before); big battles the same; below | Contact 29 s for the weak hand, 16 s for a good one (30 to 60 asked); the parry's gain against three huscarls; the owner has not played it; no real phone |
 | P17-09 | | | | |
 | P17-10 | | | | |
 | P17-11 | | | | |

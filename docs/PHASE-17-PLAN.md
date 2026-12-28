@@ -173,7 +173,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-05 A village to begin in | M–L | P17-00 | ✅ 9.14.0 |
 | P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | ✅ 9.15.0 |
 | P17-07 Small fights that last | M | P17-00 | ✅ 9.16.0 (the parry moved to P17-08) |
-| P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | Specified, with the parry (D-P17k); waits for the owner's verdict on P17-06 |
+| P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | ✅ 9.17.0 (the owner plays it before chapter 2) |
 | P17-09 The first day in town | L | P17-06, P17-13 | Specified |
 | P17-10 The first week | L | P17-08, P17-09, P17-12 | Specified |
 | P17-11 Hints after the guide | S–M | P17-02, P17-10 | Specified |
@@ -458,7 +458,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-06 · The Missing Driver, told clearly (L) — ✅ Done in 9.15.0 (the owner's reading to come, before P17-08)
+### P17-06 · The Missing Driver, told clearly (L) — ✅ Done in 9.15.0 (the owner, 2026-12-28: "It's good.")
 
 **Problem.** The first quest is good but not intuitive. Who is missing, why you, and where to go arrive in one speech. The steps are cards. Some lines are wrong for some origins. And nothing introduces the world. All six kingdoms share it word for word but for names (PT-14); P17-17 changes that later.
 
@@ -540,7 +540,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-08 · Learn on the green, then fight (L) — Needs P17-02, P17-05, P17-06, P17-07, and the owner's verdict on the first quest (P17-06)
+### P17-08 · Learn on the green, then fight (L) — ✅ Done in 9.17.0 (the owner plays it before chapter 2)
 
 **Problem.** The first fight teaches move, strike, block and orders while the enemy is hitting you, and it is over in five seconds (PT-01, PT-02). It takes place in a tournament ring.
 
@@ -607,7 +607,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `band.tutorial` in `data/quests.js`, `steps` in `js/tips.js`, `g.fightSteps` in `js/combat.js`, `data/battle_maps.js`, `js/fields.js`, and `js/training.js` for a bout that costs nothing. For the parry: `strike` in `js/combat.js`, `chance` in `js/clash.js`, `js/settings.js`, `index.html`, `js/ui.js`, `data/help.js`, `tests/melee.test.js`, `tests/helpers/pilots.js`. The parry's rule in one commit, the drill and the fight in a second, the six yards' art in a third.
 
-**Done (version at merge); the owner has not played it yet, and does before chapter 2.**
+**Done (9.17.0); the owner has not played it yet, and does before chapter 2.**
 - **`js/drill.js`** holds the drill and the first fight's steps; its top comment explains both. The drill is a battle of its own (`g.drill`) that opens no encounter and writes no result.
 - **The drill is offered by the witness** once three are gathered, in the dialogue `opening_drill` (the effect `{ drill: 'start' | 'skip' }`), and stays in the first steps until you leave the village. There are eight first steps now. Not for *Just the story*.
 - **The post stands higher on the green** than `places.drill`: there a phone's ORDERS and BLOCK buttons lay over it.

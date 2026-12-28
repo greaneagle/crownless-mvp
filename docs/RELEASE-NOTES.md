@@ -1,3 +1,17 @@
+## v9.17.0 — Learn on the green, then fight (P17-08) · 2026-12-28
+
+### New
+- **Learn to fight before you have to.** Once three of you are gathered, the one who saw it happen offers to show you: walk to the post, hit it, raise your guard, turn a blow aside, call your men and send them in. Each task waits for you. *Not now* passes one, *I know this* ends it. Nobody is hurt, no time passes.
+- **The parry.** Raise Block just before a blow lands: it is turned aside, and the one who struck is open for a moment. It works everywhere you fight, with a shield or a weapon that guards. You never need it to win. Settings → Timed parry turns it off.
+- **A place of its own for the first fight,** in each of the six kingdoms: the old mill, the ruined waystation, the charcoal burners' hut, the drowned chapel, the old boathouse, the abandoned saltworks.
+### Changed
+- The first fight comes in two steps: one robber outside, then two from the door, the last with a shield. Your men wait for your order, and go in by themselves if you give none for ten seconds.
+- One button, *Go in*, instead of the Prepare screen. If you lose, there is one robber fewer the next time, and your men can do it for you.
+- The fight only prompts you for what you have not done yet.
+### Under the hood
+- `js/drill.js` holds the drill and the first fight's steps; its top comment explains both.
+- The timed parry was an experiment, off, with almost no reward. It is mended, and stored under a new setting (`timedParry`), so an old stored "off" is not read.
+
 ## v9.16.1 — High ground in small fights, and the checks mended (P17-07, FIX-CI) · 2026-12-27
 
 ### Changed
