@@ -178,7 +178,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-09 The first day in town | L | P17-06, P17-13 | Specified |
 | P17-10 The first week | L | P17-08, P17-09, P17-12 | Specified |
 | P17-11 Hints after the guide | S–M | P17-02, P17-10 | Specified |
-| P17-12 Safe waiting, quicker roads, plain risks | M | none | Ready (question 11 for the speed only) |
+| P17-12 Safe waiting, plain risks | M | none | ✅ 9.18.0 |
 | P17-13 Recruits and quest people, easy to judge | S–M | none | Ready |
 | P17-14 Readable letters | S–M | none | After question 2 |
 | P17-15 One bar, and the right controls | M | none | Ready |
@@ -720,7 +720,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-12 · Safe waiting, plain risks (M) — Needs none
+### P17-12 · Safe waiting, plain risks (M) — ✅ Done in 9.18.0
 
 **Problem.** A seven-day wait ran food to zero without a word (PT-21). A 5.6-hour ride took 23 real seconds with nothing to do (PT-22). A new player does not know what a 30% chance feels like.
 
@@ -743,7 +743,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/world.js` 625–690 (`runWait`, `waitUpdate`, `beginWait`), `rate`, `js/clock.js`, `js/ui.js` wait and encounter screens, `js/upkeep.js` `foodDays`.
 
-**Done (version at merge), without the quicker road (D-P17l).**
+**Done (9.18.0), without the quicker road (D-P17l).**
 - **Waiting.** The Wait screen says what the wait eats and which wages fall in it. It stops when a day of food is left, and before a payday you cannot meet. Asked again, it goes on, and the button reads *Wait anyway*. One can also wait until a wounded soldier is fit, or until more men come to the place beside you. Two stops in one wait: only the first is told. The logic is `upkeep.outlook`, `world.waitGoals` and `beginWait(hours, { careful, goal })`; a wait that asks for neither (the bots') is as before.
 - **Recruits.** After "More men in about 3 days": the rations until then, and what they are worth here.
 - **Risk.** `autoresolve.riskWord` and `riskLine`, by the rounded number shown: safe from 85%, likely from 60, even from 45, risky from 35, below that *you will probably lose*. On the encounter, Prepare's *Simulate*, contracts and the scout's word on a job. The map has no card for a party, so tapping a hostile one says it on the message line: how many, and the odds from where you stand.

@@ -162,6 +162,13 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## P17-12 · Safe waiting, plain risks (9.18.0)
+
+- A seven-day wait with three days of food: before, food ran to 0 (PT-21); now it stops after two days with a day left, and says so.
+- Checks run: `npm test`, all files in two halves: 1556 of 1556; lint 0 errors, the 2 old warnings; types clean. 18 browser specs on both screens (the Wait screen, the map, encounters, Prepare, battles, settlements, the opening, words, layout, text sizes): all pass, 5 skipped.
+- In the first run the 8 cases of `prep.spec.js` failed: they start a fight of 6 against 20 on day 1, which now asks once more. They begin after the first week now, and pass.
+- Not run: the other browser specs (the whole suite takes over 20 minutes here; GitHub runs it at the push). No real phone.
+
 ## P17-01 · Broken words and wrong facts (9.17.2)
 
 - `tests/browser/words.spec.js`, run against the code before this task, failed on "null" (Soldiers and Detachments), "1 days" and "Tove of". It passes now, on both screens, on day 1 with none, one and many soldiers, on day 20 of a saved game, and in every town.
@@ -266,7 +273,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-09 | | | | |
 | P17-10 | | | | |
 | P17-11 | | | | |
-| P17-12 | | | | |
+| P17-12 | 9.18.0 | `npm test`, lint, 18 browser specs on both screens | A seven-day wait with three days of food stops with a day left (0 before); below | The quicker road is not built (D-P17l); no real phone |
 | P17-13 | | | | |
 | P17-14 | | | | |
 | P17-15 | | | | |

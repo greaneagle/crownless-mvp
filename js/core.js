@@ -6,7 +6,7 @@
   root.Crownless = root.Crownless || /** @type {CrownlessNS} */ ({}); // filled in by every module below
   const CL = root.Crownless;
 
-  CL.BUILD = '9.17.2';
+  CL.BUILD = '9.18.0';
 
   /**
    * Developer tools (the Logs and Debug buttons) show on a local dev server, and on any build when the

@@ -32,6 +32,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **FIX-CI ·** The first push after this merge | All ten jobs before `deploy` end green, each browser job well under 15 minutes. |
 | **P17-08 (build 9.17.0 or later) ·** The drill and the first fight, on a PC and on a phone | Did each lesson wait for you? Did anything cover the fight? Too long, too short? Then lose it once on purpose. |
 | **P17-08 (build 9.17.0 or later) ·** The six yards: start in each kingdom once, up to the first fight | Does each place look like its name? |
+| **P17-12 (build 9.18.0 or later) ·** On a phone: wait seven days with little food; tap a strong band on the map, then meet it | Do you see the warning before you press Wait? Do the words match how the fight feels? |
 | **P17-01 (build 9.17.2 or later) ·** The opening's people in a few kingdoms, on the green and in the talk | Do their faces fit their names, age and work? |
 | **FIX-WALK (build 9.17.1 or later) ·** On a phone, walk Vessara and Merrow by tapping people | You always arrive, and the way taken looks natural |
 | **P17-08 (build 9.17.0 or later) ·** The parry, on a PC and on a phone | Can you do it on purpose? Do you see when to press? Is the opening worth it, without making fights easy? |

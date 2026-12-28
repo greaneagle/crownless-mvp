@@ -7448,7 +7448,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-09 | L | P17-06, P17-13 | Specified |
 | P17-10 | L | P17-08, P17-09, P17-12 | Specified |
 | P17-11 | S–M | P17-02, P17-10 | Specified |
-| P17-12 | M | none | Ready (question 11 for the speed only) |
+| P17-12 | M | none | ✅ 9.18.0 |
 | P17-13 | S–M | none | Ready |
 | P17-14 | S–M | none | After question 2 |
 | P17-15 | M | none | Ready |
@@ -7512,7 +7512,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The 30 hint cards cut, shortened or folded into the guide; *First steps* can be read and repeated; hints set to All, Few or Off. **Done:** not started.
 
 ### P17-12 · Safe waiting, plain risks (M)
-**Brief.** Waiting warns and stops before food or wages run out; odds also said in five plain words. The quicker map on an empty road is not built (D-P17l). **Done:** on `claude/p17-12-safe-waiting`, version at merge; see the plan's P17-12.
+**Brief.** Waiting warns and stops before food or wages run out; odds also said in five plain words. The quicker map on an empty road is not built (D-P17l). **Done:** 9.18.0; see the plan's P17-12.
 
 ### P17-13 · Recruits and quest people, easy to judge (S–M)
 **Brief.** Each recruit shows a role, strengths, wage and what they become; people with a quest, payment or news come first, with one mark. **Done:** not started.

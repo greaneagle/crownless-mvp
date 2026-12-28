@@ -1,3 +1,19 @@
+## v9.18.0 — Safe waiting, plain risks (P17-12) · 2026-12-28
+
+### New
+- The Wait screen says what the wait eats, and which wages fall due in it.
+- A wait stops when only a day of food is left, and before wages you cannot pay. You may then wait on, if you mean to.
+- You can wait until a wounded soldier is fit, or until more men come to the place beside you.
+- Tap a hostile band on the map to hear how many they are and how a fight with them would go.
+
+### Changed
+- Every chance is said in words beside its number: safe, likely, even, risky, or you will probably lose.
+- In your first seven days, a fight you will probably lose is asked about once more.
+- Where more men are on their way, you are told what your company eats until then.
+
+### Under the hood
+- `upkeep.outlook`, `world.waitGoals`, `beginWait(hours, { careful, goal })`, `parties.sizeUp`, `autoresolve.riskWord` and `riskLine`. No saved state; odds, food, wages and speeds are as before.
+
 ## v9.17.2 — Broken words, wrong facts and 18 faces (P17-01) · 2026-12-28
 
 ### New
