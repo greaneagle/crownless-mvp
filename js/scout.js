@@ -100,9 +100,9 @@
   /** A ride's length as a scout gives it: "about 3 hours", "about half a day", "about 2 days". @param {number} hours */
   function howLong(hours) {
     if (hours < 1) return 'under an hour';
-    if (hours < 10) return `about ${Math.round(hours * 2) / 2} hours`;
-    if (hours < 36) return `about ${Math.round(hours)} hours`;
-    return `about ${Math.round((hours / 24) * 2) / 2} days`;
+    if (hours < 10) return `about ${CL.count(Math.round(hours * 2) / 2, 'hour')}`;
+    if (hours < 36) return `about ${CL.count(Math.round(hours), 'hour')}`;
+    return `about ${CL.count(Math.round((hours / 24) * 2) / 2, 'day')}`;
   }
 
   /** The eight-way direction from (ax, ay) to (bx, by) on the map. */

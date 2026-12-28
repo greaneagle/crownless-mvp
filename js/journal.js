@@ -64,13 +64,13 @@
     // Money and wages.
     const chest = c.accounts?.chest || 0;
     const wages = CL.upkeep.weeklyWages(c);
-    const money = `${c.gold} crowns in your purse${chest ? `, ${chest} in the chest` : ''}.`;
+    const money = `${CL.count(c.gold, 'crown')} in your purse${chest ? `, ${chest} in the chest` : ''}.`;
     const pay = wages ? ` Wages ${wages} a week, due on day ${dayNo(c.nextWagesDay)}.` : '';
     add('money', money + pay, wages > 0 && c.gold + chest < wages);
 
     // Food.
     const days = CL.upkeep.foodDays(c);
-    add('food', `Food for ${days >= 99 ? 'many' : Math.floor(days)} ${Math.floor(days) === 1 ? 'day' : 'days'} (${Math.floor(c.food)} rations).`, days < LOW_FOOD);
+    add('food', `Food for ${days >= 99 ? 'many' : Math.floor(days)} ${Math.floor(days) === 1 ? 'day' : 'days'} (${CL.count(Math.floor(c.food), 'ration')}).`, days < LOW_FOOD);
 
     // The contract and its deadline.
     const k = c.contract;
@@ -117,7 +117,7 @@
 
     // The mill.
     const b = CL.business?.get(c);
-    if (b) add('business', `The mill at ${place(b.place)}: ${CL.business.cash(c)} crowns in hand, ${b.profit >= 0 ? '+' : '−'}${Math.abs(b.profit)} over ${plural(b.weeks, 'week')}.`, b.seizeOn != null);
+    if (b) add('business', `The mill at ${place(b.place)}: ${CL.count(CL.business.cash(c), 'crown')} in hand, ${b.profit >= 0 ? '+' : '−'}${Math.abs(b.profit)} over ${plural(b.weeks, 'week')}.`, b.seizeOn != null);
     return out;
   }
 

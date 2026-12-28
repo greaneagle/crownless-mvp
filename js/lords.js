@@ -312,7 +312,7 @@
     const tie = lord.kin.find((k) => k.person === payer)?.tie;
     const their = c.people[payer]?.gender === 'female' ? 'her' : 'his'; // the payer's: "for his wife"
     const whose = tie ? `${their} ${R().tieWord(tie === 'parent' ? 'child' : tie === 'child' ? 'parent' : tie, lord)}` : `${their} sworn ${lord.gender === 'female' ? 'lady' : 'lord'}`;
-    return `${R().titled(payer, c)} offers ${ransomOf(x, c)} crowns for ${whose}, ${R().titled(x.lord, c)}, your prisoner since day ${CL.party.dayNumber(x.since)}.`;
+    return `${R().titled(payer, c)} offers ${CL.count(ransomOf(x, c), 'crown')} for ${whose}, ${R().titled(x.lord, c)}, your prisoner since day ${CL.party.dayNumber(x.since)}.`;
   }
 
   /** Free a captive: they go home and ride out again with a share of their ranks. */
@@ -343,8 +343,8 @@
       CL.accounts.earn(c, n, `ransom for ${name}`);
       deed(c, pid, 'ransomed');
       if (payer !== pid) deed(c, payer, 'held_kin'); // a kinsman remembers who held them (P8-07)
-      free(c, x, `${name} is home again, ransomed for ${n} crowns.`);
-      const text = `${name} is ransomed for ${n} crowns.`;
+      free(c, x, `${name} is home again, ransomed for ${CL.count(n, 'crown')}.`);
+      const text = `${name} is ransomed for ${CL.count(n, 'crown')}.`;
       CL.ui.message(text);
       return { choice, gold: n, text };
     }
@@ -397,7 +397,7 @@
       for (const sid of from) left -= K.pay(c, sid, to, left, 'ransom', { partial: true });
       if (payer !== x.lord) CL.nobles?.note(c, x.lord, payer, 'helped', { kin: false }); // thanks to who paid
       if (captor) CL.nobles?.note(c, x.lord, captor, 'held'); // and they and their kin remember who held them
-      free(c, x, `${R().titled(x.lord, c)} is home again, ransomed by ${payer === x.lord ? 'their own' : R().titled(payer, c)} for ${n} crowns.`);
+      free(c, x, `${R().titled(x.lord, c)} is home again, ransomed by ${payer === x.lord ? 'their own' : R().titled(payer, c)} for ${CL.count(n, 'crown')}.`);
       CL.diag.log('info', 'Kin ransom', { lord: x.lord, payer, by: x.by, amount: n });
       return 'paid';
     }

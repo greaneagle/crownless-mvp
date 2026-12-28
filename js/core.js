@@ -40,6 +40,20 @@
     },
   };
 
+  /**
+   * A name for `n` of them, for every screen (P17-01): Levy → Levies, Footman → Footmen, Hunter → Hunters;
+   * a militia is one word for one or many.
+   * @param {string} name @param {number} n
+   */
+  CL.plural = (name, n) => {
+    if (n === 1 || /militia$/i.test(name)) return name;
+    if (/man$/i.test(name)) return `${name.slice(0, -2)}en`;
+    if (/[^aeiou]y$/.test(name)) return `${name.slice(0, -1)}ies`;
+    return /(s|x|z|ch|sh)$/.test(name) ? `${name}es` : `${name}s`; // Huntress → Huntresses
+  };
+  /** "1 day", "2 days": a number with its word (P17-01). @param {number} n @param {string} one */
+  CL.count = (n, one) => `${n} ${CL.plural(one, n)}`;
+
   const MAX_EVENTS = 800;
 
   CL.diag = {

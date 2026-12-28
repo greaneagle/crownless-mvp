@@ -250,7 +250,7 @@ test('P13-03: a lost first fight sets the company back at Oakford with nothing t
   await expect(page.locator('#result')).toContainText('Beaten back. Nothing is lost, and your men will mend.');
   await press(page, '#primaryBtn');
   await waitMode(page, 'map');
-  await expect(page.locator('#message')).toHaveText(/^You fall back to Oakford\. Your wounded mend; the old mill waits\.$/);
+  await expect(page.locator('#message')).toHaveText(/^You fall back to Oakford\. Your wounded mend; the old mill waits\. .+: “We live to fight again/); // P17-01: and a soldier's word, no longer lost behind the result
   const after = await game(page, (CL) => {
     const o = CL.content.table('settlements').oakford;
     return { gold: CL.campaign.gold, roster: CL.campaign.roster.length, atOakford: CL.campaign.world.x === o.mapX && CL.campaign.world.y === o.mapY, stage: CL.campaign.story.quests.ff.stage };

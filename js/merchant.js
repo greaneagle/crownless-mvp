@@ -123,7 +123,7 @@
     m.paid = {};
     m.since = {};
     m.active = false;
-    log(c, `Handed back ${money} crowns${goods ? ` and ${goods} goods (now in your cargo)` : ''}.`);
+    log(c, `Handed back ${CL.count(money, 'crown')}${goods ? ` and ${goods} goods (now in your cargo)` : ''}.`);
     return { cash: money, goods };
   }
 

@@ -51,7 +51,7 @@
     if (!m) return;
     m.woundedUntil = c.day + def(m.id).woundDays;
     CL.diag.log('info', 'Companion wounded', { id: m.id, until: m.woundedUntil, reason });
-    CL.ui.message(`${def(m.id).name} is wounded and will rest for ${def(m.id).woundDays} days.`);
+    CL.ui.message(`${def(m.id).name} is wounded and will rest for ${CL.count(def(m.id).woundDays, 'day')}.`);
   }
 
   /** Called as the clock moves: she is back on her feet when her time is up. */

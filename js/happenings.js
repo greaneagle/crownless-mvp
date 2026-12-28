@@ -260,8 +260,8 @@
     const right = CL.rights.may(c, 'player', 'joinEvent', e.place); // P8-03
     if (!right.ok) return right.why;
     if (e.taken) return 'Already taken on';
-    if (e.kind === 'food_shortage' && c.food < d.rations) return `You need ${d.rations} rations (you have ${Math.floor(c.food)})`;
-    if (e.kind === 'refugees' && choiceId === 'feed' && c.food < d.rations) return `You need ${d.rations} rations (you have ${Math.floor(c.food)})`;
+    if (e.kind === 'food_shortage' && c.food < d.rations) return `You need ${CL.count(d.rations, 'ration')} (you have ${Math.floor(c.food)})`;
+    if (e.kind === 'refugees' && choiceId === 'feed' && c.food < d.rations) return `You need ${CL.count(d.rations, 'ration')} (you have ${Math.floor(c.food)})`;
     if (e.kind === 'refugees' && choiceId === 'take' && CL.party.partyCap(c) - CL.party.headcount(c) < 1) return 'Your company is full';
     if (e.kind === 'militia_request' && !c.roster.some((s) => s.woundedUntil === null)) return 'You have no fit soldiers to drill them';
     return '';
@@ -302,18 +302,18 @@
         CL.accounts.earn(c, e.gold, `rations sold to ${s.name}`);
         CL.realm.adjust(c, f, d.rep, 'food shortage eased');
         resolve(c, e, 'eased', { n: d.rations });
-        text = `You sell ${d.rations} rations to the reeve for ${e.gold} crowns. ${s.name} has bread again.`;
+        text = `You sell ${CL.count(d.rations, 'ration')} to the reeve for ${CL.count(e.gold, 'crown')}. ${s.name} has bread again.`;
         break;
       case 'infestation': {
         e.taken = true;
         const p = CL.parties.find(c, e.partyId);
         if (p) p.seenAt = { x: p.x, y: p.y, day: c.day }; // the villagers show you where they are
-        text = `The villagers point you to the Reavers: their camp is marked on your map. The bounty is ${e.gold} crowns.`;
+        text = `The villagers point you to the Reavers: their camp is marked on your map. The bounty is ${CL.count(e.gold, 'crown')}.`;
         break;
       }
       case 'courier':
         e.taken = true;
-        text = `You take the letter for ${settlement(e.dest).name}. ${e.gold} crowns when it is handed over, by day ${CL.party.dayNumber(e.until)}.`;
+        text = `You take the letter for ${settlement(e.dest).name}. ${CL.count(e.gold, 'crown')} when it is handed over, by day ${CL.party.dayNumber(e.until)}.`;
         break;
       case 'militia_request': {
         const fit = c.roster.filter((x) => x.woundedUntil === null);
@@ -322,7 +322,7 @@
         CL.realm.adjust(c, f, d.rep, 'militia drilled');
         resolve(c, e, 'drilled');
         CL.clock.advance(c, d.hours, 'rest'); // a day's drill: time passes (after it is settled)
-        text = `A long day on the drill field. The militia of ${s.name} stand straighter, and your soldiers learn from teaching (+${d.xp} XP each). ${d.gold} crowns.`;
+        text = `A long day on the drill field. The militia of ${s.name} stand straighter, and your soldiers learn from teaching (+${d.xp} XP each). ${CL.count(d.gold, 'crown')}.`;
         break;
       }
       case 'refugees':
@@ -331,7 +331,7 @@
           c.renown += d.renown;
           CL.realm.adjust(c, f, d.rep, 'refugees fed');
           resolve(c, e, 'fed', { n: d.rations });
-          text = `You share out ${d.rations} rations. The refugees at ${s.name} bless your company's name.`;
+          text = `You share out ${CL.count(d.rations, 'ration')}. The refugees at ${s.name} bless your company's name.`;
         } else {
           const room = CL.party.partyCap(c) - CL.party.headcount(c);
           const n = Math.min(d.recruits, room);
@@ -431,7 +431,7 @@
         CL.accounts.earn(c, e.gold, `a letter from ${settlement(e.place).name}`);
         c.renown += d.renown;
         CL.realm.adjust(c, owner(c, e.place), d.rep, 'letter delivered');
-        CL.ui.message(`You hand over the letter from ${settlement(e.place).name}: ${e.gold} crowns.`);
+        CL.ui.message(`You hand over the letter from ${settlement(e.place).name}: ${CL.count(e.gold, 'crown')}.`);
         resolve(c, e, 'delivered');
       } else if (e.place === sid) see(c, e);
     }
@@ -445,7 +445,7 @@
     CL.accounts.earn(c, e.gold, `the bounty of ${settlement(e.place).name}`);
     c.renown += d.bounty.renown;
     CL.realm.adjust(c, owner(c, e.place), d.bounty.rep, 'bounty');
-    CL.ui.message(`The Reavers of ${settlement(e.place).name} are broken. The bounty of ${e.gold} crowns is yours.`);
+    CL.ui.message(`The Reavers of ${settlement(e.place).name} are broken. The bounty of ${CL.count(e.gold, 'crown')} is yours.`);
     delete e.partyId; // the battle removes the band
     return resolve(c, e, 'cleared');
   }

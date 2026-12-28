@@ -262,7 +262,7 @@
     if (!c.character) return 'Create your hero first';
     const why = ineligible(c, formatOf(openAt(c, sid).format)); // P11-19: before the fee
     if (why) return why;
-    if (c.gold < fee(c)) return `The fee is ${fee(c)} crowns`;
+    if (c.gold < fee(c)) return `The fee is ${CL.count(fee(c), 'crown')}`;
     return '';
   }
 
@@ -278,7 +278,7 @@
     t.bracket = { host: sid, start: o.start, fee: paid, fighters: o.fighters.map((f) => ({ ...f })), rounds: [[0, 1, 2, 3, 4, 5, 6, 7]], round: 0, bout: null, format: formatOf(o.format).id };
     CL.training?.report(c, 'challenge', { host: sid, round: 1 });
     CL.diag.log('info', 'Tournament entered', { host: sid, fee: paid });
-    CL.ui.message(`You pay ${paid} crowns and take your place in the lists of ${hostName(sid)}.`);
+    CL.ui.message(`You pay ${CL.count(paid, 'crown')} and take your place in the lists of ${hostName(sid)}.`);
     return { ok: true };
   }
 
@@ -454,7 +454,7 @@
     CL.combat.startBattle(encounter(c));
     beginContest(CL.game);
     const o = boutFighter(c, b);
-    if (formatOf(b.format).bouts === 'targets') CL.ui.message(`The ${o.round}: beat ${o.name}'s ${o.score} points. Shoot from behind the mark.`);
+    if (formatOf(b.format).bouts === 'targets') CL.ui.message(`The ${o.round}: beat ${o.name}'s ${CL.count(o.score, 'point')}. Shoot from behind the mark.`);
     else CL.ui.message(`The ${o.round}: you face ${o.name}${o.rival ? ', your rival' : ''}.`);
     return true;
   }
@@ -467,7 +467,7 @@
     const c = CL.campaign;
     const g = CL.game;
     const k = g.contest;
-    const scored = k ? `You scored ${k.score} (${k.hits} hits); ${boutFighter(c, state(c).bracket).name} scored ${k.against}. ` : '';
+    const scored = k ? `You scored ${k.score} (${CL.count(k.hits, 'hit')}); ${boutFighter(c, state(c).bracket).name} scored ${k.against}. ` : '';
     /** @type {{ name: string, text: string }[]} */
     const words = []; // P13-13: who says what of it
     const text = scored + decide(c, win, words);
@@ -542,13 +542,13 @@
       t.hosts[sid].wins += 1;
       const fmt = formatOf(b.format).id;
       t.hosts[sid].won = { ...(t.hosts[sid].won || {}), [fmt]: (t.hosts[sid].won?.[fmt] || 0) + 1 }; // P11-19: per format
-      text = `Champion of ${hostName(sid)}! ${p.champion.gold} crowns and ${p.champion.renown} renown.`;
+      text = `Champion of ${hostName(sid)}! ${CL.count(p.champion.gold, 'crown')} and ${p.champion.renown} renown.`;
       if (!t.rival) t.rival = { name: foe.name, culture: fighterAt(b, opponentSlotOf(b, foe.name))?.culture || CL.soldiers.cultureFor('', sid, c), skill: 1, from: sid, beatYou: 0, beaten: 1 };
     } else if (result === 'final') {
       CL.accounts.earn(c, p.finalist.gold, `the tournament at ${hostName(sid)}`);
       c.renown += p.finalist.renown;
       CL.realm.adjust(c, ownerOf(c, sid), p.finalist.rep, 'tournament finalist');
-      text = `Finalist: ${p.finalist.gold} crowns and ${p.finalist.renown} renown.`;
+      text = `Finalist: ${CL.count(p.finalist.gold, 'crown')} and ${p.finalist.renown} renown.`;
     } else if (b.round === 0) {
       const lost = Math.min(c.renown, rules().lossRenown);
       c.renown -= lost;
@@ -637,10 +637,10 @@
         kitLine(c, F),
         'The field is drawn to your level.', // P12-22
         why ? `You can't enter: ${why}` : '',
-        `Champion: ${p.champion.gold} crowns and ${p.champion.renown} renown; finalist: ${p.finalist.gold} crowns. Falling in the first ${F.bouts === 'targets' ? 'round' : 'bout'} costs a little renown.`,
+        `Champion: ${CL.count(p.champion.gold, 'crown')} and ${p.champion.renown} renown; finalist: ${CL.count(p.finalist.gold, 'crown')}. Falling in the first ${F.bouts === 'targets' ? 'round' : 'bout'} costs a little renown.`,
         ...(rival ? [`Your rival ${rival.name} is in the draw.`] : []),
       ].filter(Boolean),
-      enter: `Enter (${fee(c)} crowns)`,
+      enter: `Enter (${CL.count(fee(c), 'crown')})`,
       reason: blocked(c, sid),
     };
   }

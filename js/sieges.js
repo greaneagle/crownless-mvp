@@ -137,9 +137,9 @@
     const s = { sid, phase: 'encircled', began: c.day - RULES.ladders, lords: [], relief: [], by: PLAYER };
     const d = defence(c, s);
     const now = A().winChance(A().oddsStrength(c), d.power, true, A().playerBodies(c), d.bodies);
-    const lines = [`The garrison: ${CL.fiefs.count(h.garrison)} soldiers (power ${d.raw.toFixed(1)}), ×${d.wall.toFixed(2)} behind walls at ${h.walls}%.`];
+    const lines = [`The garrison: ${CL.count(CL.fiefs.count(h.garrison), 'soldier')} (power ${d.raw.toFixed(1)}), ×${d.wall.toFixed(2)} behind walls at ${h.walls}%.`];
     lines.push(`Storming it with ladders (from tomorrow): about ${Math.round(now * 100)}% against your company's ${A().oddsStrength(c).toFixed(1)}; a ram after ${RULES.ram} days makes it easier.`);
-    lines.push(`Starving it out: about ${Math.ceil(foodDays(c, sid))} days, if no relief comes.`);
+    lines.push(`Starving it out: about ${CL.count(Math.ceil(foodDays(c, sid)), 'day')}, if no relief comes.`);
     if (!CL.allegiance.serves(c)) lines.push(`You ride for no crown: the ${factionName(h.controller)} will count it an attack (${RULES.playerRep} standing).`);
     lines.push('Leaving the camp lifts the siege.');
     return { ok: true, why: '', lines };
@@ -553,7 +553,7 @@
   /** Your fort is besieged: an urgent message (Ride back, or leave it to the castellan). */
   function alarm(c, s) {
     s.alarmed = true;
-    CL.ui.message(`${placeName(s.sid)} is besieged by the ${factionName(s.realm)}! It has food for ${Math.ceil(fortOf(c, s).food)} days.`);
+    CL.ui.message(`${placeName(s.sid)} is besieged by the ${factionName(s.realm)}! It has food for ${CL.count(Math.ceil(fortOf(c, s).food), 'day')}.`);
     if (CL.game.mode === 'map') {
       s.alarmSeen = true;
       CL.ui.openSiegeAlarm?.(s.sid);

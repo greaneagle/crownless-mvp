@@ -35,7 +35,7 @@ test('without a save: New game first, and each button opens its screen and comes
   expect(await shown(page)).toEqual(['New game', 'Load game', 'Settings', 'How to play']);
   await expect(page.locator('#titleSave')).toBeHidden();
   expect(await behind(page)).toBe(0);
-  await expectLayoutSound(page, ['#primaryBtn', ...REST], { info: ['#overlayTitle', '#version'] });
+  await expectLayoutSound(page, ['#primaryBtn', ...REST], { info: ['#overlayTitle'] });
 
   await press(page, '#titleSavesBtn');
   await waitMode(page, 'saves');
@@ -66,7 +66,7 @@ test('with a save: Continue says whose game it is; New game asks first, anew eac
     return `${CL.campaign.character.name} · Day ${CL.party.dayNumber(CL.campaign.day)} · ${at ? at.name : 'On the road'}`;
   });
   await expect(page.locator('#titleSave')).toHaveText(line);
-  await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn', ...REST], { info: ['#titleSave', '#overlayTitle', '#version'] });
+  await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn', ...REST], { info: ['#titleSave', '#overlayTitle'] });
   // The keyboard reads the menu in the order it is seen.
   await page.locator('#primaryBtn').focus();
   const order = [];

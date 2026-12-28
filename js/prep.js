@@ -429,10 +429,10 @@
    *   seen     the band is in your sight on the map: about how many, and foot, archers or riders
    *   unknown  a lair's inside, a band that burst from cover, or one that caught you unseen
    * @param {any} c @param {any} e the open encounter (CL.parties.current()) @param {{ ambush?: boolean }} [opts]
-   * @returns {{ level: 'scout' | 'seen' | 'unknown', words: string, horse: number | null, bows: number | null }}
+   * @returns {{ level: 'scout' | 'seen' | 'unknown', count: string | null, words: string, horse: number | null, bows: number | null }}
    */
   function known(c, e, { ambush = false } = {}) {
-    const unknown = { level: /** @type {'unknown'} */ ('unknown'), words: 'unknown', horse: null, bows: null };
+    const unknown = { level: /** @type {'unknown'} */ ('unknown'), count: null, words: 'unknown', horse: null, bows: null };
     if (!e?.troops) return unknown;
     const scout = Boolean(CL.scout?.get(c));
     const p = e.party;
@@ -443,6 +443,7 @@
     const count = CL.scout.about(n);
     return {
       level: scout ? 'scout' : 'seen',
+      count,
       words: `${count}, ${makeUp(e.troops, !scout)}`,
       horse: seen.horse,
       bows: scout ? seen.bows : null, // without a scout, archers among foot are guessed at, not counted

@@ -159,11 +159,11 @@
   function offerWords(camp, sid) {
     const have = menHere(camp, sid);
     const full = offerFull(sid);
-    const about = (d) => (d <= 1 ? 'about a day' : `about ${Math.round(d)} days`);
-    if (have >= full) return `${have} men are ready to join here.`;
+    const about = (d) => (d <= 1 ? 'about a day' : `about ${CL.count(Math.round(d), 'day')}`);
+    if (have >= full) return `${CL.count(have, 'man')} ${have === 1 ? 'is' : 'are'} ready to join here.`;
     const soon = daysUntil(camp, sid, have + 5);
     const more = soon == null ? 'None are coming forward while the place recovers from a raid.' : `More men in ${about(soon)}.`;
-    return have ? `${have} of ${full} men are left to join here. ${more}` : `No men are left to join here. ${more}`;
+    return have ? `${have} of ${CL.count(full, 'man')} ${have === 1 ? 'is' : 'are'} left to join here. ${more}` : `No men are left to join here. ${more}`;
   }
 
   /** Repair the offers: known settlements, numbers in range (P12-17; none means full). */
@@ -246,7 +246,7 @@
       let why = o.locked;
       if (!why && s.woundedUntil !== null) why = `Wounded until day ${dayNumber(s.woundedUntil)}`;
       if (!why && s.xp < o.xp) why = `Needs ${o.xp} XP (has ${s.xp})`;
-      if (!why && camp.gold < o.cost) why = `Needs ${o.cost} crowns`;
+      if (!why && camp.gold < o.cost) why = `Needs ${CL.count(o.cost, 'crown')}`;
       return { ...o, can: !why, why };
     });
   }
@@ -543,6 +543,7 @@
       const lord = CL.lords?.captorOf(camp); // P8-01: beaten by a lord, the hero is ransomed, not robbed
       const thrownBack = enc.siege?.side === 'attack'; // P8-06b: a lost assault throws you back; nobody takes you
       result.freedPrisoners = thrownBack ? [] : CL.lords?.loseAll(camp) || []; // your prisoners get free in the confusion
+      result.captured = !thrownBack; // P17-01: someone took you (js/tips.js)
       if (thrownBack) result.thrownBack = true;
       else if (lord) {
         result.gold = -CL.accounts.seize(camp, DEFEAT_GOLD_KEPT, `ransom paid to ${CL.realm.titled(lord, camp)}`);
@@ -599,6 +600,7 @@
     };
     const names = rosterNames(CL.campaign); // before the fallen leave the roster
     const before = CL.chronicle.snapshot(CL.campaign); // P12-20: what the battle makes of them
+    CL.ui.holdMessages?.(); // P17-01: nothing is said behind the result
     const joined = CL.reinforce.outcome(g); // parties that rode in (V2-09)
     // The band and every party that rode in stay put while the battle's hours pass on the map (§9.5).
     CL.reinforce.lock(g, [g.partyId, ...joined.filter((j) => j.arrived).map((j) => j.id)]);
@@ -761,7 +763,7 @@
   function resultHtml({ win, r, kills, routed = 0, fled = 0, helped = 0, standouts = [], killed, wounded, saved = [], medicineUsed = 0, survivors, waves, auto, names, wagon = null, report = null, people = [] }) {
     const recoverDay = dayNumber(CL.campaign.day + CL.surgeon.woundDays(CL.campaign));
     const lines = [
-      `<strong>${win ? `+${r.gold} crowns · +${r.renown} renown` : r.safe ? 'Beaten back. Nothing is lost, and your men will mend.' : `${-r.gold} crowns lost (20%)`}</strong>`,
+      `<strong>${win ? `+${CL.count(r.gold, 'crown')} · +${r.renown} renown` : r.safe ? 'Beaten back. Nothing is lost, and your men will mend.' : `${CL.count(-r.gold, 'crown')} lost (20%)`}</strong>`,
     ];
     /** P11-15: lines that go under More (a fought battle's report); without a report they stay in the list. */
     const more = report ? [] : lines;

@@ -908,6 +908,10 @@ declare global {
     W: number;
     H: number;
     util: UtilAPI;
+    /** Levy → Levies, Footman → Footmen (js/core.js). */
+    plural(name: string, n: number): string;
+    /** "1 day", "2 days" (js/core.js). */
+    count(n: number, one: string): string;
     diag: DiagAPI;
     /** The persistent campaign; null only before boot. */
     campaign: Campaign;

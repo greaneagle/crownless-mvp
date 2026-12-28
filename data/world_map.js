@@ -46,7 +46,7 @@
       prototypeD: { realm: 'valedorn', fort: 'westholt_castle', village: 'ashby', enemy: 'hrothmark', home: 'stonebridge' },
       // Named areas, for news and text: rectangles in map units (x, y, w, h); the first that holds a
       // point names it. `home` marks the story's own land (W-05c: the Border March): leaving it shows
-      // the "Beyond the March" tip, and the story bot keeps to it.
+      // the "A new land" tip, and the story bot keeps to it.
       regions: {
         merrow_coast: { name: 'the Merrow coast', x: 160, y: 152, w: 40, h: 48 },
         west_march: { name: 'the western march', x: 50, y: 50, w: 56, h: 100, home: true },

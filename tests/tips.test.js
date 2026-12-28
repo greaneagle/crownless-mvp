@@ -92,7 +92,7 @@ test('a stress battle shows no tips', () => {
   assert.equal(CL.game.paused, false);
 });
 
-test('W-05c: leaving the March shows "Beyond the March" once, and How to Play describes the lands', () => {
+test('W-05c: leaving the March shows "A new land" once, and How to Play describes the lands', () => {
   const { CL } = setup();
   const c = CL.campaign;
   CL.game.mode = 'map';

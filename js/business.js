@@ -100,7 +100,7 @@
     if (state(c).owned.filter((b) => b.kind === KIND).length >= rules().limit) return 'You already own a mill';
     const right = CL.rights.may(c, 'player', 'buyBusiness', sid); // P8-03
     if (!right.ok) return right.why;
-    if (c.gold < price) return `You need ${price} crowns (you have ${c.gold})`;
+    if (c.gold < price) return `You need ${CL.count(price, 'crown')} (you have ${c.gold})`;
     return null;
   }
 
@@ -113,7 +113,7 @@
     const b = { kind: KIND, place: sid, bought: c.day, paid: price, owner: CL.realm.owner(sid, c), manager: 'miller', rules: { maxInput: null, minOutput: null }, seizeOn: null, weeks: 0, profit: 0, log: [], book: [] };
     state(c).owned.push(b);
     c.accounts.budgets.mill = 0;
-    log(b, c.day, `Bought for ${price} crowns. ${cap(manager(b).name)} runs it; put crowns in for grain and wages.`);
+    log(b, c.day, `Bought for ${CL.count(price, 'crown')}. ${cap(manager(b).name)} runs it; put crowns in for grain and wages.`);
     CL.chronicle?.add(c, { day: c.day, kind: 'business', event: 'bought', place: sid });
     CL.diag.log('info', 'Mill bought', { place: sid, price });
     return b;
@@ -211,10 +211,10 @@
   function seize(c, b, day) {
     const money = cash(c);
     if (money > 0) A().transfer(c, ACCOUNT, A().WORLD, money, `the mill seized by ${factionName(b.owner)}`);
-    log(b, day, `Seized by ${factionName(b.owner)}${money ? ` with ${money} crowns of its money` : ''}.`, true);
+    log(b, day, `Seized by ${factionName(b.owner)}${money ? ` with ${CL.count(money, 'crown')} of its money` : ''}.`, true);
     close(c, b, 'seized', { by: b.owner });
     CL.chronicle?.add(c, { day: Math.floor(day), kind: 'business', event: 'seized', place: b.place, by: b.owner });
-    CL.ui.message(`${factionName(b.owner)} has seized your mill at ${placeName(b.place)}${money ? ` and its ${money} crowns` : ''}.`);
+    CL.ui.message(`${factionName(b.owner)} has seized your mill at ${placeName(b.place)}${money ? ` and its ${CL.count(money, 'crown')}` : ''}.`);
     CL.diag.log('warn', 'Mill seized', { place: b.place, by: b.owner, cash: money });
   }
 
@@ -287,7 +287,7 @@
       if (roll(c, day, b.weeks) < R.repairs.chance) {
         const paid = A().transfer(c, ACCOUNT, A().WORLD, R.repairs.cost, 'mending the mill') ? R.repairs.cost : 0;
         w.repairs = paid;
-        w.cause = paid ? `the millstone cracked: ${paid} crowns of repairs and no grinding` : 'the millstone cracked and there was no money to mend it';
+        w.cause = paid ? `the millstone cracked: ${CL.count(paid, 'crown')} of repairs and no grinding` : 'the millstone cracked and there was no money to mend it';
       } else {
         const p = plan(c, b, cash(c));
         if (p.n > 0) {

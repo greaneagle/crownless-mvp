@@ -174,7 +174,7 @@
       case 'captured':
         return 'Taken captive with the company, then released.';
       case 'notable':
-        return `Felled ${n.kills} enemies${n.foe ? ` fighting ${n.foe}` : ''}.`;
+        return `Felled ${CL.count(n.kills, 'enemy')}${n.foe ? ` fighting ${n.foe}` : ''}.`;
       case 'feted':
         return n.place ? `Feted at home in ${placeName(n.place)}.` : 'Feted at home.';
       case 'trait': {
@@ -288,7 +288,7 @@
   const DEEDS_MAX = 4;
   /** @param {Soldier | null | undefined} s */
   const isVeteran = (s) => (s?.record?.battles || 0) >= VETERAN;
-  const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+  const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : CL.count(n, 'time'));
 
   /**
    * Who leads the company's records: the soldier with the most kills, the most battles, and the
@@ -323,7 +323,7 @@
     const f = firsts(c);
     if (f.kills === s.id) out.push(`The company's best fighter: ${s.record.kills} felled.`);
     if (f.battles === s.id) out.push(`More battles than anyone in the company: ${s.record.battles}.`);
-    if (f.served === s.id && c.day - (s.joined ?? c.day) >= 1) out.push(`The longest in the company: ${Math.floor(c.day - (s.joined ?? c.day))} days.`);
+    if (f.served === s.id && c.day - (s.joined ?? c.day) >= 1) out.push(`The longest in the company: ${CL.count(Math.floor(c.day - (s.joined ?? c.day)), 'day')}.`);
     const best = s.notes.filter((n) => n.kind === 'notable').sort((a, b) => (b.kills || 0) - (a.kills || 0) || a.day - b.day)[0];
     if (best) out.push(`Best fight: felled ${best.kills}${best.foe ? ` fighting ${best.foe}` : ''} on day ${CL.party.dayNumber(best.day)}.`);
     if (s.record.wounds >= 2) out.push(`Wounded ${times(s.record.wounds)}, and came back each time.`);
@@ -333,7 +333,7 @@
   }
 
   /** The short line beside a veteran's name in a list: "Veteran · 12 battles, 9 felled". @param {Soldier} s */
-  const veteranText = (s) => (isVeteran(s) ? `Veteran · ${s.record.battles} battles${s.record.kills ? `, ${s.record.kills} felled` : ''}` : '');
+  const veteranText = (s) => (isVeteran(s) ? `Veteran · ${CL.count(s.record.battles, 'battle')}${s.record.kills ? `, ${s.record.kills} felled` : ''}` : '');
 
   /**
    * Can they lead a patrol or a division (js/detachments.js's captains), and if not, what they lack.
@@ -368,7 +368,7 @@
       const k = c.holdings[sid]?.castellan;
       if (k?.name) out.push(`${k.name}: castellan of ${placeName(sid)}.`);
     }
-    for (const d of CL.detachments?.active(c) || []) if (d.captain.kind === 'soldier') out.push(`${CL.detachments.captainName(c, d)}: captain of a patrol, ${d.soldiers.length} soldiers.`);
+    for (const d of CL.detachments?.active(c) || []) if (d.captain.kind === 'soldier') out.push(`${CL.detachments.captainName(c, d)}: captain of a patrol, ${CL.count(d.soldiers.length, 'soldier')}.`);
     const fit = c.roster.filter((s) => captaincy(s).can);
     if (fit.length) out.push(`Fit to captain: ${fit.slice(0, 4).map((s) => s.name).join(', ')}${fit.length > 4 ? ` and ${fit.length - 4} more` : ''}.`);
     return out;

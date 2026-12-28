@@ -109,7 +109,7 @@
     if (!right.ok) return { ok: false, why: right.why, lines: [], effects };
     if (action === 'serve' || action === 'renew') {
       effects.pay = weeklyPay(c);
-      lines.push(`You serve the ${factionName(realm)} for ${RULES.term} days, at ${effects.pay} crowns a week from their treasury${CL.crowns ? ` (${CL.crowns.treasury(c, realm)} crowns in it)` : ''}.`);
+      lines.push(`You serve the ${factionName(realm)} for ${RULES.term} days, at ${CL.count(effects.pay, 'crown')} a week from their treasury${CL.crowns ? ` (${CL.count(CL.crowns.treasury(c, realm), 'crown')} in it)` : ''}.`);
       lines.push(`Their patrols and lords will side with you; attacking theirs breaks the contract.`);
       if (action === 'serve' && serves(c) && a.realm !== realm) {
         effects.ends = a.kind;
@@ -127,7 +127,7 @@
       if (a.kind === 'mercenary') {
         const early = a.until != null && c.day < a.until;
         if (early) effects.rep = RULES.release.early;
-        lines.push(early ? `You leave the ${factionName(realm)}'s service ${Math.ceil(a.until - c.day)} days early, and lose ${-effects.rep} standing with them.` : `Your contract with the ${factionName(realm)} ends.`);
+        lines.push(early ? `You leave the ${factionName(realm)}'s service ${CL.count(Math.ceil(a.until - c.day), 'day')} early, and lose ${-effects.rep} standing with them.` : `Your contract with the ${factionName(realm)} ends.`);
       } else {
         if (owed(c) > 0 || a.summonsMissed > 0) effects.rep = RULES.release.owing;
         lines.push(effects.rep ? `${R().titled(R().rulerOf(realm, c), c)} releases you, but you owe service: you lose ${-effects.rep} standing with the ${factionName(realm)}.` : `${R().titled(R().rulerOf(realm, c), c)} releases you from your oath, with their thanks.`);
@@ -188,7 +188,7 @@
         const again = a.history.at(-1)?.end === 'term' && a.history.at(-1)?.realm === realm;
         Object.assign(a, { kind: 'mercenary', realm, since: c.day, until: c.day + RULES.term, serviceDays: 0, summonsMissed: 0, window: null, nextPay: c.day + 7, served: Math.floor(c.day), lastOath: again ? a.lastOath : c.day });
       }
-      CL.ui.message(action === 'renew' ? `Your contract with the ${factionName(realm)} runs ${RULES.term} more days.` : `You take service with the ${factionName(realm)}: ${weeklyPay(c)} crowns a week.`);
+      CL.ui.message(action === 'renew' ? `Your contract with the ${factionName(realm)} runs ${RULES.term} more days.` : `You take service with the ${factionName(realm)}: ${CL.count(weeklyPay(c), 'crown')} a week.`);
     } else if (action === 'swear') {
       const served = a.kind === 'mercenary' && a.realm === realm;
       if (serves(c)) close(c, served ? 'term' : 'switched');
@@ -345,7 +345,7 @@
         // P9-01: from the realm's treasury, only what is there.
         const want = weeklyPay(c);
         const got = CL.crowns ? CL.crowns.pay(c, CL.crowns.side(a.realm), 'purse', want, 'mercenary', { partial: true, text: `pay from the ${factionName(a.realm)}` }) : CL.accounts.earn(c, want, `pay from the ${factionName(a.realm)}`) && want;
-        if (got < want) CL.ui.message(`The ${factionName(a.realm)}'s treasury is short: ${got ? `only ${got} of` : 'none of'} your ${want} crowns this week.`);
+        if (got < want) CL.ui.message(`The ${factionName(a.realm)}'s treasury is short: ${got ? `only ${got} of` : 'none of'} your ${CL.count(want, 'crown')} this week.`);
         a.nextPay += 7;
       }
       if (c.day >= a.until) {
@@ -380,15 +380,15 @@
   /** The Allegiance tab's lines: what you are, the term or service, what is owed. */
   function summary(c) {
     const a = state(c);
-    if (a.kind === 'independent') return { title: 'Independent', lines: ['You answer to no crown. Take service, or swear fealty, at a kingdom’s capital (its notice board).', ...(a.hunt && c.day < a.hunt.until ? [`${short(a.hunt.realm)}'s lords are hunting you for ${Math.ceil(a.hunt.until - c.day)} more days.`] : [])] };
+    if (a.kind === 'independent') return { title: 'Independent', lines: ['You answer to no crown. Take service, or swear fealty, at a kingdom’s capital (its notice board).', ...(a.hunt && c.day < a.hunt.until ? [`${short(a.hunt.realm)}'s lords are hunting you for ${CL.count(Math.ceil(a.hunt.until - c.day), 'more day')}.`] : [])] };
     const lines = [];
     if (a.kind === 'mercenary') {
-      lines.push(`A mercenary of the ${factionName(a.realm)} since day ${CL.party.dayNumber(a.since)}: ${Math.max(0, Math.ceil(a.until - c.day))} days left, ${weeklyPay(c)} crowns a week.`);
-      lines.push(`${mercenaryDays(c, a.realm)} days of service to them in all (${RULES.vassal.serviceDays} needed to swear fealty).`);
+      lines.push(`A mercenary of the ${factionName(a.realm)} since day ${CL.party.dayNumber(a.since)}: ${Math.max(0, Math.ceil(a.until - c.day))} days left, ${CL.count(weeklyPay(c), 'crown')} a week.`);
+      lines.push(`${CL.count(mercenaryDays(c, a.realm), 'day')} of service to them in all (${RULES.vassal.serviceDays} needed to swear fealty).`);
     } else {
       lines.push(`A vassal of the ${factionName(a.realm)} since day ${CL.party.dayNumber(a.since)}, sworn to ${R().titled(R().rulerOf(a.realm, c), c)}.`);
       const left = Math.ceil(a.window.start + RULES.window.days - c.day);
-      lines.push(owed(c) ? `Service owed: ${owed(c)} more days in the next ${left} (fight their enemies, or stay at your fief).` : `Service: met for this month (${a.window.days} days; ${left} days left in it).`);
+      lines.push(owed(c) ? `Service owed: ${CL.count(owed(c), 'more day')} in the next ${left} (fight their enemies, or stay at your fief).` : `Service: met for this month (${CL.count(a.window.days, 'day')}; ${CL.count(left, 'day')} left in it).`);
       // P8-07: a summons to a siege: answered by being there.
       const m = CL.nobles?.state(c).summons;
       if (m && m.realm === a.realm) lines.push(m.answered ? `You have answered the summons to ${placeName(m.sid)}.` : `Summoned: ${R().titled(R().rulerOf(a.realm, c), c)} calls you to the siege of ${placeName(m.sid)}. Ride there before it ends, or it is a call missed.`);
@@ -412,7 +412,7 @@
     // The realm you are nearest to swearing to: yours, or the one you have served most.
     const realms = R().realms(c).map((f) => f.id);
     const best = a.kind !== 'independent' ? a.realm : realms.slice().sort((x, y) => mercenaryDays(c, y) - mercenaryDays(c, x) || R().score(c, y) - R().score(c, x))[0];
-    if (a.kind === 'independent') add('serve', `Sell your sword: a crown hires your company for ${RULES.term} days at about ${weeklyPay(c)} crowns a week (at its capital's notice board). Its lords and patrols side with you.`);
+    if (a.kind === 'independent') add('serve', `Sell your sword: a crown hires your company for ${RULES.term} days at about ${CL.count(weeklyPay(c), 'crown')} a week (at its capital's notice board). Its lords and patrols side with you.`);
     if (a.kind !== 'vassal' && best) {
       const need = [R().standing(c, best) !== 'friendly' ? `their friendship (you are ${R().STANDING_LABEL[R().standing(c, best)]})` : '', c.renown < V.renown ? `${V.renown} renown (you have ${c.renown})` : '', mercenaryDays(c, best) < V.serviceDays && !favour(c, best) ? `${V.serviceDays} days as their mercenary (you have ${mercenaryDays(c, best)})` : ''].filter(Boolean);
       add('swear', need.length ? `Swear fealty to the ${factionName(best)}: you need ${need.join(', ')}.` : `Swear fealty to the ${factionName(best)}: you may, at their capital. A vassal may be granted land.`);

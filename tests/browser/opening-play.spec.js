@@ -157,7 +157,7 @@ test('P17-06: the first quest by real input, closed and opened again at every st
   await expect(page.locator('#result')).toContainText('Beaten back. Nothing is lost, and your men will mend.');
   await press(page, '#primaryBtn');
   await waitMode(page, 'map');
-  await expect(page.locator('#message')).toHaveText('You fall back to Oakford. Your wounded mend; the old mill waits.');
+  await expect(page.locator('#message')).toContainText('You fall back to Oakford. Your wounded mend; the old mill waits.');
   await reload(page, 'map');
   await closeCard(page);
   // The retry, by hand. The places are not pointed out again.

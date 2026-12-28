@@ -130,7 +130,7 @@
       const n = Math.min(due - A.balance(c, 'chest'), c.gold);
       if (A.transfer(c, 'purse', 'chest', n, 'set aside for wages')) {
         done.setAside = n;
-        log(c, `Set ${n} crowns aside in the chest for wages.`);
+        log(c, `Set ${CL.count(n, 'crown')} aside in the chest for wages.`);
       }
     }
     const need = Math.ceil(q.reserveDays * U().dailyRations(c) - c.food);
@@ -153,8 +153,8 @@
       }
       done.short = need - n;
       const where = CL.soldiers.placeName(c.world.location);
-      if (n > 0) log(c, `Bought ${n} rations at ${where} for ${done.cost} from the chest${done.short ? `; ${done.short} short (${free < price ? 'no more money' : 'weekly budget spent'})` : ''}.`);
-      else log(c, `Needed ${need} rations at ${where} but bought none: ${free < price ? 'no money beyond the wages' : 'the weekly budget is spent'}.`);
+      if (n > 0) log(c, `Bought ${CL.count(n, 'ration')} at ${where} for ${done.cost} from the chest${done.short ? `; ${done.short} short (${free < price ? 'no more money' : 'weekly budget spent'})` : ''}.`);
+      else log(c, `Needed ${CL.count(need, 'ration')} at ${where} but bought none: ${free < price ? 'no money beyond the wages' : 'the weekly budget is spent'}.`);
     }
     // P7-01: medicine to the reserve, while a surgeon rides with the company.
     const S = CL.surgeon;
@@ -176,7 +176,7 @@
     }
     if (done.rations) CL.story?.emit('stores', { rations: done.rations }, c);
     if (done.setAside || done.rations || done.medicine) {
-      CL.ui.message(`Quartermaster ${q.name}: ${[done.setAside ? `${done.setAside} set aside for wages` : '', done.rations ? `bought ${done.rations} rations for ${done.cost}` : '', done.medicine ? `bought ${done.medicine} medicine` : ''].filter(Boolean).join(', ')}`);
+      CL.ui.message(`Quartermaster ${q.name}: ${[done.setAside ? `${done.setAside} set aside for wages` : '', done.rations ? `bought ${CL.count(done.rations, 'ration')} for ${done.cost}` : '', done.medicine ? `bought ${done.medicine} medicine` : ''].filter(Boolean).join(', ')}`);
     }
     return done;
   }

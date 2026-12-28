@@ -259,7 +259,7 @@
     if (c.contract) return { ok: false, reason: 'Finish your current contract first' };
     const o = offerAt(c, sid, templateId);
     if (!o) return { ok: false, reason: 'No contracts here' };
-    if (o.deposit && c.gold < o.deposit) return { ok: false, reason: `You need ${o.deposit} crowns for the deposit` };
+    if (o.deposit && c.gold < o.deposit) return { ok: false, reason: `You need ${CL.count(o.deposit, 'crown')} for the deposit` };
     start(c, o);
     c.contractOffers[sid][templateId] = null; // the board refills when offers refresh
     c.contractOffers[sid][`${templateId}_until`] = o.offeredUntil;
@@ -446,7 +446,7 @@
       .filter((x) => !x.d || x.d.odds >= 0.6)
       .sort((a, b) => net(b.o) - net(a.o))[0];
     if (!best) return null;
-    const text = `Scout ${s.name}: the board here has a ${tpl(best.o.template).name.toLowerCase()} for ${net(best.o)} crowns${best.d ? `, ${best.d.word}` : ''}.${best.o.why ? ' It pays more than usual.' : ''}`;
+    const text = `Scout ${s.name}: the board here has a ${tpl(best.o.template).name.toLowerCase()} for ${CL.count(net(best.o), 'crown')}${best.d ? `, ${best.d.word}` : ''}.${best.o.why ? ' It pays more than usual.' : ''}`;
     CL.ui.message(text);
     return text;
   }
@@ -471,7 +471,7 @@
     seen.sort((a, b) => a.d - b.d);
     for (const { o, s } of seen.slice(0, n)) {
       const where = o.to ? ` to ${settlement(o.to).name}` : '';
-      lines.push(`${s.name}: ${tpl(o.template).name.toLowerCase()}${where}, ${net(o)} crowns${o.why ? ' (pays more than usual)' : ''}; posted until day ${CL.party.dayNumber(o.offeredUntil)}.`);
+      lines.push(`${s.name}: ${tpl(o.template).name.toLowerCase()}${where}, ${CL.count(net(o), 'crown')}${o.why ? ' (pays more than usual)' : ''}; posted until day ${CL.party.dayNumber(o.offeredUntil)}.`);
     }
     return lines;
   }
