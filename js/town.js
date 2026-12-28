@@ -11,6 +11,9 @@
   const NPC_SPEED = 40;
   const NPC_PAUSE = 1.5; // seconds at each end of a pacing loop
   const ARRIVE = 6;
+  const CELL = 8; // px: the squares a way round is looked for on
+  const REACH = TALK_RANGE - 8; // px: a way to a person ends this near, well in range to talk
+  const GIVE_UP = 0.5; // s without getting on before a tap's walk ends
 
   const g = () => CL.game;
   // Who a town's people are (data/town_hubs.js `role`); each hub has the first three and an elder or official.
@@ -175,6 +178,99 @@
     return t?.npcs.find((n) => Math.hypot(n.x - px, n.y - 16 - py) <= TAP_RADIUS) || null;
   }
 
+  const inZone = (z, x, y, pad = 0) => x >= z.x - pad && x <= z.x + z.w + pad && y >= z.y - pad && y <= z.y + z.h + pad;
+
+  /** Nothing in the way of a straight walk from a to b? (`open(x, y)`: may the hero stand there?) */
+  function straight(open, ax, ay, bx, by) {
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 3);
+    for (let i = 1; i <= n; i++) if (!open(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n)) return false;
+    return true;
+  }
+
+  /**
+   * The way a tap's walk takes: the points to walk to in turn, straight from each to the next. Straight there
+   * when nothing is in the way; else the shortest way round the walls, to within talking range of a person, or
+   * as near as one can come to a spot. Never through the gate, unless the gate is what was tapped.
+   * @param {any} t the town scene @param {{x: number, y: number, npc: string | null}} to
+   */
+  function wayTo(t, to) {
+    const { x: hx, y: hy } = t.hero;
+    const b = CL.units.BOUNDS;
+    const z = t.hub.exitZone;
+    const out = inZone(z, to.x, to.y) && !to.npc;
+    const open = (x, y) => x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY && !CL.units.blocked(x, y) && (out || !inZone(z, x, y, 2));
+    if (straight(open, hx, hy, to.x, to.y)) return [[to.x, to.y]];
+    // Every square the hero can come to, the nearest first, and the square it was come to from.
+    const cols = Math.ceil((b.maxX - b.minX) / CELL) + 3; // a square over on every side
+    const rows = Math.ceil((b.maxY - b.minY) / CELL) + 3;
+    const at = (k) => [b.minX + ((k % cols) - 1) * CELL, b.minY + (Math.floor(k / cols) - 1) * CELL];
+    // Which squares are free, found once: walls don't move (0 not looked at yet, 1 free, 2 not).
+    t.ground ||= new Uint8Array(cols * rows);
+    const free = (k) => {
+      const [x, y] = at(k);
+      if (!t.ground[k]) t.ground[k] = x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY && !CL.units.blocked(x, y) ? 1 : 2;
+      return t.ground[k] === 1 && (out || !inZone(z, x, y, 2));
+    };
+    const from = new Int32Array(cols * rows).fill(-2); // -2 not come to, -1 a beginning
+    // Begin at the free squares around the hero, nearest first (hard by a wall, their own may not be free).
+    const near = [];
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) near.push((Math.round((hy - b.minY) / CELL) + 1 + j) * cols + Math.round((hx - b.minX) / CELL) + 1 + i);
+    const away = (k) => Math.hypot(at(k)[0] - hx, at(k)[1] - hy);
+    const start = near.filter((k) => k >= 0 && k < from.length && free(k)).sort((p, q) => away(p) - away(q))[0];
+    if (start === undefined) return [[to.x, to.y]];
+    from[start] = -1;
+    const queue = [start];
+    const person = to.npc && t.npcs.find((n) => n.id === to.npc);
+    let goal = start;
+    let best = Infinity;
+    for (let i = 0; i < queue.length; i++) {
+      const k = queue[i];
+      const [x, y] = at(k);
+      const d = person ? Math.hypot(person.x - x, person.y - y) : Math.hypot(to.x - x, to.y - y);
+      if (d < best) [goal, best] = [k, d];
+      if (person && d <= REACH) break;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const next = k + dy * cols + dx;
+        if (from[next] !== -2 || !free(next)) continue;
+        if (dx && dy && !(free(k + dx) && free(k + dy * cols))) continue; // not across a corner
+        from[next] = k;
+        queue.push(next);
+      }
+    }
+    const path = [];
+    for (let k = goal; k !== -1; k = from[k]) path.push(at(k));
+    path.reverse();
+    if (!person && open(to.x, to.y) && straight(open, ...path.at(-1), to.x, to.y)) path.push([to.x, to.y]);
+    // Cut the squares' corners: from each point on, the furthest that can be walked to straight.
+    const way = [];
+    let p = [hx, hy];
+    for (let i = 0; i < path.length; ) {
+      let j = path.length - 1;
+      while (j > i && !straight(open, ...p, ...path[j])) j--;
+      p = path[j];
+      way.push(p);
+      i = j + 1;
+    }
+    return way;
+  }
+
+  /** One step of a tap's walk. True when it has arrived, or can come no further. */
+  function walkOn(t, w, dt) {
+    if (!w.way || Math.hypot(w.x - w.for[0], w.y - w.for[1]) > 2 * ARRIVE) Object.assign(w, { way: wayTo(t, w), for: [w.x, w.y] }); // again when a pacing person has moved on
+    const hero = t.hero;
+    const [x, y] = w.way[0];
+    const d = Math.hypot(x - hero.x, y - hero.y);
+    if (d <= (w.way.length > 1 ? 3 : ARRIVE)) {
+      w.way.shift();
+      if (!w.way.length && !w.npc) return true;
+      if (!w.way.length) w.way = null; // here, but they have stepped away: look again
+    } else CL.units.move(hero, (x - hero.x) / d, (y - hero.y) / d, Math.min(dt, d / hero.speed)); // never past the corner
+    // Stopped is half a second without getting on. One short frame is not: it moves the hero less than a pixel.
+    if (!w.seen || Math.hypot(hero.x - w.seen[0], hero.y - w.seen[1]) > ARRIVE) Object.assign(w, { seen: [hero.x, hero.y], still: 0 });
+    else w.still += dt;
+    return w.still > GIVE_UP;
+  }
+
   /** Tap/click in the scene: walk to that spot, or up to that person and talk. */
   function tap(px, py) {
     const t = g().town;
@@ -194,7 +290,7 @@
 
   function inExit(t) {
     const z = t.hub.exitZone;
-    return t.hero.x >= z.x && t.hero.x <= z.x + z.w && t.hero.y >= z.y && t.hero.y <= z.y + z.h;
+    return inZone(z, t.hero.x, t.hero.y);
   }
 
   function paceNpc(n, dt) {
@@ -236,21 +332,14 @@
       const w = t.walkTo;
       const target = w.npc && t.npcs.find((n) => n.id === w.npc);
       if (target) [w.x, w.y] = [target.x, target.y + 24]; // follow a pacing person
-      const d = Math.hypot(w.x - t.hero.x, w.y - t.hero.y);
-      const before = [t.hero.x, t.hero.y];
-      if (d > ARRIVE) {
-        // Tap-to-walk steers round the well and buildings as soldiers do, instead of grinding along them.
-        const [vx, vy] = CL.units.steer(t.hero, (w.x - t.hero.x) / d, (w.y - t.hero.y) / d);
-        CL.units.move(t.hero, vx, vy, dt);
-      }
-      const stuck = Math.hypot(t.hero.x - before[0], t.hero.y - before[1]) < 0.2;
+      const done = walkOn(t, w, dt);
       const npc = w.npc && t.npcs.find((n) => n.id === w.npc);
       if (npc && Math.hypot(npc.x - t.hero.x, npc.y - t.hero.y) <= TALK_RANGE) {
         t.walkTo = null;
         open(npc);
         return;
       }
-      if (d <= ARRIVE || stuck) t.walkTo = null;
+      if (done) t.walkTo = null;
     }
     CL.perf?.begin('town.sim'); // P16-00: Debug → Performance (nothing while no test runs)
     for (const n of t.npcs) paceNpc(n, dt);
