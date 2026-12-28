@@ -250,7 +250,7 @@ test('the odds of a fight are shown before you accept; the reason survives a sav
   const o = K.offerAt(c, 'stonebridge');
   const d = K.danger(c, o);
   assert.ok(d.odds > 0 && d.odds < 1);
-  assert.match(d.word, /fight/);
+  assert.equal(d.word, CL.autoresolve.riskWord(d.odds));
   const letter = K.offersAt(c, 'stonebridge').find((x) => x.template === 'delivery');
   assert.equal(K.danger(c, letter), null);
   o.why = 'raids';

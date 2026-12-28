@@ -89,7 +89,7 @@
       return { title: 'JOURNAL', text: '', button: 'Back' };
     }
     if (mode === 'wait') {
-      return { title: 'WAIT', text: 'How long should the company wait here? The world goes on meanwhile, and anyone who comes for you will find you.', button: 'Wait', secondary: 'Back' };
+      return { title: 'WAIT', text: 'The world goes on while you wait, and your enemies can find you.', button: 'Wait', secondary: 'Back' };
     }
     if (mode === 'realm') {
       return { title: 'THE REALMS', text: '', button: 'Back' };
@@ -443,14 +443,15 @@
     const g = CL.game;
     if (g.mode !== 'map' || g.waitPlan) return;
     g.travel = null;
+    g.waitPick = { days: g.waitPick.days, hours: g.waitPick.hours }; // P17-12: what the last wait was for is done with
     changeMode('wait');
   }
 
   /** The chosen days and hours, kept within 1 hour to 30 days. */
-  function setWaitPick(days, hours) {
+  function setWaitPick(days, hours, goal = null) {
     let total = Math.round(days) * 24 + Math.round(hours);
     total = Math.max(1, Math.min(WAIT_MAX_DAYS * 24, total));
-    CL.game.waitPick = { days: Math.floor(total / 24), hours: total % 24 };
+    CL.game.waitPick = { days: Math.floor(total / 24), hours: total % 24, goal };
     renderWait();
   }
 
@@ -462,13 +463,54 @@
     $('#waitDaysUp').disabled = p.days >= WAIT_MAX_DAYS;
     $('#waitHoursDown').disabled = p.days === 0 && p.hours <= 1;
     $('#waitHoursUp').disabled = p.days >= WAIT_MAX_DAYS;
-    $('#primaryBtn').textContent = `Wait ${CL.world.span(p.days * 24 + p.hours)}`;
+    const hours = p.days * 24 + p.hours;
+    // P17-12: what one could wait for here, and what the wait will eat and cost.
+    $('#waitFor').replaceChildren(
+      ...CL.world.waitGoals().map((g) => {
+        const on = p.goal?.kind === g.kind;
+        const b = Object.assign(document.createElement('button'), { type: 'button', className: on ? 'active' : '', textContent: `${g.text}: ${CL.world.span(g.hours)}` });
+        b.dataset.goal = g.kind;
+        b.setAttribute('aria-pressed', String(on));
+        b.onclick = () => setWaitPick(0, g.hours, g);
+        return b;
+      }),
+    );
+    const bill = waitBill(hours);
+    $('#waitBill').replaceChildren(...bill.lines.map((l) => Object.assign(document.createElement('p'), { className: l.bad ? 'waitWarn' : '', textContent: l.text })));
+    $('#primaryBtn').textContent = bill.anyway ? 'Wait anyway' : `Wait ${CL.world.span(hours)}`;
+  }
+
+  /**
+   * P17-12: the wait's food and wages in words. `bad`: something runs short. `anyway`: it is short already,
+   * so the wait will not stop for it (js/world.js beginWait): the button says so.
+   */
+  function waitBill(hours) {
+    const c = CL.campaign;
+    const o = CL.upkeep.outlook(c, hours);
+    if (o.fed) return { lines: [{ text: 'The village feeds your company for now.' }], anyway: false };
+    const lines = [];
+    let anyway = false;
+    const payIn = o.shortDay == null ? Number.POSITIVE_INFINITY : (o.shortDay - c.day) * 24;
+    const payNow = payIn <= CL.world.WAIT_STEP + 1e-6;
+    // Of two stops, only the one that comes first is told: the wait does not get to the other.
+    if (o.lowIn < 1e-4) {
+      anyway = true;
+      lines.push({ bad: true, text: o.food <= 0 ? 'Food: none is left. Your company goes hungry, and morale falls.' : o.outIn < hours ? `Food: it runs out in ${CL.world.span(o.outIn)}. Then your company goes hungry, and morale falls.` : 'Food: a day’s worth or less is left. Buy some soon.' });
+    } else if (o.lowIn >= hours) lines.push({ text: `Food: your company eats ${CL.count(Math.ceil(o.eats), 'ration')} of ${Math.floor(o.food)}.` });
+    else if (payNow || o.lowIn <= payIn) lines.push({ bad: true, text: `Food: only a day’s worth is left after ${CL.world.span(o.lowIn)}. The wait stops there.` });
+    if (o.shortDay == null) {
+      if (o.paydays) lines.push({ text: `Wages: ${CL.count(o.due, 'crown')} of your ${o.have}.` });
+    } else if (anyway || payNow || payIn < o.lowIn) {
+      anyway ||= payNow;
+      lines.push({ bad: true, text: `Wages: ${CL.count(o.wage, 'crown')} due on day ${CL.party.dayNumber(o.shortDay)}, and you will be short. ${payNow ? 'Unpaid soldiers lose heart.' : 'The wait stops before then.'}` });
+    }
+    return { lines, anyway };
   }
 
   function confirmWait() {
     const p = CL.game.waitPick;
     changeMode('map');
-    CL.world.beginWait(p.days * 24 + p.hours);
+    CL.world.beginWait(p.days * 24 + p.hours, { careful: true, goal: p.goal });
   }
 
   /**
@@ -735,7 +777,7 @@
     } else if (n.action === 'trade') {
       opt('See my wares', () => changeMode('trade'), false, `${CL.count(c.gold, 'crown')} · cargo ${CL.trade.cargoWeight(c)}/${CL.trade.capacity(c)}`);
     } else if (n.action === 'recruit') {
-      if (P.recruitsHere().length) opt(P.offerWords(c, c.world.location), () => {}, true, 'Men come forward again with time: faster in rich places, slower in war.'); // P12-17
+      if (P.recruitsHere().length) opt(P.offerWords(c, c.world.location) + P.waitCost(c, c.world.location), () => {}, true, 'Men come forward again with time: faster in rich places, slower in war.'); // P12-17
       for (const id of P.recruitsHere()) {
         const t = CL.content.troop(id);
         opt(`Hire a ${t.name} · ${CL.count(P.recruitPrice(id), 'crown')}`, () => P.recruit(id) && redo(), !P.canRecruit(c, id), `${t.tier} ${t.role} · wage ${t.wage}/week`, id);
@@ -1149,7 +1191,7 @@
       const span = CL.scout.howLong(hours);
       const ride = t.kind === 'hunt' ? `The camp is ${span} away.` : t.kind === 'escort' ? `${span} on the road at the caravan's pace.` : `${span} on the road.`;
       const d = K.danger(c, o);
-      return [ride.charAt(0).toUpperCase() + ride.slice(1), ...(d ? [`Your odds as you stand: ${Math.round(d.odds * 100)}%, ${d.word}.`] : [])];
+      return [ride.charAt(0).toUpperCase() + ride.slice(1), ...(d ? [`The fight as you stand. ${CL.autoresolve.riskLine(d.odds)}.`] : [])];
     };
     const offers = K.offersAt(c, sid);
     for (const o of offers) {
@@ -1612,6 +1654,8 @@
 
   // ---- Encounter choices (GDD §8): Attack, Auto-resolve, Negotiate, Retreat ----
 
+  const FIRST_WEEK = 7; // days
+
   function renderEncounter() {
     const c = CL.campaign;
     const P = CL.parties;
@@ -1633,26 +1677,34 @@
       return;
     }
     const assessed = P.autoEstimate(c, e); // nearby parties that would ride in count too (V2-09)
-    const oddsNow = () => Math.round(assessed.odds * 100);
+    const odds = CL.autoresolve.riskLine(assessed.odds); // P17-12: in words, beside the number
+    // P17-12: in the first week, a fight you will probably lose is asked about once more.
+    const lost = CL.autoresolve.riskWord(assessed.odds) === CL.autoresolve.LOSE && CL.party.dayNumber(c.day) <= FIRST_WEEK;
+    const sure = (label, go) => () => {
+      if (!lost) return go();
+      const yes = choice(label, `${odds}`, go);
+      const back = choice('Think again', 'Back to the other choices', renderEncounter);
+      back.classList.add('encounterPrimary');
+      box.replaceChildren(back, yes);
+      back.focus?.({ preventScroll: true });
+    };
     if (e.hostile) {
-      const odds = oddsNow();
-      buttons.push(choice('Attack', 'Fight the battle yourself', prepareBattle));
-      buttons.push(choice('Auto-resolve', `About ${odds}% to win`, () => P.autoResolve()));
+      buttons.push(choice('Attack', 'Fight the battle yourself', sure('Fight anyway', prepareBattle)));
+      buttons.push(choice('Auto-resolve', odds, sure('Auto-resolve anyway', () => P.autoResolve())));
       const n = P.negotiation(c, e);
       if (n?.kind === 'intimidate') buttons.push(choice('Intimidate', 'They are badly outmatched', () => P.negotiate()));
       else if (n) buttons.push(choice(`Pay ${CL.count(n.cost, 'crown')}`, 'They let you pass', () => P.negotiate(), c.gold < n.cost));
       const r = P.retreatChance(c, e);
-      if (r != null) buttons.push(choice('Retreat', `${Math.round(r * 100)}% to get away`, () => P.retreat()));
+      if (r != null) buttons.push(choice('Retreat', CL.autoresolve.riskLine(r, 'to get away', 'you will probably be caught'), () => P.retreat()));
       else buttons.push(choice('Leave', 'Come back another time', () => changeMode('map')));
     } else {
       // A kingdom's patrol or caravan: you may still fall on them, at a price (GDD §10).
       const f = e.kind === 'party' && e.t.faction && e.t.kind !== 'bandit' && !e.party.escortTo ? CL.realm.faction(e.t.faction) : null;
       buttons.push(choice('Leave', 'Go on your way', () => changeMode('map')));
       if (f) {
-        const odds = oddsNow();
         const cost = `−${-CL.realm.REP.attack} reputation with the ${f.name}`;
-        buttons.push(choice('Attack them', cost, prepareBattle));
-        buttons.push(choice('Attack (auto-resolve)', `About ${odds}% to win · ${cost}`, () => P.autoResolve()));
+        buttons.push(choice('Attack them', cost, sure('Fight anyway', prepareBattle)));
+        buttons.push(choice('Attack (auto-resolve)', `${odds} · ${cost}`, sure('Auto-resolve anyway', () => P.autoResolve())));
       }
     }
     buttons[0].classList.add('encounterPrimary');
@@ -2194,7 +2246,7 @@
     const box = $('#prepPanel');
     const btn = (label, onclick, extra = {}) => Object.assign(document.createElement('button'), { type: 'button', textContent: label, onclick, ...extra });
     const own = fit.infantry + fit.archer + fit.cavalry;
-    const odds = Math.round(CL.parties.autoEstimate(CL.campaign, e).odds * 100);
+    const odds = CL.parties.autoEstimate(CL.campaign, e).odds;
     const presets = document.createElement('div');
     presets.className = 'prepPresets';
     for (const id of CL.prep.PRESETS) {
@@ -2240,7 +2292,7 @@
         g.prep = null;
         CL.parties.attack(plan);
       }, { className: 'primary' }),
-      btn(`Simulate · ${odds}%`, () => {
+      btn(`Simulate · ${Math.round(odds * 100)}%, ${CL.autoresolve.riskWord(odds)}`, () => {
         g.prep = null;
         CL.parties.autoResolve();
       }),
@@ -4120,7 +4172,7 @@
     $('#serviceNote').textContent = !hire.ok
       ? `${hire.why}.`
       : offers.length
-        ? p.offerWords(c, c.world.location) // P12-17: how many are left, and when more will come
+        ? p.offerWords(c, c.world.location) + p.waitCost(c, c.world.location) // P12-17: how many are left, and when more will come
         : 'No one here is looking to take up arms.';
     pointGuide();
   }

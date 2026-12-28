@@ -155,13 +155,23 @@
     return (Math.min(want, full) - now) / pace;
   }
 
+  const MORE_MEN = 5; // the few more that "More men in about 3 days" speaks of
+
+  /** P17-12: after "More men in about 3 days": what feeding the company until then takes. '' when none are awaited. */
+  function waitCost(camp, sid) {
+    const days = menHere(camp, sid) >= offerFull(sid) ? 0 : daysUntil(camp, sid, menHere(camp, sid) + MORE_MEN);
+    if (!days || CL.story?.openingOn(camp)) return '';
+    const rations = Math.ceil(CL.upkeep.outlook(camp, days * 24).eats);
+    return ` Until then your company eats ${CL.count(rations, 'ration')}, worth ${CL.count(rations * CL.upkeep.rationPrice(camp), 'crown')}.`;
+  }
+
   /** The recruit screen's line: how many men are here, and when more will come ("More men in about 3 days"). */
   function offerWords(camp, sid) {
     const have = menHere(camp, sid);
     const full = offerFull(sid);
     const about = (d) => (d <= 1 ? 'about a day' : `about ${CL.count(Math.round(d), 'day')}`);
     if (have >= full) return `${CL.count(have, 'man')} ${have === 1 ? 'is' : 'are'} ready to join here.`;
-    const soon = daysUntil(camp, sid, have + 5);
+    const soon = daysUntil(camp, sid, have + MORE_MEN);
     const more = soon == null ? 'None are coming forward while the place recovers from a raid.' : `More men in ${about(soon)}.`;
     return have ? `${have} of ${CL.count(full, 'man')} ${have === 1 ? 'is' : 'are'} left to join here. ${more}` : `No men are left to join here. ${more}`;
   }
@@ -830,6 +840,8 @@
     takeMen,
     daysUntil,
     offerWords,
+    waitCost,
+    MORE_MEN,
     sanitizeOffers,
     limitParts,
     upgradeOptions,

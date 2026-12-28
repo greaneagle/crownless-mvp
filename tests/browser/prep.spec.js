@@ -17,6 +17,7 @@ async function toBand(page, { scout = false, horse = false } = {}) {
     (CL, o) => {
       const c = CL.campaign;
       c.equipment.weapon2 = 'short_bow';
+      Object.assign(c, { day: c.day + 8, nextWagesDay: c.nextWagesDay + 7 }); // P17-12: past the first week, when a lost fight is asked about twice
       if (o.horse) {
         c.equipment.horse = 'rouncey';
         c.character.skills.riding = 4; // the Rouncey's (P12-09)
