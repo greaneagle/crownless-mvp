@@ -162,6 +162,13 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## P17-01 · Broken words and wrong facts (9.17.2)
+
+- `tests/browser/words.spec.js`, run against the code before this task, failed on "null" (Soldiers and Detachments), "1 days" and "Tove of". It passes now, on both screens, on day 1 with none, one and many soldiers, on day 20 of a saved game, and in every town.
+- Every Node test passes; lint shows no errors (the 2 old warnings); types clean.
+- The whole browser suite on both screens: 595 passed, 12 skipped, 1 failed. It took 22 minutes, in two halves side by side.
+- The one failure: `opening.spec.js` "the whole opening in Valedorn" (desktop) ran past its 30-second limit for the fight on a busy computer. The fight was won just after. Alone it passed 6 of 6.
+
 ## FIX-WALK · A tap in town walks you there (9.17.1)
 
 ### What was wrong
@@ -248,7 +255,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | Task | Version | Checks run | Measured | Open or deferred |
 |---|---|---|---|---|
 | P17-00 | 9.10.3 | `npm test`, lint, two equal full runs | The "before" column; notes below | One phone tap without a click (below); the review's phone count matched in part |
-| P17-01 | | | | |
+| P17-01 | 9.17.2 | `npm test`, lint, the whole browser suite in two halves | The new words test fails on the old code ("null", "1 days", "Tove of") and passes now, both screens; below | The owner has not seen the 18 faces; no real phone |
 | P17-02 | 9.11.0 | `npm test`, lint, every browser spec (not in one run), map traces | Covering cards 6 of 6 → 0 of 6, both screens and text sizes; below | The goal under panels on the phone (P17-03); `gear.spec.js:106` known; the owner's phone play |
 | P17-03 | 9.12.0 | `npm test`, lint, every browser spec in two halves, map traces, map speed | First goal 24 px clear of every panel: 5 of 6 (desktop) and 3 of 6 (phone) → 6 of 6 on both; below | Hrothmark's letter town on the phone at Larger text is named by an arrow; `gear.spec.js:106` known; the owner's phone play and speed |
 | P17-04 | 9.13.0 | `npm test`, lint, every browser spec in two halves, map traces, 300 first weeks | Two taps to the village; the opening skipped from any point to one state; below | The first fight with the five points placed is not measured; the recommended pair rests on 10 weeks; `gear.spec.js:106` known; the owner's phone play |

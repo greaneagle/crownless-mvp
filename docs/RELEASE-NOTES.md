@@ -1,3 +1,29 @@
+## v9.17.2 — Broken words, wrong facts and 18 faces (P17-01) · 2026-12-28
+
+### New
+- The 18 people of the opening have faces of their own. The six elders are old women, no two alike; each carter, cowherd, goatherd and net-mender fits their work. The one who joins you keeps their face as your soldier.
+- A band you were hired to find has its own words, and takes no toll.
+
+### Changed
+- No more "null" above the soldier list or on the Detachments screen.
+- One is one: 1 soldier, 1 day, 1 battle, 1 crown. And 7 Clansmen, 3 Levies, 2 Huntresses.
+- Tove, Rosa, Wenna and Serena are called by their names.
+- The phone says "soldiers", as the desktop does.
+- After an ending the button reads "Back to the road". A far land's first hint is titled "A new land".
+- A fort the story holds says its lord will not talk until the war is settled. The map names "The band you were hired to find".
+- A talk has one goodbye. If an answer already ends it, there is no second button.
+- The encounter and Prepare say the same of a foe: if you cannot see them, neither gives their number.
+- The "Captured" hint comes only when someone took you, not after a lost bout, lesson or assault.
+- What your people say as a fight ends, and the word of your found horse, wait until you close the result.
+- The version and the word on saving are in Settings, and the version on the save screen, not on every screen.
+- The village elders are tagged "Village elder". Nobody is tagged "Traveller".
+
+### Under the hood
+- `CL.plural` and `CL.count` in `js/core.js`, used wherever a changing number meets its word.
+- `CL.ui.holdMessages()` and `CL.game.held`: messages said while a fight is settled, shown after its result.
+- `look` on `story.opening`'s people (`data/factions.js`) goes over their role's look in both figure styles.
+- `result.captured`; `CL.prep.known()` also gives `count`.
+
 ## v9.17.1 — A tap in town walks you there (FIX-WALK) · 2026-12-28
 
 ### Changed
