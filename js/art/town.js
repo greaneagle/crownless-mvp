@@ -432,6 +432,7 @@
       const female = n.gender === 'female';
       L = { ...base, female, dress: female && base.dress !== false && !base.armour, beard: female ? null : base.beard, hairStyle: female ? (base.female ? base.hairStyle : seed % 2 ? 'bun' : 'braid') : ['bun', 'braid', 'long'].includes(base.hairStyle) ? 'short' : base.hairStyle, apron: base.apron && !female && n.role === 'innkeeper' ? '#e9dcc0' : base.apron, face: G.fig.faceOf(n.id || n.name) };
     }
+    if (n.figure) Object.assign(L, { seed: G.fig.num(n.name || n.id) % 997 }, n.figure); // P17-01: a person with a look of their own, in every style
     if (n.weapon) {
       G.fig.dress(L, { weapon: n.weapon }, null, { only: true });
       L.shield = null;

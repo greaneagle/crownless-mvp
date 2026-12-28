@@ -80,6 +80,12 @@
       beard: null,
       seed: s.id,
     });
+    // P17-01: the opening's witness keeps their own face in the company (data/factions.js), not a soldier's by chance.
+    const who = CL.campaign?.story ? CL.story?.person?.('witness', CL.campaign) : null;
+    if (who?.look && who.name === s.name) {
+      const { skin, hair, hairStyle, beard = null, beardKind = 0, face } = who.look;
+      Object.assign(L, { female: who.he === 'she', skin, hair, hairStyle, beard, beardKind, face, seed: G.fig.num(who.name) % 997, culture: G.realm(CL.campaign.startRealm || realm).culture });
+    }
     return L;
   }
 

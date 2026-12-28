@@ -1092,7 +1092,7 @@
     const p = typeof t.cast === 'string' ? person(t.cast, c) : null;
     const realmP = typeof t.cast === 'string' && !STREET_ROLES.includes(t.cast) && t.cast !== 'recipient' && castOf(c) ? realmPerson(castOf(c), t.cast) : null;
     const gender = t.gender || ((realmP?.he || p?.he) === 'she' ? 'female' : null);
-    return { tag: t.tag || realmP?.tag || p?.tag || null, role: t.role || realmP?.role || (gender === 'female' ? 'townswoman' : 'townsman'), companion: t.companion || null, gender }; // P13-09: one who is not cast may give their own
+    return { tag: t.tag || realmP?.tag || p?.tag || null, role: t.role || realmP?.role || (gender === 'female' ? 'townswoman' : 'townsman'), companion: t.companion || null, gender, ...(realmP?.look ? { figure: realmP.look } : {}) }; // P17-01: `figure`, how the opening's people look (data/factions.js); P13-09: one who is not cast may give their own
   }
 
   // ---- Guidance (P13-01) ----

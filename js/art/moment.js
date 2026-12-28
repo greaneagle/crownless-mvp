@@ -100,7 +100,7 @@
       looks = {
         key, of: c,
         hero: G.fig.heroFrom(c.character, c.equipment, { which: CL.gear.bestLoadout(c), campaign: c }),
-        driver: G.town.personLook({ id: 'opening_driver', role: as.role, gender: as.gender }, c.startRealm),
+        driver: G.town.personLook({ id: 'opening_driver', role: as.role, gender: as.gender, figure: as.figure }, c.startRealm),
       };
     }
     return looks;
