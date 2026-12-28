@@ -114,8 +114,19 @@
     return [...own, ...story, ...(CL.campaign ? openingPeople(sid, hub, CL.campaign) : []), ...masters];
   }
 
+  /** P17-13: what a person of the streets has for you (CL.story.matter), or null. */
+  const matterOf = (sid, n) => (CL.campaign?.story ? CL.story.matter(CL.campaign, sid, n) : null);
+
+  /** P17-13: everyone in a place with something for you, first things first: [{ name, words }]. */
+  function waiting(c, sid) {
+    const people = [...peopleOf(sid).filter((n) => CL.story.test(n.visible)), ...CL.story.peopleAt(sid, c).map((t) => ({ id: t.id, dialogue: t.id, name: CL.story.speakerOf(t, c) }))];
+    const one = people.filter((n, i) => people.findIndex((q) => (q.dialogue || q.id) === (n.dialogue || n.id)) === i);
+    const marked = one.map((n) => ({ name: n.name, matter: CL.story.matter(c, sid, n) })).filter((n) => n.matter);
+    return CL.story.byMatter(marked, (n) => n).map((n) => ({ name: n.name, words: n.matter.words }));
+  }
+
   /** Who is in the streets now, as the scene keeps them. */
-  const present = (sid) => peopleOf(sid).filter((n) => CL.story.test(n.visible)).map((n) => ({ ...n, home: { x: n.x, y: n.y }, face: 'down', anim: 0, leg: 0, wait: 0, lineIndex: 0 }));
+  const present = (sid) => peopleOf(sid).filter((n) => CL.story.test(n.visible)).map((n) => ({ ...n, home: { x: n.x, y: n.y }, face: 'down', anim: 0, leg: 0, wait: 0, lineIndex: 0, matter: matterOf(sid, n) }));
 
   /** Enter a settlement's town scene (if it has one). Returns false for menu-only settlements. */
   function enter(sid = CL.campaign.world.location) {
@@ -415,6 +426,7 @@
     const beside = new Map(t.company.map((n) => [n.id, n]));
     t.company = besideYou(t.hub.settlement, t.hub, CL.campaign, t.hero).map((n) => beside.get(n.id) || (here.has(n.id) ? { ...n, x: here.get(n.id).x, y: here.get(n.id).y } : n));
     for (const n of t.npcs) if (!n.pace && !n.back && Math.hypot(n.x - n.home.x, n.y - n.home.y) > ARRIVE) n.back = true;
+    for (const n of t.npcs) n.matter = matterOf(t.hub.settlement, n); // P17-13
     t.near = null;
   }
 
@@ -451,5 +463,5 @@
     else CL.ui.changeMode('settlement');
   }
 
-  CL.town = { TALK_RANGE, ROLES, hubFor, streetsOf, refresh, pointAt, peopleOf, cast, enter, enterPlace, streetPeople, tap, npcAt, update, interact, open, leave, backToPlace };
+  CL.town = { TALK_RANGE, ROLES, hubFor, streetsOf, refresh, pointAt, peopleOf, waiting, cast, enter, enterPlace, streetPeople, tap, npcAt, update, interact, open, leave, backToPlace };
 })(typeof window !== 'undefined' ? window : globalThis);

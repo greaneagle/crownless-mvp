@@ -777,10 +777,13 @@
     } else if (n.action === 'trade') {
       opt('See my wares', () => changeMode('trade'), false, `${CL.count(c.gold, 'crown')} · cargo ${CL.trade.cargoWeight(c)}/${CL.trade.capacity(c)}`);
     } else if (n.action === 'recruit') {
-      if (P.recruitsHere().length) opt(P.offerWords(c, c.world.location) + P.waitCost(c, c.world.location), () => {}, true, 'Men come forward again with time: faster in rich places, slower in war.'); // P12-17
-      for (const id of P.recruitsHere()) {
+      const offers = P.recruitsHere();
+      const stop = CL.troopTree.hireStop(c, c.world.location, offers); // P17-13
+      if (offers.length) opt((stop ? `${stop.title}. ` : '') + P.offerWords(c, c.world.location) + P.waitCost(c, c.world.location), () => {}, true, stop?.text || CL.troopTree.gapHint(c, offers) || 'Men come forward again with time: faster in rich places, slower in war.'); // P12-17
+      for (const id of offers) {
         const t = CL.content.troop(id);
-        opt(`Hire a ${t.name} · ${CL.count(P.recruitPrice(id), 'crown')}`, () => P.recruit(id) && redo(), !P.canRecruit(c, id), `${t.tier} ${t.role} · wage ${t.wage}/week`, id);
+        const h = CL.troopTree.hireCard(id);
+        opt(`Hire a ${t.name} · ${CL.count(P.recruitPrice(id), 'crown')}`, () => P.recruit(id) && redo(), !P.canRecruit(c, id), `${h.role} · wage ${h.wage}. ${h.line} ${h.becomes}`, id);
         // P9-B3: five at once, for a company that has room for many.
         if (P.partyCap(c) - P.headcount(c) >= HIRE_MANY) opt(`Hire ${HIRE_MANY} ${plural(t.name, HIRE_MANY)} · ${HIRE_MANY * P.recruitPrice(id)} crowns`, () => P.recruitMany(id, HIRE_MANY) && redo(), P.canHireMany(c, id, HIRE_MANY) < HIRE_MANY, `wages ${HIRE_MANY * t.wage}/week`);
       }
@@ -3036,7 +3039,7 @@
     const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text || '' });
     // P13-09: talk to any companion here; the button says when they have something new to say.
     const talkBtn = (id, name) => {
-      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'companionTalk', textContent: `Talk to ${name}${CL.story.hasNews(id, c) ? ' · something to say' : ''}` });
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'companionTalk', textContent: `Talk to ${name}${CL.story.hasNews(id, c) ? ` · ${CL.story.NEWS_WORDS.toLowerCase()}` : ''}` });
       b.dataset.talk = id;
       b.onclick = () => {
         talkTo(id);
@@ -3980,6 +3983,49 @@
     more: 'More in town', provisions: 'Food & rest', recruit: 'Recruit soldiers',
     people: 'More people', events: 'Town events', business: 'Company business',
   };
+  /** P17-13: a hire card round its button: who they are, and a longer look on tap. One is open at a time. */
+  let hireOpen = null;
+  function hireCard(button, troopId) {
+    const card = button.closest('.hireCard');
+    for (const e of [...card.children]) if (e !== button) e.remove();
+    card.classList.toggle('hidden', !troopId);
+    if (!troopId) return;
+    const h = CL.troopTree.hireCard(troopId);
+    const female = CL.content.troop(troopId).gender === 'female';
+    const look = CL.gfx.ui.soldierLook({ troop: troopId, portrait: `${female ? 'f' : 'm'}-1-0-1-0` }, null);
+    const face = faceImg(el('img', { className: 'portrait hireFace', alt: '' }), look, FACE.soldier[0], { ...FACE.soldier[1], lazy: true });
+    const more = el('div', { className: 'hireMore', id: `${button.id}More` },
+      el('p', { textContent: h.gear }),
+      el('p', { textContent: h.numbers }),
+      ...(h.ways.length ? h.ways : [h.becomes]).map((way) => el('p', { textContent: h.ways.length ? `Way up: ${way}.` : way })),
+    );
+    const lookBtn = el('button', { type: 'button', className: 'hireLook' });
+    const show = () => {
+      const open = hireOpen === button.id;
+      more.classList.toggle('hidden', !open);
+      lookBtn.textContent = open ? 'Less' : 'More';
+      lookBtn.setAttribute('aria-expanded', String(open));
+    };
+    lookBtn.setAttribute('aria-controls', more.id);
+    lookBtn.setAttribute('aria-label', `More about the ${h.name}`);
+    lookBtn.onclick = () => {
+      hireOpen = hireOpen === button.id ? null : button.id;
+      for (const e of document.querySelectorAll('.hireCard .hireLook')) e.dispatchEvent(new Event('hireshow'));
+      if (hireOpen) more.scrollIntoView({ block: 'nearest' });
+    };
+    lookBtn.addEventListener('hireshow', show);
+    show();
+    button.before(
+      el('div', { className: 'hireWho' }, face, el('div', {}, el('b', { textContent: h.name }), el('span', { className: 'hireRole', textContent: h.role }), el('span', { className: 'hireWage', textContent: `Wage ${h.wage}` }))),
+      el('p', { className: 'hireLine', textContent: h.line }),
+      el('p', { className: 'hireNext', textContent: h.becomes }),
+    );
+    button.after(lookBtn, more);
+  }
+
+  /** P17-13: the one mark of someone with something for you, and its words. */
+  const markOf = (m) => el('small', { className: 'contactMark' }, el('i', { textContent: '!', ariaHidden: 'true' }), ` ${m.words.split(':')[0]}`, el('span', { className: 'markTitle', textContent: m.words.slice(m.words.split(':')[0].length) }));
+
   function openTownPage(page, parent = 'more') {
     const g = CL.game;
     g.townPage = page;
@@ -4081,10 +4127,13 @@
       const b = $(sel);
       const id = offers[i];
       b.classList.toggle('hidden', !id);
+      hireCard(b, id);
       if (!id) return;
       const t = CL.content.troop(id);
       b.dataset.troop = id;
-      b.replaceChildren(troopImg(id, null, 'troopFig btn'), `Hire ${t.name} · ${CL.count(p.recruitPrice(id), 'crown')}`); // P10-G5: the troop's figure
+      const price = CL.count(p.recruitPrice(id), 'crown');
+      b.textContent = `Hire · ${price}`; // P17-13: the name, the face and the rest are on the card
+      b.setAttribute('aria-label', `Hire · ${price}, ${t.name}`);
       b.disabled = !hire.ok || !p.canRecruit(c, id);
       b.title = hire.ok ? '' : hire.why;
     });
@@ -4092,9 +4141,10 @@
     const vol = CL.story.volunteers(c, c.world.location);
     const vb = $('#volunteersBtn');
     vb.classList.toggle('hidden', !vol?.left);
+    hireCard(vb, vol?.left ? vol.troop : null);
     if (vol?.left) {
       const t = CL.content.troop(vol.troop);
-      vb.replaceChildren(troopImg(vol.troop, null, 'troopFig btn'), `Enlist a ${t.name} · ${vol.fee ? `${CL.count(vol.fee, 'crown')}` : 'paid for you'} (${vol.left} more)`);
+      vb.textContent = `Enlist a ${t.name} · ${vol.fee ? `${CL.count(vol.fee, 'crown')}` : 'paid for you'} (${vol.left} more)`;
       vb.disabled = p.headcount(c) >= p.partyCap(c) || c.gold < vol.fee;
     }
     $('#restBtn').classList.toggle('hidden', !p.canRest());
@@ -4115,11 +4165,14 @@
       person: n,
       open: () => CL.town.open(n),
     });
-    const contacts = [
+    const contacts = CL.story.byMatter([
       ...places.map((place) => locals.find((n) => n.id === place.id)).filter(Boolean).map(localContact),
       ...locals.filter((n) => n.dialogue && !places.some((place) => place.id === n.id)).map(localContact),
       ...CL.story.peopleAt(sid, c).map((t) => ({ id: t.id, name: CL.story.speakerOf(t, c), open: () => talkTo(t.id) })),
-    ].filter((p, i, all) => all.findIndex((q) => q.id === p.id) === i);
+    ].filter((p, i, all) => all.findIndex((q) => q.id === p.id) === i).map((p) => {
+      const matter = CL.story.matter(c, sid, p.person || { dialogue: p.id }); // P17-13: a quest, a payment or news first
+      return { ...p, matter, service: places.some((place) => place.id === p.npc) };
+    }), (p) => p);
     const landmarks = CL.town.hubFor(sid)?.obstacles || [];
     const services = {
       innkeeper: ['tavern', 'Inn', 'Food & rest'],
@@ -4129,18 +4182,28 @@
       official: [null, 'Local official', 'Local affairs'],
     };
     const contactButtons = [
-      ...contacts.map((contact, i) => {
+      ...contacts.map((contact) => {
         const name = `Talk to ${contact.name}`;
         const b = el('button', { type: 'button', onclick: contact.open, ariaLabel: name });
-        const service = i < 4 && services[contact.person?.role];
+        const service = contact.service && services[contact.person?.role];
+        const m = contact.matter;
         if (service) {
           const label = landmarks.find((o) => o.look === service[0])?.label || service[1];
           const { look, role } = talkAppearance(contact.person);
           if (look) b.append(faceImg(el('img', { className: 'portrait contactPortrait', alt: '' }), look, FACE.contact[0], { role, ...FACE.contact[1], lazy: true }));
           const namePlate = contact.person.short || (/ of the /i.test(contact.name) ? contact.name : contact.name.replace(/ the .+$/i, ''));
-          b.append(el('span', {}, el('b', { textContent: label }), el('small', { textContent: namePlate }), el('small', { className: 'contactService', textContent: service[2] })));
+          b.append(el('span', {}, el('b', { textContent: label }), el('small', { textContent: namePlate }), m ? markOf(m) : el('small', { className: 'contactService', textContent: service[2] })));
         } else {
-          b.append(el('b', { textContent: name }));
+          if (m) {
+            const { look, role } = talkAppearance(contact.person || { id: contact.id });
+            if (look) b.append(faceImg(el('img', { className: 'portrait contactPortrait', alt: '' }), look, FACE.contact[0], { role, ...FACE.contact[1], lazy: true }));
+          }
+          b.append(m ? el('span', {}, el('b', { className: 'contactWho' }, el('span', { className: 'talkTo', textContent: 'Talk to ' }), contact.name), markOf(m)) : el('b', { textContent: name }));
+        }
+        if (m) {
+          b.dataset.matter = m.kind;
+          if (m.kind === 'quest') b.dataset.quest = m.quest;
+          b.setAttribute('aria-description', m.words);
         }
         b.dataset.contactName = name;
         const cast = CL.content.table('dialogue')[contact.id]?.cast;
@@ -4158,6 +4221,8 @@
     $('#townMainPeople').replaceChildren(...contactButtons.slice(0, 4));
     $('#townOtherPeople').replaceChildren(...contactButtons.slice(4));
     $('#townOtherBtn').classList.toggle('hidden', contactButtons.length <= 4);
+    const waiting = contacts.slice(4).find((p) => p.matter)?.matter; // more marked people than the page holds
+    $('#townOtherBtn').replaceChildren('More people', ...(waiting ? [markOf(waiting)] : []));
     $('#happeningsHere').replaceChildren(...happeningCards(c, c.world.location));
     const tourney = CL.tourney.view(c, sid);
     $('#tourneyHere').replaceChildren(...tourneyCard(c, sid, tourney));
@@ -4174,6 +4239,11 @@
       : offers.length
         ? p.offerWords(c, c.world.location) + p.waitCost(c, c.world.location) // P12-17: how many are left, and when more will come
         : 'No one here is looking to take up arms.';
+    // P17-13: why nobody can join now, and what the company lacks.
+    const stop = hire.ok ? CL.troopTree.hireStop(c, sid, offers) : null;
+    $('#recruitStop').classList.toggle('hidden', !stop);
+    $('#recruitStop').textContent = stop?.title || '';
+    $('#recruitHint').textContent = stop?.text || (hire.ok && !stop && offers.length ? CL.troopTree.gapHint(c, offers) : '');
     pointGuide();
   }
 
@@ -4185,6 +4255,7 @@
     const food = CL.upkeep.foodDays(c) < 1;
     const canRestock = !$('#buyFoodA').classList.contains('hidden');
     const card = $('#townPriority');
+    const offer = quest ? null : document.querySelector('#prep button[data-quest]');
     const show = (title, text, label, action) => {
       card.classList.remove('hidden');
       card.replaceChildren(
@@ -4193,14 +4264,14 @@
         el('button', { type: 'button', textContent: label, onclick: action }),
       );
     };
-    const storyStep = (title, text, point) => {
-      const contact = guideTarget(point)?.closest('button[data-contact-name]');
+    const storyStep = (title, text, point, step = null) => {
+      const contact = guideTarget(point)?.closest('button[data-contact-name]') || (step ? document.querySelector(`#prep button[data-quest="${step}"]`) : null); // P17-13: whoever has the step here
       const name = contact?.dataset.contactName;
       show(title, text, name || 'Open Journal', contact ? () => contact.click() : openJournal);
     };
     if (hold && guide && guide.point === '#volunteersBtn') show(guide.title, CL.tips.say(guide.text), 'See volunteers', () => openTownPage('recruit', 'home'));
     else if (hold && guide) storyStep(guide.title, CL.tips.say(guide.text), guide.point);
-    else if (payday) show('Collect your pay', 'Your completed contract is ready to turn in here.', 'Open contracts', () => changeMode('contracts'));
+    else if (payday) show(CL.story.PAY_WORDS, 'Your completed contract is ready to turn in here.', 'Open contracts', () => changeMode('contracts'));
     else if (food && canRestock) show('Low provisions', 'Less than one day of food remains.', 'See food and prices', () => {
       openTownPage('provisions', 'home');
       const foodButton = $('#buyFoodA');
@@ -4210,8 +4281,9 @@
       // The letter has a named recipient even though its stage does not open a tutorial card.
       const here = CL.story.marks(c).some((mark) => mark.quest === quest.id && mark.id === c.world.location);
       const point = guide?.quest === quest.id ? guide.point : quest.id === 'q1' && here ? '@recipient' : null;
-      storyStep(quest.title, quest.objective, point);
+      storyStep(quest.title, quest.objective, point, quest.id);
     }
+    else if (offer) show(CL.story.title(offer.dataset.quest, c), `${offer.dataset.contactName.replace(/^Talk to /, '')} is here.`, offer.dataset.contactName, () => offer.click()); // P17-13: the next quest's giver
     else if (tourney) show('Tournament', tourney.title, 'See tournament', () => townEvent($('#tourneyHere .tourney')));
     else {
       card.classList.add('hidden');

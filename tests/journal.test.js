@@ -16,7 +16,8 @@ test('a new company: who, where, the company, money and wages, food; a short lar
   c.food = 300;
   const before = plain(c);
   const rows = J.glance(c);
-  assert.deepEqual(plain(rows.map((r) => r.key)), ['hero', 'company', 'money', 'food']);
+  assert.deepEqual(plain(rows.map((r) => r.key)), ['hero', 'company', 'money', 'food', 'people']);
+  assert.match(line(rows, 'people').text, /^Waiting for you here: .+ \(Something to say\)/); // P17-13
   assert.match(line(rows, 'hero').text, /^Day 1\. At Stonebridge\. .+, level 1, renown 0\.$/);
   assert.equal(line(rows, 'company').text, `${c.roster.length} soldiers; morale 70 of 100.`);
   assert.equal(line(rows, 'money').text, `${c.gold} crowns in your purse. Wages ${CL.upkeep.weeklyWages(c)} a week, due on day ${CL.party.dayNumber(c.nextWagesDay)}.`);

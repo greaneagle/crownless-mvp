@@ -132,9 +132,55 @@
   // hammer is a mace; a bow of size 1.15 a longbow, a smaller one a shortbow. The troop's own damage,
   // reach and shot still override the family's (P11-11 moves troops onto their weapons).
   var LOOK_WEAPON = { sword: 'sword', axe: 'axe', greataxe: 'greataxe', spear: 'spear', pike: 'pike', lance: 'lance', crossbow: 'crossbow', arbalest: 'crossbow', club: 'mace', hammer: 'mace', greatsword: 'greatsword' };
+  // P17-13: what each is good and bad at, in one line, for whoever is hiring (the hire cards and the recruiter).
+  var LINES = {
+    levy: 'Cheap, and quick to train. Weak, and slow to guard.',
+    footman: 'Steady behind a shield. Does not hit hard.',
+    guard: 'Mail and shield: very hard to kill. Costs a lot to keep.',
+    hunter: 'Shoots from far off. Thin armour up close.',
+    longbowman: 'Shoots farther and harder than a hunter. No shield up close.',
+    rider: 'Fast, and charges with a lance. Braced spears stop the charge.',
+    recruit: 'Cheap, and quick to train. Weak, and slow to guard.',
+    spearman: 'Long reach, and stops a charge. No shield against arrows.',
+    legionary: 'Shield and mail, and stands against a charge. Costs a lot to keep.',
+    skirmisher: 'Shoots from far off. Thin armour up close.',
+    marksman: 'Shoots farther and harder than a skirmisher. No shield up close.',
+    horse_scout: 'Fast, and rides down archers. Braced spears stop the charge.',
+    clansman: 'Cheap, and a little tougher than most. Slow on foot, and slow to guard.',
+    shieldmaiden: 'Cheap, and carries a shield from the start. Weak, and slow to guard.',
+    shield_sister: 'Steady behind a shield. Lighter armour than a guard.',
+    hearth_maiden: 'Mail, shield and a heavy axe. Costs a lot to keep.',
+    axeman: 'Hits hard for the price, with a shield. Slow on foot.',
+    huscarl: 'The toughest on foot, and hits hard. Slow, and costs a lot to keep.',
+    fell_archer: 'Shoots from far off. Slow, with thin armour up close.',
+    fell_warden: 'Shoots farther and harder than a fell archer. Slow, with no shield.',
+    hill_rider: 'The toughest rider, and hits hard. Slower than other horse.',
+    militia: 'Cheap, and quick on foot. Weak, and slow to guard.',
+    popolana: 'Cheap, quick, and learns the crossbow. The easiest to hurt.',
+    balestriera: 'Her bolts hit hard. Slow to load, with thin armour.',
+    arbalestriera: 'Her bolts hit very hard. Slow to load, with no shield.',
+    pikeman: 'The longest reach, and stops a charge. No shield against arrows.',
+    pavisier: 'Shield and mail, and stands against a charge. Does not hit the hardest.',
+    crossbowman: 'Bolts that hit hard. Slow to load, with thin armour.',
+    arbalester: 'Bolts that hit very hard. Slow to load, with no shield.',
+    light_horse: 'The fastest of all. Thinner armour than other horse.',
+    outlaw_huntress: 'Quick on foot, and shoots from far off. Very thin armour.',
+    looter: 'Cheap. Weak, slow to guard, and learns nothing more.',
+    reaver: 'A steady axe. No shield, and learns nothing more.',
+    mercenary: 'Trained already, with a shield. Costs twice a levy’s wage.',
+    sellsword: 'Hits hard, with mail and a shield. Paid more than any king’s soldier.',
+    lists_champion: 'A greatsword that hits very hard. No shield, and slow to swing.',
+    ostrand_levy: 'Cheap, and quick to train. Weak, and slow to guard.',
+    ostrand_shieldman: 'Mail and shield: hard to kill for the price. Does not hit hard.',
+    ostrand_bowman: 'Shoots from far off. Thin armour up close.',
+    saltreach_militia: 'Cheap, and quick on foot. Weak, and slow to guard.',
+    saltreach_pikeman: 'The longest reach, and stops a charge. No shield against arrows.',
+    saltreach_crossbow: 'Bolts that hit hard. Slow to load, with thin armour.'
+  };
   Object.keys(C.troops).forEach(function (tid) {
     var t = C.troops[tid];
     var w = t.look?.weapon;
+    if (LINES[tid]) t.line = LINES[tid];
     t.weapon = t.role === 'hero' ? 'unarmed' : w === 'bow' ? ((t.look.bowSize || 1) >= 1.15 ? 'longbow' : 'shortbow') : LOOK_WEAPON[w];
   });
 })(typeof window !== 'undefined' ? window : globalThis);

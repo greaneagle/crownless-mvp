@@ -767,6 +767,67 @@
     return Boolean(t?.nodes[startNode(t, c)]?.options?.some((o) => o.fresh && test(o.if, c)));
   }
 
+  // ---- P17-13: what someone here has for you ----
+
+  const NEWS_WORDS = 'Something to say';
+  const PAY_WORDS = 'Collect your pay';
+
+  /** The quest this dialogue would move on now, or offers, from what you could say in it today: { active: id | null, main: id | null, errand: id | null }. */
+  function leadsTo(dialogueId, c) {
+    const out = { active: null, main: null, errand: null };
+    const t = tree(dialogueId);
+    if (!t) return out;
+    const status = (id) => questStatus(c, id);
+    const seen = new Set();
+    const queue = [startNode(t, c)];
+    while (queue.length) {
+      const id = queue.shift();
+      if (seen.has(id) || !t.nodes[id]) continue;
+      seen.add(id);
+      for (const o of t.nodes[id].options || []) {
+        if (!test(o.if, c)) continue;
+        for (const e of o.do || []) {
+          if (e.if && !test(e.if, c)) continue;
+          const moves = e.complete || (e.stage && (e.quest || o.quest));
+          if (moves && status(moves) === 'active' && state(c).quests[moves].stage !== e.stage) out.active ||= moves;
+          if (e.start && status(e.start) === 'unstarted') out[quest(e.start)?.side ? 'errand' : 'main'] ||= e.start;
+        }
+        if (o.next) queue.push(o.next);
+      }
+    }
+    // A stage that waits for this talk, or whose guide points at the speaker.
+    const role = typeof t.cast === 'string' ? t.cast : null;
+    for (const { id, st } of currentStages(c)) {
+      const heard = (st.on || []).some((x) => x.event === 'talk' && (!x.if || test(x.if, c)) && x.match?.dialogue === dialogueId && (!x.match.node || seen.has(x.match.node)));
+      if (heard || (role && st.guide?.point === `@${role}`)) out.active ||= id;
+    }
+    return out;
+  }
+
+  /**
+   * What the person has for you, or null: { kind: 'quest' | 'payment' | 'news', words, quest }. The words
+   * are the same on the town page, in the streets, in More people and in the Journal.
+   * `who`: { dialogue?, action? }, a person of the streets or a dialogue here.
+   */
+  function matter(c, sid, who) {
+    const to = who.dialogue ? leadsTo(who.dialogue, c) : null;
+    const q = to?.active || to?.main;
+    if (q) return { kind: 'quest', words: `Quest: ${format(quest(q).title, c)}`, quest: q };
+    if (who.action === 'tavern' && c.contract?.status === 'done' && c.contract.giver === sid) return { kind: 'payment', words: PAY_WORDS, quest: null };
+    if (to?.errand || (who.dialogue && hasNews(who.dialogue, c))) return { kind: 'news', words: NEWS_WORDS, quest: to?.errand || null };
+    return null;
+  }
+
+  const MATTERS = ['quest', 'payment', 'news'];
+  /** The one order of people everywhere: a quest, a payment, news, services, then others; as they came within each. `of`: each one's { matter, service }. */
+  function byMatter(list, of) {
+    const rank = (x) => {
+      const { matter: m, service } = of(x);
+      return m ? MATTERS.indexOf(m.kind) : MATTERS.length + (service ? 0 : 1);
+    };
+    return list.map((x, i) => ({ x, i, r: rank(x) })).sort((a, b) => a.r - b.r || a.i - b.i).map((e) => e.x);
+  }
+
   function note(c, id, text) {
     const r = state(c).quests[id];
     if (!r || !text) return;
@@ -1776,6 +1837,11 @@
     roadDay, // P13-14
     companionLeft,
     hasNews,
+    title: (id, c = camp()) => format(quest(id)?.title || '', c),
+    NEWS_WORDS,
+    PAY_WORDS,
+    matter,
+    byMatter,
     withScope,
     utter,
     REMARK_EVENTS,

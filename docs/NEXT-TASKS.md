@@ -7515,7 +7515,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Waiting warns and stops before food or wages run out; odds also said in five plain words. The quicker map on an empty road is not built (D-P17l). **Done:** 9.18.0; see the plan's P17-12.
 
 ### P17-13 · Recruits and quest people, easy to judge (S–M)
-**Brief.** Each recruit shows a role, strengths, wage and what they become; people with a quest, payment or news come first, with one mark. **Done:** not started.
+**Brief.** Each recruit shows a role, strengths, wage and what they become; people with a quest, payment or news come first, with one mark. **Done:** version at merge; see the plan's P17-13.
 
 ### P17-14 · Readable letters (S–M)
 **Brief.** Three samples of lettering, the owner picks, then one title face and one reading face everywhere. **Done:** not started.
