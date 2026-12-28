@@ -7479,7 +7479,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A script plays the opening in all six kingdoms at desktop and phone size and records every card, overlap, tap, word and second of the first fight. No change to the game. **Done:** 9.10.3; see the plan's P17-00.
 
 ### P17-01 · Broken words and wrong facts (M)
-**Brief.** Fix "null", wrong plurals, cut names, wrong labels and faces, the tournament words at the mill, tolls from a band you hunt and scenes hidden behind windows; a browser test that reads every screen for them. **Done:** not started.
+**Brief.** Fix "null", wrong plurals, cut names, wrong labels and faces, the tournament words at the mill, tolls from a band you hunt and scenes hidden behind windows; a browser test that reads every screen for them. **Done:** on `claude/p17-01-broken-words`, version at merge; see the plan's P17-01.
 
 ### P17-02 · A guide that never gets in the way (M)
 **Brief.** One card or one battle prompt at a time, placed clear of its target, the hero, foes and controls; each step waits until it is done, names only what is on screen, and has *Not now*; a checklist on the map and in the Journal. **Done:** 9.11.0; see the plan's P17-02.

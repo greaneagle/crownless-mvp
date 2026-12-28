@@ -57,7 +57,7 @@
   function buyFood(c, rations, from = 'purse') {
     const cost = rations * rationPrice(c);
     if (rations <= 0 || CL.accounts.balance(c, from) < cost) return false;
-    if (!CL.accounts.spend(c, cost, `${rations} rations`, from)) return false;
+    if (!CL.accounts.spend(c, cost, `${CL.count(rations, 'ration')}`, from)) return false;
     c.food += rations;
     CL.diag.log('info', 'Food bought', { rations, cost, from });
     return true;
@@ -74,9 +74,9 @@
     CL.events.emit(c, 'WagesPaid', { owed, paid, shares: CL.soldiers.wageShares(c, paid) });
     if (paid < owed) {
       changeMorale(c, -MORALE.unpaid);
-      CL.ui.message(`Wages short: paid ${paid} of ${owed} crowns. Your soldiers grumble.`);
+      CL.ui.message(`Wages short: paid ${paid} of ${CL.count(owed, 'crown')}. Your soldiers grumble.`);
     } else {
-      CL.ui.message(`Paid ${paid} crowns in weekly wages.`);
+      CL.ui.message(`Paid ${CL.count(paid, 'crown')} in weekly wages.`);
     }
     CL.diag.log(paid < owed ? 'warn' : 'info', 'Wages', { owed, paid, morale: c.morale });
     return { owed, paid };

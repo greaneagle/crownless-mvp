@@ -287,7 +287,7 @@
   /** A realm's card lines: its treasury and trend, its laws, its offices. */
   function cardLines(c, f) {
     const L = laws(c, f);
-    const lines = [`Treasury: ${treasury(c, f)} crowns, ${trend(c, f)}.`, `Laws: ${WORD.power[L.power]}; ${Math.round(L.share * 100)}% to the crown; ${WORD.succession[L.succession]}; ${L.fiefCap} fiefs a lord; ${WORD.war[L.war]}.`];
+    const lines = [`Treasury: ${CL.count(treasury(c, f), 'crown')}, ${trend(c, f)}.`, `Laws: ${WORD.power[L.power]}; ${Math.round(L.share * 100)}% to the crown; ${WORD.succession[L.succession]}; ${L.fiefCap} fiefs a lord; ${WORD.war[L.war]}.`];
     const k = record(c, f);
     if (Object.keys(k.offices).length) {
       const name = (o) => `${o[0].toUpperCase()}${o.slice(1)}: ${k.offices[o] ? R().titled(k.offices[o], c) : 'vacant'}`;

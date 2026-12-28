@@ -16,7 +16,7 @@ test('Realm: Holdings and Lords tabs from the map’s Journal, every realm, and 
   await expect(screen.locator('.realmCard')).toHaveCount(6); // P10-02: with the coast's two realms
   const vale = screen.locator('.realmCard[data-realm="valedorn"]');
   await expect(vale.locator('h3')).toHaveText('Valedorn Crown · King Godric Ardane');
-  await expect(vale).toContainText('Greywall Fort (fort): Lord Hamon Greymantle · the story decides it');
+  await expect(vale).toContainText('Greywall Fort (fort): Lord Hamon Greymantle · its lord will not talk until the war is settled');
   await expect(vale).toContainText('Brackenfield (village, under Greywall): Lady Hawise Greymantle');
   await expect(screen.locator('.realmCard[data-realm="vessaro"] h3')).toHaveText('Vessaro League · Queen Lucrezia Salviati');
   await expect(screen.locator('.realmNote')).toContainText('Free City of Merrow, Free Port of Gullhaven: free cities'); // P10-02

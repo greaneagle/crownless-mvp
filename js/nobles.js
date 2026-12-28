@@ -386,7 +386,7 @@
     const perDay = (t ? CL.world.baseOf(t) : 3) * 12; // a day's riding (half the day in the saddle; P12-11: the template's base)
     const days = d / perDay;
     const their = his(c, pid);
-    return { d, days, words: days < 0.6 ? `close to ${their} lands` : days < 1.4 ? `a day from ${their} lands` : `${Math.round(days)} days from ${their} lands` };
+    return { d, days, words: days < 0.6 ? `close to ${their} lands` : days < 1.4 ? `a day from ${their} lands` : `${CL.count(Math.round(days), 'day')} from ${their} lands` };
   }
 
   /** What a request is about: its place and the people in it. */
@@ -553,7 +553,7 @@
   function answerWords(c, pid, r) {
     const H = R().titled(pid, c);
     if (r.answer === 'obey') return `${H} agrees.`;
-    if (r.answer === 'negotiate') return r.price ? `${H} will, for ${r.price} crowns.` : `${H} will, if you do ${him(c, pid)} a favour first.`;
+    if (r.answer === 'negotiate') return r.price ? `${H} will, for ${CL.count(r.price, 'crown')}.` : `${H} will, if you do ${him(c, pid)} a favour first.`;
     if (r.answer === 'delay') return `${H} will come, but not before day ${CL.party.dayNumber(r.day)}.`;
     return `${H} refuses.`;
   }
@@ -576,7 +576,7 @@
   /** "Would agree" / "Would ask 120 crowns" / "Not before day 14" / "Would refuse": an answer, unasked. */
   function outlookWords(r) {
     if (r.answer === 'obey') return 'Would agree';
-    if (r.answer === 'negotiate') return r.dowry ? `Would want a dowry of ${r.dowry} crowns` : r.price ? `Would ask ${r.price} crowns` : `Would ask a favour of you first`;
+    if (r.answer === 'negotiate') return r.dowry ? `Would want a dowry of ${CL.count(r.dowry, 'crown')}` : r.price ? `Would ask ${CL.count(r.price, 'crown')}` : `Would ask a favour of you first`;
     if (r.answer === 'delay') return `Would come, but not before day ${CL.party.dayNumber(r.day)}`;
     return 'Would refuse';
   }
@@ -658,12 +658,12 @@
   function pay(c, pid) {
     const a = state(c).asks[pid];
     if (!a?.price || a.paid || c.day >= a.until) return null;
-    if (c.gold < a.price) return { ok: false, why: `You have only ${c.gold} crowns` };
+    if (c.gold < a.price) return { ok: false, why: `You have only ${CL.count(c.gold, 'crown')}` };
     CL.accounts.spend(c, a.price, `${R().titled(pid, c)}'s price`);
     a.paid = true;
     note(c, pid, PLAYER, 'paid', { kin: false });
     carry(c, pid, a.kind, { sid: a.sid, grant: a.grant }, c.day);
-    return { ok: true, text: `${R().titled(pid, c)} takes your ${a.price} crowns and keeps ${his(c, pid)} word.` };
+    return { ok: true, text: `${R().titled(pid, c)} takes your ${CL.count(a.price, 'crown')} and keeps ${his(c, pid)} word.` };
   }
 
   /** A promise for later (a delay): kept on its day, or lapsing if they're taken on the way. */
@@ -1078,10 +1078,10 @@
   function petitionText(c, x) {
     const pid = x.lord;
     if (x.kind === 'bandits') return `clear the bandits from about ${placeName(x.sid)}, for ${RULES.petition.bandits} crowns`;
-    if (x.kind === 'loan') return `lend ${him(c, pid)} ${x.amount} crowns, to be repaid ${x.amount + RULES.petition.interest} in ${RULES.petition.loanDays} days`;
+    if (x.kind === 'loan') return `lend ${him(c, pid)} ${CL.count(x.amount, 'crown')}, to be repaid ${x.amount + RULES.petition.interest} in ${RULES.petition.loanDays} days`;
     if (x.kind === 'ransom') return `pay the ${x.amount}-crown ransom of ${R().titled(x.kin, c)}`;
     if (x.kind === 'claim') return `back ${his(c, pid)} claim to ${placeName(x.sid)}`;
-    if (x.kind === 'escort') return `escort ${his(c, pid)} caravan from ${placeName(x.sid)} to ${placeName(x.to)}, for ${x.amount} crowns`;
+    if (x.kind === 'escort') return `escort ${his(c, pid)} caravan from ${placeName(x.sid)} to ${placeName(x.to)}, for ${CL.count(x.amount, 'crown')}`;
     return `support ${him(c, pid)} for the grant of ${placeName(x.sid)}`;
   }
 
@@ -1121,14 +1121,14 @@
       if (!r.ok) return { ok: false, text: `${r.reason}.` };
       x.accepted = true;
       x.until = Math.max(x.until, Math.ceil(c.contract.deadline) + 1); // the contract's deadline decides it
-      return { ok: true, text: `You take ${name}'s caravan from ${placeName(x.sid)} to ${placeName(x.to)}: ${x.amount} crowns on arrival.` };
+      return { ok: true, text: `You take ${name}'s caravan from ${placeName(x.sid)} to ${placeName(x.to)}: ${CL.count(x.amount, 'crown')} on arrival.` };
     }
     if (x.kind === 'bandits') {
       x.accepted = true;
       return { ok: true, text: `You promise ${name} to clear the bandits about ${placeName(x.sid)} by day ${CL.party.dayNumber(x.until)}.` };
     }
     if (x.kind === 'loan' || x.kind === 'ransom') {
-      if (c.gold < x.amount) return { ok: false, text: `You have only ${c.gold} crowns.` };
+      if (c.gold < x.amount) return { ok: false, text: `You have only ${CL.count(c.gold, 'crown')}.` };
       CL.accounts.spend(c, x.amount, x.kind === 'loan' ? `a loan to ${name}` : `${R().titled(x.kin, c)}'s ransom`);
       if (x.kind === 'loan') state(c).debts.push({ from: x.lord, to: PLAYER, kind: 'loan', amount: x.amount + RULES.petition.interest, day: c.day, due: Math.floor(c.day) + RULES.petition.loanDays });
       else {
@@ -1138,7 +1138,7 @@
         state(c).debts.push({ from: x.lord, to: PLAYER, kind: 'help', day: c.day });
       }
       closePetition(c, x, 'done');
-      return { ok: true, text: x.kind === 'loan' ? `You lend ${name} ${x.amount} crowns.` : `You pay ${R().titled(x.kin, c)}'s ransom. ${name} won't forget it.` };
+      return { ok: true, text: x.kind === 'loan' ? `You lend ${name} ${CL.count(x.amount, 'crown')}.` : `You pay ${R().titled(x.kin, c)}'s ransom. ${name} won't forget it.` };
     }
     // Backing a claim or a grant: your word at court.
     if (x.kind === 'grant') state(c).pledges.push({ lord: x.lord, kind: 'backLord', by: PLAYER, sid: x.sid, grant: x.sid, from: c.day, until: Math.floor(c.day) + RULES.backDays });

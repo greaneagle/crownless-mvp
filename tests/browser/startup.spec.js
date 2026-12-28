@@ -1,11 +1,12 @@
 // Flows 1 and 2: the page starts cleanly, and a new character can be made (W-00).
 const { test, expect, open, waitMode, game, press, newGame, villageMenu, fixtureCampaign, expectLayoutSound } = require('./helpers');
 
-test('the page loads without errors and the title screen shows the version', async ({ page }) => {
+test('the page loads without errors and the settings show the version', async ({ page }) => {
   await open(page);
   const build = await game(page, (CL) => CL.BUILD);
   await expect(page.locator('#overlayTitle')).toHaveText('CROWNLESS');
   await expect(page.locator('#version')).toContainText(`v${build}`);
+  await expect(page.locator('#version')).toBeHidden(); // P17-01: in Settings, not on every screen
   // No save yet: New game is offered, not Continue.
   await expect(page.locator('#primaryBtn')).toHaveText('New game');
   await expect(page.locator('#secondaryBtn')).toBeHidden();

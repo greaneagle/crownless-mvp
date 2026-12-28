@@ -55,7 +55,7 @@
   function besideYou(sid, hub, c, hero) {
     if (!hub.places || !openingHere(sid, c)) return [];
     const w = CL.story.person('witness', c);
-    const known = [...(hub.volunteers || []), ...(w ? [{ id: 'opening_witness', name: w.name, gender: w.he === 'she' ? 'female' : undefined, role: w.he === 'she' ? 'townswoman' : 'townsman', ...hub.places.witness }] : [])];
+    const known = [...(hub.volunteers || []), ...(w ? [{ id: 'opening_witness', name: w.name, gender: w.he === 'she' ? 'female' : undefined, role: w.he === 'she' ? 'townswoman' : 'townsman', figure: w.look, ...hub.places.witness }] : [])];
     return c.roster.map((s) => known.find((k) => k.name === s.name)).filter(Boolean).slice(0, BESIDE.length)
       .map((k, i) => ({ ...k, x: hero.x + BESIDE[i][0], y: hero.y + BESIDE[i][1], face: hero.face, anim: 0 }));
   }
@@ -105,7 +105,7 @@
     const free = spots.slice();
     const story = placed.map((t) => ({ t, at: hub.places?.[t.cast] || free.shift() })).filter((p) => p.at).map(({ t, at }) => {
       const look = CL.story.lookOf(t);
-      return { id: t.id, name: CL.story.speakerOf(t), tag: (hub.places?.[t.cast] && CL.story.person(t.cast)?.short) || look.tag, role: look.role, companion: look.companion, gender: look.gender, x: at.x, y: at.y, action: 'talk', dialogue: t.id, visible: t.visible, lines: ['…'] };
+      return { id: t.id, name: CL.story.speakerOf(t), tag: (hub.places?.[t.cast] && CL.story.person(t.cast)?.short) || look.tag, role: look.role, companion: look.companion, gender: look.gender, figure: look.figure, x: at.x, y: at.y, action: 'talk', dialogue: t.id, visible: t.visible, lines: ['…'] };
     });
     const masters = CL.campaign ? CL.training.here(CL.campaign, sid).map((m, i) => ({
       ...CL.training.npc(m),

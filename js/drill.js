@@ -254,7 +254,7 @@
   /** The field a story fight names. @param {any} t its \`tutorial\` */
   function fieldOf(t, c = CL.campaign) {
     if (t.field !== '@yard') return t.field;
-    return CL.realm.faction(story().castOf(c)?.crown, c)?.story?.opening?.yard || 'tourney_lists';
+    return CL.realm.faction(story().castOf(c)?.crown, c)?.story?.opening?.yard || 'grass_field';
   }
 
   /** Its men, in its steps: the first outside, the rest from the door. */

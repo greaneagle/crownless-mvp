@@ -57,8 +57,8 @@
     if (mode === 'encounter') {
       const e = CL.parties.current();
       const ready = CL.party.healthySoldiers().length;
-      const count = Object.values(e.troops).reduce((a, b) => a + b, 0);
-      const them = e.hostile ? ` They number ${count}.` : '';
+      const known = e.hostile ? CL.prep.known(CL.campaign, e, { ambush: g.caught }) : null; // P17-01: what Prepare will say too
+      const them = !known ? '' : known.level === 'unknown' ? ' You cannot tell how many they are.' : ` They number ${known.count}.`;
       const where = e.hostile ? ` ${CL.arena.describe(e.def)}` : ''; // P15-05: where the fight would be
       return {
         title: e.name.toUpperCase(),
@@ -101,7 +101,7 @@
     if (mode === 'siegeAlarm') {
       const sid = CL.game.siegeAlarm;
       const s = sid ? CL.sieges.at(CL.campaign, sid) : null;
-      return { title: 'UNDER SIEGE', text: sid ? `${CL.content.get('settlements', sid).name} is besieged${s ? ` by the ${CL.realm.faction(s.realm)?.name}` : ''}. It has food for ${Math.ceil(CL.realm.holding(sid, CL.campaign).food)} days.` : '', button: null };
+      return { title: 'UNDER SIEGE', text: sid ? `${CL.content.get('settlements', sid).name} is besieged${s ? ` by the ${CL.realm.faction(s.realm)?.name}` : ''}. It has food for ${CL.count(Math.ceil(CL.realm.holding(sid, CL.campaign).food), 'day')}.` : '', button: null };
     }
     if (mode === 'conquest') {
       const sid = CL.game.conquest;
@@ -112,7 +112,7 @@
       return { title: 'A RANSOM OFFER', text: x ? CL.lords.offerText(CL.campaign, x) : 'The messenger has gone.', button: null };
     }
     if (mode === 'ending') {
-      return { title: g.ending.title.toUpperCase(), text: g.ending.text, button: 'Return to the March' };
+      return { title: g.ending.title.toUpperCase(), text: g.ending.text, button: 'Back to the road' };
     }
     if (mode === 'saves') {
       return { title: CL.game.savesReturn === 'title' ? 'LOAD GAME' : 'SAVE & EXPORT', text: '', button: 'Back' };
@@ -163,12 +163,33 @@
   }
 
   function message(text) {
+    const held = CL.game.held; // P17-01: said as a fight was settled, behind its result: kept until that is closed
+    if (held && (!held.seen || CL.game.mode === 'result')) {
+      if (!held.lines.includes(text)) held.lines.push(text);
+      CL.diag.log('info', text);
+      return;
+    }
     CL.game.message = text;
     CL.game.messageUntil = performance.now() + MESSAGE_MS;
     $('#message').textContent = text;
     fitHud();
     CL.audio?.play('note', 0.7);
     CL.diag.log('info', text);
+  }
+
+  /** P17-01: from here on, what is said waits until the coming result has been read (js/party.js, js/parties.js). */
+  const holdMessages = () => {
+    CL.game.held = { lines: [], seen: false };
+  };
+  /** The result is closed: say the last two things held, after whatever this new screen says itself. */
+  function sayHeld() {
+    const held = CL.game.held;
+    if (!held?.seen) return;
+    CL.game.held = null;
+    const words = held.lines.slice(-2).join(' ');
+    if (!words) return;
+    const since = CL.game.messageUntil;
+    queueMicrotask(() => message(CL.game.messageUntil !== since ? `${CL.game.message} ${words}` : words));
   }
 
   /**
@@ -301,6 +322,8 @@
       $('#overlay').classList.add('hidden');
       g.messageUntil = 0; // drop leftover battle/menu messages
       $('#message').textContent = '';
+      if (mode === 'map' || mode === 'town') sayHeld();
+      else if (g.held?.seen) g.held = null;
       return;
     }
     $('#overlay').classList.remove('hidden');
@@ -330,6 +353,7 @@
     $('#overlayText').classList.toggle('hidden', ['saves', 'journal', 'realm', 'company', 'hero', 'roster'].includes(mode));
     const screen = screenFor(mode);
     if (mode === 'result') {
+      if (g.held) g.held.seen = true;
       $('#result').innerHTML = g.result.html;
       if (g.result.slowOffer) $('#result').append(slowOfferBox(g.result.slowOffer));
     }
@@ -501,7 +525,7 @@
   /** Relaxed's pace in words: its own while the rate is the default, else in hours a second (Debug tuning). */
   function speedPace(speed) {
     if (speed !== 'relaxed' || CL.tuning?.isDefault('map.relaxedRate') !== false) return SPEED_WORDS[speed].pace;
-    return `${CL.world.rate()} hours a second`;
+    return `${CL.count(CL.world.rate(), 'hour')} a second`;
   }
 
   /** The speed button shows the map's speed: ▶ Relaxed, ▶▶ Normal, ▶▶▶ Fast (P12-05). */
@@ -608,7 +632,7 @@
       return b;
     };
     box.replaceChildren(
-      choice('accept', `Accept · ${CL.lords.ransomOf(x)} crowns`, 'They go home, and you are paid'),
+      choice('accept', `Accept · ${CL.count(CL.lords.ransomOf(x), 'crown')}`, 'They go home, and you are paid'),
       choice('hold', 'Hold', 'Keep them for now: another offer in a few days, and they may escape'),
       choice('release', 'Release', `Let them go for nothing: renown, and their goodwill`),
     );
@@ -667,7 +691,7 @@
       if (T.done(c, m)) opt(`Completed: ${m.title}`, () => {}, true);
       else if (p.step === 0) opt(`Ask about ${m.title.toLowerCase()}`, () => T.hear(c, m) && redo());
       else if (p.step === 1) {
-        opt(`Pay the lesson fee · ${m.fee} crowns`, () => T.pay(c, m) && redo(), Boolean(why || c.gold < m.fee), why);
+        opt(`Pay the lesson fee · ${CL.count(m.fee, 'crown')}`, () => T.pay(c, m) && redo(), Boolean(why || c.gold < m.fee), why);
       } else {
         const step = m.steps[p.step];
         const blocked = p.retryAt > c.day ? 'Rest a day before retrying.' : why || T.readiness(c, step, true);
@@ -675,7 +699,7 @@
         else opt(T.objective(step), () => T.lesson(c, m), Boolean(blocked), blocked);
       }
       if (p.step && !T.done(c, m)) opt('Abandon lesson', () => T.abandon(c, m) && redo(), false, 'The fee stays with the master.');
-      opt(`Retrain · ${CL.content.table('practice').retrain} crowns`, () => {
+      opt(`Retrain · ${CL.count(CL.content.table('practice').retrain, 'crown')}`, () => {
         const points = T.retrain(c, m);
         if (points) {
           redo();
@@ -706,15 +730,15 @@
           CL.save.write();
           if (CL.game.messageUntil === since) message(v.fee ? `${n.name} joins you.` : `${n.name} joins you. ${payer} pays the fee. Your company: ${c.roster.length}.`);
           leaveTalk(since);
-        }, P.headcount(c) >= P.partyCap(c) || c.gold < v.fee, `${t.name}${arm ? ` with ${/^[aeiou]/i.test(arm) ? 'an' : 'a'} ${arm.toLowerCase()}` : ''} · ${v.fee ? `${v.fee} crowns` : `${payer} pays the fee`} · you pay ${t.wage} crowns a week`, v.troop);
+        }, P.headcount(c) >= P.partyCap(c) || c.gold < v.fee, `${t.name}${arm ? ` with ${/^[aeiou]/i.test(arm) ? 'an' : 'a'} ${arm.toLowerCase()}` : ''} · ${v.fee ? `${CL.count(v.fee, 'crown')}` : `${payer} pays the fee`} · you pay ${CL.count(t.wage, 'crown')} a week`, v.troop);
       }
     } else if (n.action === 'trade') {
-      opt('See my wares', () => changeMode('trade'), false, `${c.gold} crowns · cargo ${CL.trade.cargoWeight(c)}/${CL.trade.capacity(c)}`);
+      opt('See my wares', () => changeMode('trade'), false, `${CL.count(c.gold, 'crown')} · cargo ${CL.trade.cargoWeight(c)}/${CL.trade.capacity(c)}`);
     } else if (n.action === 'recruit') {
       if (P.recruitsHere().length) opt(P.offerWords(c, c.world.location), () => {}, true, 'Men come forward again with time: faster in rich places, slower in war.'); // P12-17
       for (const id of P.recruitsHere()) {
         const t = CL.content.troop(id);
-        opt(`Hire a ${t.name} · ${P.recruitPrice(id)} crowns`, () => P.recruit(id) && redo(), !P.canRecruit(c, id), `${t.tier} ${t.role} · wage ${t.wage}/week`, id);
+        opt(`Hire a ${t.name} · ${CL.count(P.recruitPrice(id), 'crown')}`, () => P.recruit(id) && redo(), !P.canRecruit(c, id), `${t.tier} ${t.role} · wage ${t.wage}/week`, id);
         // P9-B3: five at once, for a company that has room for many.
         if (P.partyCap(c) - P.headcount(c) >= HIRE_MANY) opt(`Hire ${HIRE_MANY} ${plural(t.name, HIRE_MANY)} · ${HIRE_MANY * P.recruitPrice(id)} crowns`, () => P.recruitMany(id, HIRE_MANY) && redo(), P.canHireMany(c, id, HIRE_MANY) < HIRE_MANY, `wages ${HIRE_MANY * t.wage}/week`);
       }
@@ -726,7 +750,7 @@
         [7, "a week's food"],
       ]) {
         const rations = U.dailyRations(c) * days;
-        opt(`Buy ${label} · ${rations * price} crowns`, () => U.buyFood(c, rations) && redo(), c.gold < rations * price);
+        opt(`Buy ${label} · ${CL.count(rations * price, 'crown')}`, () => U.buyFood(c, rations) && redo(), c.gold < rations * price);
       }
       opt('Rest a day by the fire', () => {
         P.rest();
@@ -745,7 +769,9 @@
     if (replyCount && opts.length > replyCount) {
       opts.splice(replyCount, 0, el('h2', { className: 'talkServicesTitle', textContent: 'Services' }));
     }
-    if (conv?.dialogue !== CL.drill.DIALOGUE) opt('Goodbye', () => CL.town.backToPlace());
+    // P17-01: no second way to say the same: an answer that only ends the talk is the goodbye.
+    const wayOut = conv?.options?.some((o) => !o.next && !o.do);
+    if (conv?.dialogue !== CL.drill.DIALOGUE && !wayOut) opt('Goodbye', () => CL.town.backToPlace());
     $('#talkOptions').replaceChildren(...opts);
     talkPortrait(n);
     talkMoment(conv);
@@ -975,6 +1001,7 @@
   function renderSaves(result) {
     const S = CL.save;
     const inGame = S.existed && Boolean(CL.campaign.character);
+    $('#saveVersion').textContent = `Crownless v${CL.BUILD} (test release)`; // P17-01: no longer on every screen
     const status = $('#saveStatus');
     status.className = S.lastError ? 'warn' : '';
     status.textContent = S.lastError
@@ -1067,7 +1094,7 @@
       return Math.round(CL.world.mapDist(x.mapX, x.mapY, y.mapX, y.mapY));
     };
     const fill = (text, o) => CL.contracts.fill(text, o); // the board's words: giver, destination and (P9-02) the envoy's treaty
-    const rewardLine = (o) => `Reward: ${o.reward.gold} crowns${o.deposit ? ` (${o.deposit} of it your deposit back)` : ''} · +${o.reward.renown} renown · +${o.reward.xp} XP`;
+    const rewardLine = (o) => `Reward: ${CL.count(o.reward.gold, 'crown')}${o.deposit ? ` (${o.deposit} of it your deposit back)` : ''} · +${o.reward.renown} renown · +${o.reward.xp} XP`;
     const after = (fn) => () => {
       const r = fn();
       if (r?.ok === false) message(r.reason);
@@ -1083,7 +1110,7 @@
       if (t.kind === 'delivery') {
         return o.letter
           ? [`Carry a sealed letter to ${name(o.to)}, ${leagues(o.giver, o.to)} leagues away.`]
-          : [`Carry ${o.qty} ${CL.content.get('markets', o.good).name} to ${name(o.to)}, ${leagues(o.giver, o.to)} leagues away. Deposit: ${o.deposit} crowns, paid back on delivery.`];
+          : [`Carry ${o.qty} ${CL.content.get('markets', o.good).name} to ${name(o.to)}, ${leagues(o.giver, o.to)} leagues away. Deposit: ${CL.count(o.deposit, 'crown')}, paid back on delivery.`];
       }
       return [`Destroy the marked band (${describeTroops(o.troops)}).`];
     };
@@ -1097,7 +1124,7 @@
               'Collect payment',
               after(() => {
                 const r = K.collect(c);
-                if (r) message(`Paid ${r.gold} crowns${r.levels ? ' — level up!' : ''}`);
+                if (r) message(`Paid ${CL.count(r.gold, 'crown')}${r.levels ? ' — level up!' : ''}`);
               }),
               !here,
             ],
@@ -1133,8 +1160,8 @@
       cards.push(
         contractCard(
           `Offer: ${t.name}`,
-          [intro, ...(why ? [why] : []), ...task(o), ...sizeUp(o), `Time limit: ${o.days} days.`, rewardLine(o)],
-          [[k ? 'Finish your current contract first' : short ? `Need ${o.deposit} crowns for the deposit` : 'Accept contract', after(() => K.accept(c, sid, o.template)), Boolean(k) || short]],
+          [intro, ...(why ? [why] : []), ...task(o), ...sizeUp(o), `Time limit: ${CL.count(o.days, 'day')}.`, rewardLine(o)],
+          [[k ? 'Finish your current contract first' : short ? `Need ${CL.count(o.deposit, 'crown')} for the deposit` : 'Accept contract', after(() => K.accept(c, sid, o.template)), Boolean(k) || short]],
         ),
       );
     }
@@ -1467,7 +1494,7 @@
       };
       if (R_kind(c, sid) !== 'village') {
         row.append(act('liege', 'Ask your liege to press it', k.liege, () => C.askLiege(c, sid)));
-        row.append(act('buy', `Buy it back (${k.buy.price} crowns)`, k.buy, () => C.buyBack(c, sid)));
+        row.append(act('buy', `Buy it back (${CL.count(k.buy.price, 'crown')})`, k.buy, () => C.buyBack(c, sid)));
         row.append(act('serve', 'Serve for it', k.serve, () => C.serveBack(c, sid))); // P9-L1
       }
       if (row.children.length) card.append(row);
@@ -1509,7 +1536,7 @@
       const days = Math.floor(c.day - s.began);
       const odds = S.odds(c, s);
       card.append(el('h3', '', `Your siege of ${CL.content.get('settlements', sid).name} · day ${days + 1}`));
-      card.append(el('p', '', `Food for ${Math.ceil(h.food)} days · garrison ${CL.fiefs.count(h.garrison)} · ${days >= S.RULES.ram ? 'a ram and ladders ready' : days >= S.RULES.ladders ? `ladders ready; a ram in ${S.RULES.ram - days} days` : 'ladders by tomorrow'}.`));
+      card.append(el('p', '', `Food for ${CL.count(Math.ceil(h.food), 'day')} · garrison ${CL.fiefs.count(h.garrison)} · ${days >= S.RULES.ram ? 'a ram and ladders ready' : days >= S.RULES.ladders ? `ladders ready; a ram in ${S.RULES.ram - days} days` : 'ladders by tomorrow'}.`));
       // P8-07: the lords who answered your request: in camp, or on the road.
       const camp = s.lords.map((pid) => {
         const q = CL.lords.partyOf(c, pid);
@@ -1613,7 +1640,7 @@
       buttons.push(choice('Auto-resolve', `About ${odds}% to win`, () => P.autoResolve()));
       const n = P.negotiation(c, e);
       if (n?.kind === 'intimidate') buttons.push(choice('Intimidate', 'They are badly outmatched', () => P.negotiate()));
-      else if (n) buttons.push(choice(`Pay ${n.cost} crowns`, 'They let you pass', () => P.negotiate(), c.gold < n.cost));
+      else if (n) buttons.push(choice(`Pay ${CL.count(n.cost, 'crown')}`, 'They let you pass', () => P.negotiate(), c.gold < n.cost));
       const r = P.retreatChance(c, e);
       if (r != null) buttons.push(choice('Retreat', `${Math.round(r * 100)}% to get away`, () => P.retreat()));
       else buttons.push(choice('Leave', 'Come back another time', () => changeMode('map')));
@@ -1683,7 +1710,7 @@
         { className: 'contractCard' },
         mk('h3', { textContent: `Quartermaster ${q.name}` }),
         mk('p', { textContent: `Spent ${q.spent} of ${Q.budgetOf(c)} crowns this week. Paid ${Q.WAGE} a week.` }),
-        mk('div', { className: 'row qmRule' }, mk('span', { textContent: `Keep food for ${q.reserveDays} days` }), step('reserveDays', -1, ...Q.LIMITS.reserveDays), step('reserveDays', 1, ...Q.LIMITS.reserveDays)),
+        mk('div', { className: 'row qmRule' }, mk('span', { textContent: `Keep food for ${CL.count(q.reserveDays, 'day')}` }), step('reserveDays', -1, ...Q.LIMITS.reserveDays), step('reserveDays', 1, ...Q.LIMITS.reserveDays)),
         mk(
           'div',
           { className: 'row qmRule' },
@@ -1727,7 +1754,7 @@
         'div',
         { className: 'contractCard' },
         mk('h3', { textContent: `Merchant ${m.name}${m.active ? '' : ' · stopped'}` }),
-        mk('p', { textContent: `Budget ${budget} crowns in hand${stock ? `; goods: ${stock}` : ''}. Knows prices in ${Object.keys(m.prices).length} market${Object.keys(m.prices).length === 1 ? '' : 's'}. Paid ${M.WAGE} a week.` }),
+        mk('p', { textContent: `Budget ${CL.count(budget, 'crown')} in hand${stock ? `; goods: ${stock}` : ''}. Knows prices in ${Object.keys(m.prices).length} market${Object.keys(m.prices).length === 1 ? '' : 's'}. Paid ${M.WAGE} a week.` }),
         mk(
           'div',
           { className: 'row' },
@@ -1749,7 +1776,7 @@
           btn(m.active ? 'Stop trading' : 'Start trading', () => M.setActive(c, !m.active)),
           btn('Stop and recover all', () => {
             const r = M.recover(c);
-            if (r) message(`Recovered ${r.cash} crowns${r.goods ? ` and ${r.goods} goods` : ''} from the merchant`);
+            if (r) message(`Recovered ${CL.count(r.cash, 'crown')}${r.goods ? ` and ${r.goods} goods` : ''} from the merchant`);
           }),
           btn('Let them go', () => M.dismiss(c) && message('The merchant leaves; budget and goods handed back')),
         ),
@@ -1775,7 +1802,7 @@
           'div',
           { className: 'contractCard' },
           mk('h3', { textContent: 'Surgeon' }),
-          mk('p', { textContent: `Fewer of your soldiers die after a battle: about a third fewer with medicine (one each, ${medPrice} crowns at a market), and wounds heal faster. ${S.HIRE} crowns to hire in a town, ${S.WAGE} a week.` }),
+          mk('p', { textContent: `Fewer of your soldiers die after a battle: about a third fewer with medicine (one each, ${CL.count(medPrice, 'crown')} at a market), and wounds heal faster. ${S.HIRE} crowns to hire in a town, ${S.WAGE} a week.` }),
           mk('div', { className: 'row' }, btn(S.canHire(c) || CL.content.table('settlements')[c.world.location]?.type === 'town' ? `Hire a surgeon · ${S.HIRE} crowns` : 'Hire one in a town', () => S.hire(c) && message('A surgeon joins the company'), !S.canHire(c))),
           c.medicine ? medRow : null,
         );
@@ -1805,7 +1832,7 @@
             'div',
             { className: 'row qmRule' },
             withIco(mk('span', { textContent: `${name} → ${CL.content.item(o.to).name}` }, ...findingRows(CL.gear.unmet(c, o.to), 'span')), o.from), // P11-03: forging keeps requirements; P11-04: its icon
-            btn(`Forge · ${o.crowns} crowns, ${o.iron} iron`, () => {
+            btn(`Forge · ${CL.count(o.crowns, 'crown')}, ${o.iron} iron`, () => {
               const r = B.forge(c, o.slot);
               message(r.ok ? `${CL.content.item(o.to).name} is ready` : `Can't forge: ${r.reason}`);
             }, c.gold < o.crowns || iron < o.iron),
@@ -1901,7 +1928,7 @@
         { className: 'contractCard' },
         mk('h3', { textContent: `${d.captainName}’s patrol · ${d.status === 'out' ? 'out' : 'coming back'}` }),
         mk('p', { className: 'patrolCaptain', textContent: patrolCaptainLine(d) }), // P12-20
-        mk('p', { textContent: `${what}, back by day ${day(o.until)}. ${d.soldiers.length} soldiers (${fit} fit), ${d.food} rations, ${d.purse} crowns. Won ${d.tally.won}, lost ${d.tally.lost}${d.tally.fallen.length ? `, ${d.tally.fallen.length} fell` : ''}.` }),
+        mk('p', { textContent: `${what}, back by day ${day(o.until)}. ${CL.count(d.soldiers.length, 'soldier')} (${fit} fit), ${CL.count(d.food, 'ration')}, ${CL.count(d.purse, 'crown')}. Won ${d.tally.won}, lost ${d.tally.lost}${d.tally.fallen.length ? `, ${d.tally.fallen.length} fell` : ''}.` }),
         d.log.length ? mk('ul', { className: 'soldierNotes' }, ...d.log.slice(-5).reverse().map((e) => mk('li', { textContent: `Day ${day(e.day)}: ${e.text}` }))) : null,
         mk(
           'div',
@@ -1925,7 +1952,7 @@
     let form;
     if (!caps.length) {
       const near = nearestCaptain(c); // P12-20: who is closest, and what they lack
-      form = mk('div', { className: 'contractCard' }, mk('h3', { textContent: 'Send a patrol' }), mk('p', { textContent: `A patrol needs a captain: a veteran of tier 3 with ${D.CAPTAIN.battles} battles behind them, or your companion. You have none fit to lead.` }), near ? mk('p', { className: 'muted nearestCaptain', textContent: `Closest: ${near.name}, ${CL.content.troop(near.troop).name}, ${near.record.battles} battles. ${CL.soldiers.captaincy(near).text}` }) : null);
+      form = mk('div', { className: 'contractCard' }, mk('h3', { textContent: 'Send a patrol' }), mk('p', { textContent: `A patrol needs a captain: a veteran of tier 3 with ${D.CAPTAIN.battles} battles behind them, or your companion. You have none fit to lead.` }), near ? mk('p', { className: 'muted nearestCaptain', textContent: `Closest: ${near.name}, ${CL.content.troop(near.troop).name}, ${CL.count(near.record.battles, 'battle')}. ${CL.soldiers.captaincy(near).text}` }) : null);
     } else {
       const near = Object.values(CL.content.table('settlements'))
         .map((s) => ({ s, d: CL.world.mapDist(c.world.x, c.world.y, s.mapX, s.mapY) }))
@@ -1962,7 +1989,7 @@
         mk('div', { className: 'row qmRule' }, mk('span', { textContent: `Turn back ${retreatText} strength` }), btn('Change', () => (draft.retreatBelow = D.RETREATS[(D.RETREATS.indexOf(draft.retreatBelow) + 1) % D.RETREATS.length]))),
         mk('div', { className: 'row qmRule' }, mk('span', { textContent: draft.avoidStronger ? 'Keeps clear of stronger parties' : 'Does not avoid stronger parties' }), btn('Change', () => (draft.avoidStronger = !draft.avoidStronger))),
         mk('div', { className: 'row qmRule' }, mk('span', { textContent: draft.autonomy === 'exact' ? 'Exact: takes on any band its order names' : 'Judgement: only fights it expects to win' }), btn('Change', () => (draft.autonomy = draft.autonomy === 'exact' ? 'judgement' : 'exact'))),
-        mk('p', { textContent: going.length ? `Takes ${Math.min(need.rations, Math.floor(c.food))} rations from your stores and ${need.wages} crowns for their pay.` : 'Choose a captain and soldiers.' }),
+        mk('p', { textContent: going.length ? `Takes ${CL.count(Math.min(need.rations, Math.floor(c.food)), 'ration')} from your stores and ${CL.count(need.wages, 'crown')} for their pay.` : 'Choose a captain and soldiers.' }),
         mk(
           'div',
           { className: 'row' },
@@ -1974,7 +2001,7 @@
         ),
       );
     }
-    $('#detachScreen').replaceChildren(...out, form, back.length ? mk('div', { className: 'contractCard' }, mk('h3', { textContent: 'Back from patrol' }), ...back) : null);
+    $('#detachScreen').replaceChildren(...out, form, back.length ? mk('div', { className: 'contractCard' }, mk('h3', { textContent: 'Back from patrol' }), ...back) : '');
   }
 
   /** P12-20: a captain choice with their standing: "Tam Owl · Sergeant · 12 battles · Steadfast", or "Mara · companion". */
@@ -1983,7 +2010,7 @@
     const s = c.roster.find((x) => x.id === k.id);
     if (!s) return k.name;
     const t = CL.traits.def(s.trait);
-    return `${s.name} · ${CL.content.troop(s.troop).name} · ${s.record.battles} battles${t ? ` · ${t.name}` : ''}`;
+    return `${s.name} · ${CL.content.troop(s.troop).name} · ${CL.count(s.record.battles, 'battle')}${t ? ` · ${t.name}` : ''}`;
   }
 
   /** P12-20: who leads a patrol out, in a line: their troop, battles and trait, or that they are a companion. */
@@ -1992,7 +2019,7 @@
     const s = d.soldiers.find((x) => x.id === d.captain.id);
     if (!s) return `Led by ${d.captainName}.`;
     const t = CL.traits.def(s.trait);
-    return `Led by ${s.name}, ${CL.content.troop(s.troop).name}, a veteran of ${s.record.battles} battles${t ? `, ${t.name}` : ''}.`;
+    return `Led by ${s.name}, ${CL.content.troop(s.troop).name}, a veteran of ${CL.count(s.record.battles, 'battle')}${t ? `, ${t.name}` : ''}.`;
   }
 
   /** P12-20: the soldier closest to captaining: tier 3 first (fewest battles short), then the most battles. */
@@ -2261,7 +2288,7 @@
     const cap = T.capacity(c);
     const slow = Math.round((1 - T.loadFactor(c)) * 100);
     $('#tradeHeader').textContent =
-      `${c.gold} crowns · Cargo ${weight}/${cap} weight${slow ? ` (travel ${slow}% slower)` : ''}`;
+      `${CL.count(c.gold, 'crown')} · Cargo ${weight}/${cap} weight${slow ? ` (travel ${slow}% slower)` : ''}`;
     const talk = CL.news.marketTalk(c, sid);
     $('#tradeTalk').textContent = [said ? `${said.name}: “${said.text}”` : '', talk ? `Market talk: ${talk}` : ''].filter(Boolean).join(' ');
     $('#tradeTalk').classList.toggle('hidden', !talk && !said);
@@ -2509,7 +2536,7 @@
     // P10-05: an origin's start is its opening quest; its edge is what it keeps.
     const plus = `${CL.content.get('attributes', o.attribute).name}: ${CL.content.get('attributes', o.attribute).effect}. ${CL.content.get('skills', o.skill).name}: ${CL.content.get('skills', o.skill).effect}.`; // P11-03
     $('#createNote').textContent = CL.game.newGame
-      ? `${o.days} ${o.description} ${plus} You start with ${kit.gold} crowns, ${gear.join(', ')} and ${CL.party.describeItems(kit.items)}.`
+      ? `${o.days} ${o.description} ${plus} You start with ${CL.count(kit.gold, 'crown')}, ${gear.join(', ')} and ${CL.party.describeItems(kit.items)}.`
       : 'Your gold, soldiers and gear are kept.';
     $('#strengthsEditor').replaceChildren(strengthsEditor(o));
   }
@@ -2935,7 +2962,7 @@
     if (s.block) bits.push('can block');
     if (s.travel) bits.push(`+${Math.round(s.travel * 100)}% travel`);
     for (const k of Object.keys(CL.content.table('skills'))) if (s[k]) bits.push(`+${s[k]} ${CL.content.get('skills', k).name}`);
-    if (s.food) bits.push(`${s.food} days' food`);
+    if (s.food) bits.push(`${s.food} ${s.food === 1 ? 'day’s' : 'days’'} food`);
     return bits.length ? ` (${bits.join(', ')})` : '';
   }
 
@@ -2978,7 +3005,7 @@
       card.dataset.companion = r.id;
       card.append(companionPic(r.id));
       card.append(
-        el('p', `${rd.name}, ${rd.title} · ${R.mood(r)} (${r.loyalty}) · ${where} · HP ${rs.hp} · Damage ${Math.round(rs.damage * 10) / 10} · Armor ${rs.armor}${lend ? ` · ${lend} while fit` : ''} · ${rd.wage} crowns a week`),
+        el('p', `${rd.name}, ${rd.title} · ${R.mood(r)} (${r.loyalty}) · ${where} · HP ${rs.hp} · Damage ${Math.round(rs.damage * 10) / 10} · Armor ${rs.armor}${lend ? ` · ${lend} while fit` : ''} · ${CL.count(rd.wage, 'crown')} a week`),
         el('p', `Cares about: ${rd.motive}${r.loyalty < R.WARN_BELOW && r.why ? `. Unhappy: ${R.REASONS[r.why] || r.why}` : ''}`),
       );
       if (!r.detached) card.append(talkBtn(r.id, rd.name)); // P13-09
@@ -3360,13 +3387,7 @@
     return findings.map((f) => el(tag, { className: `finding finding-${f.kind}`, title: G.KIND_NAMES[f.kind] }, el('b', { className: 'findingMark', ariaHidden: 'true', textContent: G.ICONS[f.kind] }), el('span', { className: 'findingText' }, el('span', { className: 'visuallyHidden', textContent: `${G.KIND_NAMES[f.kind]}: ` }), f.text)));
   }
 
-  /** Levy → Levies, Footman → Footmen, Hunter → Hunters. */
-  function plural(name, n) {
-    if (n === 1) return name;
-    if (name.endsWith('man')) return `${name.slice(0, -3)}men`;
-    if (/[^aeiou]y$/.test(name)) return `${name.slice(0, -1)}ies`;
-    return `${name}s`;
-  }
+  const plural = CL.plural; // js/core.js: the auto-battle's words use it too (P17-01)
 
   /** Make an element: el('p', { className: 'x' }, child, 'text'). */
   function el(tag, props = {}, ...children) {
@@ -3467,7 +3488,7 @@
     $('#sheetTroops').replaceChildren(
       tabs,
       upgradeAllBlock(),
-      officersBlock(c), // P12-20
+      ...[officersBlock(c)].filter(Boolean), // P12-20; P17-01: nothing, not the word "null", when there is nobody to show
       el('label', { className: 'soldierFilter' }, 'Show ', select),
       ...(rows.length ? (shown.length > GROUP_FROM ? soldierGroups(shown, rows) : rows) : [el('p', { textContent: 'Nobody matches.' })]),
     );
@@ -3612,13 +3633,13 @@
     };
     nameRow.append(renameBtn);
     const portrait = el('div', { className: 'soldierPics' }, portraitImg(s), troopImg(s.troop, companySide())); // P10-09, P10-G5
-    const stat = (label, n) => el('span', {}, el('b', { textContent: String(n) }), ` ${label}`);
+    const stat = (label, n) => el('span', {}, el('b', { textContent: String(n) }), ` ${plural(label, n)}`);
     const upgrades = P.soldierUpgrades(s, c).map((o) => {
       const to = CL.content.troop(o.to);
       return el('button', {
         type: 'button',
         disabled: !o.can,
-        textContent: o.can ? `Upgrade to ${to.name} · ${o.cost} crowns` : `${to.name}: ${o.why}`,
+        textContent: o.can ? `Upgrade to ${to.name} · ${CL.count(o.cost, 'crown')}` : `${to.name}: ${o.why}`,
         onclick: () => {
           if (P.upgradeSoldier(c, s.id, o.to)) {
             CL.save.write();
@@ -3636,13 +3657,13 @@
       el(
         'p',
         { className: 'soldierStats' },
-        stat('battles', r.battles),
-        stat('victories', r.victories),
-        stat('kills', r.kills),
-        stat('assists', r.assists),
-        stat('wounds', r.wounds),
-        stat('captures', r.captures),
-        stat('crowns paid', r.wagesPaid),
+        stat('battle', r.battles),
+        stat('victory', r.victories),
+        stat('kill', r.kills),
+        stat('assist', r.assists),
+        stat('wound', r.wounds),
+        stat('capture', r.captures),
+        el('span', {}, el('b', { textContent: String(r.wagesPaid) }), ` ${plural('crown', r.wagesPaid)} paid`),
       ),
       deedsBlock(c, s), // P12-20
       ...regionalGear(t),
@@ -3662,7 +3683,7 @@
     return el(
       'div',
       { className: `soldierDeeds${vet ? ' veteran' : ''}` },
-      vet ? el('p', { className: 'veteranMark', textContent: `★ A veteran of ${s.record.battles} battles` }) : null,
+      vet ? el('p', { className: 'veteranMark', textContent: `★ A veteran of ${CL.count(s.record.battles, 'battle')}` }) : null,
       list.length ? el('ul', {}, ...list.map((d) => el('li', { textContent: d }))) : el('p', { className: 'muted', textContent: 'No deeds of note yet.' }),
       vet || cap.can || CL.content.troop(s.troop).tier === (CL.detachments.CAPTAIN?.tier || 'T3') ? el('p', { className: cap.can ? 'soldierCaptain' : 'soldierCaptain muted', textContent: cap.text }) : null,
     );
@@ -3722,7 +3743,7 @@
       let why = o.locked;
       if (!why && !list.length) why = 'none in the company';
       if (!why && !ready) why = list.some((s) => s.xp >= o.xp) ? 'the ready ones are wounded' : `needs ${o.xp} XP`;
-      if (!why && c.gold < o.cost) why = `needs ${o.cost} crowns`;
+      if (!why && c.gold < o.cost) why = `needs ${CL.count(o.cost, 'crown')}`;
       return el('button', {
         type: 'button',
         disabled: Boolean(why),
@@ -3764,7 +3785,7 @@
       box.append(
         el('button', {
           type: 'button',
-          textContent: `Upgrade all ready · ${n} for ${plan.total} crowns`,
+          textContent: `Upgrade all ready · ${n} for ${CL.count(plan.total, 'crown')}`,
           onclick: () => {
             g.confirmUpgradeAll = true;
             renderTroops();
@@ -3785,7 +3806,7 @@
     const twoPath = plan.items.some((it) => P.upgradeOptions(it.from).length > 1);
     box.append(
       el('p', {
-        textContent: `Upgrade ${n} soldier${n === 1 ? '' : 's'} for ${plan.total} crowns: ${what}.${waiting ? ` (${waiting}.)` : ''}${twoPath ? ' Troops with two paths take the first; choose the other on a soldier’s card.' : ''}`,
+        textContent: `Upgrade ${n} soldier${n === 1 ? '' : 's'} for ${CL.count(plan.total, 'crown')}: ${what}.${waiting ? ` (${waiting}.)` : ''}${twoPath ? ' Troops with two paths take the first; choose the other on a soldier’s card.' : ''}`,
       }),
       el('button', {
         type: 'button',
@@ -3795,7 +3816,7 @@
           const r = P.upgradeAll(c);
           if (r.done) {
             CL.save.write();
-            message(`Upgraded ${r.done} soldier${r.done === 1 ? '' : 's'} for ${r.cost} crowns`);
+            message(`Upgraded ${r.done} soldier${r.done === 1 ? '' : 's'} for ${CL.count(r.cost, 'crown')}`);
           }
           renderSheet();
         },
@@ -3825,7 +3846,7 @@
       const company = n.count ? `In your company: ${n.count}${n.ready ? ` (${n.ready} ready)` : ''}` : 'None in your company';
       const ways = n.maxTier
         ? 'Max tier'
-        : n.paths.map((p) => `→ ${CL.troopTree.level(c, p.to) ? CL.content.troop(p.to).name : '?'}: ${p.xp} XP and ${p.cost} crowns`).join(' · ');
+        : n.paths.map((p) => `→ ${CL.troopTree.level(c, p.to) ? CL.content.troop(p.to).name : '?'}: ${p.xp} XP and ${CL.count(p.cost, 'crown')}`).join(' · ');
       const list = c.roster.filter((s) => s.troop === n.id);
       return el(
         'li',
@@ -3881,7 +3902,7 @@
       const stats = el('dl', { className: 'overviewStats' });
       for (const [label, value] of [
         ['Ready', ready], ['Wounded', wounded], ['Soldiers', `${CL.party.headcount(c)}/${CL.party.partyCap(c)}`],
-        ['Food', `${CL.upkeep.foodDays(c).toFixed(1)} days`], ['Purse', `${c.gold} crowns`],
+        ['Food', `${CL.upkeep.foodDays(c).toFixed(1)} days`], ['Purse', `${CL.count(c.gold, 'crown')}`],
       ]) stats.append(el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: value })));
       if (!CL.game.menuBattle) {
         row.append(action('View soldiers', () => {
@@ -3963,10 +3984,10 @@
     const sum = (icon, text) => el('span', { className: 'sumItem' }, el('span', { className: `ico ico-${icon}` }), text);
     $('#rosterSummary').replaceChildren(
       sum('book', `Day ${p.dayNumber()}`),
-      sum('coin', `${c.gold} crowns`),
+      sum('coin', `${CL.count(c.gold, 'crown')}`),
       sum('star', `${c.renown} renown`),
-      sum('people', `${CL.party.headcount(c)}/${p.partyCap()} soldiers`),
-      sum('sword', `${c.victories} wins`),
+      sum('people', `${CL.party.headcount(c)}/${CL.count(p.partyCap(), 'soldier')}`),
+      sum('sword', `${CL.count(c.victories, 'win')}`),
     );
 
     const sid = c.world.location;
@@ -3979,7 +4000,7 @@
         canvas.dataset.place = artKey;
       }
       const days = CL.upkeep.foodDays(c).toFixed(1);
-      $('#townStatus').replaceChildren(sum('coin', `${c.gold} crowns`), sum('food_ration', `${days} days' food`), sum('people', `${p.healthySoldiers().length}/${c.roster.length} ready`));
+      $('#townStatus').replaceChildren(sum('coin', `${CL.count(c.gold, 'crown')}`), sum('food_ration', `${days} ${Number(days) === 1 ? 'day’s' : 'days’'} food`), sum('people', `${p.healthySoldiers().length}/${c.roster.length} ready`));
     }
 
     $('#supplies').replaceChildren(...supplyParts(c));
@@ -3996,7 +4017,7 @@
       b.classList.toggle('hidden', !sellsFood);
       const rations = U.dailyRations(c) * days;
       b.dataset.rations = rations;
-      b.textContent = `Buy ${label} food · ${rations * price} crowns`;
+      b.textContent = `Buy ${label} food · ${CL.count(rations * price, 'crown')}`;
       b.disabled = c.gold < rations * price;
     });
 
@@ -4011,7 +4032,7 @@
       if (!id) return;
       const t = CL.content.troop(id);
       b.dataset.troop = id;
-      b.replaceChildren(troopImg(id, null, 'troopFig btn'), `Hire ${t.name} · ${p.recruitPrice(id)} crowns`); // P10-G5: the troop's figure
+      b.replaceChildren(troopImg(id, null, 'troopFig btn'), `Hire ${t.name} · ${CL.count(p.recruitPrice(id), 'crown')}`); // P10-G5: the troop's figure
       b.disabled = !hire.ok || !p.canRecruit(c, id);
       b.title = hire.ok ? '' : hire.why;
     });
@@ -4021,7 +4042,7 @@
     vb.classList.toggle('hidden', !vol?.left);
     if (vol?.left) {
       const t = CL.content.troop(vol.troop);
-      vb.replaceChildren(troopImg(vol.troop, null, 'troopFig btn'), `Enlist a ${t.name} · ${vol.fee ? `${vol.fee} crowns` : 'paid for you'} (${vol.left} more)`);
+      vb.replaceChildren(troopImg(vol.troop, null, 'troopFig btn'), `Enlist a ${t.name} · ${vol.fee ? `${CL.count(vol.fee, 'crown')}` : 'paid for you'} (${vol.left} more)`);
       vb.disabled = p.headcount(c) >= p.partyCap(c) || c.gold < vol.fee;
     }
     $('#restBtn').classList.toggle('hidden', !p.canRest());
@@ -4064,7 +4085,7 @@
           const label = landmarks.find((o) => o.look === service[0])?.label || service[1];
           const { look, role } = talkAppearance(contact.person);
           if (look) b.append(faceImg(el('img', { className: 'portrait contactPortrait', alt: '' }), look, FACE.contact[0], { role, ...FACE.contact[1], lazy: true }));
-          const namePlate = contact.person.short || contact.name.replace(/ the .+$/i, '');
+          const namePlate = contact.person.short || (/ of the /i.test(contact.name) ? contact.name : contact.name.replace(/ the .+$/i, ''));
           b.append(el('span', {}, el('b', { textContent: label }), el('small', { textContent: namePlate }), el('small', { className: 'contactService', textContent: service[2] })));
         } else {
           b.append(el('b', { textContent: name }));
@@ -4188,7 +4209,7 @@
       const card = el('div', 'happening');
       card.dataset.happening = e.kind;
       const left = Math.max(0, e.until - c.day);
-      card.append(el('b', '', `${d.name} · ${left < 1 ? 'today only' : `${Math.floor(left)} days left`}`));
+      card.append(el('b', '', `${d.name} · ${left < 1 ? 'today only' : `${CL.count(Math.floor(left), 'day')} left`}`));
       card.append(el('p', '', H.fill(d.text, e, c)));
       const taken = H.takenText(e);
       if (taken) card.append(el('p', 'taken', taken));
@@ -4299,7 +4320,7 @@
       return e.n ? `about ${e.n} sacks a week, for ${signed(e.profit)} crowns after the wage and the lord's due` : `nothing: ${e.why}`;
     };
     if (v.kind === 'forSale') {
-      card.append(el('b', '', `A mill for sale · ${v.price} crowns`));
+      card.append(el('b', '', `A mill for sale · ${CL.count(v.price, 'crown')}`));
       card.append(el('p', '', `A miller grinds grain into flour and sells it here every week, paying for grain and wages from the mill's own money; the owner of ${CL.soldiers.placeName(sid)} takes ${Math.round(R.due * 100)}% of the sales. You decide only to buy or to sell.`));
       card.append(el('p', 'estimate', `At today's prices the village miller would grind ${guess(sid, 'miller')}.`));
       // P12-18: what it would take to earn back its price, with each manager.
@@ -4317,13 +4338,13 @@
     const m = B.manager(b);
     const here = B.atMill(c);
     const money = B.cash(c);
-    card.append(el('b', '', `Your mill at ${CL.soldiers.placeName(b.place)} · its money ${money} crowns`));
+    card.append(el('b', '', `Your mill at ${CL.soldiers.placeName(b.place)} · its money ${CL.count(money, 'crown')}`));
     card.append(el('p', '', `Run by ${m.name} (${m.wage} a week). ${b.weeks ? `${b.weeks} week${b.weeks === 1 ? '' : 's'} run, ${signed(b.profit)} crowns in all. ` : ''}Each payday it runs a week on its own, keeps ${R.keep} crowns for the next and sends you the rest.`));
     // P12-18: how far it has come toward paying for itself.
     if (b.weeks) {
       const left = b.paid - b.profit;
       const pace = b.profit / b.weeks;
-      card.append(el('p', 'estimate', left <= 0 ? `It has paid for itself (${b.paid} crowns).` : `It has earned back ${Math.max(0, b.profit)} of its ${b.paid} crowns; at this pace it ${B.paybackWords(left, pace).replace('would pay for itself', 'pays for itself')}.`));
+      card.append(el('p', 'estimate', left <= 0 ? `It has paid for itself (${CL.count(b.paid, 'crown')}).` : `It has earned back ${Math.max(0, b.profit)} of its ${CL.count(b.paid, 'crown')}; at this pace it ${B.paybackWords(left, pace).replace('would pay for itself', 'pays for itself')}.`));
     }
     if (b.seizeOn !== null) card.append(el('p', 'warn', `${CL.realm.faction(b.owner)?.name || 'The owner'} will seize it on day ${CL.party.dayNumber(b.seizeOn)} unless you sell it or mend relations first.`));
     if (here) card.append(el('p', 'estimate', `At today's prices: ${guess(b.place, b.manager)}.`));
@@ -4338,16 +4359,16 @@
     button('Take all out', 'millTake', () => B.fund(c, -money), away || (money <= 0 ? 'Nothing in it' : ''));
     const other = b.manager === 'master' ? 'miller' : 'master';
     const om = R.managers[other];
-    button(other === 'master' ? `Hire ${om.name} · ${om.hire}` : `Back to ${om.name}`, 'millManager', () => B.setManager(c, other), away || (om.hire > c.gold ? `You need ${om.hire} crowns` : ''));
+    button(other === 'master' ? `Hire ${om.name} · ${om.hire}` : `Back to ${om.name}`, 'millManager', () => B.setManager(c, other), away || (om.hire > c.gold ? `You need ${CL.count(om.hire, 'crown')}` : ''));
     const sale = B.saleValue(b);
-    button(`Sell · ${sale} crowns`, 'millSell', (btn) => {
+    button(`Sell · ${CL.count(sale, 'crown')}`, 'millSell', (btn) => {
       if (!btn.dataset.confirm) {
         btn.dataset.confirm = '1';
-        btn.textContent = `Sell for ${sale} and its ${money} crowns? It can't be undone. Tap again`;
+        btn.textContent = `Sell for ${sale} and its ${CL.count(money, 'crown')}? It can't be undone. Tap again`;
         return false;
       }
       const r = B.sell(c);
-      if (r) message(`Sold the mill for ${r.price} crowns${r.cash ? `, and took its ${r.cash} crowns` : ''}`);
+      if (r) message(`Sold the mill for ${CL.count(r.price, 'crown')}${r.cash ? `, and took its ${CL.count(r.cash, 'crown')}` : ''}`);
     });
     card.append(row);
     // The expert layer: price rules.
@@ -4381,10 +4402,10 @@
       span(`Food: ${days >= 10 ? Math.floor(days) : days.toFixed(1)} days (${U.dailyRations(c)}/day)`, days < 1),
       span(` · Morale: ${Math.round(c.morale)} ${moraleWord}`, c.morale < U.MORALE.desertBelow),
       span(
-        wages ? ` · Wages: ${wages} crowns due day ${CL.party.dayNumber(c.nextWagesDay)}` : ' · No wages owed',
+        wages ? ` · Wages: ${CL.count(wages, 'crown')} due day ${CL.party.dayNumber(c.nextWagesDay)}` : ' · No wages owed',
         wages > c.gold + CL.accounts.balance(c, 'chest'),
       ),
-      span(CL.accounts.balance(c, 'chest') ? ` · Chest: ${CL.accounts.balance(c, 'chest')} crowns` : ''),
+      span(CL.accounts.balance(c, 'chest') ? ` · Chest: ${CL.count(CL.accounts.balance(c, 'chest'), 'crown')}` : ''),
     ];
   }
 
@@ -4912,7 +4933,7 @@
       const wed = el('div', 'row lordMarry');
       for (const dowry of [0, 200]) {
         const b = btn(
-          dowry ? `Propose, with ${dowry} crowns` : 'Propose marriage',
+          dowry ? `Propose, with ${CL.count(dowry, 'crown')}` : 'Propose marriage',
           () => {
             CL.game.lordAnswer = { pid, offered: dowry, ...CL.houses.propose(c, 'player', pid, { dowry }) };
             CL.save.write();
@@ -4931,14 +4952,14 @@
     if (why && !Object.values(can).some((k) => k.ok)) card.append(el('p', 'lordWhyNot', `${why}.`));
     // A price named earlier and not yet paid stays open until the lord's answer runs out.
     const open = N.state(c).asks[pid];
-    const r = CL.game.lordAnswer?.pid === pid ? CL.game.lordAnswer : open?.price && !open.paid && c.day < open.until ? { pid, answer: 'negotiate', price: open.price, words: `${R.titled(pid, c)} will, for ${open.price} crowns (until day ${CL.party.dayNumber(open.until)}).`, line: '', said: N.voice(c, pid, 'price') } : null;
+    const r = CL.game.lordAnswer?.pid === pid ? CL.game.lordAnswer : open?.price && !open.paid && c.day < open.until ? { pid, answer: 'negotiate', price: open.price, words: `${R.titled(pid, c)} will, for ${CL.count(open.price, 'crown')} (until day ${CL.party.dayNumber(open.until)}).`, line: '', said: N.voice(c, pid, 'price') } : null;
     if (r && r.pid === pid && r.answer) {
       const ans = el('div', 'lordAnswer');
       ans.dataset.answer = r.answer;
       ans.append(el('b', '', r.words), ...(r.said ? [el('p', 'lordSays', `“${r.said}”`)] : []), ...(r.line ? [el('p', '', r.line)] : []));
       const a = N.state(c).asks[pid];
       if (r.answer === 'negotiate' && r.price && a && !a.paid) {
-        const pay = btn(`Pay ${r.price} crowns`, () => {
+        const pay = btn(`Pay ${CL.count(r.price, 'crown')}`, () => {
           const done = N.pay(c, pid);
           if (done?.ok) CL.ui.message(done.text);
           else if (done) CL.ui.message(done.why);
@@ -4952,7 +4973,7 @@
       else if (r.answer === 'negotiate' && r.dowry && CL.houses) {
         // P9-06: the dowry that would do it, offered in one tap.
         const n = r.dowry + (r.offered || 0);
-        const again = btn(`Propose, with ${n} crowns`, () => {
+        const again = btn(`Propose, with ${CL.count(n, 'crown')}`, () => {
           CL.game.lordAnswer = { pid, offered: n, ...CL.houses.propose(c, 'player', pid, { dowry: n }) };
           CL.save.write();
           redo();
@@ -5798,6 +5819,7 @@
     refreshSpeed,
     $,
     message,
+    holdMessages,
     changeMode,
     refresh,
     refreshRoster,

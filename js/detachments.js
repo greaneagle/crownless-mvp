@@ -167,7 +167,7 @@
     const p = /** @type {any} */ ({ id: c.nextPartyId++, template: TEMPLATE, x: c.world.x, y: c.world.y, troops: troopsOf(d), tx: null, ty: null, ignoreUntil: 0, alerted: false, detachment: id });
     c.parties.push(p);
     const what = o.objective === 'road' ? `patrol the road between ${settlement(o.road[0]).name} and ${settlement(o.road[1]).name}` : 'hunt bands around here';
-    log(c, d, `Set out with ${soldiers.length} soldier${soldiers.length === 1 ? '' : 's'}, ${food} rations and ${wages} crowns, to ${what} for ${o.days} days.`);
+    log(c, d, `Set out with ${soldiers.length} soldier${soldiers.length === 1 ? '' : 's'}, ${CL.count(food, 'ration')} and ${CL.count(wages, 'crown')}, to ${what} for ${CL.count(o.days, 'day')}.`);
     CL.ui.message(`${cap.name} sets out with ${soldiers.length} to ${what}, back by day ${CL.party.dayNumber(d.order.until)}.`);
     CL.diag.log('info', 'Detachment sent', { id, captain: cap.name, soldiers: soldiers.length, order: o.objective });
     return { ok: true, detachment: d };
@@ -364,7 +364,7 @@
     if (m?.detached === d.id) delete m.detached;
     const t = d.tally;
     const days = Math.max(0, c.day - d.since);
-    const report = `${d.captainName}’s patrol is back after ${days.toFixed(1)} days: ${t.won} won, ${t.lost} lost, ${t.kills} enemies beaten, ${t.fallen.length} fell${t.fallen.length ? ` (${t.fallen.join(', ')})` : ''}, ${t.wounded} wounded${t.deserted ? `, ${t.deserted} deserted` : ''}; ${d.purse} crowns and ${d.food} rations returned${t.spoils ? `, ${t.spoils} in spoils` : ''}.`;
+    const report = `${d.captainName}’s patrol is back after ${days.toFixed(1)} days: ${t.won} won, ${t.lost} lost, ${CL.count(t.kills, 'enemy')} beaten, ${t.fallen.length} fell${t.fallen.length ? ` (${t.fallen.join(', ')})` : ''}, ${t.wounded} wounded${t.deserted ? `, ${t.deserted} deserted` : ''}; ${CL.count(d.purse, 'crown')} and ${CL.count(d.food, 'ration')} returned${t.spoils ? `, ${t.spoils} in spoils` : ''}.`;
     log(c, d, report);
     d.report = report;
     d.purse = 0;
@@ -413,7 +413,7 @@
       if (!last || c.day - last.day >= 1) {
         const p = partyOf(c, d);
         const place = p && CL.news?.nearestPlace?.(p.x, p.y);
-        log(c, d, `${d.status === 'out' ? 'Patrolling' : 'Riding back'}${place ? ` near ${settlement(place).name}` : ''}; ${fit(d).length} fit, ${d.food} rations, ${d.purse} crowns.`);
+        log(c, d, `${d.status === 'out' ? 'Patrolling' : 'Riding back'}${place ? ` near ${settlement(place).name}` : ''}; ${fit(d).length} fit, ${CL.count(d.food, 'ration')}, ${CL.count(d.purse, 'crown')}.`);
       }
     }
   }

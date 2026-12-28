@@ -338,7 +338,7 @@
     if (!r) return 'No week run yet: the first report comes on payday.';
     const rs = h.reports?.length ? h.reports : [r];
     const total = rs.reduce((n, x) => n + net(x), 0);
-    return `This week ${signed(net(r))} (tax ${r.tax}, costs ${r.tax - net(r)})${rs.length > 1 ? ` · over ${rs.length} weeks ${signed(total)}` : ''}.`;
+    return `This week ${signed(net(r))} (tax ${r.tax}, costs ${r.tax - net(r)})${rs.length > 1 ? ` · over ${CL.count(rs.length, 'week')} ${signed(total)}` : ''}.`;
   }
 
   /** Day by day: deserters, castellans home, grants due. */
@@ -581,7 +581,7 @@
     const h = ensure(c, g.sid);
     const lines = [`${R().titled(R().rulerOf(h.sovereign, c), c)} grants you ${placeName(g.sid)} (a ${h.kind}).`];
     const tax = Math.round(RULES.tax[h.kind] * (h.prosperity / 50));
-    lines.push(`It pays about ${tax} crowns a week in tax; the crown takes a tenth.`);
+    lines.push(`It pays about ${CL.count(tax, 'crown')} a week in tax; the crown takes a tenth.`);
     if (h.kind === 'fort') lines.push(`Its garrison of ${count(h.garrison)} costs about ${Math.round(Object.entries(h.garrison || {}).reduce((n, [id, k]) => n + (troop(id)?.wage || 0) * k, 0) * garrisonWage())} a week, and the steward ${RULES.steward}.`);
     else lines.push(`Its militia costs ${RULES.militia.wage} a week; the reeve runs it for nothing.`);
     lines.push(`A day spent there counts as a day of service. You may hold three fiefs at most.`);

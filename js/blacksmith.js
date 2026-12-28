@@ -114,7 +114,7 @@
     takeIron(c, o.iron);
     c.equipment[slot] = o.to;
     const name = CL.content.item(o.to).name;
-    log(c, `Forged ${name} for ${o.crowns} crowns and ${o.iron} iron.`);
+    log(c, `Forged ${name} for ${CL.count(o.crowns, 'crown')} and ${o.iron} iron.`);
     CL.diag.log('info', 'Forged', { slot, to: o.to, crowns: o.crowns, iron: o.iron });
     return { ok: true, offer: o };
   }

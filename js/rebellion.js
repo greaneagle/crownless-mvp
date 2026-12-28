@@ -111,7 +111,7 @@
     const n = x.warned;
     x.nextWarn = c.day + RULES.warnEvery;
     const ruler = R().rulerOf(x.realm, c);
-    const text = n === 1 ? `Whispers at the court of ${R().faction(x.realm)?.name}: some of its lords meet behind ${titled(c, ruler)}'s back.` : n === 2 ? `It is said ${titled(c, x.claimant)} gathers friends against ${titled(c, ruler)}.` : `${x.members.length} lords of ${short(x.realm)} stand with ${titled(c, x.claimant)}. They will make demands.`;
+    const text = n === 1 ? `Whispers at the court of ${R().faction(x.realm)?.name}: some of its lords meet behind ${titled(c, ruler)}'s back.` : n === 2 ? `It is said ${titled(c, x.claimant)} gathers friends against ${titled(c, ruler)}.` : `${CL.count(x.members.length, 'lord')} of ${short(x.realm)} stand with ${titled(c, x.claimant)}. They will make demands.`;
     CL.news?.record(c, 'faction_rumour', { faction: x.realm, place: c.people[x.claimant]?.home, text });
     if (c === CL.campaign && touches(c, x.realm)) {
       if (n === 2) {
@@ -277,7 +277,7 @@
     CL.crowns?.ensure(c);
     Object.assign(x, { stage: 'rising', rising: id, rose: Math.floor(c.day), demand: null });
     R().setRelation(c, f, id, 'war', 'rising', null, c.day, id);
-    const text = `${titled(c, claimant)} rises against ${titled(c, ruler)}: ${x.members.length} lords of ${short(f)} ride under ${c.realms[id].name}'s banner.`;
+    const text = `${titled(c, claimant)} rises against ${titled(c, ruler)}: ${CL.count(x.members.length, 'lord')} of ${short(f)} ride under ${c.realms[id].name}'s banner.`;
     CL.news?.record(c, 'rising', { faction: id, other: f, place: seat, text });
     CL.diag.log('info', 'Rising', { realm: f, rising: id, claimant, members: x.members });
     // You, sworn to the realm or in its pay, are summoned by both.
@@ -460,8 +460,8 @@
       }
       x.stage = 'demands';
       x.demand = { kind: R().fiefsOf(x.claimant, c).length ? 'office' : 'land', until: Math.floor(c.day) + RULES.demandDays };
-      CL.news?.record(c, 'faction_rumour', { faction: f, text: `${titled(c, x.claimant)} and ${x.members.length - 1} lords put their demands to ${titled(c, ruler)}.` });
-      if (ruler === PLAYER && c === CL.campaign) CL.ui.message(`${titled(c, x.claimant)} and ${x.members.length - 1} lords make demands of you: ${x.demand.kind === 'land' ? 'land for the claimant' : 'an office for the claimant'}. Meet them or refuse on the Your realm tab within ${RULES.demandDays} days.`);
+      CL.news?.record(c, 'faction_rumour', { faction: f, text: `${titled(c, x.claimant)} and ${CL.count(x.members.length - 1, 'lord')} put their demands to ${titled(c, ruler)}.` });
+      if (ruler === PLAYER && c === CL.campaign) CL.ui.message(`${titled(c, x.claimant)} and ${CL.count(x.members.length - 1, 'lord')} make demands of you: ${x.demand.kind === 'land' ? 'land for the claimant' : 'an office for the claimant'}. Meet them or refuse on the Your realm tab within ${RULES.demandDays} days.`);
       if (ruler !== PLAYER) {
         const loyal = riders(c, f).filter((pid) => !x.members.includes(pid));
         if (strength(c, x.members) >= RULES.fear * strength(c, loyal)) return meet(c, x.id);
@@ -485,9 +485,9 @@
   /** A rebellion in a line, for the Realms screen. */
   function line(c, x) {
     const f = x.realm;
-    if (x.stage === 'rising') return `Civil war: ${R().faction(x.rising)?.name || 'the rising'} (${titled(c, x.claimant)}, ${x.members.length} lords) against ${titled(c, R().rulerOf(f, c))}, since day ${CL.party.dayNumber(x.rose)}.`;
-    if (x.stage === 'demands') return `${titled(c, x.claimant)} and ${x.members.length - 1} lords demand ${x.demand.kind === 'land' ? 'land' : 'an office'} by day ${CL.party.dayNumber(x.demand.until)}.`;
-    return x.warned >= 2 ? `${titled(c, x.claimant)} gathers friends at court (${x.members.length} lords).` : 'Whispers at court.';
+    if (x.stage === 'rising') return `Civil war: ${R().faction(x.rising)?.name || 'the rising'} (${titled(c, x.claimant)}, ${CL.count(x.members.length, 'lord')}) against ${titled(c, R().rulerOf(f, c))}, since day ${CL.party.dayNumber(x.rose)}.`;
+    if (x.stage === 'demands') return `${titled(c, x.claimant)} and ${CL.count(x.members.length - 1, 'lord')} demand ${x.demand.kind === 'land' ? 'land' : 'an office'} by day ${CL.party.dayNumber(x.demand.until)}.`;
+    return x.warned >= 2 ? `${titled(c, x.claimant)} gathers friends at court (${CL.count(x.members.length, 'lord')}).` : 'Whispers at court.';
   }
 
   // ---- Checks and saves ----

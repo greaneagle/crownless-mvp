@@ -421,7 +421,7 @@ test('P11-19: the archery contest: standing targets on the battle engine, scored
   CL.combat.update(0.02);
   assert.equal(g.mode, 'result');
   assert.equal(g.result.win, true);
-  assert.match(g.result.duel.text, new RegExp(`^You scored ${against + 1} \\(1 hits\\); .+ scored ${against}\\. You beat .+ in the first round\\.`));
+  assert.match(g.result.duel.text, new RegExp(`^You scored ${against + 1} \\(1 hit\\); .+ scored ${against}\\. You beat .+ in the first round\\.`));
   assert.equal(T.state(c).bracket.round, 1);
 });
 

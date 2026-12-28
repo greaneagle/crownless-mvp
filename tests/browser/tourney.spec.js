@@ -139,7 +139,7 @@ test('P11-19: the archery contest: no bow, no entry and no fee; with one, shoot 
   // Test setup: the round's time runs out.
   await game(page, (CL) => (CL.game.contest.until = 0.01));
   await waitMode(page, 'result');
-  await expect(page.locator('#result')).toContainText(/^You scored \d+ \(\d+ hits\); .+ scored \d+\./);
+  await expect(page.locator('#result')).toContainText(/^You scored \d+ \(\d+ hits?\); .+ scored \d+\./);
 });
 
 test('P13-13: the people of the lists: your rival on the board, then rival, lord and companion on the result screen', async ({ page }) => {

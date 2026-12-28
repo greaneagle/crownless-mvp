@@ -205,7 +205,7 @@
         const how = e.win ? 'Victory' : 'Defeat';
         const against = e.foe ? ` against the ${e.foe.replace(/^The /, '')}` : '';
         const fell = e.lost ? ` Fallen: ${list(e.fallen, e.lost)}.` : '';
-        return `${how}${against}: ${e.kills} enemies defeated${e.auto ? ' (auto-resolved)' : ''}.${fell}`;
+        return `${how}${against}: ${CL.count(e.kills, 'enemy')} defeated${e.auto ? ' (auto-resolved)' : ''}.${fell}`;
       }
       case 'deserted':
         return `${e.name} deserted in the night.`;
@@ -266,7 +266,7 @@
     const how = { fell: `Fell${h.foe ? ` fighting the ${h.foe.replace(/^The /, '')}` : ' in battle'}`, deserted: 'Deserted', retired: 'Retired with honour' }[h.how];
     const from = h.origin ? ` of ${place(h.origin)}` : '';
     const served = h.joined === null ? 'served before the records' : `served ${Math.max(0, Math.round(h.left - h.joined))} days`;
-    const stats = [`${h.battles} battle${h.battles === 1 ? '' : 's'}`, `${h.kills} kill${h.kills === 1 ? '' : 's'}`, `${h.wounds} wound${h.wounds === 1 ? '' : 's'}`, `${h.wagesPaid} crowns paid`].join(' · ');
+    const stats = [`${h.battles} battle${h.battles === 1 ? '' : 's'}`, `${h.kills} kill${h.kills === 1 ? '' : 's'}`, `${h.wounds} wound${h.wounds === 1 ? '' : 's'}`, `${CL.count(h.wagesPaid, 'crown')} paid`].join(' · ');
     const trait = CL.traits?.def(h.trait);
     const vet = h.battles >= (CL.soldiers.VETERAN || 8) ? ' · veteran' : ''; // P12-20
     return { title: `${h.name}${from}, ${troopName(h.troop)}${trait ? ` · ${trait.name}` : ''}${vet}`, line: `${how} on day ${P.dayNumber(h.left)} · ${served} · ${stats}` };
@@ -317,14 +317,14 @@
     const out = [];
     for (const id of killed) {
       const b = before[id];
-      if (b && b.battles + 1 >= V) out.push(`${names[id] || 'A soldier'} fell, a veteran of ${b.battles + 1} battles.`);
+      if (b && b.battles + 1 >= V) out.push(`${names[id] || 'A soldier'} fell, a veteran of ${CL.count(b.battles + 1, 'battle')}.`);
     }
     for (const s of c.roster) {
       const b = before[s.id];
       if (!b) continue;
       const t = !b.trait && CL.traits?.def(s.trait);
       if (t) out.push(`${s.name} became ${t.name}.`);
-      if (b.battles < V && s.record.battles >= V) out.push(`${s.name} is now a veteran of ${s.record.battles} battles.`);
+      if (b.battles < V && s.record.battles >= V) out.push(`${s.name} is now a veteran of ${CL.count(s.record.battles, 'battle')}.`);
       if (!b.captain && CL.soldiers.captaincy(s).can) out.push(`${s.name} can now captain a patrol.`);
     }
     if (out.length <= MILESTONES_MAX) return out;

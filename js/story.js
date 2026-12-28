@@ -678,7 +678,7 @@
       if (w.renown) c.renown += w.renown;
       if (w.xp) CL.character.award('quest', w.xp, c);
       for (const [f, n] of Object.entries(w.rep || {})) CL.realm.adjust(c, resolve(f, c), n, `quest ${id}`);
-      CL.ui.message(`Quest complete: ${format(q.title, c)}${w.gold ? ` · +${w.gold} crowns` : ''}${w.renown ? ` · +${w.renown} renown` : ''}`);
+      CL.ui.message(`Quest complete: ${format(q.title, c)}${w.gold ? ` · +${CL.count(w.gold, 'crown')}` : ''}${w.renown ? ` · +${w.renown} renown` : ''}`);
     } else CL.ui.message(`Quest failed: ${format(q.title, c)}`);
     CL.diag.log('info', 'Quest ended', { quest: id, status });
     if (status === 'done' && q.common && q.opening) CL.tips?.markOpeningDone?.(); // P13-05: this device has played the opening
@@ -962,7 +962,7 @@
     if (typeof queueMicrotask === 'function')
       queueMicrotask(() => {
         const m = CL.game?.message;
-        if (m && m !== line && !m.includes(line)) CL.ui?.message(`${m} ${line}`);
+        if (!CL.game?.held?.lines.includes(line) && m && m !== line && !m.includes(line)) CL.ui?.message(`${m} ${line}`);
       });
     CL.chronicle?.add(c, { day: c.day, kind: 'remark', who, name, text });
   }
@@ -1085,14 +1085,14 @@
   const speakerOf = (t, c = camp()) => format(t.speaker, c);
 
   /**
-   * A cast dialogue's look in the streets (P10-G3, drawn by the art kit): its tag; a companion's own look,
+   * A cast dialogue's look in the streets (P10-G3, drawn by the art kit): its tag (none when nobody gave one, P17-01); a companion's own look,
    * or a role (the person's, else a traveller's); a woman's when the person is one.
    */
   function lookOf(t, c = camp()) {
     const p = typeof t.cast === 'string' ? person(t.cast, c) : null;
     const realmP = typeof t.cast === 'string' && !STREET_ROLES.includes(t.cast) && t.cast !== 'recipient' && castOf(c) ? realmPerson(castOf(c), t.cast) : null;
     const gender = t.gender || ((realmP?.he || p?.he) === 'she' ? 'female' : null);
-    return { tag: t.tag || p?.tag || 'Traveller', role: t.role || realmP?.role || (gender === 'female' ? 'townswoman' : 'townsman'), companion: t.companion || null, gender }; // P13-09: one who is not cast may give their own
+    return { tag: t.tag || realmP?.tag || p?.tag || null, role: t.role || realmP?.role || (gender === 'female' ? 'townswoman' : 'townsman'), companion: t.companion || null, gender, ...(realmP?.look ? { figure: realmP.look } : {}) }; // P17-01: `figure`, how the opening's people look (data/factions.js); P13-09: one who is not cast may give their own
   }
 
   // ---- Guidance (P13-01) ----
@@ -1503,7 +1503,7 @@
           else checkText(said[key], `${at} ${key}`, err);
         }
         if (!(w.S[k.start]?.services || []).includes('recruit')) err(`${at}: the start ${k.start} offers no hiring`);
-        if (!k.hideout) err(`${at}: no hideout within a ride of ${HIDEOUT.least}–${HIDEOUT.most} hours over open ground from ${k.start}`);
+        if (!k.hideout) err(`${at}: no hideout within a ride of ${HIDEOUT.least}–${CL.count(HIDEOUT.most, 'hour')} over open ground from ${k.start}`);
         const hub = Object.values(C.town_hubs || {}).find((h) => h.settlement === k.home);
         if (!(hub?.npcs || []).some((n) => !n.visible && ['elder', 'official'].includes(n.role))) err(`${at}: no recipient (an elder or official) in ${k.home}'s streets`);
       }

@@ -313,6 +313,7 @@
         {
           id: 'innkeeper',
           name: 'Tove of the Hearth',
+          short: 'Tove',
           tag: 'Alewife',
           role: 'innkeeper',
           gender: 'female',
@@ -414,6 +415,7 @@
         {
           id: 'innkeeper',
           name: 'Rosa of the Lantern',
+          short: 'Rosa',
           tag: 'Innkeeper',
           role: 'innkeeper',
           gender: 'female',
@@ -622,6 +624,7 @@
         {
           id: 'innkeeper',
           name: 'Wenna of the Anchor',
+          short: 'Wenna',
           tag: 'Innkeeper',
           role: 'innkeeper',
           gender: 'female',
@@ -842,6 +845,7 @@
         {
           id: 'innkeeper',
           name: 'Serena of the Cellar',
+          short: 'Serena',
           tag: 'Innkeeper',
           role: 'innkeeper',
           gender: 'female',

@@ -26,6 +26,7 @@
     blockHeld: false,
     message: '',
     messageUntil: 0,
+    held: null, // P17-01: { lines, seen }: said while a fight was settled, shown once its result is closed
     nextEnemyId: 1,
     travel: null, // current journey target on the world map
     travelFace: 'down',

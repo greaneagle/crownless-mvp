@@ -229,7 +229,7 @@
   function dearWords(c, sid, good) {
     const list = usuallyDear(c, sid, good);
     if (!list.length) return '';
-    const ride = (d) => (d < 0.9 ? `${Math.max(1, Math.round(d * 24))} hours` : d < 1.5 ? 'a day' : `${Math.round(d)} days`);
+    const ride = (d) => (d < 0.9 ? CL.count(Math.max(1, Math.round(d * 24)), 'hour') : d < 1.5 ? 'a day' : `${CL.count(Math.round(d), 'day')}`);
     const each = list.map((x) => `${x.name} (${ride(x.days)})`);
     return `Usually dear in ${each.join(' and ')}`;
   }

@@ -280,7 +280,7 @@
     for (const s of c.roster) {
       if (s.woundedUntil !== null) wounded++;
     }
-    for (const [id, n] of Object.entries(playerTroops(c))) own.push(`${n} ${CL.content.troop(id).name}${n === 1 ? '' : 's'} ${(n * troopPower(id) * companyFactor()).toFixed(1)}`);
+    for (const [id, n] of Object.entries(playerTroops(c))) own.push(`${CL.count(n, CL.content.troop(id).name)} ${(n * troopPower(id) * companyFactor()).toFixed(1)}`);
     const mara = CL.companion?.power(c) || 0;
     if (mara) own.push(`your companion ${mara.toFixed(1)}`);
     const others = CL.retinue?.power(c) || 0;
@@ -289,7 +289,7 @@
     const assessed = estimateForBattle || estimate(playerTroops(c), enemyTroops, playerPower(c), troopsPower(enemyTroops));
     const pp = assessed.ownPower;
     const pe = assessed.otherPower;
-    const foes = Object.entries(enemyTroops).map(([id, n]) => `${n} ${CL.content.troop(id).name}${n === 1 ? '' : 's'}`);
+    const foes = Object.entries(enemyTroops).map(([id, n]) => `${CL.count(n, CL.content.troop(id).name)}`);
     const lines = [`Your side ${pp.toFixed(1)}: ${own.join(', ')}${tactics ? `, then +${Math.round(tactics * 100)}% for Tactics` : ''}. Soldiers count a fifth more for fighting in ranks.`];
     if (wounded) lines.push(`${wounded} wounded soldier${wounded === 1 ? '' : 's'} sat it out.`);
     lines.push(`Their side ${pe.toFixed(1)}: ${foes.join(', ')}.`);

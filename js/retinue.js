@@ -176,7 +176,7 @@
   function wound(c, m) {
     const d = def(m.id);
     m.woundedUntil = c.day + d.woundDays;
-    CL.ui.message(`${d.name} is wounded and will rest for ${d.woundDays} days.`);
+    CL.ui.message(`${d.name} is wounded and will rest for ${CL.count(d.woundDays, 'day')}.`);
   }
 
   /** As the clock moves (js/party.js): back on their feet when their time is up. @param {Campaign} c */

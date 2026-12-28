@@ -88,7 +88,7 @@
   const WORD = { peace: 'peace', truce: 'a truce', nonaggression: 'a pact of nonaggression', alliance: 'an alliance', access: 'a treaty of passage', trade: 'a treaty of trade', tribute: 'a tribute' };
   function signedText(t) {
     const [a, b] = t.between;
-    if (t.kind === 'tribute') return `${short(t.terms.from)} will pay ${short(t.terms.to)} ${t.terms.amount} crowns a week in tribute.`;
+    if (t.kind === 'tribute') return `${short(t.terms.from)} will pay ${short(t.terms.to)} ${CL.count(t.terms.amount, 'crown')} a week in tribute.`;
     return `${short(a)} and ${short(b)} have made ${WORD[t.kind]}${t.until ? `, until day ${dayNo(t.until)}` : ''}.`;
   }
 

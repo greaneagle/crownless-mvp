@@ -740,7 +740,8 @@
       const ambushText = p.ambush ? 'Reavers burst from cover and go for the caravan you are escorting. Keep them off the wagon: if it burns, or you lose, the caravan is lost.' : null;
       const lord = p.lordId && c.people?.[p.lordId] ? CL.lords.describe(c, p) : null; // P8-01: who, and what they're doing
       const words = (hostile && t.hostileText ? t.hostileText : t.text).replace('{lord}', lord ? CL.realm.titled(p.lordId, c) : t.name);
-      const text = spec?.text || ambushText || (lord ? `${lord.who}, ${lord.doing}. ${words}${lordSays(c, p.lordId, hostile)}` : words);
+      const huntedText = p.contractId && !p.ambush && hostile ? 'This is the band you were hired to find. They know why you have come, and they draw their blades.' : null; // P17-01
+      const text = spec?.text || ambushText || huntedText || (lord ? `${lord.who}, ${lord.doing}. ${words}${lordSays(c, p.lordId, hostile)}` : words);
       const def = battleDef(t, p.troops, map, { share: !p.questTag }); // a story band keeps its waves (P9-B2)
       if (p.ambush) def.objective = 'wagon'; // protect the escort's wagon (P7-11, js/objective.js)
       if (tutorial?.first) def.waves = CL.drill.wavesOf(tutorial, p.troops); // P17-08: in two steps
@@ -794,7 +795,9 @@
 
   function negotiation(c, e) {
     if (e.kind !== 'party' || !e.hostile || !e.t.toll) return null; // only Reavers take tolls
+    const hunted = e.party.contractId && !e.party.ambush; // P17-01: they know why you came, and sell no passage
     if (A().playerPower(c) >= INTIMIDATE_RATIO * A().troopsPower(e.troops)) return { kind: 'intimidate' };
+    if (hunted) return null;
     // P12-09 (Q-8, provisional): Charisma bargains the toll down.
     return { kind: 'toll', cost: Math.max(1, Math.round((e.t.toll.base + e.t.toll.perTroop * troopCount(e.party)) * (1 - CL.character.effect('bargaining', c)))) };
   }
@@ -866,7 +869,7 @@
     });
     if (!done) return false; // already settled (a double tap)
     CL.ui.changeMode('map');
-    CL.ui.message(n.kind === 'intimidate' ? `The ${e.name} take one look at your company and melt away.` : `You pay ${n.cost} crowns. The ${e.name} let you pass.`);
+    CL.ui.message(n.kind === 'intimidate' ? `The ${e.name} take one look at your company and melt away.` : `You pay ${CL.count(n.cost, 'crown')}. The ${e.name} let you pass.`);
     CL.diag.log('info', 'Negotiated', { party: e.party.id, outcome: n.kind, cost: n.cost || 0 });
     CL.story.emit('parley', { party: e.party.template, tag: e.party.questTag || null, outcome: n.kind }, c);
     return true;
@@ -993,6 +996,7 @@
     const outcome = { battleId: g.battleId, encounter: e.def, win, kills, killed, wounded, saved, medicineUsed, participants: healthy, reinforced: help.list.some((j) => j.side === 'ally'), xpBattle };
     const names = CL.party.rosterNames(c); // before the fallen leave the roster
     const before = CL.chronicle.snapshot(c); // P12-20
+    CL.ui.holdMessages?.(); // P17-01: nothing is said behind the result
     // The one commit path (V2-02): result, companion, map, band, events and the save, exactly once.
     CL.reinforce.lock(g, [e.party?.id, ...joined.map((j) => j.id)]); // they wait while the hours pass (§9.5)
     let r;
@@ -1002,7 +1006,10 @@
     } finally {
       g.lock = null;
     }
-    if (!r) return null; // already applied (a double tap)
+    if (!r) {
+      g.held = null;
+      return null; // already applied (a double tap)
+    }
     g.result = {
       win,
       auto: true, // drawn over the world map, not a battlefield

@@ -764,7 +764,7 @@
     const parts = [`${placeNameOf(sid)} (${KIND[h.kind]}${seat}): ${titled(h.holder, c)}`];
     if (h.controller !== h.sovereign) parts.push(`gates held by ${factionShort(h.controller)}`);
     if (h.claims.length) parts.push(`claimed by ${h.claims.map((k) => titled(k.by, c)).join(', ')}`);
-    if (locked(c, sid)) parts.push('the story decides it');
+    if (locked(c, sid)) parts.push('its lord will not talk until the war is settled');
     return parts.join(' · ');
   }
 

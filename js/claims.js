@@ -128,7 +128,7 @@
     if (R().locked(c, sid)) return { ok: false, why: 'Only the story decides this fort until it ends', price };
     if (CL.sieges?.at(c, sid)) return { ok: false, why: 'It is besieged', price };
     if (R().fiefsOf(PLAYER, c).length >= R().fiefCapOf(PLAYER, c)) return { ok: false, why: `You hold ${R().fiefCapOf(PLAYER, c)} fiefs already`, price };
-    if (c.gold < price) return { ok: false, why: `It costs ${price} crowns (you have ${c.gold})`, price };
+    if (c.gold < price) return { ok: false, why: `It costs ${CL.count(price, 'crown')} (you have ${c.gold})`, price };
     return { ok: true, why: '', price };
   }
 
@@ -142,7 +142,7 @@
     const buy = canBuyBack(c, sid);
     const S = RULES.serve;
     if (!k) return { ok: false, why: buy.why };
-    if (k.serveUntil != null) return { ok: false, why: `You serve the ${factionName(k.serveRealm)} for it until day ${CL.party.dayNumber(k.serveUntil)}: ${k.serveWins || 0} of ${S.wins} battles won` };
+    if (k.serveUntil != null) return { ok: false, why: `You serve the ${factionName(k.serveRealm)} for it until day ${CL.party.dayNumber(k.serveUntil)}: ${k.serveWins || 0} of ${CL.count(S.wins, 'battle')} won` };
     if (k.serveAgain != null && c.day < k.serveAgain) return { ok: false, why: `They won't offer it again before day ${CL.party.dayNumber(k.serveAgain)}` };
     // The same conditions as buying it back, but money.
     if (!buy.ok && !/^It costs /.test(buy.why)) return { ok: false, why: buy.why };
@@ -207,7 +207,7 @@
     R().transfer(c, sid, { controller: f, sovereign: f, holder: PLAYER, willing: true, reason: 'bought back' });
     restoreVillages(c, sid);
     CL.news?.record(c, 'fief_granted', { place: sid, text: `The ${factionName(seller)} sell ${placeName(sid)} back to ${c.character?.name || 'its old holder'}.` });
-    return { ok: true, text: `You buy ${placeName(sid)} back for ${can.price} crowns. It is yours again, held of the ${factionName(f)}.` };
+    return { ok: true, text: `You buy ${placeName(sid)} back for ${CL.count(can.price, 'crown')}. It is yours again, held of the ${factionName(f)}.` };
   }
 
   /** The villages of a seat you held come back to you with it (the crown's to grant, you first). */

@@ -582,7 +582,7 @@
     if (lord && lord !== PLAYER && c.people[lord]) for (const pid of a.members) CL.nobles?.note(c, lord, pid, 'raided', { kin: false });
     if (lord === PLAYER) CL.ui.message(`The ${factionName(a.realm)} have raided ${placeName(sid)}!`);
     R().clashed?.(c, a.realm, h.controller, 1, at(sid));
-    log(a, c.day, `${placeName(sid)} is raided: ${spoils} crowns in spoils.`);
+    log(a, c.day, `${placeName(sid)} is raided: ${CL.count(spoils, 'crown')} in spoils.`);
     CL.diag.log('info', 'Village raided', { realm: a.realm, village: sid, spoils });
     CL.news?.record(c, 'village_raided', { place: sid, faction: a.realm, other: h.controller, text: `The ${factionName(a.realm)} have raided ${placeName(sid)}.` });
     choose(c, a);
@@ -782,13 +782,13 @@
     if (!a) return null;
     const what = a.phase === 'rally' ? `gathering at ${placeName(a.rally)}` : a.objective === 'follow' ? 'riding with you' : a.objective === 'pursue' ? 'pursuing an army' : `${OBJECTIVES[a.objective]} ${placeName(a.target)}`;
     const role = p.lordId === a.commander ? 'leading' : 'riding with';
-    return `${role} the ${factionName(a.realm)}'s army (${a.members.length} lords, ${soldiers(c, a)} soldiers), ${what}`;
+    return `${role} the ${factionName(a.realm)}'s army (${CL.count(a.members.length, 'lord')}, ${CL.count(soldiers(c, a), 'soldier')}), ${what}`;
   }
   /** One line for an army: who, how many, doing what. */
   function line(c, a) {
     const what = a.phase === 'rally' ? `gathering at ${placeName(a.rally)}` : a.objective === 'follow' ? 'riding with you' : a.objective === 'pursue' ? `pursuing the ${factionName(byId(c, a.target)?.realm)}'s army` : `${OBJECTIVES[a.objective] || a.objective} ${placeName(a.target)}`;
     const who = a.commander === PLAYER ? 'you' : R().titled(a.commander, c);
-    return `The ${factionName(a.realm)}'s army under ${who}: ${a.members.length} lords, ${soldiers(c, a)} soldiers, ${what}; food for ${a.food} days.`;
+    return `The ${factionName(a.realm)}'s army under ${who}: ${CL.count(a.members.length, 'lord')}, ${CL.count(soldiers(c, a), 'soldier')}, ${what}; food for ${CL.count(a.food, 'day')}.`;
   }
 
   /**

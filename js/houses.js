@@ -310,14 +310,14 @@
     if (own.rivals.includes(theirs.id) || theirs.rivals.includes(own.id)) out.push([`${name(theirs)} is a rival house`, -40]);
     const theirRealm = ask.by === PLAYER ? R().rules(PLAYER, c) || CL.allegiance?.sworn(c) : c.people[ask.by]?.realm;
     if (theirRealm !== c.people[pid].realm) out.push(['It would tie the house to another realm', -5]);
-    if (ask.dowry > 0) out.push([`A dowry of ${ask.dowry} crowns`, Math.round((ask.dowry / RULES.dowry) * 8)]);
+    if (ask.dowry > 0) out.push([`A dowry of ${CL.count(ask.dowry, 'crown')}`, Math.round((ask.dowry / RULES.dowry) * 8)]);
     out.push([`A marriage is for life, not a favour`, -15]);
     return out;
   }
   /** A proposal: answered, and if accepted, the marriage. Returns the answer with its words. */
   function propose(c, from, to, { dowry = 0 } = {}) {
     const r = answer(c, from, to, { dowry });
-    if (from === PLAYER && dowry > c.gold) return { ...r, answer: 'refuse', words: `You have only ${c.gold} crowns`, line: '' };
+    if (from === PLAYER && dowry > c.gold) return { ...r, answer: 'refuse', words: `You have only ${CL.count(c.gold, 'crown')}`, line: '' };
     const yes = r.answer === 'obey';
     if (yes) marry(c, from, to, { dowry });
     else {
@@ -325,7 +325,7 @@
       if (h && houseOf(c, to)) wronged(c, h.id, to, RULES.refusedRel); // a refusal is felt
     }
     if (from === PLAYER) CL.diag.log('info', 'Proposal', { to, answer: r.answer, score: r.score, dowry });
-    const words = yes ? `${R().titled(to, c)} accepts.` : r.answer === 'negotiate' ? `${R().titled(to, c)} would accept with a dowry of ${(r.dowry || 0) + dowry} crowns.` : `${R().titled(to, c)} refuses.`;
+    const words = yes ? `${R().titled(to, c)} accepts.` : r.answer === 'negotiate' ? `${R().titled(to, c)} would accept with a dowry of ${CL.count((r.dowry || 0) + dowry, 'crown')}.` : `${R().titled(to, c)} refuses.`;
     return { ...r, words, line: N().reasonLine(r) };
   }
   /** Married: spouses, kin, shared claims, allied houses, the dowry paid. */
