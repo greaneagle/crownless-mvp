@@ -44,7 +44,9 @@ test('P9-07: import the sample pack in Settings, turn it on, and its settlement 
   expect(await game(page, (CL) => CL.game.travel?.id)).toBe('sample:highcairn');
   await waitMode(page, 'settlement', 60_000);
   await expect(page.locator('#overlayTitle')).toHaveText('HIGHCAIRN');
-  await expect(page.locator('#prep')).toContainText('Hire Cairn Herder');
+  const card = page.locator('.hireCard', { hasText: 'Cairn Herder' }); // P17-13: the name is on the card
+  await expect(card).toHaveCount(1);
+  await expect(card.locator('button').first()).toHaveText(/^Hire · \d+ crowns?$/);
 });
 
 test('P9-07: a bad pack is refused with a precise message, and a save that needs a pack names it', async ({ page }) => {
