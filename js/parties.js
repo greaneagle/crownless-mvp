@@ -726,6 +726,20 @@
     return said ? ` ${CL.realm.titled(pid, c)}: “${said}”` : '';
   }
 
+  /**
+   * P17-12: a hostile party you tapped on the map, when you see it: how many, and the chance as the company
+   * stands ("Reavers, about 6. Likely: about 70% to win."). Null for the rest, and for the opening's robbers.
+   */
+  function sizeUp(c, p) {
+    const t = tpl(p.template);
+    if (!hostileTo(c, t) || p.escortTo || !CL.sight.playerSees(c, p)) return null;
+    const spec = p.questTag ? CL.story.bandSpec(p.questTag, c) : null;
+    if (spec?.tutorial) return null;
+    const { odds } = autoEstimate(c, { kind: 'party', party: p, t, troops: p.troops, hostile: true, def: {} });
+    const name = spec?.name || (p.lordId && c.people?.[p.lordId] ? CL.realm.titled(p.lordId, c) : t.name);
+    return `${name}, ${CL.scout.about(troopCount(p))}. ${A().riskLine(odds)}.`;
+  }
+
   /** The open encounter: { kind: 'site'|'party', name, text, troops, hostile, def, party? }. */
   function current(c = CL.campaign) {
     const g = CL.game;
@@ -1169,6 +1183,7 @@
     tick,
     move,
     current,
+    sizeUp,
     choices,
     battleDef,
     open,

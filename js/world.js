@@ -13,7 +13,7 @@
   // P10-01: the Wait screen. The map fades out over `fade` real seconds, the world runs on in steps of
   // `step` game hours (the calls travel makes, so nothing is skipped), and it fades back in. At most
   // `budgetMs` of real time a frame, so the page never stalls; at most 30 days at once.
-  const WAIT = { maxHours: 30 * 24, step: 0.5, fade: 0.6, budgetMs: 12 };
+  const WAIT = { maxHours: 30 * 24, step: 0.5, fade: 0.6, budgetMs: 12, beside: 1 }; // beside (P17-12): map units from a place to wait for its men
   const HIT_RADIUS_PX = 28; // ≈ 38 CSS px wide on a small landscape phone
   const ARRIVE_EPSILON = 0.05;
 
@@ -417,7 +417,8 @@
       const lord = lp?.lordId ? CL.lords.describe(CL.campaign, lp) : null;
       // P8-07: and the lord's top need ("Lord Hamon …: riding the bounds of their lands. He is short of men.").
       const need = lord?.need && lord.need !== 'content' ? ` ${CL.realm.person(lp.lordId, CL.campaign)?.gender === 'female' ? 'She' : 'He'} ${lord.need}.` : '';
-      const line = target.type === 'settlement' ? CL.realm.tapLine(target.id, CL.campaign) : lord ? `${lord.who}: ${lord.doing}.${need}` : null;
+      const size = lp ? CL.parties.sizeUp(CL.campaign, lp) : null; // P17-12: how many, and the odds in words
+      const line = target.type === 'settlement' ? CL.realm.tapLine(target.id, CL.campaign) : lord ? `${lord.who}: ${lord.doing}.${need}${size ? ` ${size}` : ''}` : size;
       if (line) CL.ui.message(e ? `${e.text} ${line}` : line);
     }
   }
@@ -624,32 +625,97 @@
     return [d ? part(d, 'day') : '', r ? part(r, 'hour') : ''].filter(Boolean).join(' and ');
   }
 
-  /** Begin a wait of `hours` (whole hours, 1 to 30 days) on the map. Returns false if it can't. */
-  function beginWait(hours) {
+  // ---- P17-12: a wait that never starves the company unasked, and one that ends when what it is for comes ----
+
+  /** Everyone of the company's who is down wounded: soldiers and companions. @param {Campaign} c */
+  const woundedOf = (c) => [...c.roster, ...(c.companion ? [c.companion] : []), ...(CL.retinue?.list(c) || [])].filter((s) => s.woundedUntil != null);
+
+  /**
+   * What the company could wait for here: the next of the wounded to be fit, and more men in the place it
+   * stands beside. Each with the whole hours it takes. @param {Campaign} [c]
+   */
+  function waitGoals(c = CL.campaign) {
+    const out = [];
+    const whole = (days) => clamp(Math.ceil(days * 24 - 1e-6), 1, WAIT.maxHours);
+    const hurt = woundedOf(c);
+    if (hurt.length) out.push({ kind: 'wounded', hours: whole(Math.min(...hurt.map((s) => s.woundedUntil)) - c.day), text: 'Until a wounded soldier is fit' });
+    const s = nearestSettlement(c.world.x, c.world.y, (x) => x.services.includes('recruit'));
+    if (s && mapDist(c.world.x, c.world.y, s.mapX, s.mapY) <= WAIT.beside && CL.rights.may(c, 'player', 'recruit', s.id).ok) {
+      const want = Math.min(CL.party.offerFull(s.id), CL.party.menHere(c, s.id) + CL.party.MORE_MEN);
+      const days = CL.party.daysUntil(c, s.id, want);
+      if (days) out.push({ kind: 'men', sid: s.id, want, hours: whole(days), text: `Until more men come to ${s.name}` });
+    }
+    return out;
+  }
+
+  /** A day of food or less. @param {Campaign} c */
+  const lowFood = (c) => CL.upkeep.foodDays(c) < CL.upkeep.LOW_FOOD_DAYS + 1e-6;
+
+  /** What a careful wait stops for before its next `h` hours: a payday you cannot meet. */
+  function stopBefore(c, p, h) {
+    if (!p.careful || CL.story?.openingOn(c) || p.payday === c.nextWagesDay || c.day + h / 24 + 1e-9 < c.nextWagesDay) return null;
+    const o = CL.upkeep.outlook(c, h);
+    return o.shortDay == null ? null : `wages of ${CL.count(o.wage, 'crown')} are due, and you have ${o.have}`;
+  }
+
+  /** And after them: food for less than a day, or what the wait was for. */
+  function stopAfter(c, p) {
+    const g = p.goal;
+    if (g?.kind === 'wounded' && woundedOf(c).length < p.hurt) return { met: 'A wounded soldier is fit again.' };
+    if (g?.kind === 'men' && CL.party.menHere(c, g.sid) >= g.want) return { met: `More men are ready to join in ${CL.content.get('settlements', g.sid).name}.` };
+    if (!p.careful || CL.story?.openingOn(c)) return null;
+    const low = lowFood(c);
+    if (low && p.fed) return { why: 'only a day of food is left' };
+    p.fed = !low; // it was low when you chose to wait on: that was on purpose
+    return null;
+  }
+
+  /**
+   * Begin a wait of `hours` (whole hours, 1 to 30 days) on the map. Returns false if it can't.
+   * P17-12: `careful` (the Wait screen's) stops when food falls under a day and before wages you cannot
+   * pay, unless that was so when it began; `goal` (from waitGoals) ends it when that has come.
+   * @param {number} hours @param {{ careful?: boolean, goal?: any }} [opts]
+   */
+  function beginWait(hours, { careful = false, goal = null } = {}) {
     const g = CL.game;
     if (g.mode !== 'map' || g.waitPlan || !Number.isFinite(hours)) return false;
     g.travel = null;
     g.waiting = false;
     g.waitCut = null;
     g.waitPlan = { hours: clamp(Math.round(hours), 1, WAIT.maxHours), done: 0, phase: 'dusk', t: 0, cut: false };
+    const c = CL.campaign;
+    Object.assign(g.waitPlan, {
+      careful,
+      goal,
+      hurt: woundedOf(c).length,
+      fed: !lowFood(c),
+      payday: (c.nextWagesDay - c.day) * 24 <= WAIT.step + 1e-6 ? c.nextWagesDay : null, // stopped here before, and going on
+      stop: null,
+    });
     CL.diag.log('info', 'Wait begun', { hours: g.waitPlan.hours, day: CL.campaign.day });
     return true;
   }
 
   /**
    * Run a wait on, a step at a time, for at most `budgetMs` of real time. Returns 'cut' when a party
-   * reached you (CL.game.contactParty), 'done' when the time is up, 'more' when the budget ran out.
+   * reached you (CL.game.contactParty), 'done' when the time is up (or p.stop says why it ended sooner),
+   * 'more' when the budget ran out.
    */
   function runWait(p, budgetMs = Number.POSITIVE_INFINITY) {
     const now = () => root.performance?.now?.() ?? Date.now();
     const t0 = now();
     while (p.done < p.hours - 1e-9) {
       const h = Math.min(WAIT.step, p.hours - p.done);
+      const why = stopBefore(CL.campaign, p, h);
+      if (why) p.stop = { why };
+      if (p.stop) return 'done';
       CL.clock.advance(CL.campaign, h, 'wait');
       p.done += h;
       CL.save.autosave(); // once per game day, as on the road
       if (CL.game.contactParty != null) return 'cut';
       if (CL.game.mode !== 'map') return 'cut'; // something called you away (a ransom, a siege)
+      p.stop = stopAfter(CL.campaign, p);
+      if (p.stop) return 'done';
       if (now() - t0 >= budgetMs) return 'more';
     }
     return 'done';
@@ -675,7 +741,8 @@
       g.waitCut = `Your wait is cut short after ${passed}.`;
       checkContact(); // the encounter opens for you to act
     } else if (p.cut) CL.ui.message(`Your wait is broken off after ${passed}.`);
-    else CL.ui.message(`${passed.charAt(0).toUpperCase()}${passed.slice(1)} ${Math.round(p.done) === 1 ? 'has' : 'have'} passed.`);
+    else if (p.stop?.why) CL.ui.message(p.done ? `You stop waiting after ${passed}: ${p.stop.why}.` : `You do not wait: ${p.stop.why}.`);
+    else CL.ui.message(`${passed.charAt(0).toUpperCase()}${passed.slice(1)} ${Math.round(p.done) === 1 ? 'has' : 'have'} passed.${p.stop ? ` ${p.stop.met}` : ''}`);
     return p;
   }
 
@@ -699,8 +766,8 @@
   }
 
   /** A whole wait at once, without the fades (tests and bots). Returns the finished plan. */
-  function waitNow(hours) {
-    if (!beginWait(hours)) return null;
+  function waitNow(hours, opts) {
+    if (!beginWait(hours, opts)) return null;
     const p = CL.game.waitPlan;
     p.cut = runWait(p) === 'cut';
     return finishWait();
@@ -873,6 +940,8 @@
     leaveSettlement,
     attackSite,
     toggleWait,
+    WAIT_STEP: WAIT.step,
+    waitGoals,
     beginWait,
     waitNow,
     span,

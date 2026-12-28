@@ -249,6 +249,25 @@
   }
 
   /**
+   * P17-12: a chance in words, always beside its number: the same five everywhere. By the rounded number
+   * the player reads, so the word and the number never disagree.
+   */
+  const RISK = [
+    [85, 'safe'],
+    [60, 'likely'],
+    [45, 'even'],
+    [35, 'risky'],
+  ];
+  const LOSE = 'you will probably lose';
+  /** @param {number} odds 0 to 1 @param {string} [bad] the last word, where losing is not the word for it */
+  const riskWord = (odds, bad = LOSE) => RISK.find(([from]) => Math.round(odds * 100) >= from)?.[1] ?? bad;
+  /** "Likely: about 70% to win". @param {number} odds @param {string} [what] @param {string} [bad] */
+  function riskLine(odds, what = 'to win', bad = LOSE) {
+    const w = riskWord(odds, bad);
+    return `${w[0].toUpperCase()}${w.slice(1)}: about ${Math.round(odds * 100)}% ${what}`;
+  }
+
+  /**
    * P12-26: the odds the battle AI plans by (Auto's setup, js/prep.js; the enemy's, js/combat.js enemyPlan):
    * the sums and thresholds it was tuned on (P11-14, P12-24), whatever Simulate's odds are set to in Debug.
    * Pass the player's power from playerPower(c, PLAN.hero).
@@ -352,6 +371,9 @@
   }
 
   CL.autoresolve = {
+    LOSE,
+    riskWord,
+    riskLine,
     TIER_POWER,
     ARMOUR_FACTOR,
     COMPANY,

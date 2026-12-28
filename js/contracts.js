@@ -191,8 +191,7 @@
   function danger(c, o) {
     if (!o.troops) return null;
     const odds = A().winChance(A().oddsStrength(c), A().troopsPower(o.troops), false, A().playerBodies(c), A().bodies(o.troops));
-    const word = odds >= 0.8 ? 'an easy fight' : odds >= 0.6 ? 'a fair fight' : odds >= 0.45 ? 'an even fight' : 'a hard fight';
-    return { odds, word };
+    return { odds, word: A().riskWord(odds) }; // P17-12: the same words as every fight
   }
 
   /** Every offer on a settlement's board (one per template), refreshed when stale. */
@@ -446,7 +445,7 @@
       .filter((x) => !x.d || x.d.odds >= 0.6)
       .sort((a, b) => net(b.o) - net(a.o))[0];
     if (!best) return null;
-    const text = `Scout ${s.name}: the board here has a ${tpl(best.o.template).name.toLowerCase()} for ${CL.count(net(best.o), 'crown')}${best.d ? `, ${best.d.word}` : ''}.${best.o.why ? ' It pays more than usual.' : ''}`;
+    const text = `Scout ${s.name}: the board here has a ${tpl(best.o.template).name.toLowerCase()} for ${CL.count(net(best.o), 'crown')}${best.d ? `, ${Math.round(best.d.odds * 100)}% to win (${best.d.word})` : ''}.${best.o.why ? ' It pays more than usual.' : ''}`;
     CL.ui.message(text);
     return text;
   }

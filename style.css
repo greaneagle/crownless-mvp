@@ -495,11 +495,18 @@ li.finding{justify-content:flex-start!important}
 #mapZoom #speedBtn.fast{border-color:#ffe7a8}
 #waitScreen{margin:8px 0}
 .waitRow{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0;font-size:calc(clamp(13px,1.4vw,17px) * var(--ui-scale))}
-.waitRow span{min-width:4em;text-align:right}
+.waitRows{display:flex;flex-wrap:wrap;justify-content:center;column-gap:18px}
+.waitRow span{text-align:right}
 .waitRow b{min-width:2.5em;font-size:1.3em;color:#ecd6a4}
 .waitRow button{min-width:calc(44px * var(--ui-grow));min-height:calc(44px * var(--ui-grow));font-size:1.2em;line-height:1;padding:0}
 .waitQuick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
 .waitQuick button{min-height:calc(44px * var(--ui-grow))}
+.waitQuick button.active{background:#5c4a28;color:#fff3d6}
+#waitFor:empty{display:none}
+#waitBill{margin-top:8px;font-size:calc(14px * var(--ui-scale))}
+#waitBill p{margin:2px 0}
+#waitBill .waitWarn{font-weight:bold}
+#waitBill .waitWarn::before{content:'! '}
 
 /* ==== P10-08: the UI toward the references (art-reference 04–06): deep navy panels with a thin
    double gold border, cream serif headings, gold-rimmed rounded buttons, tabs with a raised active

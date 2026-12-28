@@ -97,6 +97,32 @@
   }
 
   /**
+   * P17-12: what `hours` more will eat and cost, as the company stands now, for the Wait screen. Changes
+   * nothing. `lowIn` and `outIn`: hours until less than a day of food is left, and until none is.
+   * @param {Campaign} c @param {number} hours
+   */
+  function outlook(c, hours) {
+    const fed = Boolean(CL.story?.openingOn(c)); // the opening: the giver feeds the company, no payday falls
+    const until = c.day + hours / 24 + 1e-9;
+    const paydays = fed || until < c.nextWagesDay ? 0 : 1 + Math.floor((until - c.nextWagesDay) / WAGE_INTERVAL);
+    const wage = CL.quartermaster.wagesDue(c);
+    const have = CL.accounts.balance(c, 'chest') + CL.accounts.balance(c, 'purse');
+    const covered = wage ? Math.floor(have / wage) : paydays;
+    return {
+      fed,
+      eats: fed ? 0 : (dailyRations(c) * hours) / 24,
+      food: c.food,
+      lowIn: fed ? Number.POSITIVE_INFINITY : (foodDays(c) - LOW_FOOD_DAYS) * 24,
+      outIn: fed ? Number.POSITIVE_INFINITY : foodDays(c) * 24,
+      paydays: wage ? paydays : 0,
+      wage,
+      due: wage * paydays,
+      have,
+      shortDay: covered < paydays ? c.nextWagesDay + covered * WAGE_INTERVAL : null, // the first payday you cannot meet
+    };
+  }
+
+  /**
    * Advance upkeep from day `from` to day `to`: eat, adjust morale, and run the daily
    * desertion check and the weekly payday at each midnight crossed.
    */
@@ -167,6 +193,8 @@
   CL.upkeep = {
     MORALE,
     WAGE_INTERVAL,
+    LOW_FOOD_DAYS,
+    outlook,
     partySize,
     dailyRations,
     foodDays,

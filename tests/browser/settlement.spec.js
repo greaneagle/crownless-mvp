@@ -33,7 +33,7 @@ test('P12-17: the menu says how many men are left to join, and when more will co
     CL.party.takeMen(CL.campaign, CL.campaign.world.location, 1000);
     CL.ui.refreshRoster();
   });
-  await expect(note).toHaveText(/^No men are left to join here\. More men in about \d+ days?\.$/);
+  await expect(note).toHaveText(/^No men are left to join here\. More men in about \d+ days?\. Until then your company eats \d+ rations?, worth \d+ crowns?\.$/);
   await expect(page.locator('#recruitA')).toBeDisabled();
 });
 
@@ -43,7 +43,7 @@ test('P12-19: the board says what is posted; each offer shows the ride, the odds
   await waitMode(page, 'contracts');
   const hunt = page.locator('#contractsScreen .contractCard', { hasText: 'Offer: Bandit Hunt' });
   await expect(hunt).toContainText(/The camp is (under an hour|about [\d.]+ hours) away\./);
-  await expect(hunt).toContainText(/Your odds as you stand: \d+%, an? (easy|fair|even|hard) fight\./);
+  await expect(hunt).toContainText(/The fight as you stand\. (Safe|Likely|Even|Risky|You will probably lose): about \d+% to win\./);
   await expect(hunt).toContainText(/Time limit: [\d.]+ days\./);
   const delivery = page.locator('#contractsScreen .contractCard', { hasText: 'Offer: Delivery' });
   await expect(delivery).toContainText(/on the road\./);

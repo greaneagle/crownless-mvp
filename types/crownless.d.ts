@@ -803,6 +803,8 @@ declare global {
     takeMen(camp: Campaign, sid: ContentId, n: number): number;
     daysUntil(camp: Campaign, sid: ContentId, want: number): number | null;
     offerWords(camp: Campaign, sid: ContentId): string;
+    waitCost(camp: Campaign, sid: ContentId): string;
+    MORE_MEN: number;
     sanitizeOffers(s: Campaign, d: any): void;
     /** P9-B3: the limit's parts, their sum and the total (at most the ceiling). */
     limitParts(camp?: Campaign): { parts: Record<string, number>; sum: number; total: number };
