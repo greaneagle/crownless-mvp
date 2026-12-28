@@ -192,9 +192,24 @@ async function canvasToPage(page, cx, cy) {
   return { x: box.x + (cx * box.width) / 960, y: box.y + (cy * box.height) / 540 };
 }
 
-/** Page coordinates of a point on the strategic map (map units), through the map camera (W-02). */
+/**
+ * Page coordinates of a point on the strategic map (map units), through the map camera (W-02).
+ * Read once the map is still: it eases on for a moment after a ride, and a tap would land beside the point.
+ * (A second at most, for a map that keeps moving with the company.)
+ */
 async function mapToPage(page, mx, my) {
-  const [cx, cy] = await game(page, (CL, [x, y]) => CL.world.toScreen(x, y), [mx, my]);
+  const [cx, cy] = await page.evaluate(async (m) => {
+    const at = () => window.Crownless.world.toScreen(...m);
+    const until = performance.now() + 1000;
+    let last = at();
+    for (let still = 0; still < 4 && performance.now() < until; ) {
+      await new Promise(requestAnimationFrame);
+      const now = at();
+      still = Math.hypot(now[0] - last[0], now[1] - last[1]) < 0.01 ? still + 1 : 0;
+      last = now;
+    }
+    return last;
+  }, [mx, my]);
   return canvasToPage(page, cx, cy);
 }
 
