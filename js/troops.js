@@ -113,6 +113,65 @@
     return lines;
   }
 
+  // ---- P17-13: judging who to hire ----
+
+  const ROLE_WORDS = { infantry: 'Infantry', archer: 'Archer', cavalry: 'Cavalry' };
+
+  /** Every way up from a troop, as lists of steps: [[{ to, name, xp, cost }, …], …]. @param {string} id @returns {Array<Array<{ to: string, name: string, xp: number, cost: number }>>} */
+  const climbs = (id) => CL.party.upgradeOptions(id).flatMap((o) => {
+    const step = { to: o.to, name: troops()[o.to].name, xp: o.xp, cost: o.cost };
+    const on = climbs(o.to);
+    return on.length ? on.map((more) => [step, ...more]) : [[step]];
+  });
+
+  /**
+   * What a hire card says of a troop: the role in a word, a line on what they are good and bad at, the
+   * wage, what they can become, and the longer look (gear, numbers, the way up). It teaches the troop tree nothing.
+   * @param {string} id
+   */
+  function hireCard(id) {
+    const t = troops()[id];
+    const next = paths(id).map((to) => troops()[to].name);
+    return {
+      id,
+      name: t.name,
+      role: ROLE_WORDS[t.role] || t.role,
+      line: t.line || '',
+      wage: `${CL.count(t.wage, 'crown')} a week`,
+      becomes: next.length ? `Becomes ${next.join(' or ')}.` : 'Already at the top of their line.',
+      gear: CL.styles?.card(id) || '',
+      numbers: `Health ${t.hp} · damage ${t.damage} · armour ${t.armor} · speed ${t.speed}`,
+      ways: climbs(id).map((way) => way.map((s) => `${s.name} (${s.xp} XP, ${CL.count(s.cost, 'crown')})`).join(', then ')),
+    };
+  }
+
+  /** What the company lacks, as a hint: "You have no archers." '' when it has both, has no one yet, or the opening still leads. @param {Campaign} c @param {string[]} offers */
+  function gapHint(c, offers) {
+    if (!c.roster.length || CL.story?.openingOn(c)) return '';
+    for (const [role, many] of [['archer', 'archers'], ['infantry', 'infantry']]) {
+      if (c.roster.some((s) => troops()[s.troop]?.role === role)) continue;
+      const here = offers.find((id) => troops()[id].role === role);
+      return `You have no ${many}.${here ? ` The ${troops()[here].name} here would be your first.` : ' None are for hire here.'}`;
+    }
+    return '';
+  }
+
+  /**
+   * Why nobody here can join you now, or null: { kind: 'none' | 'full' | 'poor', title, text }. When more
+   * men come is the offer's own line (CL.party.offerWords).
+   * @param {Campaign} c @param {string} sid @param {string[]} offers
+   */
+  function hireStop(c, sid, offers) {
+    const P = CL.party;
+    if (!offers.length) return null;
+    if (P.menHere(c, sid) < 1) return { kind: 'none', title: 'No men today', text: '' };
+    if (P.headcount(c) >= P.partyCap(c)) return { kind: 'full', title: 'Your company is full', text: `You lead ${P.headcount(c)} of ${P.partyCap(c)}. Renown and Leadership let you lead more.` };
+    const cheap = offers.reduce((a, b) => (P.recruitPrice(b, c) < P.recruitPrice(a, c) ? b : a));
+    const price = P.recruitPrice(cheap, c);
+    if (c.gold >= price) return null;
+    return { kind: 'poor', title: 'Not enough money', text: `The cheapest here, ${/^[aeiou]/i.test(troops()[cheap].name) ? 'an' : 'a'} ${troops()[cheap].name}, costs ${CL.count(price, 'crown')}. You have ${c.gold}. Contracts pay.` };
+  }
+
   // ---- Saves ----
 
   /** Keep only known troops and valid levels. @param {Campaign} s the campaign being built @param {any} d */
@@ -141,5 +200,5 @@
     return { ...d, troopKnowledge: known };
   }
 
-  CL.troopTree = { LEVELS, paths, parentsOf, roots, maxTier, level, learn, seeOffers, view, sanitize, migrateKnowledge };
+  CL.troopTree = { LEVELS, paths, parentsOf, roots, maxTier, level, learn, seeOffers, view, ROLE_WORDS, hireCard, gapHint, hireStop, sanitize, migrateKnowledge };
 })(typeof window !== 'undefined' ? window : globalThis);

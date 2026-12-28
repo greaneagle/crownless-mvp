@@ -88,6 +88,11 @@
     if (q) add('story', `${q.title}: ${q.objective}${q.mark ? ` ${q.mark}` : ''}`); // P13-01: and its mark, in the Journal's words
     for (const r of rows.slice(1)) if (r.mark) add('story', `${r.title}: ${r.objective} ${r.mark}`); // another quest's mark
 
+    // P17-13: who here has something for you, in the words of the mark beside them.
+    const sid = c.world?.location;
+    const waiting = sid && CL.story && !CL.story.openingOn(c) ? CL.town?.waiting(c, sid) || [] : [];
+    if (waiting.length) add('people', `Waiting for you here: ${waiting.map((p) => `${p.name} (${p.words})`).join(', ')}.`);
+
     // The lists: a bout to fight, or a tournament open.
     const t = CL.tourney?.state(c);
     if (t?.bracket) add('tourney', `In the lists at ${place(t.bracket.host)}: the ${CL.tourney.boutFighter(c, t.bracket).round} is next.`, true);

@@ -1057,6 +1057,25 @@ button,
 }
 .townChoices button { padding: 4px 6px; }
 .townInformation #townDescription p { margin: 4px 0; }
+/* P17-13: who to hire: one card a troop; and the mark of someone with something for you. */
+.hireCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 6px; margin-block: 6px; align-items: start; }
+.hireCard { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: var(--navy); border: 1px solid var(--ui-edge); text-align: left; }
+.hireCard > p, .hireMore, .hireWho { flex: 1 1 100%; margin: 0; }
+.hireCard p { font-size: calc(clamp(11px, 1.2vw, 15px) * var(--ui-scale)); line-height: 1.25; }
+.hireWho { display: flex; align-items: center; gap: 6px; }
+.hireWho > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.hireWage { flex: 1 1 100%; }
+.hireWho span { font-size: calc(clamp(11px, 1.2vw, 15px) * var(--ui-scale)); }
+.hireRole { color: var(--gold-hi); }
+.hireNext, .hireWage { color: var(--ink-dim); }
+#prep .hireFace { width: clamp(34px, 4.5vw, 52px); aspect-ratio: 1; flex: none; }
+#prep .hireCard > button { flex: 1 1 auto; margin: 0; padding: 4px 6px; }
+.hireMore p { margin: 3px 0 0; }
+#prep #recruitStop { margin: 0; color: var(--gold-hi); }
+#recruitHint { color: var(--gold-hi); font-size: calc(clamp(12px, 1.3vw, 16px) * var(--ui-scale)); }
+.contactMark { color: var(--gold-hi); }
+#prep .townContactList .contactMark { color: var(--gold-hi); }
+.contactMark i { display: inline-block; width: 1.25em; line-height: 1.25; border-radius: 50%; background: var(--gold); color: var(--ui-on-gold); font-style: normal; font-weight: bold; text-align: center; }
 .townPageSteps { margin-top: 5px; }
 .townPageSteps:empty { display: none; }
 .townEventPages { display: flex; flex-direction: column; height: 100%; }
@@ -1096,6 +1115,11 @@ button,
     overflow: hidden;
   }
   #prep .townContactList .contactService { display: none; }
+  #serviceNote, #recruitHint { display: inline; }
+  #serviceNote { margin-right: .5em; }
+  /* P17-13: on a phone the mark keeps its first word, and a marked name its room. */
+  #townMainPeople .markTitle, #townMainPeople .talkTo { display: none; }
+  #prep .townContactList .contactWho, #prep .townContactList .contactMark { -webkit-line-clamp: 2; }
 }
 
 /* P16-08: the main menu, on a picture of its own (js/art/menu.js). Before the scripts are ready the same

@@ -332,6 +332,7 @@
       if (t.gender === 'female') for (const u of [t.upgradeTo, t.altUpgradeTo]) if (u && C.troops[u] && C.troops[u].gender !== 'female') err(`troop ${t.id}: a woman's line upgrades into her own line, not ${u}`);
       if (t.women != null && (C.troops[t.women.troop]?.gender !== 'female' || C.troops[t.women.troop].faction !== t.faction || !(t.women.share > 0 && t.women.share < 1))) err(`troop ${t.id}: women needs a woman's troop of its faction and a share between 0 and 1`);
       if (t.regionalGear != null && !(Array.isArray(t.regionalGear) && t.regionalGear.every((id) => C.items?.[id]?.region))) err(`troop ${t.id}: regionalGear must list regional item ids`);
+      if (t.line != null && !(typeof t.line === 'string' && t.line && t.line.length <= 80)) err(`troop ${t.id}: line must be a short text, at most 80 letters`); // P17-13
       if (t.shield && t.role === 'archer') err(`troop ${t.id}: archers carry no shield`);
       // P10-G1: a troop's look, when it has one, is the kit's vocabulary and agrees with the troop. A pack's
       // troop may leave it out: the kit then draws one from its role, reach, shot and shield (figures.js).

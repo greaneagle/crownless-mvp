@@ -757,12 +757,16 @@
     }
     for (const n of t.npcs) {
       if (t.near === n) continue;
+      if (n.matter) { // P17-13: someone with something for you: the mark, seen from anywhere in the streets
+        pill(`! ${n.tag || n.name}`, n.x, story(hub) ? n.y - 52 - lift : n.y + 22, '#ffd34d', true);
+        continue;
+      }
       if (Math.hypot(h.x - n.x, h.y - n.y) > 230) continue;
       pill(n.tag || n.name, n.x, story(hub) ? n.y - 52 - lift : n.y + 22, '#e8f0ff', false);
     }
     if (t.near) {
       const n = t.near;
-      pill(`${n.name} — TALK: ${(opts.verbs || TALK_VERB)[n.action] || 'Talk'}`, n.x, n.y - 58 - lift, '#ffe7a8', true);
+      pill(`${n.matter ? '! ' : ''}${n.name} — TALK: ${(opts.verbs || TALK_VERB)[n.action] || 'Talk'}`, n.x, n.y - 58 - lift, '#ffe7a8', true);
     }
     // "To the road" by the exit, pointing out of the town on whichever side the gate is.
     const z = hub.exitZone;

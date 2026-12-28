@@ -775,6 +775,15 @@ It is not offered in the middle of a fight.
 
 **Brief.** The recruit page and `contacts` in `js/ui.js` (about 3860), `data/troops.js` for the lines, `CL.story.hasNews`.
 
+**Done (version at merge).**
+- **The cards.** Each troop for hire, and the quest's volunteers, has a card: a face, *Infantry*, *Archer* or *Cavalry*, one line of good and bad, the wage, what they become. *More* opens gear, numbers and every way up. The line is `line` in `data/troops.js` (a pack's troop may leave it out). The recruiter in the streets says the same.
+- **What they become is named**, even when the troop tree still shows "?". Reading a card teaches the tree nothing.
+- **The hint:** "You have no archers", or infantry; not cavalry, which no place hires out. Not with an empty company or during the opening.
+- **Why nobody can join:** *No men today*, *Not enough money*, and a third the spec did not name, *Your company is full* (the buttons were off without a word).
+- **People.** `CL.story.matter` reads what someone has for you from what you could say to them now, so new quests need no list. A step you can take, or the next main quest: *Quest: The Broken Seal*. A finished contract: *Collect your pay*, on the innkeeper. An errand on offer, or a companion's news: *Something to say*. `CL.story.byMatter` is the one order.
+- **The same words** on the town page, in *More people*, and in the Journal's new line *Waiting for you here*. In the streets the name tag turns gold with "!" and shows from anywhere. On a phone the town page keeps only the first words (*! Quest*).
+- **The card beside the town** names the next main quest's giver when no quest is on.
+
 ---
 
 ### P17-14 · Readable letters (S–M) — Needs question 2
