@@ -108,10 +108,7 @@ test('Town menu returns from the streets to the settlement menu', async ({ page 
 // default), by real taps: arrive, walk the streets, tap the innkeeper, talk, say goodbye, and leave by
 // that town's own gate.
 for (const id of ['stonebridge', 'eastwatch', 'hrothgard', 'vessara', 'merrow', 'gullhaven', 'harrowgate', 'calder']) {
-  test(`P10-03: walk ${id}'s streets, talk to the innkeeper, and leave by its gate`, async ({ page }, info) => {
-    // Open (found by P14-05, the same in both Places settings, so not the drawing's): on a phone, the
-    // walk to Vessara's innkeeper stops short at the inn's corner and the talk never opens.
-    test.fixme(id === 'vessara' && info.project.name === 'phone', "Vessara's tap-walk to the innkeeper stops short on a phone");
+  test(`P10-03: walk ${id}'s streets, talk to the innkeeper, and leave by its gate`, async ({ page }) => {
     await game(page, (CL, sid) => {
       CL.campaign.world.location = sid;
       CL.town.enterPlace();

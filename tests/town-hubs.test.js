@@ -181,3 +181,66 @@ test('P10-04: every realm’s start town has spots for the story’s people: rea
     }
   }
 });
+
+// FIX-WALK: a tap's walk used to end at one short frame, and to dither at a corner for ever (Vessara's inn).
+/** Tap a person or a spot and walk there, `frame()` seconds at a time. @returns {number} the seconds it took */
+function tapWalk(CL, x, y, frame) {
+  CL.town.tap(x, y);
+  const t = CL.game.town;
+  let s = 0;
+  while (CL.game.mode === 'town' && t.walkTo && s < 25) {
+    const dt = frame();
+    CL.town.update(dt);
+    s += dt;
+  }
+  return s;
+}
+
+test('FIX-WALK: a tap on anyone, in every town and village, walks to them, whatever the frame rate', () => {
+  let n = 0;
+  const frames = {
+    'a phone': () => 0.033,
+    'a 60 Hz screen': () => 1 / 60,
+    'a 144 Hz screen': () => 1 / 144,
+    'an uneven one': () => [0.016, 0.0004, 0.03, 0.001, 0.05][n++ % 5],
+  };
+  const { CL } = loadGame();
+  for (const hub of Object.values(CL.content.table('town_hubs'))) {
+    const enter = () => {
+      CL.campaign.world.location = hub.settlement;
+      CL.town.enter(hub.settlement);
+      CL.game.mode = 'town';
+      return CL.game.town;
+    };
+    // From the gate, and from far corners where one can stand.
+    const people = enter().npcs;
+    const starts = [null, [50, 100], [900, 100], [480, 380]].filter((p) => !p || !CL.units.blocked(...p));
+    for (const { id } of people) for (const [name, frame] of Object.entries(frames)) for (const at of starts) {
+      const t = enter();
+      if (at) [t.hero.x, t.hero.y] = at;
+      const who = t.npcs.find((p) => p.id === id);
+      const s = tapWalk(CL, who.x, who.y - 16, frame);
+      const d = Math.hypot(who.x - t.hero.x, who.y - t.hero.y);
+      assert.ok(d <= 46, `${hub.id}: ${id} from ${at || 'the gate'}, ${name}: stopped ${Math.round(d)} px off after ${s.toFixed(1)} s`);
+    }
+  }
+});
+
+test('FIX-WALK: a tap never walks through the gate by accident; a tap on it leaves; a spot in a wall is come near to', () => {
+  const { CL } = loadGame();
+  CL.campaign.world.location = 'eastwatch';
+  CL.town.enter('eastwatch');
+  const t = CL.game.town;
+  const z = t.hub.exitZone;
+  // Along the foot of the town, the gate between.
+  [t.hero.x, t.hero.y] = [z.x - 60, z.y + 8];
+  tapWalk(CL, z.x + z.w + 60, z.y + 8, () => 1 / 60);
+  assert.equal(CL.game.mode, 'town', 'still in town');
+  assert.ok(Math.hypot(t.hero.x - (z.x + z.w + 60), t.hero.y - (z.y + 8)) <= 7, 'round the gate, to the spot');
+  const wall = t.hub.obstacles.find((o) => o.shape === 'rect' && o.look);
+  const s = tapWalk(CL, wall.x + wall.w / 2, wall.y + wall.h / 2, () => 1 / 60);
+  assert.ok(s < 20 && !CL.units.blocked(t.hero.x, t.hero.y), 'stops outside the wall');
+  assert.ok(Math.hypot(t.hero.x - wall.x - wall.w / 2, t.hero.y - wall.y - wall.h / 2) < Math.max(wall.w, wall.h) / 2 + 24, 'beside the house');
+  tapWalk(CL, z.x + z.w / 2, z.y + z.h / 2, () => 1 / 60);
+  assert.equal(CL.game.mode, 'map', 'out by the gate');
+});
