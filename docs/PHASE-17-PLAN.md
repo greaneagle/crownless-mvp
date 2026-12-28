@@ -70,6 +70,7 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 | D-P17i | No new systems beyond the ones named here (as D-P12a) | Agent's default |
 | D-P17j | Part A comes first. Parts B to E start after M11, unless the owner picks one or §5 lists it as safe beside a Part A task | Agent's default |
 | **D-P17k** | **The timed parry is taught, as the hero's skill move** (question 4). It is planned into P17-08, and P17-08's build waits for the owner's verdict on the first quest (P17-06). How it works is the agent's default: P17-08, "The parry" | **Owner, 2026-12-27** |
+| **D-P17l** | **The map never changes speed by itself** (question 11). *Quicker when the road is empty* is not built; the ▶ button stays the only way | **Owner, 2026-12-28** |
 
 Kept from before: the village start (D-P13a), the sealed letter (D-P13b), q1 as the delivery (D-P13c), one flow for all origins (D-P13d), no capture after the first fight (D-P13g), old saves ignored (D-P10g, D-P11a) until question 9 is answered, art drawn in code or traced (D-P10k, D-P14a), gameplay and art in separate commits.
 
@@ -89,7 +90,7 @@ None of these blocks the core of the first hour (P17-00 to P17-06). Each task sa
 | 8 | Some portrait parts were traced from AI-made pictures. How is that told to players, and are they redrawn? | Say it plainly in the credits now; redraw the base heads later | P17-33 |
 | 9 | From which build are saves kept? | From the first build given to outside testers | P17-34 |
 | 10 | May hand play resume for this phase? It has been deferred since 2026-12-01 | Yes. A first hour cannot be accepted by a script | P17-16, P17-36 |
-| 11 | May the map run faster by itself when nothing is near? D-P12g set Relaxed as the default | Yes, as an extra setting; Relaxed stays the default pace near others | P17-12 |
+| 11 | ✅ **Answered 2026-12-28: not at all** (D-P17l). May the map run faster by itself when nothing is near? D-P12g set Relaxed as the default | The map keeps the speed the player chose | P17-12 |
 
 ---
 
@@ -719,28 +720,37 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-12 · Safe waiting, quicker roads, plain risks (M) — Needs none; question 11 for the speed
+### P17-12 · Safe waiting, plain risks (M) — Needs none
 
 **Problem.** A seven-day wait ran food to zero without a word (PT-21). A 5.6-hour ride took 23 real seconds with nothing to do (PT-22). A new player does not know what a 30% chance feels like.
 
-**Outcome.** The game never lets you starve by accident, empty roads pass quickly, and danger is said in plain words.
+**Outcome.** The game never lets you starve by accident, and danger is said in plain words.
 
 **Build.**
 1. **Waiting.** The wait screen shows food and wages for the chosen time and says if either will run out. A running wait stops when food falls under one day, when wages cannot be paid, and when a wounded or awaited soldier is ready if that is what you waited for. You may go on on purpose.
 2. **Recruits.** *Wait for more men* says how long and what it will cost to feed the company until then.
-3. **The road (question 11).** A setting, *Quicker when the road is empty*: the map runs at Normal while no other party is in sight and nothing is due, and returns to the chosen speed when something appears. All parties keep the same game time, so nothing changes in the world.
+3. **The road (question 11).** Not built: the owner said no (D-P17l). PT-22 stays as it is.
 4. **Risk in words.** Encounters, contracts and the map's party card use the same five words for the odds, beside the number: *safe*, *likely*, *even*, *risky*, *you will probably lose*. In the first seven days the last one asks once more before a fight.
 5. Retreat's chance is shown with the same words.
 
-**Save.** None beyond the device setting.
+**Save.** None.
 
-**Edges.** Waiting in a town with a market; besieged; no soldiers; followers' food; a chase that begins while the road runs fast (it must slow before contact).
+**Edges.** Besieged; no soldiers; followers' food.
 
-**Tests and acceptance.** Node: a wait never passes one day of food unasked; the world is identical after the same hours with the setting on and off (seeded). Browser: the warning, the stop, the words. The bots' waits (`waitNow`) unchanged unless they ask. `world-map` spec, `tests/clock.test.js`, `tests/upkeep.test.js`.
+**Tests and acceptance.** Node: a wait never passes one day of food unasked. Browser: the warning, the stop, the words. The bots' waits (`waitNow`) unchanged unless they ask. `world-map` spec, `tests/clock.test.js`, `tests/upkeep.test.js`.
 
 **Out.** Changing speeds, food or odds.
 
 **Brief.** `js/world.js` 625–690 (`runWait`, `waitUpdate`, `beginWait`), `rate`, `js/clock.js`, `js/ui.js` wait and encounter screens, `js/upkeep.js` `foodDays`.
+
+**Done (version at merge), without the quicker road (D-P17l).**
+- **Waiting.** The Wait screen says what the wait eats and which wages fall in it. It stops when a day of food is left, and before a payday you cannot meet. Asked again, it goes on, and the button reads *Wait anyway*. One can also wait until a wounded soldier is fit, or until more men come to the place beside you. Two stops in one wait: only the first is told. The logic is `upkeep.outlook`, `world.waitGoals` and `beginWait(hours, { careful, goal })`; a wait that asks for neither (the bots') is as before.
+- **Recruits.** After "More men in about 3 days": the rations until then, and what they are worth here.
+- **Risk.** `autoresolve.riskWord` and `riskLine`, by the rounded number shown: safe from 85%, likely from 60, even from 45, risky from 35, below that *you will probably lose*. On the encounter, Prepare's *Simulate*, contracts and the scout's word on a job. The map has no card for a party, so tapping a hostile one says it on the message line: how many, and the odds from where you stand.
+- **The first seven days:** Attack and Auto-resolve ask once more when you will probably lose.
+- **Retreat** ends in *you will probably be caught*: "lose" is not what happens there.
+- **For P17-10:** the word on a band in sight can use `parties.sizeUp`.
+- **Left as it was:** the siege card's "about 60%", which this task did not name.
 
 ---
 
@@ -1383,7 +1393,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 | PT-19 | Touch controls on a PC | P17-15 |
 | PT-20 | No rebinding, no gamepad | P17-24, P17-25 |
 | PT-21 | Waiting starves you | P17-12 |
-| PT-22 | Slow travel | P17-12 |
+| PT-22 | Slow travel | Left as it is by the owner (D-P17l) |
 | PT-23 | Land barely pays | P17-27 |
 | PT-24 | Phone picture and large text | P17-23 |
 | PT-25 | Heavy portrait downloads | P17-31 |
