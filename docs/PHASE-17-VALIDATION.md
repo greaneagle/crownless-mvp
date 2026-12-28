@@ -159,6 +159,7 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
   - `prep.spec.js:58`: the page closed too slowly on a busy computer; passes alone.
   - `tourney.spec.js:113`, the archery contest: four arrows can all miss. 1 of 14 here and 1 of 14 on `main`, run side by side. Not this task's; not changed.
 - `drill.spec.js` plays the whole drill by mouse and keys, and by touch: 10 of 10 in a row.
+- **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
 ## FIX-CI · The GitHub checks (9.16.1)
