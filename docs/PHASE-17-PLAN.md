@@ -780,7 +780,7 @@ It is not offered in the middle of a fight.
 - **What they become is named**, even when the troop tree still shows "?". Reading a card teaches the tree nothing.
 - **The hint:** "You have no archers", or infantry; not cavalry, which no place hires out. Not with an empty company or during the opening.
 - **Why nobody can join:** *No men today*, *Not enough money*, and a third the spec did not name, *Your company is full* (the buttons were off without a word).
-- **People.** `CL.story.matter` reads what someone has for you from what you could say to them now, so new quests need no list. A step you can take, or the next main quest: *Quest: The Broken Seal*. A finished contract: *Collect your pay*, on the innkeeper. An errand on offer, or a companion's news: *Has news* (9.19.0 said *Something to say*, too long for a phone). `CL.story.byMatter` is the one order.
+- **People.** `CL.story.matter` reads what someone has for you from what you could say to them now, so new quests need no list. A step you can take, or the next main quest: *Quest: The Broken Seal*. A finished contract: *Collect your pay*, on the innkeeper. An errand on offer, or a companion's news: *Has news* (from 9.19.1; 9.19.0 said *Something to say*, too long for a phone). `CL.story.byMatter` is the one order.
 - **The same words** on the town page, in *More people*, and in the Journal's new line *Waiting for you here*. In the streets the name tag turns gold with "!" and shows from anywhere. On a phone the town page keeps only the first words (*! Quest*).
 - **The card beside the town** names the next main quest's giver when no quest is on.
 

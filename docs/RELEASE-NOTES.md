@@ -1,3 +1,12 @@
+## v9.19.1 — The town page on a small phone (FIX-P17-13) · 2026-12-29
+
+### Changed
+- On a small phone with larger text, the town page fits again without scrolling.
+- People with something to tell you are marked "Has news", which fits every screen.
+
+### Under the hood
+- `packs.spec.js` reads the troop's name on its card; `portrait.spec.js` waits for the faces on the page, not those under More people.
+
 ## v9.19.0 — Recruits and quest people, easy to judge (P17-13) · 2026-12-28
 
 ### New
