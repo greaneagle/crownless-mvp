@@ -769,7 +769,7 @@
 
   // ---- P17-13: what someone here has for you ----
 
-  const NEWS_WORDS = 'Something to say';
+  const NEWS_WORDS = 'Has news';
   const PAY_WORDS = 'Collect your pay';
 
   /** The quest this dialogue would move on now, or offers, from what you could say in it today: { active: id | null, main: id | null, errand: id | null }. */

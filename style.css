@@ -1067,6 +1067,7 @@ button,
 .hireWage { flex: 1 1 100%; }
 .hireWho span { font-size: calc(clamp(11px, 1.2vw, 15px) * var(--ui-scale)); }
 .hireRole { color: var(--gold-hi); }
+.hireLine:empty { display: none; } /* a pack's troop may have no line */
 .hireNext, .hireWage { color: var(--ink-dim); }
 #prep .hireFace { width: clamp(34px, 4.5vw, 52px); aspect-ratio: 1; flex: none; }
 #prep .hireCard > button { flex: 1 1 auto; margin: 0; padding: 4px 6px; }
@@ -1119,7 +1120,7 @@ button,
   #serviceNote { margin-right: .5em; }
   /* P17-13: on a phone the mark keeps its first word, and a marked name its room. */
   #townMainPeople .markTitle, #townMainPeople .talkTo { display: none; }
-  #prep .townContactList .contactWho, #prep .townContactList .contactMark { -webkit-line-clamp: 2; }
+  #prep .townContactList .contactWho { -webkit-line-clamp: 2; }
 }
 
 /* P16-08: the main menu, on a picture of its own (js/art/menu.js). Before the scripts are ready the same

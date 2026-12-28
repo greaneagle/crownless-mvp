@@ -33,11 +33,11 @@ const openPortrait = (page) =>
 /**
  * UX-DOCK: the town's contact portraits load their records too; wait until they are all painted and nothing
  * more is asked for. P16-T: a quiet moment alone is not enough: a record let go before its face is painted
- * is asked for again.
+ * is asked for again. P17-13: those on the page now; a face under More people waits until it is seen.
  */
 async function townFaces(page, seen) {
   await page.waitForFunction(() => {
-    const faces = [...document.querySelectorAll('#stage img.contactPortrait')];
+    const faces = [...document.querySelectorAll('#townMainPeople img.contactPortrait')];
     return faces.length > 0 && faces.every((f) => f.dataset.portrait === 'painted');
   }, null, { timeout: 20_000 });
   for (let n = -1; n !== seen.records.length; ) {
