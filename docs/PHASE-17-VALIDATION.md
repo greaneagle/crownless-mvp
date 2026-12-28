@@ -162,6 +162,14 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## P17-13 · Recruits and quest people, easy to judge (9.19.0)
+
+- `npm test` in two halves: 1564 pass, 0 fail. After the last card and wording changes: the six files that read them, 45 pass.
+- Lint 0 errors (the 2 old warnings); types clean.
+- Browser, desktop and phone, 22 specs: recruits, settlement, rights, layout, dock, look, startup, training, retinue, companion-talk, adventures, text-size, opening, opening-play, guide-clear, village, ways-in, words, lore, hero-portrait, portraits, art. One failure: `dock` on a 667-wide phone with larger text (the recruit page had to scroll). Mended by shorter cards; dock, recruits, rights, layout, settlement, text-size, village, look, guide-clear, opening-play and words pass after it.
+- `node scripts/recruit-lab.js 30 1`: the same output as `main`.
+- Not run here: the full browser suite (over 20 minutes; GitHub runs it at push).
+
 ## P17-12 · Safe waiting, plain risks (9.18.0)
 
 - A seven-day wait with three days of food: before, food ran to 0 (PT-21); now it stops after two days with a day left, and says so.
@@ -274,7 +282,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-10 | | | | |
 | P17-11 | | | | |
 | P17-12 | 9.18.0 | `npm test`, lint, 18 browser specs on both screens | A seven-day wait with three days of food stops with a day left (0 before); below | The quicker road is not built (D-P17l); no real phone |
-| P17-13 | | | | |
+| P17-13 | 9.19.0 | `npm test`, lint, 22 browser specs on both screens | Oswin is first at Eastwatch during his step; every troop has a role and a line; below | No real phone; with larger text on a phone Stonebridge’s page scrolls a few pixels |
 | P17-14 | | | | |
 | P17-15 | | | | |
 | P17-16 | | | | |

@@ -1,3 +1,18 @@
+## v9.19.0 — Recruits and quest people, easy to judge (P17-13) · 2026-12-28
+
+### New
+- Everyone for hire has a card: a face, what they do, what they are good and bad at, their wage and what they can become. Tap More for gear, numbers and the way up.
+- The recruit page tells you when your company has no archers or no infantry.
+- People with a quest, your pay or something to say come first in every town, with a gold "!". In the streets you see it from anywhere.
+- The Journal says who is waiting for you here.
+
+### Changed
+- When nobody can join, the page says why: no men today, not enough money, or a full company.
+- When no quest is on, the town page names the person who has the next one.
+
+### Under the hood
+- `CL.story.matter`, `CL.story.byMatter`, `CL.town.waiting`, `CL.troopTree.hireCard`, `gapHint`, `hireStop`; `line` on every troop.
+
 ## v9.18.0 — Safe waiting, plain risks (P17-12) · 2026-12-28
 
 ### New

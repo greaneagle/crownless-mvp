@@ -179,7 +179,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-10 The first week | L | P17-08, P17-09, P17-12 | Specified |
 | P17-11 Hints after the guide | S–M | P17-02, P17-10 | Specified |
 | P17-12 Safe waiting, plain risks | M | none | ✅ 9.18.0 |
-| P17-13 Recruits and quest people, easy to judge | S–M | none | Ready |
+| P17-13 Recruits and quest people, easy to judge | S–M | none | ✅ 9.19.0 |
 | P17-14 Readable letters | S–M | none | After question 2 |
 | P17-15 One bar, and the right controls | M | none | Ready |
 | P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Owner gate, question 10 |
@@ -754,7 +754,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-13 · Recruits and quest people, easy to judge (S–M) — Needs none
+### P17-13 · Recruits and quest people, easy to judge (S–M) — ✅ Done in 9.19.0
 
 **Problem.** Recruit buttons give a name and a price (PT-27). Oswin, who gives a main quest step at Eastwatch, is under *More people* (PT-29).
 
@@ -775,7 +775,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** The recruit page and `contacts` in `js/ui.js` (about 3860), `data/troops.js` for the lines, `CL.story.hasNews`.
 
-**Done (version at merge).**
+**Done (9.19.0).**
 - **The cards.** Each troop for hire, and the quest's volunteers, has a card: a face, *Infantry*, *Archer* or *Cavalry*, one line of good and bad, the wage, what they become. *More* opens gear, numbers and every way up. The line is `line` in `data/troops.js` (a pack's troop may leave it out). The recruiter in the streets says the same.
 - **What they become is named**, even when the troop tree still shows "?". Reading a card teaches the tree nothing.
 - **The hint:** "You have no archers", or infantry; not cavalry, which no place hires out. Not with an empty company or during the opening.
