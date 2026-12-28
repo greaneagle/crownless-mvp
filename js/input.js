@@ -54,7 +54,7 @@
     };
     $('#pauseBtn').onclick = ui.togglePause;
     $('#leavePracticeBtn').onclick = () => {
-      if (game.mode === 'battle' && game.encounterDef?.lesson) party.endBattle(false);
+      if (game.mode === 'battle' && (game.encounterDef?.lesson || game.drill)) party.endBattle(false);
     };
     $('#primaryBtn').onclick = () => {
       const { world } = CL;

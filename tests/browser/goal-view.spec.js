@@ -154,7 +154,10 @@ test('P17-03: a tap a finger’s width from the goal rides to it, not to the gro
 test('P17-03: what the loading screen makes ready is what the map opens on', async ({ page }) => {
   await open(page);
   await newGame(page, { origin: 'Scout', opening: true });
-  await game(page, (CL) => CL.story.setStage(CL.campaign, 'q0', 'q0_mill'));
+  await game(page, (CL) => {
+    CL.story.setStage(CL.campaign, 'q0', 'q0_mill');
+    CL.story.lessonDone(CL.campaign, 'drill'); // P17-08: or the witness asks first
+  });
   await page.waitForTimeout(300);
   const before = await game(page, (CL) => CL.mapView.openingView());
   await press(page, '#campaignDock [data-dock="road"]');

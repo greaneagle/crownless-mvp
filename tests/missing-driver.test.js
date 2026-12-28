@@ -237,13 +237,13 @@ test('the fight won: the driver speaks before the result, the gift is the armour
   assert.equal(Object.values(c.equipment).includes(gift), false);
 });
 
-test('seven first steps, each with where it is; the marks kept in the save, and what is unknown is not', () => {
+test('eight first steps, each with where it is; the marks kept in the save, and what is unknown is not', () => {
   for (const origin of ['traveller', 'farmhand']) {
     const { CL } = newCampaign(50, origin, { realm: 'aurelian', plain: false });
     let c = CL.campaign;
     const now = () => {
       const s = CL.story.firstSteps(c);
-      assert.equal(s.steps.length, 7);
+      assert.equal(s.steps.length, 8);
       assert.ok(s.steps.every((x) => x.text && x.where), JSON.stringify(plain(s.steps)));
       return s.steps.find((x) => x.state === 'now').id;
     };
@@ -252,6 +252,8 @@ test('seven first steps, each with where it is; the marks kept in the save, and 
     assert.equal(now(), 'witness');
     meetWitness(CL, c);
     while (CL.story.enlist(c));
+    assert.equal(now(), 'drill');
+    CL.story.lessonDone(c, 'drill');
     assert.equal(now(), 'look');
     CL.story.lessonDone(c, 'look');
     c = CL.campaign = CL.save.sanitize(plain(c));

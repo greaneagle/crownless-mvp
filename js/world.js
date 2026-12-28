@@ -581,6 +581,7 @@
 
   function leaveSettlement() {
     if (CL.story?.refuseLeave(CL.campaign)) return false; // P13-01: a story stage holds you here
+    if (CL.drill?.open(CL.campaign)) CL.drill.skip(CL.campaign); // P17-08: off without the drill
     world().location = null;
     Object.assign(CL.game, { town: null, talk: null });
     CL.ui.changeMode('map');

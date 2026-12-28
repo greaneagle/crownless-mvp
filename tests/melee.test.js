@@ -2,7 +2,7 @@
 // whiff's longer recovery; the targets a blow strikes, nearest first; stagger, its immunity and its cap;
 // knockback that shrinks on repeats; shield pressure, a broken guard and its recovery; the Shield skill;
 // the weapon guard; the AI's honest guard reaction; the hero's body from the weapon in hand (D-P11d);
-// the parry experiment (D-P11j); and the art drawing the phase the simulation is in, every frame.
+// the parry (P17-08); and the art drawing the phase the simulation is in, every frame.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadGame } = require('./helpers/load');
@@ -275,26 +275,101 @@ test('AI shields come up a reaction after the threat, by style (P11-10), and nev
   assert.equal(CL.groups.shouldGuard(e, [h]), false, '…but not while recovering from its own swing');
 });
 
-test('the parry experiment (D-P11j) is off by default; on, Block just before a blow turns it aside', () => {
-  const { CL, g } = fight([['reaver', 40, 0]]);
-  const h = g.hero;
-  const e = g.enemies[0];
-  assert.equal(CL.settings.get('parry'), false);
-  Object.assign(h, { guard: true, guardKind: 'shield', face: 'right' });
-  g.t = 2;
-  g.blockPressedAt = 1.95;
+/** P17-08: the hero facing one foe mid-blow, who has Block up since `held` seconds before it lands. */
+function parrying({ troop = 'reaver', held = 0.05, down = 1, press = true, ...opts } = {}) {
+  const env = fight([[troop, 40, 0]], opts);
+  const { CL, g } = env;
+  const [h, e] = [g.hero, g.enemies[0]];
+  e.target = h;
+  const hold = (on, seconds) => {
+    g.blockHeld = on;
+    step(CL, seconds, 0.01);
+  };
+  hold(true, 0.05); // up once already, then down for so long
+  hold(false, down);
+  if (press) hold(true, held);
+  Object.assign(e, { x: h.x + 40, y: h.y, face: 'left', swing: { t: 0.2, hit: [] } });
+  h.face = 'right';
+  return { ...env, h, e, blow: (shot = false) => CL.combat.hit(h, 10, e, shot) };
+}
+
+test('P17-08: Block raised just before a blow lands turns it aside and opens the attacker', () => {
+  const { CL, g, h, e, blow } = parrying();
+  assert.equal(CL.settings.get('timedParry'), true, 'on by default');
+  const hp = h.hp;
+  assert.equal(blow(), 'blocked');
+  assert.equal(h.hp, hp);
+  assert.equal(h.press || 0, 0, 'no weight on the shield');
+  assert.equal(e.swing, null);
+  assert.equal(g.report.hero.parries, 1);
+  const { open } = CL.combat.PARRY;
+  assert.ok(e.guardBrokenUntil >= g.t + open - 1e-9 && e.attackCooldown >= open - 1e-9, 'he can neither guard nor strike');
   e.swing = { t: 0.2, hit: [] };
-  CL.combat.hit(h, 10, e);
-  assert.ok(e.swing, 'off: an ordinary block');
-  CL.settings.set('parry', true);
-  g.blockPressedAt = g.t - CL.combat.PARRY.window / 2;
-  assert.equal(CL.combat.hit(h, 10, e), 'blocked');
-  assert.equal(e.swing, null, 'the attacker is opened');
-  g.blockPressedAt = g.t - CL.combat.PARRY.window - 0.1;
-  e.swing = { t: 0.2, hit: [] };
-  CL.combat.hit(h, 10, e);
-  assert.ok(e.swing, 'too late a Block is a plain block');
-  CL.settings.set('parry', false);
+  blow();
+  assert.ok(e.swing, 'one press parries one blow: the next is blocked');
+  assert.equal(g.report.hero.parries, 1);
+});
+
+test('P17-08: pressed too early it is a plain block; tapping it gains nothing; an old press is forgotten', () => {
+  const early = parrying({ held: 0.3 });
+  assert.equal(early.blow(), 'blocked');
+  assert.ok(early.e.swing, 'blocked, not parried');
+  const tapped = parrying({ down: 0.1 });
+  assert.equal(tapped.blow(), 'blocked');
+  assert.ok(tapped.e.swing, 'Block was not down for long enough');
+  const none = parrying({ press: false });
+  assert.equal(none.blow(), 'hit');
+  const { CL, g } = parrying();
+  assert.notEqual(g.parryFrom, null);
+  CL.combat.startBattle();
+  assert.equal(CL.game.parryFrom, null, 'a new battle starts afresh');
+});
+
+test('P17-08: an arrow is only blocked, a rider is not opened, and a blow from behind is not parried', () => {
+  const arrow = parrying();
+  assert.equal(arrow.blow(true), 'blocked');
+  assert.ok(arrow.e.swing && !arrow.g.report.hero.parries);
+  const rider = parrying({ troop: 'rider' });
+  assert.equal(rider.blow(), 'blocked');
+  assert.equal(rider.g.report.hero.parries, 1);
+  assert.ok(rider.e.swing && !((rider.e.guardBrokenUntil ?? -1) > rider.g.t), 'the horse carries them on');
+  const behind = parrying();
+  behind.h.face = 'left';
+  assert.equal(behind.blow(), 'hit');
+});
+
+test('P17-08: a weapon that guards parries too; a bare hand does not; the setting and the switch turn it off', () => {
+  const two = parrying();
+  Object.assign(two.h, { guardKind: 'weapon' });
+  const hp = two.h.hp;
+  assert.equal(two.blow(), 'blocked');
+  assert.equal(two.h.hp, hp, 'all of it, where a weapon guard lets some through');
+  const bare = parrying();
+  Object.assign(bare.h, { guardKind: 'none' });
+  assert.equal(bare.blow(), 'hit');
+  for (const off of [(CL) => CL.settings.set('timedParry', false), (CL) => CL.tuning.set('parry.on', false)]) {
+    const p = parrying();
+    off(p.CL);
+    assert.equal(p.blow(), 'blocked');
+    assert.ok(p.e.swing);
+  }
+  const { CL } = fight();
+  assert.equal(CL.settings.sanitize?.({ parry: false }).timedParry ?? true, true, 'the experiment’s stored “off” is not read');
+});
+
+test('P17-08: in a small fight the man you parried is not wary: your answer lands at the full chance', () => {
+  const { CL, g, h, e, blow } = parrying({ smallFights: true });
+  CL.clash.begin(g);
+  assert.equal(CL.clash.share(g), 1);
+  Object.assign(e, { x: h.x + 40, y: h.y, face: 'left' });
+  const swing = e.swing;
+  e.swing = null;
+  assert.ok(CL.clash.chance(g, h, e) < 1, 'wary before');
+  e.swing = swing;
+  g.parryFrom = g.t;
+  h.guard = true;
+  blow();
+  assert.equal(CL.clash.chance(g, h, e), 1);
 });
 
 test('the art draws the phase the simulation is in, every frame (and a whiff’s longer recovery)', () => {

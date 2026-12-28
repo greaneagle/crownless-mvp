@@ -64,7 +64,7 @@
   const num = (id) => CL.tuning?.get(`clash.${id}`) ?? NUM[id];
 
   /** Is this a fight that can have it at all? @param {any} g */
-  const fits = (g) => Boolean(CL.tuning?.get('clash.on') !== false && !g.duel && !g.practice && !g.contest && !g.wagon && !g.siege);
+  const fits = (g) => Boolean(CL.tuning?.get('clash.on') !== false && !g.duel && !g.practice && !g.contest && !g.encounterDef?.drill && !g.wagon && !g.siege);
 
   /** The most fighters so far, the fallen and those waiting included. @param {any} g */
   const total = (g) => 1 + g.allies.length + g.enemies.length + (g.allyReserve?.length || 0) + (g.enemyReserve?.length || 0);

@@ -13,6 +13,9 @@
 //            it steps in and strikes anyway.
 //   turtle   walks in; holds Block while an opponent within reach is winding up or striking; strikes
 //            when nobody near is (a hero without a shield can't block, and only strikes in the gaps).
+//   parrier  P17-08: as the turtle, but Block goes up only as the blow is about to land, and it strikes
+//            whoever it has opened. A hand this good is the most the parry can be worth.
+//   tapper   P17-08: as the turtle, but taps Block ten times a second instead of holding it.
 //   passive  (tactics-lab's `--hero passive`) a commander who stays back: walks to the rear of the
 //            company and holds there, swinging only at what comes within 70 px.
 //   archer   P11-07: a bow or crossbow in hand: keeps its distance (steps back from anyone closer than
@@ -26,10 +29,11 @@
 const STEP = 0.02; // the same step as scripts/parity.js and the campaign bot
 const TIMER = { edge: 4, band: 5, after: 0.1, stale: 1.5 };
 const TURTLE = { threat: 22 }; // px beyond the opponent's reach at which their swing is a threat
+const PARRIER = { lead: 0.08, tap: 0.05 }; // s before the blow lands that Block goes up; s down and up as it taps
 const PASSIVE = { back: 160, fight: 70 };
 const ARCHER = { keep: 130, close: 70 };
 
-const KINDS = ['masher', 'timer', 'turtle', 'passive', 'archer', 'rider', 'circler'];
+const KINDS = ['masher', 'timer', 'turtle', 'parrier', 'tapper', 'passive', 'archer', 'rider', 'circler'];
 
 /** The nearest opponent still fighting (or any left alive). */
 function nearestFoe(g, h) {
@@ -45,7 +49,7 @@ function nearestFoe(g, h) {
 
 /**
  * A pilot of a kind. `step(CL)` sets the inputs for the next frame.
- * @param {any} CL @param {'masher' | 'timer' | 'turtle' | 'passive'} kind
+ * @param {any} CL @param {'masher' | 'timer' | 'turtle' | 'parrier' | 'tapper' | 'passive'} kind
  */
 function makePilot(CL, kind = 'masher') {
   if (!KINDS.includes(kind)) throw new Error(`Unknown pilot: ${kind}`);
@@ -130,6 +134,31 @@ function makePilot(CL, kind = 'masher') {
     strike(g, h, foe, d);
   }
 
+  function parrier(g, h, foe) {
+    const open = g.enemies.find((x) => x.alive && !x.routing && (x.guardBrokenUntil ?? -1) > g.t && Math.hypot(x.x - h.x, x.y - h.y) < h.reach + 30);
+    let soon = null;
+    for (const x of g.enemies) {
+      if (!x.alive || x.routing || Math.hypot(x.x - h.x, x.y - h.y) > x.reach + TURTLE.threat) continue;
+      const ph = U.swingPhase(x);
+      const left = ph === 'windup' ? (CL.profile.timingOf(x).windup - x.swing.t) * (x.swing.slow || 1) : ph === 'active' ? 0 : null;
+      if (left !== null && (soon === null || left < soon.left)) soon = { left, x };
+    }
+    if (soon) {
+      g.attackHeld = false;
+      g.blockHeld = soon.left <= PARRIER.lead;
+      g.joystick = U.inArc(h, soon.x, U.ARC.attack) ? still : toward(h, soon.x.x, soon.x.y);
+      return;
+    }
+    g.blockHeld = false;
+    const at = open || foe;
+    strike(g, h, at, Math.hypot(at.x - h.x, at.y - h.y));
+  }
+
+  function tapper(g, h, foe) {
+    turtle(g, h, foe);
+    if (g.blockHeld) g.blockHeld = g.t % (2 * PARRIER.tap) < PARRIER.tap;
+  }
+
   function passive(g, h, foe) {
     if (!post) {
       const mine = g.allies.filter((a) => a.alive);
@@ -176,7 +205,7 @@ function makePilot(CL, kind = 'masher') {
     g.blockHeld = false;
   }
 
-  const drive = { masher, timer, turtle, passive, archer, rider, circler }[kind];
+  const drive = { masher, timer, turtle, parrier, tapper, passive, archer, rider, circler }[kind];
 
   return {
     kind,

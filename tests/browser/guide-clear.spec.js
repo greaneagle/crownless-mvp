@@ -2,7 +2,7 @@
 // screen, its thing pressable, its card over nothing that matters; it waits, comes back after a reload,
 // and passes with Not now; the list of first steps; a battle's prompts and hints on one line, clear of
 // every fighter. All six kingdoms and both origins are played by scripts/first-hour.js.
-const { test, expect, open, waitMode, game, press, newGame, takeTask, villageMenu } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, takeTask, villageMenu, knowDrill } = require('./helpers');
 
 /** What the tip card covers of what it must not: controls, the goal, the company, living fighters. */
 const covered = (page) => page.evaluate(() => {
@@ -49,11 +49,11 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   await expect(page.locator('#tipOk')).toHaveText('Not now');
   await clear(page, 'the giver');
   expect(await game(page, (CL) => CL.ui.canPoint('@giver'))).toBe(true);
-  await expect(steps).toHaveText('▸ First steps 1 of 7: Talk to Edda');
+  await expect(steps).toHaveText('▸ First steps 1 of 8: Talk to Edda');
   // It waits: another screen, a reload, and it is back.
   await press(page, '#campaignDock [data-dock="journal"]');
   await waitMode(page, 'journal');
-  await expect(page.locator('#journalSteps li')).toHaveCount(7);
+  await expect(page.locator('#journalSteps li')).toHaveCount(8);
   await expect(page.locator('#journalSteps li.now')).toHaveText('▸ Talk to Edda');
   await press(page, '#campaignDock [data-dock="town"]');
   await waitMode(page, 'settlement');
@@ -90,6 +90,7 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   await page.setViewportSize(vp);
   await press(page, '#volunteersBtn');
   await press(page, '#volunteersBtn');
+  await knowDrill(page);
   await expect(page.locator('#tipCard')).toBeHidden(); // done: the card goes by itself
   // 3. The ride.
   await press(page, '#campaignDock [data-dock="road"]');
@@ -97,9 +98,9 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   await expect(text).toHaveText(worded(page, 'Ride to the old mill: tap it on the map.'));
   await clear(page, 'the map');
   const line = page.locator('#hudStepsBtn');
-  await expect(line).toHaveText('▸ First steps 4 of 7: Take the road out of Oakford');
+  await expect(line).toHaveText('▸ First steps 5 of 8: Take the road out of Oakford');
   await press(page, line); // P17-04: the line opens the opening's window
-  await expect(page.locator('#openingDialog li')).toHaveText(['✓ Talk to Edda', '✓ Meet Tam by the cart', '✓ Enlist two men', '▸ Take the road out of Oakford', 'Reach the old mill', 'Beat the two robbers', 'Hear Hob out']);
+  await expect(page.locator('#openingDialog li')).toHaveText(['✓ Talk to Edda', '✓ Meet Tam by the cart', '✓ Enlist two men', '✓ Learn to fight, or go on', '▸ Take the road out of Oakford', 'Reach the old mill', 'Beat the robbers', 'Hear Hob out']);
   await press(page, '#openingBack');
   await expect(page.locator('#openingDialog')).toHaveCount(0);
   await clear(page, 'the list closed');
@@ -124,11 +125,9 @@ test('P17-02: the first fight’s prompts: one line at the top, clear of every f
     CL.parties.open(c.parties.find((x) => x.questTag === 'q0_robbers').id);
   });
   await waitMode(page, 'encounter');
-  await press(page, '#encounterOptions button');
-  await waitMode(page, 'prepare');
   await page.waitForTimeout(700); // a tip is due 0.4 s after its screen: none names what is not here
   await expect(page.locator('#tipCard')).toBeHidden();
-  await press(page, page.locator('#prepPanel button', { hasText: 'Fight' }));
+  await press(page, '#encounterOptions button');
   await waitMode(page, 'battle');
   await expect(page.locator('#tipCard')).toHaveClass(/tipLine/);
   await clear(page, 'the first prompt');

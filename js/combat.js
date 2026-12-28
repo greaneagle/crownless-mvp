@@ -54,7 +54,20 @@
   // P11-09 (the night run of 5.7.0): a soldier on a ladder is off balance: no guard, and a blow lands
   // harder. The walls' edge for their defenders, once the hero no longer sweeps the ladder heads alone.
   const CLIMB = { exposed: 3.2 }; // measured: defending 13 of 15 against odds of 65, storming 8 of 15 against 41
-  const PARRY = { window: 0.15 }; // D-P11j, an experiment behind a setting (off): Block raised this soon before a blow
+  // P17-08 (D-P17k): the parry, the hero's skill move. Block raised just before a blow lands turns it aside
+  // and leaves the attacker open. All in Debug → Tuning, "Parry".
+  const PARRY = {
+    window: 0.15, // s: Block raised at most this long before the blow lands…
+    rest: 0.4, // …after being down at least this long: timing, not tapping
+    open: 0.8, // s the attacker cannot strike, guard or be wary
+  };
+  {
+    const reg = (id, label, help, min, max, step) => CL.tuning?.register(`parry.${id}`, { group: 'Parry', label, unit: 's', help, default: PARRY[id], min, max, step, kind: 'number' });
+    reg('window', 'Block raised at most', 'This long before a blow lands, Block turns it aside and opens the attacker.', 0, 1, 0.01);
+    reg('rest', 'Block down before it', 'Block must have been down this long, so tapping it gains nothing.', 0, 2, 0.05);
+    reg('open', 'The attacker is open for', 'They cannot strike, raise a shield or turn your blow aside.', 0, 3, 0.05);
+    CL.tuning?.register('parry.on', { group: 'Parry', label: 'The hero can parry', help: 'Off: Block only blocks, as before P17-08 (to measure or test the other rules alone).', default: true, kind: 'switch' });
+  }
   const GUARD_DELAY = { T1: 0.2, T2: 0.13, T3: 0.1 }; // an AI shield's reaction (by tier; by style from P11-10)
   const FEEDBACK = { every: 1.5 }; // the hero's own whiff and out-of-reach words, at most this often (s)
   const INPUT_BUFFER = 0.1; // GDD §6: a press up to 100 ms before recovery ends still swings
@@ -234,7 +247,8 @@
     g.encounterDef = enc;
     g.lairDefence = Boolean(g.siteId); // B-01: a band fighting for its own lair is steadier
     g.battleId = CL.campaign.battles + 1;
-    if (!enc.practice && !enc.duel) CL.encounter.beginIfClosed(); // a failed retreat keeps its encounter; a fresh battle starts one
+    g.drill = null; // P17-08: the lesson on the green (js/drill.js), set as it starts
+    if (!enc.practice && !enc.duel && !enc.drill) CL.encounter.beginIfClosed(); // a failed retreat keeps its encounter; a fresh battle starts one
     g.totalWaves = enc.waves.length;
     g.mode = 'battle';
     CL.audio?.onMode('battle'); // battles don't start through ui.changeMode, so tell the music here
@@ -245,10 +259,11 @@
     g.heroFelled = 0; // P12-23: the troop power of the foes the hero felled (their personal XP)
     g.lastBlowAt = 0;
     g.heroDownNote = false;
+    Object.assign(g, { parryFrom: null, blockDownAt: null, blockWasHeld: false }); // P17-08: its times are this battle's
     g.helpKills = 0; // enemies cut down by parties that rode in to help (V2-09): theirs, not yours
     delete g.prepPlan; // set again by the preparation screen's plan, if any (V2-07)
     // P13-03: the opening's first fight teaches its steps one by one (js/tips.js steps).
-    g.fightSteps = enc.tutorial && CL.story.guideLevel() === 'full' ? { steps: [...(enc.tutorial.steps || [])], shown: {}, done: {}, passed: {}, given: {}, title: CL.story.format('{Cast:witness}') } : null;
+    g.fightSteps = enc.tutorial && CL.story.guideLevel() === 'full' ? { steps: (enc.tutorial.steps || []).filter((k) => !CL.story.state(CL.campaign).guide.done.includes(k)), wait: Boolean(enc.tutorial.wait), shown: {}, done: {}, passed: {}, given: {}, title: CL.story.format('{Cast:witness}') } : null;
     CL.report?.begin(g); // P11-15: the battle report's tally (it only counts)
     Object.assign(g, { routed: 0, allyRouted: 0, morale: {}, moraleState: {}, moraleIn: 0, routEvents: [], rallyReadyAt: 0, concededNote: false });
     g.allies = [];
@@ -408,7 +423,9 @@
       f.duelist = g.duel.opponent.name;
       if (g.duel.opponent.style) f.styleId = g.duel.opponent.style; // P11-10: the bout's style (a rival keeps theirs)
     }
-    CL.reinforce.begin(g); // nearby parties that will join, and when (V2-09)
+    if (enc.drill) g.joining = [];
+    else CL.reinforce.begin(g); // nearby parties that will join, and when (V2-09)
+    CL.drill?.begin(g); // P17-08: the first fight's men wait for your order
     Object.assign(g, { overview: false, cameraFocus: null, scanIn: 0 });
     CL.camera.snap(g); // one-screen maps keep the camera at 0,0
     CL.tactics.scan(g, 0); // what the company can see from the start
@@ -451,6 +468,7 @@
     const room = Math.max(0, Math.min(enemyCapOf(g) - aliveCount(g.enemies), roomOf(g)));
     for (const troopId of troops.slice(0, room)) addEnemy(g, troopId);
     g.enemyReserve = troops.slice(room);
+    if (g.encounterDef.drill || CL.drill?.wave(g) || (g.encounterDef.tutorial?.wait && g.wave === 1)) return; // P17-08: they say it their own way
     if (g.share) CL.ui.message(`${g.encounterDef.name}: ${troops.length} · ${g.enemies.length} on the field, the rest in reserve`);
     else if (!g.duel) CL.ui.message(`Enemy wave ${g.wave} / ${g.totalWaves}${g.enemyReserve.length ? ` · ${g.enemyReserve.length} more waiting` : ''}`);
     CL.diag.log('info', 'Enemy wave spawned', { wave: g.wave, enemies: wave, reserve: g.enemyReserve.length });
@@ -471,7 +489,7 @@
   /** Put an enemy on the field: a troop id (in its spawn area), or { troop, join } for one riding in with a party (V2-09). */
   function addEnemy(g, spec) {
     const troopId = typeof spec === 'string' ? spec : spec.troop;
-    const box = g.battleMap.spawn.enemies;
+    const box = (g.wave > 1 && g.battleMap.spawn.door) || g.battleMap.spawn.enemies; // P17-08: the next of them come out of the door
     let [x, y] = [rand(box.x0, box.x1), rand(box.y0, box.y1)];
     for (let tries = 0; tries < 30 && CL.units.blocked(x, y); tries++) [x, y] = [rand(box.x0, box.x1), rand(box.y0, box.y1)];
     const e = CL.units.afoot(makeUnit(x, y, 'enemy', troopId)); // P11-18: no horses on the walls
@@ -730,6 +748,33 @@
     return result;
   }
 
+  /** P17-08: does the hero's Block, raised just now, turn this blow aside? */
+  const parries = (g, target, source) => target === g.hero && tun('parry.on', true) && CL.settings?.get?.('timedParry') !== false &&
+    g.t - (g.parryFrom ?? -99) <= tun('parry.window', PARRY.window) && inArc(target, source, ARC.block);
+
+  /**
+   * P17-08: the blow is turned aside and the attacker is open: no strike, no shield and no turning a blow
+   * aside for a moment (as with a broken guard). A rider's horse carries them on, so they are not opened.
+   * One press parries one blow.
+   */
+  function parry(g, target, source) {
+    g.parryFrom = null;
+    if (g.report?.hero) g.report.hero.parries = (g.report.hero.parries || 0) + 1;
+    sound('block', target, source);
+    g.effects.push({ x: target.x, y: target.y - 17, t: 0.3, color: '#f6daa6', kind: 'block' });
+    if (source.mounted) feedback('parry', 'Parried!');
+    else {
+      const open = tun('parry.open', PARRY.open);
+      source.swing = null;
+      source.guard = false;
+      source.guardBrokenUntil = Math.max(source.guardBrokenUntil ?? -1, g.t + open);
+      source.attackCooldown = Math.max(source.attackCooldown, open);
+      source.restUntil = g.t; // he stands where he is, instead of stepping out of reach
+      feedback('parry', 'Parried! Strike now');
+    }
+    return 'blocked';
+  }
+
   function strike(target, raw, source, shot = false) {
     const g = game();
     if (!target.alive) return null;
@@ -738,15 +783,8 @@
     const climbing = Boolean(CL.assault?.climbing?.(g, target));
     if (climbing) raw *= CLIMB.exposed;
     const guard = target.guard && !climbing ? guardOf(target) : 'none';
-    // D-P11j (an experiment, off by default): Block raised just before the blow lands deflects it.
-    if (target === g.hero && source && guard !== 'none' && CL.settings?.get?.('parry') && g.t - (g.blockPressedAt ?? -99) <= PARRY.window && inArc(target, source, ARC.block)) {
-      sound('block', target, source);
-      g.effects.push({ x: target.x, y: target.y - 17, t: 0.3, color: '#f6daa6', kind: 'block' });
-      if (source.swing) source.swing = null;
-      source.attackCooldown = Math.max(source.attackCooldown, STAGGER.sway * 1.5);
-      feedback('parry', 'Parried!');
-      return 'blocked';
-    }
+    if (!shot && source && guard !== 'none' && parries(g, target, source)) return parry(g, target, source);
+    if (g.drill) return CL.drill.blow(g, target, source, guard !== 'none' && Boolean(source) && inArc(target, source, guard === 'shield' ? blockArc(target) : WEAPON_GUARD.arc));
     if (guard === 'shield' && source && inArc(target, source, blockArc(target))) {
       sound('block', target, source);
       g.effects.push({ x: target.x, y: target.y - 17, t: 0.2, color: '#f6daa6', kind: 'block' });
@@ -894,7 +932,7 @@
    * tournament's target and Debug's switch off: always.
    */
   function lands(u, v, n) {
-    if (v.wagon || v.contestTarget || !tun('melee.accuracy', true)) return true;
+    if (v.wagon || v.contestTarget || game().drill || !tun('melee.accuracy', true)) return true;
     return Math.random() < aimOf(u) * (n ? tun('melee.secondAim', MELEE.secondAim) : 1) * CL.clash.chance(game(), u, v); // P17-07: a wary man in a small fight
   }
 
@@ -1052,6 +1090,7 @@
   }
 
   function ai(u, dt) {
+    if (game().drill && CL.drill.drive(game(), u, dt)) return; // P17-08: the post, and the witness
     if (CL.units.mounted(u) && u.alive) return cavalryAi(u, dt); // P11-04: a rider's way of fighting
     if (!u.alive) return;
     tickTimers(u, dt);
@@ -1377,7 +1416,8 @@
     CL.assault?.heroHands(g); // P11-18: a pike is slung to climb a ladder
     const drawing = CL.gear.switching(g);
     // GDD §6: blocking needs a shield equipped; P11-05: or a weapon that guards (two-handed, a spear).
-    if (blockInput && !g.blockWasHeld) g.blockPressedAt = g.t; // for the parry experiment (D-P11j)
+    if (blockInput && !g.blockWasHeld) g.parryFrom = g.t - (g.blockDownAt ?? -99) >= tun('parry.rest', PARRY.rest) ? g.t : null; // P17-08
+    if (!blockInput && g.blockWasHeld) g.blockDownAt = g.t;
     g.blockWasHeld = blockInput;
     h.guard = h.alive && blockInput && guardOf(h) !== 'none' && !(h.mounted && guardOf(h) === 'weapon') && !isCommitted(h) && !drawing && !broken(h);
     if (g.attackQueuedAt !== null && g.t > (g.attackQueuedUntil ?? g.attackQueuedAt + INPUT_BUFFER)) g.attackQueuedAt = null;
@@ -1737,7 +1777,7 @@
     for (const e of g.effects) e.t -= dt;
     g.effects = g.effects.filter((e) => e.t > 0);
     P?.begin('battle.morale');
-    CL.morale.update(g, dt); // hold · waver · fall back · rout (V2-08b)
+    if (!g.drill) CL.morale.update(g, dt); // hold · waver · fall back · rout (V2-08b)
     P?.end('battle.morale');
     CL.reinforce.update(g); // nearby parties riding in (V2-09)
     reinforce(g);
@@ -1757,7 +1797,9 @@
     g.formWas = g.formState;
     if (states || formedNow) CL.ui.groupStates?.(g.groupState);
     CL.camera.follow(g, dt);
+    if (g.drill) return CL.drill.update(g, dt); // P17-08: nobody wins or falls
     if (g.fightSteps) CL.tips?.steps(g); // P13-03: the first fight's next useful prompt
+    CL.drill?.tick(g); // P17-08: the first fight's men, waiting
     heroDownOrders(g);
     stallGuard(g);
 
@@ -1852,6 +1894,8 @@
     }
     if (cmd) {
       g.orders[div] = cmd;
+      g.waiting = null; // P17-08: the order they waited for
+      CL.drill?.ordered(g, cmd);
       if (g.fightSteps) g.fightSteps.given[cmd] = true; // P13-03: the order the first fight's prompt asked for
       if (cmd === 'hold') {
         for (const a of D.members(g, div)) {
@@ -1871,6 +1915,8 @@
   }
 
   CL.combat = {
+    tickTimers, // P17-08: these three for js/drill.js
+    aim,
     opponentsOf, // P16-04: these two for tests/combat-spatial.test.js
     enemyTarget,
     CLIMB,

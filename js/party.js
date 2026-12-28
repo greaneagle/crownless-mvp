@@ -569,6 +569,7 @@
   function endBattle(win) {
     const g = CL.game;
     if (g.mode !== 'battle') return;
+    if (g.drill) return CL.drill.end(); // P17-08: nothing to write
     g.mode = 'result';
     if (g.practice) return endPractice(win);
     if (g.duel && g.encounterDef?.lesson) return CL.training.end(win);

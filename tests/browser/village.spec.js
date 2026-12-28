@@ -1,6 +1,6 @@
 // P17-05: a village to begin in, by real input: you stand on the green, walk to people by a tap or the
 // keys, the gate holds you with the giver's words and the ways out, and the menu is a tap away.
-const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, expectLayoutSound, say } = require('./helpers');
+const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, expectLayoutSound, say, knowDrill } = require('./helpers');
 
 const REALMS = ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'saltreach'];
 async function begin(page, realm = 'valedorn', options = {}) {
@@ -72,10 +72,11 @@ test('P17-05: the opening on the green: the giver comes to you, the gate that ho
     if (await page.locator('#tipCard').isVisible()) await press(page, '#tipOk');
     await talkTo(page, await game(page, (CL, name) => CL.game.town.npcs.find((n) => n.name === name).id, name));
     await press(page, page.locator('#talkOptions button', { hasText: `Enlist ${name}` }));
+    if (name === 'Osbert') await knowDrill(page);
     await waitMode(page, 'town');
   }
   expect(await game(page, (CL) => CL.campaign.roster.map((s) => s.name))).toEqual(['Tam the cowherd', 'Rafe', 'Osbert']);
-  await expect(page.locator('#hudStepsBtn')).toContainText('First steps 4 of 7');
+  await expect(page.locator('#hudStepsBtn')).toContainText('First steps 5 of 8');
   await tapScene(page, ...gate);
   await waitMode(page, 'map');
 });

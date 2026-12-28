@@ -327,6 +327,24 @@
         }
       }
     },
+    // P17-08: ready to ride, the witness offers the drill on the green (js/drill.js); asked once, and then from the first steps.
+    opening_drill: {
+      id: 'opening_drill',
+      speaker: '{cast:witness}',
+      cast: 'witness',
+      tag: 'Rides with you',
+      start: ['ask'],
+      nodes: {
+        ask: {
+          services: false,
+          text: ['They will not wait for us to learn. Come to the post, and I will show you how a fight goes.'],
+          options: [
+            { text: 'Show me.', do: [{ drill: 'start' }] },
+            { text: 'I know this. Let us ride.', do: [{ drill: 'skip' }] }
+          ]
+        }
+      }
+    },
     // The driver, freed at the hideout (a stage's scene; P17-06: before the result window, with a painted
     // moment, `moment` in js/art/moment.js): thanks, something of the robbers' to wear, then the letter and why
     // it matters. The gift is given once; a scene left there opens again at the letter.

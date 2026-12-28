@@ -61,7 +61,8 @@
  * for the plain start (`skipQuest`). { recruit, name: '@witness' } names the recruit after the person.
  *
  * P17-06: a dialogue node's `moment` is the painted scene above its words (js/art/moment.js); an option's `note`
- * a small line under it. { gift: 'wear' | 'pack' } gives the quest's `gift` (the first piece of the list the hero
+ * a small line under it. { drill: 'start' | 'skip' } begins or passes the drill of a stage with `drill: true` (js/drill.js,
+ * P17-08; what a band's `tutorial` holds is told there too). { gift: 'wear' | 'pack' } gives the quest's `gift` (the first piece of the list the hero
  * can wear in an empty place), once. { recruit, name: '@neighbours' } names recruits after the start village's
  * volunteers who are not with you. {opening:key} is your realm's own line (data/factions.js story.opening.words),
  * {company} your soldiers' names, {soldiers} how many, {gift} the gift and what it does.
@@ -125,7 +126,7 @@
 
   const EVENTS = ['battle', 'enter', 'recruit', 'trade', 'contract', 'talk', 'parley', 'hire', 'stores', 'venture'];
   const GUIDE_LEVELS = ['full', 'story', 'off']; // P17-02: how much the guide says (the choice itself is P17-04)
-  const LESSONS = ['move', 'attack', 'block', 'order']; // js/tips.js STEPS
+  const LESSONS = ['move', 'attack', 'block', 'order', 'parry']; // js/tips.js STEPS; P17-08: and the parry
   /** What the guide remembers as done: a fight's lessons, and the opening's own steps (P17-06). */
   const lessons = () => [...LESSONS, ...Object.values(CL.content.table('quests') || {}).filter((q) => q.opening).flatMap((q) => q.stages.flatMap((st) => (st.steps || []).map((x) => x.id)))];
   const QUEST_STATUS = ['active', 'done', 'failed'];
@@ -159,7 +160,7 @@
   // Every placeholder text may use; {lord} only where a lord can be cast (a place, or a remark on reaching one).
   const WORDS = ['name', 'gold', 'renown', 'company', 'soldiers', 'gift', 'settlement', 'veteran', 'fallen', 'lastPlace', 'companion', 'lord', 'region'];
   const MAX_VISITED = 400;
-  const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue', 'origin', 'loyalty', 'gift'];
+  const EFFECT_KEYS = ['set', 'clear', 'add', 'gold', 'renown', 'xp', 'food', 'rep', 'give', 'take', 'equip', 'attribute', 'recruit', 'start', 'stage', 'complete', 'fail', 'owner', 'message', 'note', 'companion', 'part', 'send', 'recall', 'ending', 'honourVeteran', 'retinue', 'origin', 'loyalty', 'gift', 'drill'];
 
   const ORIGIN_MOMENTS = ['hideout', 'handoff']; // P13-05: when an origin's edge comes in the rescue
   const camp = () => CL.campaign;
@@ -596,6 +597,7 @@
       CL.companion.send(c, e.send);
     }
     else if ('recall' in e) CL.companion.recall(c, e.recall);
+    else if ('drill' in e) CL.drill[e.drill === 'start' ? 'start' : 'skip'](c); // P17-08
     else if ('ending' in e) showEnding(c, e.quest || ctx.quest, e.ending);
     else if ('honourVeteran' in e) {
       const v = veteranHere(c);
@@ -1458,6 +1460,7 @@
       if ((k === 'give' || k === 'take') && !C.items?.[e[k]]) err(`${where}: unknown item ${e[k]}`);
       if (k === 'recruit' && !(C.troops?.[e.recruit] || realmKnown(e.recruit, C) && isRole(e.recruit))) err(`${where}: unknown troop ${e.recruit}`);
       if (k === 'recruit' && e.name != null && !(isRole(e.name) && (e.name === NEIGHBOURS || PEOPLE_ROLES.includes(roleOf(e.name))))) err(`${where}: recruit name needs a person role, not ${e.name}`);
+      if (k === 'drill' && !['start', 'skip'].includes(e.drill)) err(`${where}: drill is start or skip`);
       if (k === 'gift' && !['wear', 'pack'].includes(e.gift)) err(`${where}: gift is wear or pack`);
       if (k === 'equip' && !C.items?.[e.equip]?.slot) err(`${where}: equip needs an item that is worn`);
       if (k === 'attribute' && (!['str', 'agi', 'int', 'cha'].includes(e.attribute) || ('by' in e && !Number.isInteger(e.by)))) err(`${where}: attribute needs str, agi, int or cha`);
@@ -1720,6 +1723,7 @@
     blank,
     castFor,
     castOf,
+    currentStages, // P17-08: js/drill.js
     startRealms,
     startOf,
     defaultRealm,

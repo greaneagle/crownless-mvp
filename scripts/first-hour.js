@@ -683,7 +683,7 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     await p.tapSpot();
     await p.see('the witness');
     await p.press('#talkOptions button', 'an answer');
-    await p.until('town');
+    await p.until(['town', 'talk']);
     await p.wait(1200);
     await p.see('gather');
     for (let i = 0; i < 3 && (await page.evaluate(() => window.Crownless.campaign.roster.length)) < 3; i++) {
@@ -691,8 +691,13 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
       await p.until('talk');
       await p.see(`gather: volunteer ${i + 1}`);
       await p.press('#talkOptions button', 'Enlist');
-      await p.until('town');
+      await p.until(['town', 'talk']);
     }
+    await p.until('talk'); // P17-08: the witness offers the drill; this player says they know it
+    await p.wait(1200);
+    await p.see('the drill offered');
+    await p.press(page.locator('#talkOptions button', { hasText: 'I know this' }), 'I know this');
+    await p.until('town');
     await p.wait(1200);
     await p.see('ready to leave');
     await p.tapSpot();
@@ -713,7 +718,7 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     await p.ride();
     await p.wait(1200);
     await p.see('encounter');
-    await p.press('#encounterOptions button', 'Attack');
+    await p.press('#encounterOptions button', 'Go in');
     if ((await p.until(['prepare', 'battle'])) === 'prepare') {
       await p.wait(1200);
       await p.see('prepare');
@@ -727,7 +732,7 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
       if (row.fightTries) {
         await p.tapGoal();
         await p.until('encounter', 240_000);
-        await p.press('#encounterOptions button', 'Attack');
+        await p.press('#encounterOptions button', 'Go in');
         if ((await p.until(['prepare', 'battle'])) === 'prepare') await p.press(page.locator('#prepPanel button', { hasText: 'Fight' }), 'Fight');
       }
       await fightAsLearner(p);
