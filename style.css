@@ -1116,6 +1116,10 @@ button,
     overflow: hidden;
   }
   #prep .townContactList .contactService { display: none; }
+  .hireWho { font-size: .88em; }
+  .hireCard { padding: 4px 6px; }
+  #prep .hireCard > button { flex: 1 1 0; min-width: 0; padding: 4px 2px; font-size: calc(12px * var(--ui-scale)); line-height: 1.15; }
+  #prep .hireCard > .hireLook { flex: 0 0 auto; padding-inline: 6px; white-space: nowrap; }
   #serviceNote, #recruitHint { display: inline; }
   #serviceNote { margin-right: .5em; }
   /* P17-13: on a phone the mark keeps its first word, and a marked name its room. */

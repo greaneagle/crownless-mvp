@@ -4016,7 +4016,7 @@
     lookBtn.addEventListener('hireshow', show);
     show();
     button.before(
-      el('div', { className: 'hireWho' }, face, el('div', {}, el('b', { textContent: h.name }), el('span', { className: 'hireRole', textContent: h.role }), el('span', { className: 'hireWage', textContent: `Wage ${h.wage}` }))),
+      el('div', { className: 'hireWho' }, face, el('div', {}, el('b', { textContent: h.name }), el('span', { className: 'hireRole', textContent: h.role }), el('span', { className: 'hireWage', textContent: h.wage }))),
       el('p', { className: 'hireLine', textContent: h.line }),
       el('p', { className: 'hireNext', textContent: h.becomes }),
     );

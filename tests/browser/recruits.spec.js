@@ -21,7 +21,7 @@ test('each kingdom’s recruits say who they are, what they cost to keep and wha
     const card = page.locator('.hireCard', { has: page.locator('#recruitA') });
     await expect(card.locator('.hireWho b'), sid).toHaveText(first);
     await expect(card.locator('.hireRole')).toHaveText('Infantry');
-    await expect(card.locator('.hireWage')).toHaveText('Wage 3 crowns a week');
+    await expect(card.locator('.hireWage')).toHaveText('3 crowns a week');
     await expect(card.locator('.hireLine')).toHaveText(/^Cheap/);
     await expect(card.locator('.hireNext')).toHaveText(/^Becomes .+ or .+\.$/);
     await expect(card.locator('.hireFace')).toBeVisible();
@@ -41,12 +41,33 @@ test('More opens the longer look, one at a time', async ({ page }) => {
   await expect(more.nth(1)).toHaveAttribute('aria-expanded', 'true');
 });
 
+test('on a small phone with larger text the page fits in wide lettering too, with nothing cut off', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'a phone’s page');
+  await page.setViewportSize({ width: 667, height: 375 });
+  await game(page, (CL) => {
+    CL.settings.set('textSize', 'larger');
+    CL.save.addSoldier(CL.campaign, 'levy'); // the hint takes its room as well
+    document.documentElement.style.setProperty('--ui-reading', '"DejaVu Sans", Verdana, sans-serif'); // as wide as a phone's own letters may be
+  });
+  for (const sid of ['stonebridge', 'eastwatch', 'hrothgard', 'vessara']) {
+    await goTo(page, sid);
+    await openTownPanel(page, 'recruit');
+    await expect(page.locator('#recruitHint'), sid).toContainText('You have no archers.');
+    const [tall, room, cut] = await page.evaluate(() => {
+      const area = document.querySelector('#overlay .modal');
+      return [area.scrollHeight, area.clientHeight, [...document.querySelectorAll('.hireCard:not(.hidden) button')].filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent)];
+    });
+    expect(tall, `${sid}: no scrolling`).toBeLessThanOrEqual(room);
+    expect(cut, `${sid}: whole words`).toEqual([]);
+  }
+});
+
 test('the hint and the two empty states', async ({ page }) => {
   await openTownPanel(page, 'recruit');
   const hint = page.locator('#recruitHint');
   const stop = page.locator('#recruitStop');
   await pressTown(page, '#recruitA');
-  await expect(hint).toHaveText('You have no archers. The Hunter here would be your first.');
+  await expect(hint).toHaveText('You have no archers. Try the Hunter.');
   await game(page, (CL) => {
     CL.campaign.gold = 3;
     CL.ui.refreshRoster();

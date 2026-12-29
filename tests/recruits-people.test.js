@@ -39,12 +39,12 @@ test('the company’s hint is there only when it is true', () => {
   const c = CL.campaign;
   const hint = (...offers) => CL.troopTree.gapHint(c, offers);
   soldiers(CL, c, 'levy');
-  assert.equal(hint('levy', 'hunter'), 'You have no archers. The Hunter here would be your first.');
+  assert.equal(hint('levy', 'hunter'), 'You have no archers. Try the Hunter.');
   assert.equal(hint('levy'), 'You have no archers. None are for hire here.');
   soldiers(CL, c, 'levy', 'hunter');
   assert.equal(hint('levy', 'hunter'), '');
   soldiers(CL, c, 'hunter');
-  assert.match(hint('levy'), /^You have no infantry\. The Levy here/);
+  assert.match(hint('levy'), /^You have no infantry\. Try the Levy\.$/);
   soldiers(CL, c);
   assert.equal(hint('levy'), '', 'an empty company needs anyone');
 });

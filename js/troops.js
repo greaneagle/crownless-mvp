@@ -151,7 +151,7 @@
     for (const [role, many] of [['archer', 'archers'], ['infantry', 'infantry']]) {
       if (c.roster.some((s) => troops()[s.troop]?.role === role)) continue;
       const here = offers.find((id) => troops()[id].role === role);
-      return `You have no ${many}.${here ? ` The ${troops()[here].name} here would be your first.` : ' None are for hire here.'}`;
+      return `You have no ${many}.${here ? ` Try the ${troops()[here].name}.` : ' None are for hire here.'}`;
     }
     return '';
   }
