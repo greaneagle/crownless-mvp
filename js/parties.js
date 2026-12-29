@@ -731,13 +731,24 @@
    * stands ("Reavers, about 6. Likely: about 70% to win."). Null for the rest, and for the opening's robbers.
    */
   function sizeUp(c, p) {
+    const m = measure(c, p);
+    return m && `${m.name}, ${m.about}. ${A().riskLine(m.odds)}.`;
+  }
+
+  /** What to call a party on the map: a lord by name, the rest by their kind. */
+  const nameOf = (c, p) => (p.lordId && c.people?.[p.lordId] ? CL.realm.titled(p.lordId, c) : tpl(p.template).name);
+
+  /** P17-09: one that would let you by, of a kingdom or a free city. */
+  const friendly = (c, p) => !hostileTo(c, tpl(p.template)) && tpl(p.template).kind !== 'bandit' && Boolean(tpl(p.template).faction);
+
+  /** The same in parts (P17-09): { name, about, odds }, or null. */
+  function measure(c, p) {
     const t = tpl(p.template);
     if (!hostileTo(c, t) || p.escortTo || !CL.sight.playerSees(c, p)) return null;
     const spec = p.questTag ? CL.story.bandSpec(p.questTag, c) : null;
     if (spec?.tutorial) return null;
     const { odds } = autoEstimate(c, { kind: 'party', party: p, t, troops: p.troops, hostile: true, def: {} });
-    const name = spec?.name || (p.lordId && c.people?.[p.lordId] ? CL.realm.titled(p.lordId, c) : t.name);
-    return `${name}, ${CL.scout.about(troopCount(p))}. ${A().riskLine(odds)}.`;
+    return { name: spec?.name || nameOf(c, p), about: CL.scout.about(troopCount(p)), odds };
   }
 
   /** The open encounter: { kind: 'site'|'party', name, text, troops, hostile, def, party? }. */
@@ -1184,6 +1195,9 @@
     move,
     current,
     sizeUp,
+    measure,
+    friendly,
+    nameOf,
     choices,
     battleDef,
     open,

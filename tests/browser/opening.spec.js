@@ -18,6 +18,7 @@ async function guided(page) {
     const c = CL.campaign;
     const s = CL.content.table('settlements').oakford;
     c.story.quests = {}; // only the fixture (the plain start has begun Q1's delivery)
+    c.story.guide.level = 'full'; // P17-09: the plain start has none
     c.roster = [];
     Object.assign(c.world, { location: 'oakford', x: s.mapX, y: s.mapY });
     CL.save.addSoldier(c, 'levy'); // a follower the origin brought
@@ -264,6 +265,7 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
   await game(page, (CL) => {
     const c = CL.campaign;
     c.story.quests = {};
+    c.story.guide.level = 'full'; // P17-09: the plain start has none
     delete c.inventory.sealed_letter;
     c.roster = [];
     CL.story.start(c, 'q0');
@@ -348,12 +350,20 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
     Object.assign(CL.mapView.state, { cx: s.mapX, cy: s.mapY });
     return [s.mapX, s.mapY];
   });
-  const to = await mapToPage(page, ...sb);
-  await pressAt(page, to.x, to.y);
-  await waitMode(page, 'settlement', 40_000);
+  const ok = page.locator('#tipOk');
+  await expect(async () => { // P17-09: the road's cards stop the ride; each is read and gone on from
+    const { mode, card, going } = await game(page, (CL) => ({ mode: CL.game.mode, card: Boolean(CL.tips.looking()), going: Boolean(CL.game.travel) }));
+    if (mode === 'map' && card && (await ok.isVisible())) await press(page, ok);
+    else if (mode === 'map' && !card && !going) {
+      const to = await mapToPage(page, ...sb);
+      await pressAt(page, to.x, to.y);
+    }
+    expect(await game(page, (CL) => CL.game.mode)).toBe('settlement');
+  }).toPass({ timeout: 60_000, intervals: [400] });
   await press(page, page.locator('#townMainPeople').getByRole('button', { name: 'Talk to Elder Maren', exact: true }));
   await waitMode(page, 'talk');
   await press(page, page.locator('#talkOptions button', { hasText: 'What does it mean?' }));
+  await press(page, page.locator('#talkOptions button', { hasText: 'Where is it now?' })); // P17-09
   await expect(page.locator('#talkOptions button', { hasText: 'I’ll keep it safe.' })).toBeVisible();
   expect(await game(page, (CL) => [CL.story.questStatus(CL.campaign, 'q1'), CL.story.questStatus(CL.campaign, 'q2')])).toEqual(['done', 'unstarted']);
 });

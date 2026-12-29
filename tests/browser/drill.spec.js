@@ -10,6 +10,7 @@ async function onGreen(page) {
   await game(page, (CL) => {
     const c = CL.campaign;
     c.story.quests = {};
+    c.story.guide.level = 'full'; // P17-09: the plain start has none
     c.roster = [];
     CL.story.start(c, 'q0');
     CL.story.lessonDone(c, 'ask');

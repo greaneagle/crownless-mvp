@@ -330,6 +330,21 @@
     return b ? `Against your ${nameOf(against)}: ${line}` : line[0].toUpperCase() + line.slice(1);
   }
 
+  /**
+   * P17-09: armour or a shield against what is worn in its place, in a word: { word: 'Better' | 'Worse' |
+   * 'Same', by, text }. Null for weapons (`compare` tells how they differ), and for what you cannot use yet.
+   */
+  function verdict(c, id) {
+    const it = item(id);
+    if (!it || !['offhand', 'head', 'body', 'hands', 'feet'].includes(it.slot) || stops(checkItem(c, id))) return null;
+    const worn = item(c.equipment?.[it.slot]);
+    const by = (it.stats.armor || 0) - (worn?.stats.armor || 0);
+    const blocks = Number(Boolean(it.stats.block)) - Number(Boolean(worn?.stats.block));
+    const word = blocks > 0 || (!blocks && by > 0) ? 'Better' : blocks < 0 || by < 0 ? 'Worse' : 'Same';
+    const parts = [by ? `${by > 0 ? '+' : '−'}${Math.abs(by)} armor` : 'the same armor', ...(blocks > 0 ? ['you can block'] : blocks < 0 ? ['it cannot block'] : [])];
+    return { word, by: by + blocks, text: word === 'Same' ? 'The same armor as you wear' : `${word} than you wear: ${parts.join(', ')}` };
+  }
+
   // ---- The requirement rule (P11-03; docs/PHASE-11-PLAN.md §7.3) ----
 
   /**
@@ -521,5 +536,5 @@
     return 'You carry no second weapon now: battles start with your first.';
   }
 
-  CL.gear = { mountOf, rideState, ammoOf, FIXES, LINES, REQ_KEYS, CLASSES, ALWAYS, reqOf, unmet, meets, unlocks, classOf, ruleProblems, blocked, LOADOUTS, CODES, TEXT_MAX, KINDS, ICONS, KIND_NAMES, LOADOUT_NAMES, words, active, kitFor, check, checkAll, checkItem, usable, bestLoadout, battleLoadout, stops, describe, speedWord, compare, begin, switchWeapon, tick, switching, sanitize, repair };
+  CL.gear = { mountOf, rideState, ammoOf, FIXES, LINES, REQ_KEYS, CLASSES, ALWAYS, reqOf, unmet, meets, unlocks, classOf, ruleProblems, blocked, LOADOUTS, CODES, TEXT_MAX, KINDS, ICONS, KIND_NAMES, LOADOUT_NAMES, words, active, kitFor, check, checkAll, checkItem, usable, bestLoadout, battleLoadout, stops, describe, speedWord, compare, verdict, begin, switchWeapon, tick, switching, sanitize, repair };
 })(typeof window !== 'undefined' ? window : globalThis);

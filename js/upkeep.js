@@ -60,6 +60,7 @@
     if (!CL.accounts.spend(c, cost, `${CL.count(rations, 'ration')}`, from)) return false;
     c.food += rations;
     CL.diag.log('info', 'Food bought', { rations, cost, from });
+    CL.firstDay?.note(c, 'food'); // P17-09
     return true;
   }
 

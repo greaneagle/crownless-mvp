@@ -45,6 +45,8 @@ function deliver(CL) {
   assert.match(v.text, /old imperial eagle/);
   v = say(CL, v, /What does it mean/);
   assert.equal(v.node, 'q1_charter');
+  assert.match(v.text, /charter that says who should hold Greywall/);
+  v = say(CL, v, /Where is it now/); // P17-09: the goodbye
   assert.match(v.text, /Caravan Master Oswin, in Eastwatch/, 'points the way to Q2');
   assert.equal(CL.story.questStatus(c, 'q1'), 'done');
   assert.equal(c.gold, before.gold + 50);

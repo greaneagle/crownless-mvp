@@ -139,7 +139,7 @@ test('in the start town’s streets the elder and recruiter speak the story; the
   let v = CL.story.talk('story_elder', c);
   assert.equal(v.speaker, 'Gudrun Lawspeaker');
   assert.equal(v.node, 'q1_deliver');
-  assert.match(v.text, /Thora home from the charcoal burners’ hut\? Then Eldmoor owes you, and so does Hrothgard/);
+  assert.match(v.text, /Thora home from the charcoal burners’ hut\? Then we owe you/);
   say(CL, v, /What does it mean/);
   v = CL.story.talk('story_elder', c);
   assert.match(v.text, /^Welcome to Hrothgard/);
@@ -157,6 +157,7 @@ test('Q1 from another kingdom: the letter to its own elder, its realm’s thanks
   v = say(CL, v, /What does it mean/);
   assert.equal(CL.story.questStatus(c, 'q1'), 'done');
   assert.equal(c.reputation.saltreach, rep + 10, 'the reward goes to your own realm');
+  v = say(CL, v, /Where is it now/); // P17-09
   assert.match(v.text, /Caravan Master Arne, in Harrowgate/);
   v = say(CL, CL.story.talk('story_elder', c), /work for me/);
   say(CL, v, /grain wagon from Marlow/);

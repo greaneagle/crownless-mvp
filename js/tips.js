@@ -81,7 +81,8 @@
   const WHEN = {
     // P10-01: the speed hint, after the first contract done; P10-05: or at the end of your origin's opening quest.
     contractDone: (c) => (c.contractsDone || 0) > 0,
-    originDone: (c) => Boolean(CL.story.state(c).flags.origin_done) || (c.contractsDone || 0) > 0,
+    // P17-09: with the guide on, the road's own card says it, shorter.
+    originDone: (c) => !CL.firstDay?.paceWaits(c) && (Boolean(CL.story.state(c).flags.origin_done) || (c.contractsDone || 0) > 0),
     lowFood: (c) => c.roster.length > 0 && CL.upkeep.foodDays(c) < 2 && !CL.story.openingOn(c), // P13-06: the giver feeds the company until the handoff
     points: (c) => Boolean(c.character?.skillPoints || c.character?.attributePoints),
     wounded: () => CL.party.woundedSoldiers().length > 0,
@@ -391,8 +392,9 @@
   let looking = null; // { i, list, travel }: the ride waits while they are shown
 
   /** Each frame of a ride: is it time to look around? The company halts, and the first place is shown. */
-  function lookAround(g = CL.game) {
-    if (looking || g.mode !== 'map' || !g.travel || (showing && !showing.story) || !CL.campaign || !CL.story.openingOn(CL.campaign)) return false;
+  function lookAround(g = CL.game, now = null) {
+    if (looking || g.mode !== 'map' || !g.travel || (showing && !showing.story) || !CL.campaign) return false;
+    if (!CL.story.openingOn(CL.campaign)) return onTheRoad(g, now);
     const rt = CL.story.route?.(CL.campaign);
     const list = rt && CL.story.looks(CL.campaign);
     if (!list?.length) return false;
@@ -401,6 +403,21 @@
     if (d(w.x, w.y, rt.from.x, rt.from.y) < LOOK_AFTER * d(rt.from.x, rt.from.y, rt.to.x, rt.to.y)) return false;
     if (showing) CL.ui.hideTip?.(); // the card that sent you here
     looking = { i: -1, list, travel: g.travel };
+    g.travel = null;
+    lookOn();
+    return true;
+  }
+
+  const ROAD_EVERY = 250; // ms between looks for the first party to point out
+  let roadAt = 0;
+  /** P17-09: the first friend and the first foe in sight after the rescue, and the speed button, each once: the ride waits. */
+  function onTheRoad(g, now) {
+    if (now != null && now - roadAt < ROAD_EVERY) return false;
+    roadAt = now ?? roadAt;
+    const list = CL.firstDay.sighting(CL.campaign);
+    if (!list) return false;
+    if (showing) CL.ui.hideTip?.();
+    looking = { i: -1, list, travel: g.travel, road: true };
     g.travel = null;
     lookOn();
     return true;
@@ -417,16 +434,33 @@
     const at = l.list[++l.i];
     if (!at) {
       looking = null;
-      CL.story.lessonDone(CL.campaign, 'look');
+      if (!l.road) CL.story.lessonDone(CL.campaign, 'look');
       CL.save.write();
       CL.mapView.show(null);
       if (CL.game.mode === 'map' && !CL.game.travel) CL.game.travel = l.travel;
       return;
     }
-    showing = { id: 'look', look: true, title: CL.story.format('{cast:witness.short}', CL.campaign), text: at.text, spot: at.spot, ok: `Go on (${l.i + 1} of ${l.list.length})` };
+    if (l.road) CL.story.lessonDone(CL.campaign, at.id); // told: never again
+    if (at.id === 'pace') markSeen('speed'); // the hint that says the same
+    showing = { id: 'look', look: true, title: l.road ? 'On the road' : CL.story.format('{cast:witness.short}', CL.campaign), text: say(at.text), spot: at.spot || null, control: at.control || null, ok: l.list.length > 1 ? `Go on (${l.i + 1} of ${l.list.length})` : 'Go on' };
     CL.ui.showTip?.(showing);
-    CL.mapView.show(at.spot); // after the card: the zoom buttons have stepped aside for it
-    CL.diag.log('info', 'Pointed out', { place: at.spot.id });
+    CL.mapView.show(at.spot || null); // after the card: the zoom buttons have stepped aside for it
+    CL.diag.log('info', 'Pointed out', { place: at.spot?.id || at.id });
+  }
+
+  // ---- P17-09: *Show me*, asked for from the first day's list ----
+
+  /** The card beside the control a step is done with, on the page just opened. It stays until it is done or put away. */
+  function point({ id, title, text, control }) {
+    if (showing) CL.ui.hideTip?.();
+    showing = { id: `day:${id}`, day: id, title, text: say(text), control, ok: 'Got it' };
+    CL.ui.showTip?.(showing);
+    CL.diag.log('info', 'Shown how', { step: id });
+  }
+
+  /** The thing was done: its card goes. */
+  function told(id) {
+    if (showing?.day === id) CL.ui.hideTip?.();
   }
 
   /** Show a due tip for this screen, if any and none is showing. Returns the tip shown. */
@@ -492,7 +526,7 @@
   /** From the main loop: situation tips (low food, points, wounded) are checked once a second. */
   function tick(now) {
     CL.ui.keepTipClear?.(now); // P17-02: the card out of the way of what has moved
-    if (lookAround()) return;
+    if (lookAround(CL.game, now)) return;
     if (now - lastCheck < CHECK_EVERY) return;
     lastCheck = now;
     // P13-04: a stage's scene (the freed driver) opens on the map, again after a reload, until it is answered.
@@ -547,5 +581,5 @@
     }
   }
 
-  CL.tips = { lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
+  CL.tips = { point, told, lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

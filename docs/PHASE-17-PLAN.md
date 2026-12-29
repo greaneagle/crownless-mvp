@@ -666,6 +666,19 @@ It is not offered in the middle of a fight.
 
 **Brief.** `q1` in `data/quests.js`, `story_elder` `q1_deliver` in `data/dialogue.js`, the town page in `js/ui.js` around 3840–3900, `js/journal.js`.
 
+**Done (version at merge).**
+- **`js/first-day.js`** holds the rules: when the list is on, the five steps, what *Show me* opens and points at, and the road's cards. It is for *Guide and story* only, from the rescue until all four are done or a week after the letter.
+- **The road.** The first party that lets you pass and the first enemy in sight get one card each: who, about how many, stronger or weaker, and that you may ride around. The ride waits and goes on. The speed button has its own short card on the first ride, whoever is about; the older 41-word hint stands back for it. The speed itself is never changed (D-P17l).
+- **The letter** is three short speeches (25 words at most each): the seal; the charter, with a small drawn map of the two crowns' lands, both towns and the fort; and the caravan master's name and town as the goodbye. The wage is as before.
+- **The list** opens once, when that talk ends. After that it is the town page's card and line (*Before you ride on: 2 of 5 done*), and a card in the Journal. The letter is its first line. Nothing is locked; *Leave the guide* is on it.
+- **Ticks** come from the acts themselves (buy food, equip, hire, accept). A tick pays nothing.
+- **Show me** never does the step. *Wear* points at the cheapest better piece you can pay for with food and a week's wages kept back, or at one already in your pack. *Hire* says how many crowns are missing when the purse cannot keep a man a week. A step with no way to do it here says where instead.
+- **Better and worse:** armour in the market and in your pack says *Better than you wear: +1 armor*, *Worse* or *Same*. Weapons keep their own words, as their numbers trade against each other.
+- **The money:** five origins in six kingdoms can each buy three days' food, hire the cheapest man and still pay the first week.
+- **`scripts/first-hour.js`** now plays the road's cards, the letter and every *Show me*.
+- **For P17-10:** the board's first job is not chosen for you yet. In Stonebridge at 0 soldiers it can be a hunt at about 41%.
+- Tests: `tests/first-day.test.js`, `tests/browser/first-day.spec.js`.
+
 ---
 
 ### P17-10 · The first week: a job, a choice and the world (L) — Needs P17-08, P17-09, P17-12

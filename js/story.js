@@ -127,8 +127,8 @@
   const EVENTS = ['battle', 'enter', 'recruit', 'trade', 'contract', 'talk', 'parley', 'hire', 'stores', 'venture'];
   const GUIDE_LEVELS = ['full', 'story', 'off']; // P17-02: how much the guide says (the choice itself is P17-04)
   const LESSONS = ['move', 'attack', 'block', 'order', 'parry']; // js/tips.js STEPS; P17-08: and the parry
-  /** What the guide remembers as done: a fight's lessons, and the opening's own steps (P17-06). */
-  const lessons = () => [...LESSONS, ...Object.values(CL.content.table('quests') || {}).filter((q) => q.opening).flatMap((q) => q.stages.flatMap((st) => (st.steps || []).map((x) => x.id)))];
+  /** What the guide remembers as done: a fight's lessons, the opening's own steps (P17-06) and the first day's (P17-09, js/first-day.js). */
+  const lessons = () => [...LESSONS, ...(CL.firstDay?.IDS || []), ...Object.values(CL.content.table('quests') || {}).filter((q) => q.opening).flatMap((q) => q.stages.flatMap((st) => (st.steps || []).map((x) => x.id)))];
   const QUEST_STATUS = ['active', 'done', 'failed'];
   const MAX_FLAGS = 200;
   const MAX_NOTES = 20;
@@ -727,7 +727,7 @@
    */
   function opening(c = camp(), { plain = false, skip = false, guide: level = 'full' } = {}) {
     if (state(c).flags.ending) return;
-    if (GUIDE_LEVELS.includes(level)) guideState(c).level = level;
+    if (plain || GUIDE_LEVELS.includes(level)) guideState(c).level = plain ? 'off' : level; // P17-09: a bot has no guide
     // P10-05: your origin's start (`plain`, for bots and scripts: none).
     const o = plain ? null : CL.content.table('origins')?.[c.character?.origin];
     apply(o?.begin, c, { reason: 'origin' });
@@ -951,6 +951,7 @@
       apply(hit.do, c, { quest: id, reason: `quest ${id}` });
       fired++;
     }
+    CL.firstDay?.heard(c, name); // P17-09
     if (fired) CL.diag.log('info', 'Story event', { event: name, payload, fired });
     return fired;
   }
