@@ -43,6 +43,10 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-10 (build 9.21.0 or later) ·** Phone: a week with the guide on | Are the cards for wounds, wages and food short enough, and one at a time? |
 | **P17-10 (build 9.21.0 or later) ·** Journal, *What you could become* | Do you know what to do next to become a vassal? |
 | **P17-10 (build 9.21.0 or later) ·** Choose a road, then ride there | Is the mark easy to find? Does it feel like a choice, not an order? |
+| **P17-11 (build 9.22.0 or later) ·** Phone: a new game with *Skip the opening*, one evening | Does each hint come when you need it? Are there too many in the first ten minutes? |
+| **P17-11 (build 9.22.0 or later) ·** Phone: Settings, Guide and hints on Few, then Off | Is it as quiet as you expect? |
+| **P17-11 (build 9.22.0 or later) ·** Phone: Journal, *First steps*, then each *Show me* | Does it take you to the right place? |
+| **P17-11 (build 9.22.0 or later) ·** Phone: a large town, Practice, *Learn to fight, step by step* | Is it easy to find, and worth doing again? |
 | **P17-12 (build 9.18.0 or later) ·** On a phone: wait seven days with little food; tap a strong band on the map, then meet it | Do you see the warning before you press Wait? Do the words match how the fight feels? |
 | **P17-01 (build 9.17.2 or later) ·** The opening's people in a few kingdoms, on the green and in the talk | Do their faces fit their names, age and work? |
 | **FIX-WALK (build 9.17.1 or later) ·** On a phone, walk Vessara and Merrow by tapping people | You always arrive, and the way taken looks natural |

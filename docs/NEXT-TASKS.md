@@ -7447,7 +7447,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-08 | L | P17-02, P17-05, P17-06, P17-07 | ✅ 9.17.0 (the owner plays it before chapter 2) |
 | P17-09 | L | P17-06, P17-13 | ✅ 9.20.0 |
 | P17-10 | L | P17-08, P17-09, P17-12 | ✅ 9.21.0 |
-| P17-11 | S–M | P17-02, P17-10 | Ready |
+| P17-11 | S–M | P17-02, P17-10 | ✅ 9.22.0 |
 | P17-12 | M | none | ✅ 9.18.0 |
 | P17-13 | S–M | none | ✅ 9.19.0 |
 | P17-14 | S–M | none | After question 2 |
@@ -7509,7 +7509,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A first job that suits a small company, fight or Simulate explained once, one order from the overview, the first bill, a page of what you could become, and four roads to choose from. **Done:** 9.21.0; see the plan's P17-10.
 
 ### P17-11 · Hints after the guide (S–M)
-**Brief.** The 30 hint cards cut, shortened or folded into the guide; *First steps* can be read and repeated; hints set to All, Few or Off. **Done:** on its branch, version at merge; see the plan's P17-11.
+**Brief.** The 30 hint cards cut, shortened or folded into the guide; *First steps* can be read and repeated; hints set to All, Few or Off. **Done:** 9.22.0; see the plan's P17-11.
 
 ### P17-12 · Safe waiting, plain risks (M)
 **Brief.** Waiting warns and stops before food or wages run out; odds also said in five plain words. The quicker map on an empty road is not built (D-P17l). **Done:** 9.18.0; see the plan's P17-12.

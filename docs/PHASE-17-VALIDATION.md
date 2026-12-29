@@ -162,6 +162,13 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## P17-11 · Hints after the guide (9.22.0)
+
+- `npm test` in two halves: 1587 pass, 0 fail. Lint 0 errors (the 2 old warnings); types clean.
+- Browser, desktop and phone, 40 specs, all pass: hints, startup, guide-clear, opening, opening-play, drill, first-day, first-week, ways-in, village, training, text-size, controls, battle, world-map, adventures, companion-talk, assault, tourney, words, settlement, realm, extras, safe-waiting, dock, goal-view, gear, recruits, layout, portrait, prep, map-camera, packs, scout, lore, save-export, load-save, main-menu, look, company.
+- `node scripts/first-hour.js --fights 0 --realms valedorn --origins farmhand`, seed 1, desktop and phone: 2 of 2 finish the first day; longest card 25 words; one card at a time; none covers what it should not.
+- Not run here: the full browser suite (over 20 minutes; GitHub runs it at push).
+
 ## P17-10 · The first week (9.21.0)
 
 - The first job, six kingdoms, 40 seeds each, companies of 0 to 4 soldiers: every one is at 67% or better and within a day's ride, at the normal pay (`tests/first-week.test.js`).
@@ -318,7 +325,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-08 | 9.17.0 | `npm test`, lint, the whole browser suite in two parts, Phase 16 traces, first-hour script, 500 first fights | The weak hand wins 98 to 100 of 100 by origin; all four lessons 15 of 24 (3 before); big battles the same; below | Contact 29 s for the weak hand, 16 s for a good one (30 to 60 asked); the parry's gain against three huscarls; the owner has not played it; no real phone |
 | P17-09 | 9.20.0 | `npm test`, lint, 25 browser specs on both screens, `first-hour.js` | 12 of 12 starts finish the list; the first week payable for five origins in six kingdoms; below | No real phone; with larger text in Saltreach one road card lies over the goal until *Go on* |
 | P17-10 | 9.21.0 | `npm test`, lint, 25 browser specs on both screens, `contract-lab.js`, `campaign-bots`, `first-hour.js` | The first job is at 67% or better in six kingdoms, 40 seeds each; contract pay as before; below | No real phone; on a small phone with larger text *What you could become* scrolls |
-| P17-11 | | | | |
+| P17-11 | 9.22.0 | `npm test`, lint, 40 browser specs on both screens, `first-hour.js` | 30 hints cut to 25 and shortened, 8 added for who plays without the guide; longest card 25 words; below | No real phone; on a phone *First steps* scrolls |
 | P17-12 | 9.18.0 | `npm test`, lint, 18 browser specs on both screens | A seven-day wait with three days of food stops with a day left (0 before); below | The quicker road is not built (D-P17l); no real phone |
 | P17-13 | 9.19.0 | `npm test`, lint, 22 browser specs on both screens | Oswin is first at Eastwatch during his step; every troop has a role and a line; below | No real phone; the town page’s small scroll on a phone with larger text was mended in 9.19.1 |
 | P17-14 | | | | |

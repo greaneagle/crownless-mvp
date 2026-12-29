@@ -177,7 +177,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | ✅ 9.17.0 (the owner plays it before chapter 2) |
 | P17-09 The first day in town | L | P17-06, P17-13 | ✅ 9.20.0 |
 | P17-10 The first week | L | P17-08, P17-09, P17-12 | ✅ 9.21.0 |
-| P17-11 Hints after the guide | S–M | P17-02, P17-10 | Ready |
+| P17-11 Hints after the guide | S–M | P17-02, P17-10 | ✅ 9.22.0 |
 | P17-12 Safe waiting, plain risks | M | none | ✅ 9.18.0 |
 | P17-13 Recruits and quest people, easy to judge | S–M | none | ✅ 9.19.0 |
 | P17-14 Readable letters | S–M | none | After question 2 |
@@ -722,7 +722,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-11 · Hints after the guide (S–M) — Needs P17-02, P17-10
+### P17-11 · Hints after the guide (S–M) — ✅ Done in 9.22.0
 
 **Problem.** There are 30 hint cards of about 29 words each. Several now repeat the guide, and some arrive at a bad moment.
 
@@ -743,7 +743,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `data/help.js` `C.tips`, `js/tips.js`, Settings.
 
-**Done (version at merge).**
+**Done (9.22.0).**
 - **The 30 hints:** 5 retired, 25 kept and shortened. 8 short ones are new, only for who plays without the guide. Every one is 25 words at most, a battle's line 15.
 
 | Hint | What became of it |

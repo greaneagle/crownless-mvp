@@ -1,3 +1,17 @@
+## v9.22.0 — Hints after the guide (P17-11) · 2026-12-29
+
+### New
+- "First steps" in the Journal: nine things a captain should know, to read again at any time. Show me takes you there when it can be done from where you are.
+- Learn to fight again: the drill is in every town's practice yard, step by step, with a drillmaster.
+- If you play without the guide, a short hint comes the first time you need each thing it would have taught: how to strike and guard, orders, the parry, payday, hiring, enemies near you.
+
+### Changed
+- Fewer, shorter hints. What the guide has taught you is not said again, and no hint is about something you cannot do yet.
+- Settings, Guide and hints: All, Few (only money, food and danger) or Off. If you had turned hints off, they stay off.
+
+### Under the hood
+- `taught` and `few` on a tip (`data/help.js`); `CL.tips.amount`; `CL.drill.practise`; `CL.firstDay.basics`. `guideSteps`, `skipGuide` and `step` are gone.
+
 ## v9.21.0 — The first week (P17-10) · 2026-12-29
 
 ### New
