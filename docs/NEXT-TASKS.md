@@ -7503,7 +7503,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A harmless drill on the green (walk, strike, block, parry, order), each waiting for the player; then a first fight in a mill yard of its own, one robber and then two. The timed parry becomes the hero's skill move: its rule mended first, on by default, never needed to win (D-P17k). **Done:** 9.17.0; the owner plays it before chapter 2. See the plan's P17-08.
 
 ### P17-09 · The first day in town (L)
-**Brief.** The road and the first town: friend and foe on the map, the letter and why it matters, then food, gear, hiring and a job in any order, each with *Show me*. **Done:** not started.
+**Brief.** The road and the first town: friend and foe on the map, the letter and why it matters, then food, gear, hiring and a job in any order, each with *Show me*. **Done:** built on its branch (version at merge); see the plan's P17-09.
 
 ### P17-10 · The first week (L)
 **Brief.** A first job that suits a small company, fight or Simulate explained once, one order from the overview, the first bill, a page of what you could become, and four roads to choose from. **Done:** not started.
