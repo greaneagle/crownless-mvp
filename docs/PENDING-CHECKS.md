@@ -34,6 +34,10 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-08 (build 9.17.0 or later) ·** The six yards: start in each kingdom once, up to the first fight | Does each place look like its name? |
 | **P17-13 (build 9.19.0 or later) ·** On a phone: open a town's *Recruit soldiers*, tap *More* on one, hire someone | Can you tell who to hire? Is *Hire* seen without scrolling? |
 | **P17-13 (build 9.19.0 or later) ·** On a phone: finish the first letter, go to Eastwatch, then walk its streets | Is Oswin the first person you see, on the page and in the streets? |
+| **P17-09 (build 9.20.0 or later) ·** Phone: a new game with the guide, rescue the driver, ride to the town | Do the cards on the road help, or stop you too often? |
+| **P17-09 (build 9.20.0 or later) ·** Phone: give the letter | Can you say, in your own words, what the charter is and why two crowns want it? |
+| **P17-09 (build 9.20.0 or later) ·** Phone: do the list, once with *Show me* and once without | Is every button found? Is anything you wanted to do in the way? |
+| **P17-09 (build 9.20.0 or later) ·** Leave the town with the list unfinished | Does it feel allowed? Do you find the list again in the Journal? |
 | **P17-12 (build 9.18.0 or later) ·** On a phone: wait seven days with little food; tap a strong band on the map, then meet it | Do you see the warning before you press Wait? Do the words match how the fight feels? |
 | **P17-01 (build 9.17.2 or later) ·** The opening's people in a few kingdoms, on the green and in the talk | Do their faces fit their names, age and work? |
 | **FIX-WALK (build 9.17.1 or later) ·** On a phone, walk Vessara and Merrow by tapping people | You always arrive, and the way taken looks natural |

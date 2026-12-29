@@ -175,8 +175,8 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-06 The Missing Driver, told clearly | L | P17-02 to P17-05 | ✅ 9.15.0 |
 | P17-07 Small fights that last | M | P17-00 | ✅ 9.16.0 (the parry moved to P17-08) |
 | P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | ✅ 9.17.0 (the owner plays it before chapter 2) |
-| P17-09 The first day in town | L | P17-06, P17-13 | Specified |
-| P17-10 The first week | L | P17-08, P17-09, P17-12 | Specified |
+| P17-09 The first day in town | L | P17-06, P17-13 | ✅ 9.20.0 |
+| P17-10 The first week | L | P17-08, P17-09, P17-12 | Ready |
 | P17-11 Hints after the guide | S–M | P17-02, P17-10 | Specified |
 | P17-12 Safe waiting, plain risks | M | none | ✅ 9.18.0 |
 | P17-13 Recruits and quest people, easy to judge | S–M | none | ✅ 9.19.0 |
@@ -633,7 +633,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-09 · The first day in town (L) — Needs P17-06, P17-13
+### P17-09 · The first day in town (L) — ✅ Done in 9.20.0
 
 **Problem.** After the rescue the guide stops. The first town is a page of services with no sign of which matter today.
 
@@ -666,7 +666,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `q1` in `data/quests.js`, `story_elder` `q1_deliver` in `data/dialogue.js`, the town page in `js/ui.js` around 3840–3900, `js/journal.js`.
 
-**Done (version at merge).**
+**Done (9.20.0).**
 - **`js/first-day.js`** holds the rules: when the list is on, the five steps, what *Show me* opens and points at, and the road's cards. It is for *Guide and story* only, from the rescue until all four are done or a week after the letter.
 - **The road.** The first party that lets you pass and the first enemy in sight get one card each: who, about how many, stronger or weaker, and that you may ride around. The ride waits and goes on. The speed button has its own short card on the first ride, whoever is about; the older 41-word hint stands back for it. The speed itself is never changed (D-P17l).
 - **The letter** is three short speeches (25 words at most each): the seal; the charter, with a small drawn map of the two crowns' lands, both towns and the fort; and the caravan master's name and town as the goodbye. The wage is as before.

@@ -1,3 +1,17 @@
+## v9.20.0 — The first day in town (P17-09) · 2026-12-29
+
+### New
+- On your first ride after the rescue, the first friends and the first enemies in sight are pointed out: who they are, whether they are stronger, and that you may ride around them. The button for the map's speed is shown once too.
+- When you hand over the letter, a small map shows the two crowns' lands and the fort they both want.
+- "Before you ride on": food, something better to wear, a soldier and a job, in any order. Show me opens the right page and points at the button. You may leave whenever you like; the Journal keeps the list.
+- Armour in the market and in your pack says if it is better or worse than what you wear.
+
+### Changed
+- The talk about the letter is shorter, and ends with the name of the next person in the story.
+
+### Under the hood
+- `js/first-day.js` (`CL.firstDay`), `CL.tips.point` and `told`, `CL.gear.verdict`, `CL.parties.measure`; the `lands` moment in `js/art/moment.js`; `scripts/first-hour.js` plays the first day.
+
 ## v9.19.2 — The recruit page in any lettering (FIX-RECRUIT-PAGE) · 2026-12-29
 
 ### Changed

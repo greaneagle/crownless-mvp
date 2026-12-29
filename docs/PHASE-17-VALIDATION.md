@@ -162,6 +162,16 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## P17-09 · The first day in town (9.20.0)
+
+- `node scripts/first-hour.js --fights 0 --origins farmhand`, seed 1, before the speeches were shortened: 12 of 12 starts (six kingdoms, desktop and phone) finish the whole list. No card covers what it should not. 37 to 45 taps from the menu; 92 to 95 crowns left; the first week payable in all 12.
+- The same on a phone with `--text larger`, on the final words: 6 of 6 finish the list; longest speech and longest card 23 words; one card lies over the goal (above).
+- `npm test` in two halves: 1572 pass, 0 fail. After the last edits: the four files that read them, 50 pass.
+- Lint 0 errors (the 2 old warnings); types clean.
+- Browser, desktop and phone, 25 specs: first-day, opening, drill, guide-clear, goal-view, ways-in, opening-play, village, settlement, text-size, dock, recruits, packs, portrait, layout, words, map-camera, safe-waiting, gear, startup, look, rights, world-map, portraits, hero-portrait. All pass. `opening.spec.js:262` failed first, as its ride did not answer the road's cards; it now presses *Go on*, and passes.
+- At the merge the town page was measured at 812 and 667 wide, in three text sizes, in this computer's lettering and in GitHub's wider one. The new line ran it 70 pixels over with larger text, so with larger text a phone leaves the line out (the town's card and the Journal have the list). A test in `first-day.spec.js` measures it.
+- Not run here: the full browser suite (over 20 minutes; GitHub runs it at push).
+
 ## FIX-RECRUIT-PAGE · The recruit page in any lettering (9.19.2)
 
 - GitHub's run of 9.19.1 failed in one test only: `dock` on the phone, at the recruit page.
@@ -294,7 +304,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-06 | 9.15.0 | `npm test`, lint, the browser suite in two halves (cut at 20 minutes, the rest by file), slow origins, map trace, first-hour script at two text sizes | No line over 25 words; every start reaches the letter's town; no card covers what it should not; more taps than before; below | The owner has not read or played it; `gate-d-campaigns` not run; the whole suite did not run again after the last change; `gear.spec.js:106` known |
 | P17-07 | 9.16.0 | `npm test`, lint, the battle specs, slow origins and campaign bots, part of battle-parity, Phase 16 traces | 5v5: 31 s of contact (10 before), a 3.5 s walk; big battles the same frame for frame; below | The parry (question 4); the owner has not played it; 5v5 only just at 30 s; the full browser suite not run; two slow balance tests fail as on 9.15.0 |
 | P17-08 | 9.17.0 | `npm test`, lint, the whole browser suite in two parts, Phase 16 traces, first-hour script, 500 first fights | The weak hand wins 98 to 100 of 100 by origin; all four lessons 15 of 24 (3 before); big battles the same; below | Contact 29 s for the weak hand, 16 s for a good one (30 to 60 asked); the parry's gain against three huscarls; the owner has not played it; no real phone |
-| P17-09 | | | | |
+| P17-09 | 9.20.0 | `npm test`, lint, 25 browser specs on both screens, `first-hour.js` | 12 of 12 starts finish the list; the first week payable for five origins in six kingdoms; below | No real phone; with larger text in Saltreach one road card lies over the goal until *Go on* |
 | P17-10 | | | | |
 | P17-11 | | | | |
 | P17-12 | 9.18.0 | `npm test`, lint, 18 browser specs on both screens | A seven-day wait with three days of food stops with a day left (0 before); below | The quicker road is not built (D-P17l); no real phone |
