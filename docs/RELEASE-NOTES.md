@@ -1,3 +1,11 @@
+## v9.19.2 — The recruit page in any lettering (FIX-RECRUIT-PAGE) · 2026-12-29
+
+### Changed
+- The recruit page fits a small phone with larger text, whatever lettering the phone uses. Its words are shorter.
+
+### Under the hood
+- `recruits.spec.js` measures the page in wide lettering, as GitHub's machines have.
+
 ## v9.19.1 — The town page on a small phone (FIX-P17-13) · 2026-12-29
 
 ### Changed

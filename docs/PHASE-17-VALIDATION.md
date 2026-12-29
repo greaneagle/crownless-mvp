@@ -162,6 +162,15 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## FIX-RECRUIT-PAGE · The recruit page in any lettering (9.19.2)
+
+- GitHub's run of 9.19.1 failed in one test only: `dock` on the phone, at the recruit page.
+- The cause: GitHub's letters are wider than Windows'. With DejaVu Sans the page was 397 high in 290 here too, the same number as GitHub's.
+- After: it fits at 667 × 375 with larger text in all four kingdoms' first towns, and no button is cut off. `recruits.spec.js` now checks this in wide lettering.
+- `npm test` in two halves: 1564 pass; lint 0 errors; types clean.
+- Browser, with `--ui-reading` set to DejaVu Sans for the run: dock, recruits, rights, layout, text-size, settlement: 90 pass.
+- Browser, as shipped: those and packs, portrait, village, look, words, startup: 148 pass.
+
 ## FIX-P17-13 · The town page on a small phone (9.19.1)
 
 - GitHub's run of 9.19.0 failed in `dock` (the page 5 pixels too tall on a phone with larger text), `packs` and `portrait` (tests that read the old page).
