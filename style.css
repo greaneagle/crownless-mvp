@@ -278,12 +278,12 @@
 #hud #hudSteps .openingLine{min-height:0;min-width:0}
 #stage[data-mode="settlement"] #hudSteps{visibility:hidden} /* behind the menu; its size still counts for the map (P17-03) */
 #hudSteps .openingLine::after{content:'';position:absolute;inset:0 0 -28px} /* a finger's height, without taking the room */
-:is(#openingDialog,#firstDayDialog){width:min(92%,calc(460px * var(--ui-scale)));max-height:94%;overflow:auto;background:#132333;color:inherit;border:2px solid var(--gold);border-radius:6px;padding:calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));font-size:calc(14px * var(--ui-scale));touch-action:pan-y}
-:is(#openingDialog,#firstDayDialog)::backdrop{background:#0009}
-:is(#openingDialog,#firstDayDialog) h2{margin:0 0 4px;font-size:calc(18px * var(--ui-scale));color:var(--gold-hi)}
-:is(#openingDialog,#firstDayDialog) p{margin:calc(8px * var(--ui-scale)) 0}
-:is(#openingDialog,#firstDayDialog) button{min-height:calc(48px * var(--ui-grow))}
-:is(#openingDialog,#firstDayDialog) .row{display:flex;flex-wrap:wrap;gap:8px}
+:is(#openingDialog,.guideDialog){width:min(92%,calc(460px * var(--ui-scale)));max-height:94%;overflow:auto;background:#132333;color:inherit;border:2px solid var(--gold);border-radius:6px;padding:calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));font-size:calc(14px * var(--ui-scale));touch-action:pan-y}
+:is(#openingDialog,.guideDialog)::backdrop{background:#0009}
+:is(#openingDialog,.guideDialog) h2{margin:0 0 4px;font-size:calc(18px * var(--ui-scale));color:var(--gold-hi)}
+:is(#openingDialog,.guideDialog) p{margin:calc(8px * var(--ui-scale)) 0}
+:is(#openingDialog,.guideDialog) button{min-height:calc(48px * var(--ui-grow))}
+:is(#openingDialog,.guideDialog) .row{display:flex;flex-wrap:wrap;gap:8px}
 /* P17-04: the creator's steps: the captain beside each */
 #create{display:flex;gap:14px;align-items:flex-start}
 #create.hidden{display:none}
@@ -1207,3 +1207,18 @@ button,
 @media(max-height:430px){#firstDayDialog{width:min(94%,calc(620px * var(--ui-scale)))}#firstDayDialog .dayList{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#firstDayDialog p{margin:2px 0}#firstDayDialog{padding-block:6px;font-size:calc(13px * var(--ui-scale))}#firstDayDialog .dayList li{padding:2px 0;line-height:1.25}#firstDayDialog .row{margin-top:4px}}
 /* P17-09: a phone's town page has no room for this line with larger text; the town's card and the Journal have the list. */
 @media(max-height:430px){#stage[data-text-size="larger"] #townSteps,#stage[data-text-size="large"] #townSteps{display:none}}
+/* P17-10: what you could become, and your road. */
+.rungs,.rungs ul{list-style:none;margin:0;padding:0}
+.rungs>li{padding:4px 0 4px 10px;border-left:3px solid #ffffff24;margin-bottom:4px}
+.rungs>li.now{border-color:var(--gold)}
+.rungs>li.now>b{color:var(--gold-hi)}
+.rungs>li.later{opacity:.75}
+.rungs>li>span{display:block}
+.rungs ul{margin:3px 0;padding-left:8px}
+.roadList li{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;padding:4px 0;border-top:1px solid #ffffff1c}
+.roadList li>span{grid-column:1}
+.roadList li>button{grid-column:2;grid-row:1/3}
+.roadList li.now{color:inherit}
+.contractCard.suits{border-color:var(--gold)}
+.contractCard.suits h3+p{color:var(--gold-hi)}
+@media(max-height:430px){.weekPage{width:min(96%,calc(700px * var(--ui-scale)))!important;padding-block:6px!important;font-size:calc(13px * var(--ui-scale))!important}.weekPage .rungs{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:0 14px}.weekPage p{margin:2px 0!important}.weekPage li{line-height:1.25}.weekPage .row{margin-top:4px}.weekPage .roadList li{padding:1px 0}}

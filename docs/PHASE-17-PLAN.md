@@ -708,6 +708,18 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/contracts.js` `offersAt`, `makeOffer`; `js/ui.js` encounter (about 1490) and prepare screens; `js/journal.js`; `js/tips.js`. The economy may not move outside the noise of `scripts/economy-report.js`.
 
+**Done (version at merge).**
+- **`js/first-week.js`** holds the rules: the first job, the cards, the ranks, the four roads and the list. It is for *Guide and story* only, from the rescue until a road is chosen, or a week after the letter (two once a job is paid). *What you could become* and *Your road* stay in the Journal for everyone.
+- **The first job.** Until one job is paid, each board's hunt is made to suit: within a day's ride and at 67% or better by the game's own odds. It is only made nearer or smaller, with its normal pay worked out again, and draws nothing from the dice. Its card says *This one suits a company of your size*. A job that runs out, or whose band someone else beats, leaves the first job still to come.
+- **The cards**, each once, 25 words at most: the board, the choice before the first fight, the first wound, wages and low food, and the messenger. The messenger only repeats a real line of the news: land that changed hands near you in the last three days.
+- **The choice** names the button as it is on the screen: *Auto-resolve: your captain-at-arms does*.
+- **Command.** Once the lines have met: open the overview, give one order, go back. *Not now* passes all of it. It waits for a fight you lead with soldiers.
+- **What you could become** reads the oath's, the grant's and the founding's own rules. *Show on the map* turns the view to the court.
+- **Your road.** Four places. The story's mark goes on with the story; the others stay where they were put, and go when you arrive. The first choice after a paid job ends the guide and says so.
+- **Save:** the steps in `c.story.guide.done`; the road in `c.story.guide.road` and its place in `guide.at`.
+- **For P17-11:** the older hints on contracts, wounds and low food are marked seen when the week's card has said the same.
+- Tests: `tests/first-week.test.js`, `tests/browser/first-week.spec.js`.
+
 ---
 
 ### P17-11 · Hints after the guide (S–M) — Needs P17-02, P17-10

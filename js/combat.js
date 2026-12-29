@@ -263,7 +263,7 @@
     g.helpKills = 0; // enemies cut down by parties that rode in to help (V2-09): theirs, not yours
     delete g.prepPlan; // set again by the preparation screen's plan, if any (V2-07)
     // P13-03: the opening's first fight teaches its steps one by one (js/tips.js steps).
-    g.fightSteps = enc.tutorial && CL.story.guideLevel() === 'full' ? { steps: (enc.tutorial.steps || []).filter((k) => !CL.story.state(CL.campaign).guide.done.includes(k)), wait: Boolean(enc.tutorial.wait), shown: {}, done: {}, passed: {}, given: {}, title: CL.story.format('{Cast:witness}') } : null;
+    g.fightSteps = enc.tutorial && CL.story.guideLevel() === 'full' ? { steps: (enc.tutorial.steps || []).filter((k) => !CL.story.state(CL.campaign).guide.done.includes(k)), wait: Boolean(enc.tutorial.wait), shown: {}, done: {}, passed: {}, given: {}, title: CL.story.format('{Cast:witness}') } : CL.firstWeek?.lesson(enc) ?? null; // P17-10: later, one order from the overview
     CL.report?.begin(g); // P11-15: the battle report's tally (it only counts)
     Object.assign(g, { routed: 0, allyRouted: 0, morale: {}, moraleState: {}, moraleIn: 0, routEvents: [], rallyReadyAt: 0, concededNote: false });
     g.allies = [];

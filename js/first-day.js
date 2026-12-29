@@ -9,7 +9,7 @@
  *              something better to wear, a soldier, a job. Each can be shown (`ask`), never done for you,
  *              and is ticked by the thing itself wherever it is done.
  * Nothing is locked and nothing is paid (D-P17g). The list ends when all is done, when the guide is left,
- * or a week after the letter is delivered; P17-10 takes it on into the first week.
+ * or a week after the letter is delivered; js/first-week.js takes it on (P17-10).
  * What is done is kept with the guide's other steps, in `c.story.guide.done`. */
 (function (root) {
   'use strict';
@@ -134,6 +134,8 @@
       return { page: 'provisions', control: few ? '#buyFoodA' : '#buyFoodB', text: `You have food for ${d.toFixed(1)} days. This makes it ${(d + (few ? 3 : 7)).toFixed(1)}. A company that runs out loses heart.` };
     }
     if (id === 'hire') return { page: 'recruit', control: '#prep .hireCard:not(.hidden) button[data-troop]:not(:disabled)', text: 'Each card says what he is good at, his price now and his wage every week.' };
+    const suits = id === 'job' && CL.firstWeek.boardText(c); // P17-10: the one that suits you
+    if (suits) return { screen: 'contracts', control: '#contractsScreen .contractCard.suits button:not(:disabled)', text: suits };
     if (id === 'job') return { screen: 'contracts', control: '#contractsScreen .contractCard .row button:not(:disabled)', text: 'Each job says how far, how long, what it pays and your chances. You can hold one at a time.' };
     const b = id === 'wear' ? better(c) : null;
     if (!b) return null;

@@ -272,7 +272,12 @@
     block: { textKeys: 'He winds up a blow: hold Shift or the right mouse button to block.', textTouch: 'He winds up a blow: hold BLOCK to raise your guard.', help2: 'Raise it before the blow lands.', control: '#blockBtn' },
     hold: { textKeys: 'Hold them together: press H.', textTouch: 'Hold them together: ORDERS, then Hold.', help2: 'Your men stand where they are.', control: '#ordersBtn' },
     charge: { textKeys: 'Now send them in: press C.', textTouch: 'Now send them in: ORDERS, then Charge.', help2: 'Your men go for the nearest foe.', control: '#ordersBtn' },
+    // P17-10: later, one order from the overview (js/first-week.js lesson).
+    overview: { textKeys: 'Look at the whole field: press M. The fight stops while you look.', textTouch: 'Look at the whole field: tap MAP. The fight stops while you look.', help2: 'You can give orders from there.', control: '#mapBtn' },
+    send: { textKeys: 'Click where your men should go. The buttons choose which men.', textTouch: 'Tap where your men should go. The buttons choose which men.', help2: 'They go there and hold.', control: null },
+    back: { textKeys: 'Order given. Press M to go back to the fight.', textTouch: 'Order given. Tap MAP to go back to the fight.', help2: 'They set off as you do.', control: '#mapBtn' },
   };
+  const COMMAND = ['overview', 'send', 'back'];
   // P17-08: the drill's tasks (js/drill.js), in the witness's words. An order is two of them.
   const DRILL_TEXT = {
     walk: { textKeys: 'Walk to the post: W A S D or the arrow keys.', textTouch: 'Walk to the post with the stick on the left.', help2: 'It stands in the middle of the green.', control: '#joystick' },
@@ -293,6 +298,8 @@
   /** Has the player done it? */
   function stepDone(g, s, k) {
     const mine = g.report?.hero || {};
+    if (k === 'back') return Boolean(s.given.map) && !g.overview;
+    if (COMMAND.includes(k)) return Boolean(s.given.map);
     if (k === 'move') return Math.hypot(g.hero.x - s.from.x, g.hero.y - s.from.y) >= STEP_WALKED;
     if (k === 'attack') return mine.landed > 0;
     if (k === 'block') return mine.blocks > 0;
@@ -305,6 +312,11 @@
     const h = g.hero;
     const foes = g.enemies.filter((e) => e.alive);
     const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    if (k === 'overview') { // once the lines have met, where there is an overview and someone to send
+      s.met ||= CL.tactics.active(g) && foes.some((e) => [h, ...g.allies].some((a) => a.alive && d(a, e) < 60));
+      return s.met && !g.overview && foes.length > 0 && g.allies.some((a) => a.alive && !a.companion && !a.outside);
+    }
+    if (COMMAND.includes(k)) return Boolean(g.overview);
     if (k === 'move') return true;
     if (k === 'block') return foes.some((e) => e.target === h && CL.units.swingPhase(e) === 'windup' && d(e, h) < (e.reach || 40) + 30);
     if (k === 'attack') return foes.some((e) => d(e, h) <= (h.reach || 40) + 10);
@@ -313,12 +325,17 @@
     return Boolean(s.given.hold) && g.allies.some((a) => a.alive);
   }
 
+  /** Is this one of the fight's lessons? */
+  const taught = (s, k) => s.steps.includes(COMMAND.includes(k) ? 'command' : k === 'hold' || k === 'charge' ? 'order' : k);
+  /** P17-10: is the lesson in command on, its own words on the screen? */
+  const commanding = (g) => Boolean(g.fightSteps && taught(g.fightSteps, 'send') && !g.fightSteps.passed.send && !CL.story.state(CL.campaign).guide.done.includes('command'));
+
   /** The step to ask for now: the first of these still to do whose moment it is. */
   function stepDue(g, s) {
     if (!g.hero?.alive) return null;
-    const want = (k) => s.steps.includes(k === 'hold' || k === 'charge' ? 'order' : k) && !s.done[k] && !s.passed[k];
-    const able = (k) => !touchy() || !CL.ui.onScreen || CL.ui.onScreen(STEP_TEXT[k].control);
-    return ['move', 'block', 'attack', 'hold', 'charge'].find((k) => want(k) && stepHolds(g, s, k) && able(k)) || null;
+    const want = (k) => taught(s, k) && !s.done[k] && !s.passed[k];
+    const able = (k) => !touchy() || !CL.ui.onScreen || !STEP_TEXT[k].control || CL.ui.onScreen(STEP_TEXT[k].control);
+    return ['move', 'block', 'attack', 'hold', 'charge', ...COMMAND].find((k) => want(k) && stepHolds(g, s, k) && able(k)) || null;
   }
 
   /** The card or prompt goes, its step or stage not passed. */
@@ -343,15 +360,15 @@
     if (!s || g.mode !== 'battle') return null;
     s.from ||= { x: g.hero.x, y: g.hero.y };
     for (const k of Object.keys(STEP_TEXT)) {
-      if (s.done[k] || !stepDone(g, s, k)) continue;
+      if (s.done[k] || !taught(s, k) || !stepDone(g, s, k)) continue;
       s.done[k] = true;
-      CL.story.lessonDone?.(CL.campaign, k === 'hold' || k === 'charge' ? 'order' : k);
+      CL.story.lessonDone?.(CL.campaign, k === 'hold' || k === 'charge' ? 'order' : COMMAND.includes(k) ? 'command' : k);
     }
     const cur = showing?.step ? showing.key : null;
     if (showing && !cur) return null; // another card
     const k = stepDue(g, s);
     if (k && k === cur) return null;
-    if (cur && !s.done[cur] && k !== 'block' && g.t - s.at < STEP_STAY) return null; // long enough to read
+    if (cur && !s.done[cur] && k !== 'block' && !COMMAND.includes(cur) && g.t - s.at < STEP_STAY) return null; // long enough to read
     if (cur) clear();
     if (!k) return null;
     const first = !s.shown[k];
@@ -359,7 +376,7 @@
     s.at = g.t;
     s.slow = first ? { key: k, left: SLOW_FOR, swings: g.report?.hero.swings || 0, orders: Object.keys(s.given).length, x: g.hero.x, y: g.hero.y } : null;
     const t = STEP_TEXT[k];
-    showing = { id: `step:${k}`, step: true, key: k, title: s.title, tip: t, text: textFor(t), help2: t.help2, control: t.control };
+    showing = { id: `step:${k}`, step: true, key: k, title: s.title, tip: t, text: textFor(t), help2: t.help2, control: t.control, ...(k === 'back' ? { ok: 'Got it' } : {}) };
     CL.ui.showTip?.(showing);
     if (first) CL.diag.log('info', 'Fight step shown', { step: k });
     return k;
@@ -370,6 +387,7 @@
     if (k === 'move') return Math.hypot(g.hero.x - s.x, g.hero.y - s.y) > 1;
     if (k === 'attack') return (g.report?.hero.swings || 0) > s.swings;
     if (k === 'block') return Boolean(g.hero.guard);
+    if (COMMAND.includes(k)) return Boolean(g.overview);
     return Object.keys(g.fightSteps.given).length > s.orders;
   }
 
@@ -411,16 +429,35 @@
   const ROAD_EVERY = 250; // ms between looks for the first party to point out
   let roadAt = 0;
   /** P17-09: the first friend and the first foe in sight after the rescue, and the speed button, each once: the ride waits. */
-  function onTheRoad(g, now) {
+  function onTheRoad(g, now, list = null) {
     if (now != null && now - roadAt < ROAD_EVERY) return false;
     roadAt = now ?? roadAt;
-    const list = CL.firstDay.sighting(CL.campaign);
-    if (!list) return false;
+    list ||= CL.firstDay.sighting(CL.campaign) || CL.firstWeek.cards(CL.campaign, 'map');
+    if (!list.length) return false;
     if (showing) CL.ui.hideTip?.();
     looking = { i: -1, list, travel: g.travel, road: true };
     g.travel = null;
     lookOn();
     return true;
+  }
+
+  /** P17-10: a place asked about (*Show on the map*): the view turns to it, ringed, with its words, until Go on. */
+  const showPlace = (title, text, spot) => onTheRoad(CL.game, null, [{ id: 'place', title, text, spot }]);
+
+  /** P17-10: a card of the first week, here and now: { id, title, text, control?, hints? }. On the map they are told as the road's are. */
+  function weekCard(mode) {
+    if (mode === 'map') return onTheRoad(CL.game, null, CL.firstWeek.cards(CL.campaign, 'map')) ? showing : null;
+    const w = CL.firstWeek.cards(CL.campaign, mode)[0];
+    if (!w) return null;
+    showing = { id: `week:${w.id}`, week: w.id, title: w.title, text: say(w.text), control: w.control || null, hints: w.hints, ok: 'Got it' };
+    CL.ui.showTip?.(showing);
+    CL.diag.log('info', 'First week', { card: w.id });
+    return showing;
+  }
+  /** A card of the road or the week was read: never again, and the older hints that say the same rest too. */
+  function read(x) {
+    CL.story.lessonDone(CL.campaign, x.week || x.id);
+    for (const h of [...(x.hints || []), ...(x.id === 'pace' ? ['speed'] : [])]) markSeen(h);
   }
 
   /** The next place, or on with the ride. */
@@ -440,9 +477,8 @@
       if (CL.game.mode === 'map' && !CL.game.travel) CL.game.travel = l.travel;
       return;
     }
-    if (l.road) CL.story.lessonDone(CL.campaign, at.id); // told: never again
-    if (at.id === 'pace') markSeen('speed'); // the hint that says the same
-    showing = { id: 'look', look: true, title: l.road ? 'On the road' : CL.story.format('{cast:witness.short}', CL.campaign), text: say(at.text), spot: at.spot || null, control: at.control || null, ok: l.list.length > 1 ? `Go on (${l.i + 1} of ${l.list.length})` : 'Go on' };
+    if (l.road) read(at); // told: never again
+    showing = { id: 'look', look: true, title: l.road ? at.title || 'On the road' : CL.story.format('{cast:witness.short}', CL.campaign), text: say(at.text), spot: at.spot || null, control: at.control || null, ok: l.list.length > 1 ? `Go on (${l.i + 1} of ${l.list.length})` : 'Go on' };
     CL.ui.showTip?.(showing);
     CL.mapView.show(at.spot || null); // after the card: the zoom buttons have stepped aside for it
     CL.diag.log('info', 'Pointed out', { place: at.spot?.id || at.id });
@@ -453,6 +489,7 @@
   /** The card beside the control a step is done with, on the page just opened. It stays until it is done or put away. */
   function point({ id, title, text, control }) {
     if (showing) CL.ui.hideTip?.();
+    if (id === 'job') CL.story.lessonDone(CL.campaign, 'board'); // P17-10: it reads the board
     showing = { id: `day:${id}`, day: id, title, text: say(text), control, ok: 'Got it' };
     CL.ui.showTip?.(showing);
     CL.diag.log('info', 'Shown how', { step: id });
@@ -469,6 +506,8 @@
     if (showing || CL.game.practice) return null;
     const card = guideCard(mode);
     if (card) return card;
+    const week = weekCard(mode); // P17-10
+    if (week) return week;
     const t = due(mode);
     if (!t) return null;
     showing = t;
@@ -501,7 +540,12 @@
       return t;
     }
     if (showing?.story) CL.story.cueShown(CL.campaign);
-    if (showing?.step && CL.game.fightSteps) CL.game.fightSteps.passed[showing.key] = true;
+    if (showing?.step && CL.game.fightSteps) {
+      const all = COMMAND.includes(showing.key); // P17-10: passed as one
+      for (const k of all ? COMMAND : [showing.key]) CL.game.fightSteps.passed[k] = true;
+      if (all) CL.story.lessonDone(CL.campaign, 'command');
+    }
+    if (showing?.week) read(showing);
     const t = putAway();
     if (t?.id.startsWith('drill:')) CL.drill.pass(); // P17-08
     return t;
@@ -510,6 +554,7 @@
   /** P17-02: a card that waits: gone when its thing is done or gone, in the words of what is in hand, with help after a while. */
   function tend(now) {
     const t = showing;
+    if (t?.week && CL.ui.tipSeen?.()) read(t); // P17-10: it has been on the screen
     if (!t || !(t.story || t.step)) return;
     if (t.story) {
       const g = guideHere(CL.game.mode);
@@ -541,6 +586,8 @@
       if (showing) CL.ui.hideTip?.();
       return CL.ui.talkTo?.(lesson);
     }
+    // P17-10: the first job is paid: the week's list opens by itself, once.
+    if (!showing && !CL.game.travel && ['map', 'town', 'settlement'].includes(CL.game.mode) && CL.firstWeek.opens() && CL.ui.openWeek?.()) return;
     tend(now);
     queue(CL.game.mode, now);
     if (['map', 'town', 'settlement', 'battle'].includes(CL.game.mode)) check();
@@ -581,5 +628,5 @@
     }
   }
 
-  CL.tips = { point, told, lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
+  CL.tips = { commanding, showPlace, point, told, lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

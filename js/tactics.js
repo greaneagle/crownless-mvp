@@ -119,7 +119,8 @@
     g.overview = Boolean(on);
     if (g.overview) CL.input?.releaseHeld?.(); // P11-09: the battle is held, and so is nothing else
     CL.ui?.showOverview?.(g.overview);
-    if (g.overview) CL.ui?.message?.('Tactical overview, battle held: pick a group in Orders, then tap where it should go. MAP, Tab or M closes it.');
+    CL.tips?.steps(g); // P17-10: the lesson goes on while the battle is held
+    if (g.overview && !CL.tips?.commanding(g)) CL.ui?.message?.('Tactical overview, battle held: pick a group in Orders, then tap where it should go. MAP, Tab or M closes it.');
     CL.diag.log('info', g.overview ? 'Tactical overview opened' : 'Tactical overview closed');
     return g.overview;
   }
@@ -215,6 +216,7 @@
    * off together. @param {any} g
    */
   function command(g, wx, wy) {
+    if (g.fightSteps) g.fightSteps.given.map = true; // P17-10
     const o = { div: g.group, kind: ACTIONS.includes(g.mapAction) ? g.mapAction : 'move', x: wx, y: wy };
     const when = TIMINGS.includes(g.mapTiming) ? g.mapTiming : 'now';
     if (when === 'now') return carry(g, o);
@@ -260,6 +262,7 @@
       if (inside(r, sx, sy)) {
         const p = toWorld(r, sx, sy);
         command(g, p.x, p.y);
+        CL.tips?.steps(g);
       }
       return true; // every tap belongs to the overview while it is open
     }
