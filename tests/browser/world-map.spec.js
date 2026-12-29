@@ -1,7 +1,7 @@
 // Flows 4 and 6: the strategic map with mouse clicks (desktop) and touch taps (phone): a tap on a
 // settlement travels there and arrives, a tap on a party opens the encounter, Wait passes time (W-00);
 // P10-01: the speed button and the Wait screen.
-const { test, expect, open, waitMode, game, press, pressAt, mapToPage, settlementOnPage, newGame, toMap, debug } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, mapToPage, settlementOnPage, newGame, toMap, debug, dock, openSheet, closeSheet } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
   await open(page);
@@ -60,7 +60,7 @@ test('the speed button cycles the map through Relaxed, Normal and Fast, in words
   expect(await game(page, (CL) => [CL.settings.get('mapSpeed'), CL.world.rate()])).toEqual(['relaxed', 0.25]);
   await expect(btn).toHaveText('▶');
   await expect(btn).toHaveAttribute('aria-label', 'Map speed: Relaxed');
-  await expect(btn).toHaveAttribute('title', 'Map speed: Relaxed, an hour in four seconds (tap for Normal)');
+  await expect(btn).toHaveAttribute('title', `Map speed: Relaxed, an hour in four seconds (${page.crownlessTouch ? 'tap' : 'click'} for Normal)`);
   await expect(page.locator('#message')).toHaveText('Map speed: Relaxed, an hour in four seconds.');
   await press(page, '#speedBtn');
   expect(await game(page, (CL) => [CL.settings.get('mapSpeed'), CL.world.rate()])).toEqual(['normal', 1]);
@@ -86,7 +86,7 @@ test('P12-06: the HUD shows the time of day; a tap on the panel gives the exact 
   const exact = await game(page, (CL) => CL.world.clockLabel(CL.campaign.day, { exact: true }));
   expect(exact).toMatch(/^Day \d+, 13:00$/);
   await expect(clock).toHaveAttribute('aria-label', `Time: ${exact}`);
-  await expect(clock).toHaveAttribute('title', `${exact} (tap for the exact time)`);
+  await expect(clock).toHaveAttribute('title', `${exact} (${page.crownlessTouch ? 'tap' : 'click'} for the exact time)`);
   await expect(page.locator('#summary')).toContainText(' · ');
   // A real tap (or click) on the panel: the exact time on the message line, and no journey begins.
   await press(page, '#topLeft');
@@ -140,12 +140,12 @@ test('a band that reaches you cuts the wait short and opens the encounter', asyn
   await expect(page.locator('#fade')).toBeHidden();
 });
 
-test('Party and Journal open from the map and come back', async ({ page }) => {
-  await press(page, '#partyBtn');
+test('Character & gear and the Journal open from the map and come back', async ({ page }) => {
+  await openSheet(page);
   await waitMode(page, 'character');
-  await press(page, '#primaryBtn'); // Back
+  await closeSheet(page);
   await waitMode(page, 'map');
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await expect(page.locator('#journalScreen')).toBeVisible();
   await press(page, '#primaryBtn');

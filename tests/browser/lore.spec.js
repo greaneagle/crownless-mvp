@@ -1,13 +1,13 @@
 // P13-11: the Journal's Lore page by real input at desktop and phone size, and a town's regional greeting.
 // (The entries, what opens them, the news and the checks are in tests/lore.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, dock } = require('./helpers');
 
 test('Lore: the Journal’s page shows the lands you have been to, names the rest, and Back returns to the Journal', async ({ page }) => {
   await open(page);
   await newGame(page);
   await toMap(page);
   await game(page, (CL) => CL.story.emit('enter', { settlement: 'hrothgard' })); // test setup: you have been north
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await expect(page.locator('#journalLoreBtn')).toHaveText('Lore: the lands you have seen (2 of 8)');
   await press(page, '#journalLoreBtn');

@@ -1,5 +1,5 @@
 // P10-08: the UI toward the references, and the fog of sight on the map.
-const { test, expect, open, waitMode, game, press, newGame, toMap, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, openSheet } = require('./helpers');
 
 /** The brightness of the map at a point `dx` circle-radii east of the company, with the fog on or off. */
 async function brightness(page, dx, { fog }) {
@@ -74,9 +74,9 @@ test('the reworked screens: the dialogue box names the speaker and what they are
   await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
   await waitMode(page, 'settlement');
   await expect(page.locator('#rosterSummary .ico')).toHaveCount(5);
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
-  await expect(page.locator('#overlayTitle')).toHaveText('PARTY');
+  await expect(page.locator('#overlayTitle')).toHaveText('CHARACTER & GEAR');
   await expect(page.locator('.heroCard .who b')).toHaveText('Tester');
   await expect(page.locator('.statGrid > div')).toHaveCount(8); // P11-06: the Load line joined them
   await expect(page.locator('.statGrid .ico')).toHaveCount(8);
@@ -92,7 +92,7 @@ test('P12-07: the sheet changes your look at once, free; the map, a town and a b
   await open(page);
   await newGame(page);
   const gold = await game(page, (CL) => CL.campaign.gold);
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   const portrait = page.locator('#sheetStats .heroPortrait');
   const before = await portrait.getAttribute('data-look');
@@ -129,7 +129,7 @@ test('P12-08: the sheet: a level’s points and the creation points kept, spent 
   await open(page);
   await newGame(page); // the five creation points kept (none placed)
   await game(page, (CL) => CL.character.gainXp(100)); // level 2: a skill point and an attribute point
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   const stats = page.locator('#sheetStats');
   await expect(stats).toContainText('Level 2');
@@ -194,7 +194,7 @@ test('P14-08: the creator and Appearance offer every part of the look, painted s
   expect(look.now).toMatchObject(want);
   expect(look.saved).toMatchObject(want);
   // Appearance on the sheet: the same controls; a change is kept and the portrait follows.
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   await page.locator('#sheetLook > summary').click();
   const sheet = page.locator('#sheetLookEditor');

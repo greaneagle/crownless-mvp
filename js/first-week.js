@@ -100,7 +100,7 @@
     if (e.owed) wages = { c, owed: e.owed, paid: e.paid };
   });
 
-  const PARTY = '#partyBtn';
+  const COMPANY = '#campaignDock [data-dock="company"]';
   const JOURNAL = '#campaignDock [data-dock="journal"]';
 
   /** What there is to say on this screen now, each once: [{ id, title, text, control?, spot?, hints? }]. `hints`: the older hints it stands for. @param {Campaign} c @param {string} mode */
@@ -115,7 +115,7 @@
     }
     if (mode !== 'map') return out;
     const hurt = c.roster.filter((s) => s.woundedUntil !== null).length;
-    if (hurt) add('wound', 'Wounded', `${hurt === 1 ? 'One of your soldiers is hurt' : `${hurt} of your soldiers are hurt`}. They miss fights for about two days. A town is the safest place to heal. Party shows them.`, { control: PARTY, hints: ['wounded'] });
+    if (hurt) add('wound', 'Wounded', `${hurt === 1 ? 'One of your soldiers is hurt' : `${hurt} of your soldiers are hurt`}. They miss fights for about two days. A town is the safest place to heal. Company shows them.`, { control: COMPANY, hints: ['wounded'] });
     if (wages?.c === c) {
       const next = CL.party.dayNumber(c.nextWagesDay);
       add('wages', 'The first wages', wages.paid < wages.owed

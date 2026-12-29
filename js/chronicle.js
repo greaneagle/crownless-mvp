@@ -328,7 +328,7 @@
       if (!b.captain && CL.soldiers.captaincy(s).can) out.push(`${s.name} can now captain a patrol.`);
     }
     if (out.length <= MILESTONES_MAX) return out;
-    return [...out.slice(0, MILESTONES_MAX - 1), `And ${out.length - MILESTONES_MAX + 1} more: see the Party screen.`];
+    return [...out.slice(0, MILESTONES_MAX - 1), `And ${out.length - MILESTONES_MAX + 1} more: see Company.`];
   }
 
   // ---- Saves ----

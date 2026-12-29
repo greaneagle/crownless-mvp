@@ -3,10 +3,10 @@
 // viewport, clear of each other, at least 44×44 CSS px on touch, and with no label spilling out of
 // its button; the battle controls stay clear of the Orders panel; canvas text uses the scaled font.
 // Also: a size change applies at once and persists, and mid-battle it disturbs nothing.
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, toMap, debug, expectLayoutSound, isTouch, holdMessage, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, toMap, debug, expectLayoutSound, isTouch, holdMessage, pressTown, dock, openSheet, closeSheet } = require('./helpers');
 
 const SIZES = { small: 0.9, normal: 1, large: 1.15, larger: 1.3 };
-const TOP_RIGHT_MAP = ['#waitBtn', '#partyBtn', '#journalBtn', '#settingsBtn'];
+const TOP_RIGHT_MAP = ['#waitBtn', '#settingsBtn', '#campaignDock [data-dock="hero"]', '#campaignDock [data-dock="journal"]'];
 const MAP_VIEW = ['#speedBtn', '#zoomOutBtn', '#zoomInBtn', '#centreBtn']; // W-02; P10-01 the speed button
 const BATTLE_CONTROLS = ['#joystick', '#mapBtn', '#ordersBtn', '#blockBtn', '#attackBtn', '#pauseBtn', '#settingsBtn'];
 // Realistic landscape phones besides 812×375 (W-01 layout rules), checked at the largest size.
@@ -49,7 +49,7 @@ async function controlsSound(page, root, label) {
 /** No part of the Orders panel lies over the joystick, Block or Attack. */
 async function ordersClearOfControls(page) {
   const panel = await page.locator('#ordersPanel').boundingBox();
-  for (const sel of ['#joystick', '#blockBtn', '#attackBtn']) {
+  for (const sel of [...(page.crownlessTouch ? ['#joystick'] : []), '#blockBtn', '#attackBtn']) {
     const b = await page.locator(sel).boundingBox();
     const w = Math.min(panel.x + panel.width, b.x + b.width) - Math.max(panel.x, b.x);
     const h = Math.min(panel.y + panel.height, b.y + b.height) - Math.max(panel.y, b.y);
@@ -92,19 +92,19 @@ async function walkScreens(page, size) {
   await controlsSound(page, '#overlay', at('accounts'));
   await press(page, '#primaryBtn');
   await waitMode(page, 'settlement');
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await controlsSound(page, '#overlay', at('journal'));
   await press(page, '#primaryBtn');
   await waitMode(page, 'settlement');
-  // Party: the soldier list, then a soldier's card.
-  await pressTown(page, '#gearBtn');
+  // Character & gear: the soldier list, then a soldier's card.
+  await openSheet(page);
   await waitMode(page, 'character');
   await controlsSound(page, '#overlay', at('party'));
   await press(page, page.locator('.soldierRow').first());
   await expect(page.locator('.soldierCard')).toBeVisible();
   await controlsSound(page, '#overlay', at('soldier card'));
-  await press(page, '#primaryBtn');
+  await closeSheet(page);
   await waitMode(page, 'settlement');
   // The map: HUD buttons clear of the top-left panel and the message line; labels in the scaled font.
   await debug(page, '[data-cheat="clearParties"]');

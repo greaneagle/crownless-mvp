@@ -150,7 +150,6 @@
 
 /* 0.16.0 — walkable town */
 #stage[data-mode="town"] #blockBtn,#stage[data-mode="town"] #ordersBtn{display:none}
-#stage:not([data-mode="town"]) #townMenuBtn{display:none}
 #stage[data-mode="town"] #partyBtn{display:inline-block}
 #stage[data-mode="town"] #game{cursor:pointer}
 #talkOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px}
@@ -1224,3 +1223,55 @@ button,
 @media(max-height:430px){.weekPage{width:min(96%,calc(700px * var(--ui-scale)))!important;padding-block:6px!important;font-size:calc(13px * var(--ui-scale))!important}.weekPage .rungs{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:0 14px}.weekPage p{margin:2px 0!important}.weekPage li{line-height:1.25}.weekPage .row{margin-top:4px}.weekPage .roadList li{padding:1px 0}}
 /* P17-11: First steps, to read again. */
 #basicsDialog .roadList li>small{grid-column:1;opacity:.8}
+
+/* P17-15: one bar, and the controls of what you play with. #stage data-input: 'touch' or 'keys' (js/input.js). */
+#stage:not([data-mode="town"]) #townMenuBtn { display: none; }
+#stage[data-input="keys"] #joystick { display: none; }
+#stage[data-input="keys"] #campaignDock button[data-key]::after,
+#stage[data-input="keys"] #townMenuBtn::after,
+#stage[data-input="keys"] #rightControls button[data-key]::after {
+  content: attr(data-key);
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: 600 calc(11px * var(--ui-scale)) / 1.35 var(--ui-reading);
+  opacity: .75;
+}
+#stage[data-input="keys"][data-mode="battle"] #campaignDock button::after { display: none; } /* there 1 to 5 pick a division */
+#stage[data-input="keys"] #rightControls,
+#stage[data-input="keys"][data-art="storybook"][data-mode="town"] #rightControls {
+  right: auto;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: .9;
+}
+#stage[data-input="keys"][data-art="storybook"][data-mode="town"] #rightControls { right: 2%; left: auto; transform: none; } /* gates open at the middle */
+#stage[data-input="keys"] #rightControls #attackWrap { display: contents; }
+#stage[data-input="keys"] #rightControls button,
+#stage[data-input="keys"] #rightControls :is(#attackBtn, #mapBtn, #zoomBtn, #switchBtn),
+#stage[data-input="keys"][data-art="storybook"][data-mode="town"] #rightControls #attackBtn {
+  position: static;
+  transform: none;
+  flex-direction: row;
+  align-self: center;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: calc(28px * var(--ui-scale));
+  padding: 2px calc(8px * var(--ui-scale));
+  border-radius: 3px;
+  font-size: calc(12px * var(--ui-scale));
+  white-space: nowrap;
+}
+#stage[data-input="keys"] #rightControls .btnIco { display: none; }
+#stage[data-input="keys"] #rightControls #switchBtn::before { content: 'SWITCH'; }
+#stage[data-input="keys"] #attackBtn { order: -3; }
+#stage[data-input="keys"] #blockBtn { order: -2; }
+#stage[data-input="keys"] #switchBtn { order: -1; }
+#stage[data-input="keys"][data-strip="off"] #rightControls button:not(#leavePracticeBtn) { display: none; }
+#stage[data-input="keys"] #ordersPanel:not(.onMap) { bottom: calc(28px * var(--ui-scale) + 18px); }

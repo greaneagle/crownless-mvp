@@ -1,5 +1,5 @@
 // P11-17: find the master through a real gear finding, fail and retry, then land the blow in the yard.
-const { test, expect, open, waitMode, game, press, newGame, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown, dock } = require('./helpers');
 
 test('armoury lead, one paid lesson, a failed practice bout and a successful retry', async ({ page }) => {
   await open(page);
@@ -53,7 +53,7 @@ test('armoury lead, one paid lesson, a failed practice bout and a successful ret
     paid: CL.campaign.ledger.filter((e) => e.why === 'training: The longaxe').length
   }))).toEqual({ unlocked: true, meets: true, paid: 1 });
   await press(page, '#primaryBtn');
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await expect(page.locator('#journalScreen')).toContainText('The longaxe · Master Hrolf at Hrothgard · Complete');
 });
 

@@ -1,7 +1,7 @@
 // P13-01: the guidance a story stage gives (docs/PHASE-13-PLAN.md): the guide's card and its pulse on
 // what to tap, a refused Leave, volunteers, and a place marked on the map, at desktop and phone size.
 // The quest is a test fixture in Valedorn's opening (Oakford, the old mill); P13-04 writes the real one.
-const { test, expect, open, waitMode, game, press, pressAt, mapToPage, touch, newGame, fightByHand, knowDrill, takeTask, villageMenu, lookAround, hearDriver } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, mapToPage, touch, newGame, fightByHand, knowDrill, takeTask, villageMenu, lookAround, hearDriver, dock } = require('./helpers');
 
 /** Add the fixture quest and stand the company in Oakford's menu, the quest begun. */
 async function guided(page) {
@@ -105,7 +105,7 @@ test('a marked place: the gold ring on the map, and the same words in the Journa
   });
   expect(gold.inView).toBe(true);
   expect(gold.n).toBeGreaterThan(20);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await expect(page.locator('#journalScreen .questMark')).toHaveText('Marked on the map: The old mill.');
   await expect(page.locator('#journalScreen .glanceCard')).toContainText('Guided: Ride to the old mill. Marked on the map: The old mill.');

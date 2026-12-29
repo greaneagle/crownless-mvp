@@ -1,6 +1,6 @@
 // Flows 5 and 6: the settlement menu's buttons, and walking Stonebridge's streets to talk to someone by
 // tapping them, by mouse on desktop and by touch on the phone (W-00).
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, pressTown, dock } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
   await open(page);
@@ -50,7 +50,7 @@ test('P12-19: the board says what is posted; each offer shows the ride, the odds
   await expect(delivery).not.toContainText('Your odds');
   await press(page, '#primaryBtn'); // Back
   await waitMode(page, 'settlement');
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await expect(page.locator('#journalScreen .contractsJournal')).toContainText(/Stonebridge: bandit hunt, \d+ crowns/);
 });
@@ -59,8 +59,6 @@ for (const [button, mode, panel] of [
   ['#contractsBtn', 'contracts', '#contractsScreen'],
   ['#accountsBtn', 'accounts', '#accountsScreen'],
   ['#tradeBtn', 'trade', '#tradeScreen'],
-  ['#gearBtn', 'character', '#sheet'],
-  ['#placeJournalBtn', 'journal', '#journalScreen'],
   ['#savesBtn', 'saves', '#savesScreen'],
 ]) {
   test(`${button} opens its screen and Back returns to the menu`, async ({ page }) => {
@@ -100,7 +98,7 @@ test('Walk the streets, tap the elder to walk over and talk, then go back to the
 test('Town menu returns from the streets to the settlement menu', async ({ page }) => {
   await press(page, page.locator('#secondaryBtn', { hasText: 'Walk the streets' }));
   await waitMode(page, 'town');
-  await press(page, '#townMenuBtn');
+  await dock(page, 'town');
   await waitMode(page, 'settlement');
 });
 
@@ -197,12 +195,12 @@ test('town overview reaches the live streets, local contacts and the active prio
   await expect(page.locator('#campaignDock')).toBeHidden();
   await game(page, (CL) => { CL.game.town.hero.x += 32; });
   const position = await game(page, (CL) => CL.game.town.hero.x);
-  await press(page, '#townMenuBtn');
+  await dock(page, 'town');
   await waitMode(page, 'settlement');
   await press(page, walk);
   await waitMode(page, 'town');
   expect(await game(page, (CL) => CL.game.town.hero.x)).toBe(position);
-  await press(page, '#townMenuBtn');
+  await dock(page, 'town');
   await waitMode(page, 'settlement');
 
   await game(page, (CL) => {

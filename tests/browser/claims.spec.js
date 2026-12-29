@@ -2,10 +2,10 @@
 // then the fort lost: the Realm screen's tab becomes Claims (no chores), each claim with what could
 // press it; buying it back at peace; handing a fief back from the Fief tab. (The loss paths, the
 // retaking and the saves are in tests/claims.test.js; the whole story in tests/slow/prototype-d.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap, debug } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, debug, dock } = require('./helpers');
 
 async function realmTab(page, tab) {
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');

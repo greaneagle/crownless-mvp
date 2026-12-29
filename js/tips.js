@@ -166,8 +166,9 @@
     }
   }
 
-  /** Written for a finger ("tap it"): a mouse clicks. */
-  const say = (text) => (touchy() ? text : text.replace(/\btap\b/g, 'click').replace(/\bTap\b/g, 'Click'));
+  const CLICK = { '': '', s: 's', ping: 'ing', ped: 'ed' };
+  /** Written for a finger ("tap it"): a mouse clicks. P17-15: the one helper for hints, help, titles and buttons. */
+  const say = (text) => (touchy() ? text : text.replace(/\b([Tt])ap(s|ping|ped|)\b/g, (_, t, end) => (t === 'T' ? 'Click' : 'click') + CLICK[end]));
 
   /** The text for this device: touch phones get the touch wording, keyboards the key wording. */
   function textFor(t) {
@@ -223,7 +224,7 @@
 
   // The screens where a guide's point can be tapped: a map place on the map, a person or a menu button in
   // the place, a HUD button on any of the three.
-  const HUD_BUTTONS = ['#journalBtn', '#partyBtn', '#waitBtn'];
+  const HUD_BUTTONS = ['#waitBtn'];
   function guideScreens(point) {
     if (!point || HUD_BUTTONS.includes(point)) return GUIDE_MODES;
     if (point[0] === '#') return CL.town.pointAt(point) ? ['settlement', 'town'] : ['settlement'];

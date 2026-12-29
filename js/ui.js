@@ -26,7 +26,7 @@
         title: g.result.win ? 'VICTORY' : 'CAPTURED',
         text: g.result.win
           ? 'The enemy has been routed. Your surviving soldiers gather the spoils.'
-          : 'Your party was broken. You were held for half a day, then released without some of your crowns and gear.',
+          : 'Your company was broken. You were held for half a day, then released without some of your crowns and gear.',
         button: 'Continue',
       };
     }
@@ -73,7 +73,7 @@
       if (createStep === 'quick') return { title: 'A NEW GAME', text: '', button: 'Start with a recommended captain', secondary: 'Make my own' };
       return {
         title: `${g.newGame ? STEP_TITLES[createStep] : 'WHO ARE YOU?'} · ${n + (g.newGame ? 0 : 1)} of ${steps.length - (g.newGame ? 1 : 0)}`,
-        text: g.newGame ? '' : 'Your party remembers your deeds, but not your name. Tell them who leads them.',
+        text: g.newGame ? '' : 'Your company remembers your deeds, but not your name. Tell them who leads them.',
         button: n === steps.length - 1 ? 'Begin' : 'Next',
         secondary: n || g.newGame ? 'Back' : null,
       };
@@ -149,7 +149,7 @@
     }
     if (mode === 'character') {
       // P10-08: the name and level are on the hero's card below.
-      return { title: 'PARTY', text: `${CL.world.clockLabel()}.`, button: 'Back' };
+      return { title: 'CHARACTER & GEAR', text: `${CL.world.clockLabel()}.`, button: 'Back' };
     }
     const existed = CL.save.existed;
     return {
@@ -254,6 +254,12 @@
     placeTip(); // P17-02: the card has grown or shrunk
   }
 
+  /** P17-15: the keys along the bottom of a fight, shown or not (Settings). */
+  const keyStrip = (on) => {
+    const stage = $('#stage');
+    if (stage) stage.dataset.strip = on ? 'on' : 'off';
+  };
+
   /** P16-08: the screens before a game: the main menu, and the creator and Load game opened from it. */
   const front = (g = CL.game) => ['title', 'create'].includes(g.mode) || (g.mode === 'saves' && g.savesReturn === 'title');
 
@@ -309,9 +315,9 @@
     setTimeout(() => CL.tips?.check(), 400);
     if (mode === 'result' && (g.result?.win || !g.result?.training)) CL.audio?.play(g.result?.win ? 'win' : 'capture');
     $('#attackBtn .btnLabel').textContent = mode === 'town' ? 'TALK' : 'ATTACK';
+    $('#attackBtn').dataset.key = mode === 'town' ? 'E' : 'Space'; // P17-15
     if (mode === 'town') {
       $('#attackBtn').setAttribute('aria-label', 'Talk');
-      $('#townMenuBtn').textContent = g.town?.hub.village ? 'Village menu' : 'Town menu'; // P17-05
     }
     CL.input?.releaseHeld?.(); // P11-09: nothing stays held across a change of screen (a battle's end among them)
     $('#ordersPanel').classList.add('hidden');
@@ -580,7 +586,7 @@
     b.dataset.speed = speed;
     b.classList.toggle('fast', speed === 'fast');
     b.setAttribute('aria-label', `Map speed: ${w.name}`);
-    b.title = `Map speed: ${w.name}, ${speedPace(speed)} (tap for ${SPEED_WORDS[nextSpeed(speed)].name})`;
+    b.title = CL.tips.say(`Map speed: ${w.name}, ${speedPace(speed)} (tap for ${SPEED_WORDS[nextSpeed(speed)].name})`);
     if ($('#setMapSpeed')) $('#setMapSpeed').value = speed;
   }
 
@@ -2407,7 +2413,7 @@
           if (stop && !b.dataset.confirm) {
             b.dataset.confirm = '1';
             b.textContent = `Buy anyway · ${price}`;
-            message(`${stop.text} Tap again to buy it.`);
+            message(CL.tips.say(`${stop.text} Tap again to buy it.`));
             return;
           }
           tradeAction(() => T.buyGear(c, sid, id));
@@ -2640,7 +2646,7 @@
     });
     const suggested = C.suggestedStrengths(o.id);
     return el('div', { className: 'strengths' },
-      el('p', { id: 'strengthsLeft', className: 'strLeft', textContent: left ? `${left} point${left === 1 ? '' : 's'} to place. Keep any you like: spend them later on your sheet (Party).` : 'All five points placed.' }),
+      el('p', { id: 'strengthsLeft', className: 'strLeft', textContent: left ? `${left} point${left === 1 ? '' : 's'} to place. Keep any you like: spend them later, under Hero.` : 'All five points placed.' }),
       ...rows,
       el('div', { className: 'row' },
         btn('Suggested', `Suggested for the ${o.name}`, !Object.keys(suggested).length, () => {
@@ -3252,7 +3258,7 @@
       line(unlockWords(c) ? [unlockWords(c)] : []),
       statHelp(),
       line([
-        `Party size ${CL.party.headcount(c)}/${cap} (${limitWords(c)})`,
+        `Company size ${CL.party.headcount(c)}/${cap} (${limitWords(c)})`,
       ]),
       line(
         CL.realm.kingdoms().map((f) => {
@@ -3775,7 +3781,7 @@
     b.onclick = () => {
       if (!b.dataset.confirm) {
         b.dataset.confirm = '1';
-        b.textContent = `Retire ${s.name}? They leave the company for good. Tap again`;
+        b.textContent = CL.tips.say(`Retire ${s.name}? They leave the company for good. Tap again`);
         return;
       }
       if (CL.party.retireSoldier(CL.campaign, s.id)) {
@@ -3983,12 +3989,10 @@
           openTownPage('provisions', 'home');
         }));
       }
-      row.append(action('View hero', () => CL.menuNav.go('hero')));
       $('#companyScreen').replaceChildren(card, stats, row);
     } else {
       const gear = CL.gear.describe(c, c.equipment, CL.gear.bestLoadout(c));
       if (!CL.game.menuBattle) row.append(action('Character & gear', () => openSheet()));
-      row.append(action('View company', () => CL.menuNav.go('company')));
       $('#heroScreen').replaceChildren(card, el('p', { textContent: gear }), row);
     }
   }
@@ -4506,7 +4510,7 @@
     button(`Sell · ${CL.count(sale, 'crown')}`, 'millSell', (btn) => {
       if (!btn.dataset.confirm) {
         btn.dataset.confirm = '1';
-        btn.textContent = `Sell for ${sale} and its ${CL.count(money, 'crown')}? It can't be undone. Tap again`;
+        btn.textContent = CL.tips.say(`Sell for ${sale} and its ${CL.count(money, 'crown')}? It can't be undone. Tap again`);
         return false;
       }
       const r = B.sell(c);
@@ -5351,6 +5355,7 @@
     $('#setSwitch').value = s.switchControl;
     $('#setAimTouch').checked = s.aimTouch;
     $('#setTips').value = s.tips;
+    $('#setKeyStrip').checked = s.keyStrip; // P17-15
     $('#setMapSpeed').value = s.mapSpeed;
     $('#packResult').textContent = '';
     $('#mainMenuRow').classList.toggle('hidden', !canLeave()); // P16-08
@@ -5394,6 +5399,15 @@
       const on = $('#setFullscreen').checked;
       CL.settings.set('fullscreen', on);
       CL.fullscreen.setWanted(on);
+    };
+    // P17-15: the Logs and Debug buttons are on the top bar only with ?dev; players find them here.
+    $('#reportLogsBtn').onclick = () => {
+      closeSettings();
+      if (!isDebugOpen()) toggleDebug();
+    };
+    $('#reportDebugBtn').onclick = () => {
+      closeSettings();
+      $('#cheatBtn').click();
     };
     $('#settingsBtn').onclick = openSettings;
     $('#titleSettingsBtn').onclick = openSettings;
@@ -6072,8 +6086,8 @@
         shown = st;
         const d = el('details', 'helpTopic');
         d.open = h.id === first;
-        d.append(el('summary', '', h.title), ...h.body.map((p) => el('p', '', p)));
-        for (const s of h.sections || []) d.append(el('h4', 'helpSection', s.title), ...s.body.map((p) => el('p', '', p))); // P11-09: a topic by stage
+        d.append(el('summary', '', h.title), ...h.body.map((p) => el('p', '', CL.tips.say(p))));
+        for (const s of h.sections || []) d.append(el('h4', 'helpSection', s.title), ...s.body.map((p) => el('p', '', CL.tips.say(p)))); // P11-09: a topic by stage
         if (h.controls?.length) {
           const table = el('table', 'helpKeys');
           const head = el('tr');
@@ -6122,6 +6136,7 @@
     };
     $('#closeHelp').onclick = closeHelp;
     $('#doneHelp').onclick = closeHelp;
+    $('#setKeyStrip').onchange = () => CL.settings.set('keyStrip', $('#setKeyStrip').checked);
     $('#setTips').onchange = () => {
       CL.settings.set('tips', $('#setTips').value);
       if (CL.settings.get('tips') === 'off' && CL.tips.showing()) hideTip(); // P17-11
@@ -6229,5 +6244,6 @@
     renderDebug,
     isDebugOpen,
     toggleDebug,
+    keyStrip,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

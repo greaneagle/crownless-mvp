@@ -11,11 +11,11 @@
     const g = CL.game;
     const dock = $('#campaignDock');
     const onBattle = g.mode === 'battle' && g.paused;
-    const idle = g.mode === 'map' && !g.travel && !g.waiting && !g.waitPlan;
+    const outside = g.mode === 'map'; // P17-15: the only way to each screen, so also as you ride or wait. In the streets it would cover gates and people: Town leads to it (js/input.js), and its keys work
     const canNavigate = dockScreens.has(g.mode)
       && (g.mode !== 'talk' || (CL.campaign?.world?.location && (!g.talk?.conv || g.talk.conv.services)))
       && (g.mode !== 'saves' || g.savesReturn !== 'title');
-    const visible = Boolean(CL.campaign?.character && (onBattle || idle || canNavigate));
+    const visible = Boolean(CL.campaign?.character && (onBattle || outside || canNavigate));
     if (dock.classList.contains('hidden') === visible) dock.classList.toggle('hidden', !visible);
     if (!visible) return;
 
@@ -83,9 +83,21 @@
   function bind() {
     $('#campaignDock').addEventListener('click', (event) => {
       const button = event.target.closest('button[data-dock]');
-      if (button) go(button.dataset.dock);
+      if (!button) return;
+      if (event.detail) button.blur(); // pressed by hand: Space and Enter are the game's again
+      go(button.dataset.dock);
     });
   }
 
-  CL.menuNav = { bind, update, go, back };
+  /** P17-15: the bar by its keys, 1 to 5 (in a fight they pick a division). Returns whether one was there to press. */
+  function key(code) {
+    const streets = CL.game.mode === 'town';
+    if (CL.game.mode === 'battle' || (!streets && $('#campaignDock').classList.contains('hidden'))) return false;
+    if (document.querySelector('dialog[open], #settingsPanel:not(.hidden), #helpPanel:not(.hidden)')) return false;
+    const button = $(`#campaignDock button[data-key="${code.slice(5)}"]${streets ? '' : ':not(.hidden):not(:disabled)'}`);
+    if (button) go(button.dataset.dock);
+    return Boolean(button);
+  }
+
+  CL.menuNav = { bind, update, go, key, back };
 })(typeof window !== 'undefined' ? window : globalThis);

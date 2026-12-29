@@ -1,7 +1,7 @@
 // P7-08: a world event in a settlement, by real input at desktop and phone size: its card says what is
 // going on and what happens if no one helps; taking part resolves it, and the Journal's chronicle tells
 // it. (The rules, cooldowns and a 90-day bot run are in tests/happenings.test.js and tests/slow.)
-const { test, expect, open, waitMode, game, press, newGame, pressTown, openTownPanel } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, openTownPanel, dock } = require('./helpers');
 
 test('World events: refugees at Oakford; feed them from the town screen, and it is in the chronicle', async ({ page }) => {
   await open(page);
@@ -27,7 +27,7 @@ test('World events: refugees at Oakford; feed them from the town screen, and it 
   await expect(page.locator('#message')).toContainText('You share out 15 rations.');
   await expect(page.locator('#happeningsHere .happening')).toHaveCount(0);
   expect(await game(page, (CL) => ({ food: CL.campaign.food, result: CL.campaign.happenings.past.at(-1).result }))).toEqual({ food: 25, result: 'fed' });
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await expect(page.locator('.chronicleCard')).toContainText('Fed the refugees at Oakford.');
 });

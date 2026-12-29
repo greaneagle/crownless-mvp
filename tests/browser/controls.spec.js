@@ -279,7 +279,7 @@ for (const size of ['small', 'normal', 'large', 'larger']) {
     await toBattle(page, { textSize: size });
     await expectLayoutSound(page, ['#joystick', '#mapBtn', '#ordersBtn', '#blockBtn', '#switchBtn', '#pauseBtn', '#settingsBtn']);
     const s = await page.locator('#switchBtn').boundingBox();
-    expect(s.width).toBeGreaterThanOrEqual(44);
+    if (isTouch(page)) expect(s.width).toBeGreaterThanOrEqual(44); // P17-15: a PC has it in the thin key strip
     // The badge sits on ATTACK's upper edge, and a tap on it switches (never strikes).
     if (isTouch(page)) await press(page, '#switchBtn');
     else await page.locator('#switchBtn').click();
@@ -319,7 +319,7 @@ test('a hint in battle never covers the joystick, ATTACK or the switch badge, at
         CL.ui.showTip({ ...t, text: CL.tips.shortFor(t) });
       }, id);
       const card = await page.locator('#tipCard').boundingBox();
-      for (const sel of ['#joystick', '#attackBtn', '#switchBtn']) {
+      for (const sel of [...(isTouch(page) ? ['#joystick'] : []), '#attackBtn', '#switchBtn']) {
         const b = await page.locator(sel).boundingBox();
         const clear = card.x + card.width <= b.x || b.x + b.width <= card.x || card.y + card.height <= b.y || b.y + b.height <= card.y;
         expect(clear, `${size}: the ${id} hint clear of ${sel}`).toBe(true);

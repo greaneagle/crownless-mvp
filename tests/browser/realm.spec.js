@@ -1,13 +1,13 @@
 // P8-02: the Realm screen (Holdings and Lords, read-only) from the Journal on the map and in a settlement, and a
 // settlement's holder on a map tap and on its screen, by real input at desktop and phone size (a touch
 // tap on the phone). (The model, transfer, saves and the 2.23 fixtures are in tests/holdings.test.js.)
-const { test, expect, open, waitMode, game, press, pressTown, newGame, toMap, settlementOnPage, pressAt, expectLayoutSound } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, settlementOnPage, pressAt, expectLayoutSound, dock } = require('./helpers');
 
 test('Realm: Holdings and Lords tabs from the map’s Journal, every realm, and back', async ({ page }) => {
   await open(page);
   await newGame(page);
   await toMap(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -45,7 +45,7 @@ test('Realm: a change of hands shows; a settlement tells its holder on a tap and
   await newGame(page);
   // Test setup: Aurelia takes Westholt (a fort of the wider world, not the story's).
   await game(page, (CL) => CL.realm.setOwner(CL.campaign, 'westholt_castle', 'aurelian', 'test'));
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -67,7 +67,7 @@ test('P9-01: each realm’s card shows its treasury and trend, its laws and its 
   await open(page);
   await newGame(page);
   await toMap(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -90,7 +90,7 @@ test('P9-02: the Diplomacy tab shows each pair of realms, their treaties with en
     CL.diplomacy.addTrust(c, 'aurelian', 'vessaro', -15);
   });
   await toMap(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -116,7 +116,7 @@ test('P9-03: the Your realm tab: declare a realm from a fort you hold, then set 
     for (let i = 0; i < 40; i++) CL.save.addSoldier(c, 'levy');
   });
   await toMap(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -149,7 +149,7 @@ test('P9-T: the Your realm tab: offer a treaty to a realm, answered at once by i
     CL.diplomacy.addTrust(c, 'aurelian', id, 40);
   });
   await toMap(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -171,7 +171,7 @@ test('P12-21: the Allegiance tab lists the paths to influence, with where you st
   await open(page);
   await newGame(page);
   await toMap(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');

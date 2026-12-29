@@ -149,7 +149,7 @@
     }
     if (starvedDays > 0) {
       changeMorale(c, -MORALE.starvingPerDay * starvedDays);
-      if (!c.starving) CL.ui.message('Your party has run out of food! Morale is falling.');
+      if (!c.starving) CL.ui.message('Your company has run out of food! Morale is falling.');
       c.starving = true;
     } else {
       c.starving = false;

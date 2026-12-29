@@ -188,7 +188,5 @@ test('P13-05: a new game opens on the rescue’s card, not the old guide steps; 
   await press(page, '#tipOk');
   // No guide step anywhere the rescue teaches; on the map only the hint for the five creation points, kept.
   const due = (page) => game(page, (CL) => ['settlement', 'town', 'map', 'encounter', 'battle'].map((m) => CL.tips.due(m)?.id || null));
-  expect(await due(page)).toEqual([null, null, null, null, null]); // P17-02: its Party button is not on this screen
-  await game(page, (CL) => (CL.ui.onScreen = () => true)); // Test setup: as if each screen's buttons were there
   expect(await due(page)).toEqual([null, null, 'points', null, null]);
 });

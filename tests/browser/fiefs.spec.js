@@ -1,7 +1,7 @@
 // P8-05: a grant of land and your fief, by real input at desktop and phone size: the grant message with
 // Accept and Decline interrupts the map; the Realm screen's Fief tab shows the holding and changes a
 // policy in place; the conqueror's choice offers its four answers. (The rules are in tests/fiefs.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, dock } = require('./helpers');
 
 async function onScreen(page, sel) {
   const l = page.locator(sel);
@@ -35,7 +35,7 @@ test('Fiefs: a grant of Fernley comes as a message; Accept makes it yours, and t
   await expect(page.locator('#message')).toHaveText(/^You are granted Fernley\.( .+: “.+”)?$/); // P13-10: a lord passed over may have a word
   expect(await game(page, (CL) => CL.realm.holderOf('fernley', CL.campaign))).toBe('player');
   // The Fief tab: Journal → The Realms → Fief.
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');

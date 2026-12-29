@@ -210,7 +210,7 @@ test('P12-20: many milestones are capped, the rest counted; veterans are marked 
   battle(CL, c, {});
   const lines = CL.chronicle.milestones(c, before, [], names);
   assert.equal(lines.length, CL.chronicle.MILESTONES_MAX);
-  assert.match(lines.at(-1), /^And 12 more: see the Party screen\.$/);
+  assert.match(lines.at(-1), /^And 12 more: see Company\.$/);
   // Standouts: a veteran before the battle is marked.
   CL.combat.startBattle({ id: 't', name: 't', map: 'grass_field', waves: [{ looter: 2 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 } });
   const g = CL.game;

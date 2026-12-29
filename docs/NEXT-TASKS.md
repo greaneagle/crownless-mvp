@@ -7521,7 +7521,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Three samples of lettering, the owner picks, then one title face and one reading face everywhere. **Done:** not started.
 
 ### P17-15 · One bar, and the right controls (M)
-**Brief.** One bar with one name for each screen; touch controls only after a touch; *click* or *tap* by the input used. **Done:** not started.
+**Brief.** One bar with one name for each screen; touch controls only after a touch; *click* or *tap* by the input used. **Done:** on its branch, version at merge; see the plan's P17-15.
 
 ### P17-16 · First-hour acceptance (M)
 **Brief.** The measurements again, the owner's play on PC and phone, and five watched newcomers. Owner gate M11. **Done:** not started.

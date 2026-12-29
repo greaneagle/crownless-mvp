@@ -665,7 +665,7 @@
     const exact = CL.world.clockLabel(c.day, { exact: true });
     if (clock.textContent !== when) clock.textContent = when;
     if (clock.title !== exact) {
-      clock.title = `${exact} (tap for the exact time)`;
+      clock.title = CL.tips.say(`${exact} (tap for the exact time)`);
       clock.setAttribute('aria-label', `Time: ${exact}`);
     }
     if (clock.classList.contains('hidden')) clock.classList.remove('hidden');
