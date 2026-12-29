@@ -246,7 +246,7 @@ function pageProbe({ CLEAR, drawAll }) {
   }
 
   // The buttons a card may speak of by name (as written on them). Keys and gestures are not controls on the screen.
-  const LABELS = ['ATTACK', 'BLOCK', 'ORDERS', 'Fight', 'Simulate', 'Balanced', 'Defensive', 'Aggressive', 'Custom', 'Centre', 'Wait', 'Party', 'Journal', 'Buy food'];
+  const LABELS = ['ATTACK', 'BLOCK', 'ORDERS', 'Fight', 'Simulate', 'Balanced', 'Defensive', 'Aggressive', 'Custom', 'Centre', 'Wait', 'Company', 'Journal', 'Buy food'];
   const buttons = () => [...document.querySelectorAll('#stage button')].filter((b) => seen(b) && !b.closest('#tipCard'));
 
   /** Every word on the screen in HTML (the canvas's own labels are not text a script can read). */

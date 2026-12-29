@@ -145,7 +145,7 @@
   const HIDEOUT = { hours: [1, 0.75, 1.25, 0.5, 1.5], least: 0.5, most: 1.5, clear: 2.5, step: 0.05, dirs: 16 };
   const OPEN_GROUND = ['road', 'grass', 'forest', 'hills', 'ford', 'bridge'];
   // P13-01: the buttons a stage's guide may point at (the settlement menu's and the HUD's).
-  const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#gearBtn', '#placeJournalBtn', '#primaryBtn', '#secondaryBtn', '#journalBtn', '#partyBtn', '#waitBtn'];
+  const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#primaryBtn', '#secondaryBtn', '#waitBtn'];
   const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'together', 'motive', 'region'];
   // P13-07: what a remark may answer: the retinue's events (js/retinue.js EVENTS) and the chronicle's moments.
   // P13-08: toll_refused, Reavers wanting a toll sent off (js/parties.js, intimidate).

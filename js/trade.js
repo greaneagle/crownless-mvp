@@ -98,7 +98,7 @@
     const q = quote(c, sid, good, qty, 'buy');
     if (CL.accounts.balance(c, account) < q.total) return { ok: false, reason: 'Not enough crowns' };
     if (carry && cargoWeight(c) + qty * CL.content.get('markets', good).weight > capacity(c)) {
-      return { ok: false, reason: 'Your party cannot carry that much' };
+      return { ok: false, reason: 'Your company cannot carry that much' };
     }
     if (!CL.accounts.spend(c, q.total, `${by ? `${by}: ` : 'market: '}bought ${qty} ${good}`, account)) return { ok: false, reason: 'Not enough crowns' };
     // P12-23: what a unit of your cargo cost you, on average (goods that came some other way cost nothing).

@@ -5,7 +5,7 @@
 // The game sells no two-handed weapon yet (P11-04 onward): a test greatsword is added as test setup
 // (needing nothing, over its family's requirement). P11-03: a requirement's line, with what it needs,
 // what you have and how to get there; the piece kept, and met by spending a point.
-const { test, expect, open, waitMode, game, press, newGame, toMap, debug, isTouch, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, debug, isTouch, pressTown, openSheet } = require('./helpers');
 
 /** Test setup: a two-handed sword the armoury sells, one in the pack, and a shield worn. */
 async function withGreatsword(page) {
@@ -24,7 +24,7 @@ test('the sheet: carry a second weapon, read what it means, choose the one a bat
   await open(page);
   await newGame(page);
   await withGreatsword(page);
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   const row = page.locator('#sheetPack li', { hasText: 'Test Greatsword' });
   await expect(row.locator('.compare')).toContainText('more damage');
@@ -73,7 +73,7 @@ test('the armoury: the finding before you buy; a piece you could not use needs a
   const buy = page.locator('#tradeArmoury li', { hasText: 'Test Greatsword' }).locator('button');
   await press(page, buy);
   await expect(buy).toHaveText(/^Buy anyway · /);
-  await expect(page.locator('#message')).toContainText('can’t be used from horseback. Tap again to buy it.');
+  await expect(page.locator('#message')).toContainText(`can’t be used from horseback. ${page.crownlessTouch ? 'Tap' : 'Click'} again to buy it.`);
   expect(await game(page, (CL) => CL.campaign.inventory.test_greatsword)).toBe(n);
   await press(page, buy);
   expect(await game(page, (CL) => CL.campaign.inventory.test_greatsword)).toBe(n + 1);
@@ -107,7 +107,7 @@ test('a requirement on the sheet: kept though not met, what points would unlock,
   await open(page);
   await newGame(page);
   await withKnightsSword(page);
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   const row = page.locator('#sheetPack li', { hasText: "Knight's Sword" });
   await press(page, row.locator('button', { hasText: 'Equip' }));
@@ -139,7 +139,7 @@ test('a requirement on the sheet: kept though not met, what points would unlock,
 test('P11-06: the sheet shows the load in words and a bar; heavy gear says so', async ({ page }) => {
   await open(page);
   await newGame(page);
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   const load = page.locator('#sheetStats .loadStat');
   await expect(load).toContainText(/Load\s*6 \/ 1\d · light/);
@@ -206,7 +206,7 @@ test('regional arms in two town armouries and on the Arbalester’s card', async
     await press(page, '#primaryBtn');
   }
   await game(page, (CL) => CL.save.addSoldier(CL.campaign, 'arbalester'));
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   const soldier = page.locator('.soldierRow', { hasText: 'Arbalester' });
   await press(page, soldier);

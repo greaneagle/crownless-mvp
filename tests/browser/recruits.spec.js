@@ -1,6 +1,6 @@
 // P17-13: each kingdom's first recruits on their cards, the company's hint and the two empty states; and
 // the person you came for first on the town page, by real input at desktop and phone size.
-const { test, expect, open, game, newGame, press, pressTown, openTownPanel, waitMode } = require('./helpers');
+const { test, expect, open, game, newGame, press, pressTown, openTownPanel, waitMode, dock } = require('./helpers');
 
 const goTo = (page, sid) => game(page, (CL, id) => {
   const c = CL.campaign;
@@ -94,7 +94,7 @@ test('Oswin is first at Eastwatch during his step, with the mark, and the Journa
   await expect(first).toHaveAttribute('aria-description', 'Quest: The Broken Seal');
   await expect(first.locator('.contactMark')).toBeInViewport({ ratio: 0.9 });
   await expect(page.locator('#townPriorityTitle')).toHaveText('The Broken Seal');
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await expect(page.locator('li[data-glance="people"]')).toHaveText('Waiting for you here: Caravan Master Oswin (Quest: The Broken Seal).');
   await press(page, '#primaryBtn');

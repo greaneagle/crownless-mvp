@@ -91,7 +91,7 @@
   function defaults() {
     const touch = isTouch();
     // Full screen is on by default on phones, where the address bar costs the most room.
-    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, timedParry: true, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: 'all', fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered' };
+    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, timedParry: true, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: 'all', keyStrip: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered' };
   }
 
   let current = defaults();
@@ -121,6 +121,7 @@
       aimTouch: typeof r.aimTouch === 'boolean' ? r.aimTouch : d.aimTouch, // P11-07: a finger on the field aims (phones), off by default
       healthBars: typeof r.healthBars === 'boolean' ? r.healthBars : d.healthBars,
       tips: r.tips === false ? 'off' : TIPS.includes(r.tips) ? r.tips : d.tips, // P17-11: how much the guide and the hints say (a stored false: off)
+      keyStrip: typeof r.keyStrip === 'boolean' ? r.keyStrip : d.keyStrip, // P17-15: the keys along the bottom of a fight
       fullscreen: typeof r.fullscreen === 'boolean' ? r.fullscreen : d.fullscreen,
       textSize: Object.hasOwn(TEXT_SIZES, r.textSize) ? r.textSize : d.textSize,
       mapZoom: mapZoom(r.mapZoom, d.mapZoom), // null: the world's own opening zoom
@@ -195,6 +196,7 @@
     CL.audio?.setVolumes(current.music, current.sfx);
     CL.ui?.applyTextScale?.(textScale());
     CL.render?.fit?.();
+    CL.ui?.keyStrip?.(current.keyStrip);
   }
 
   /** The text-size factor: 0.9, 1, 1.15 or 1.3. */

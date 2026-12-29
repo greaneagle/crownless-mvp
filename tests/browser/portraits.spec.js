@@ -3,7 +3,7 @@
 // are painted as they come into view, and a group of 20 soldiers shows 20 different faces. With Figures
 // Original, the busts, and no record is asked for. The time to open each screen is noted for the
 // validation file (P14-00's baseline: Party with 40 soldiers, 90 ms cold, 32 ms warm, on the desktop).
-const { test, expect, open, waitMode, game, press, newGame, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, dock, openSheet, closeSheet } = require('./helpers');
 
 const RECORD = /\/art\/vectors\//;
 const painted = (locator) => expect(locator).toHaveAttribute('data-portrait', 'painted', { timeout: 20_000 });
@@ -36,7 +36,7 @@ test('Party with 40 soldiers: the rows in view are painted first, and 20 soldier
   await open(page);
   await newGame(page);
   await company(page);
-  const ms = await timed(page, () => pressTown(page, '#gearBtn'));
+  const ms = await timed(page, () => openSheet(page));
   await waitMode(page, 'character');
   info.annotations.push({ type: 'open Party, 40 soldiers (cold, ms)', description: String(ms) });
   // The groups are closed: their rows are not seen, so not painted yet.
@@ -69,10 +69,10 @@ test('Party with 40 soldiers: the rows in view are painted first, and 20 soldier
   expect(held.finals.finalBytes).toBeLessThanOrEqual(held.finalBudget);
   // The faces' records were asked for, and only records (no image).
   expect(records.some((u) => /\/art\/vectors\/faces\//.test(u))).toBe(true);
-  // Warm: Back, and Party again.
-  await press(page, '#primaryBtn');
+  // Warm: Back, and Character & gear again.
+  await closeSheet(page);
   await waitMode(page, 'settlement');
-  const warm = await timed(page, () => pressTown(page, '#gearBtn'));
+  const warm = await timed(page, () => openSheet(page));
   await waitMode(page, 'character');
   info.annotations.push({ type: 'open Party, 40 soldiers (warm, ms)', description: String(warm) });
 });
@@ -80,7 +80,7 @@ test('Party with 40 soldiers: the rows in view are painted first, and 20 soldier
 test('the Realm screen paints the lords, and the lord you ask; a conversation paints the speaker', async ({ page }, info) => {
   await open(page);
   await newGame(page);
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   const ms = await timed(page, () => press(page, '#journalRealmBtn'));
   await waitMode(page, 'realm');
@@ -117,14 +117,14 @@ test('Figures Original: soldiers, lords and speakers keep their busts, and no re
   await open(page, { settings: { artFigures: 'original' } });
   await newGame(page);
   await company(page);
-  await pressTown(page, '#gearBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   const levies = page.locator('#sheetTroops details.soldierGroup').filter({ hasText: 'Levy' });
   await levies.locator('summary').scrollIntoViewIfNeeded();
   await press(page, levies.locator('summary'));
   const pic = levies.locator('.soldierRow img.portrait').first();
   await expect(pic).toHaveAttribute('data-portrait', 'bust');
-  await press(page, '#primaryBtn');
+  await closeSheet(page);
   await waitMode(page, 'settlement');
   await game(page, (CL) => CL.ui.openRealm());
   await waitMode(page, 'realm');

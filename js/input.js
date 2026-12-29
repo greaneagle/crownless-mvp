@@ -13,11 +13,32 @@
     setTimeout(() => root.removeEventListener('click', stop, { capture: true }), 400);
   }
 
-  /** P17-02: what the player used last, for "tap" or "click": 'touch', 'mouse' or 'keys' (null before any). */
+  /**
+   * P17-02: what the player used last, for "tap" or "click": 'touch', 'mouse' or 'keys' (null before any).
+   * P17-15: and for the controls: the stick and the round buttons after a touch, the key strip after a key or a
+   * mouse (#stage data-input, style.css); before any, by the device's main pointer. A held input is let go when it changes.
+   */
   let used = null;
+  const NOT_PLAYED = /^$|^Unidentified$|^(Audio|Media|Browser|Launch)|Volume|^Power$|^Sleep$|^WakeUp$/; // a screen's own keyboard, and a phone's side buttons
+
+  function use(kind) {
+    used = kind;
+    const stage = document.querySelector('#stage');
+    const now = CL.tips.touchy() ? 'touch' : 'keys';
+    if (!stage || stage.dataset.input === now) return;
+    if (stage.dataset.input) releaseHeld();
+    stage.dataset.input = now;
+  }
+
   function watchUsed() {
-    root.addEventListener('pointerdown', (e) => (used = e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse'), true);
-    root.addEventListener('keydown', () => (used = 'keys'), true);
+    use(null);
+    root.addEventListener('pointerdown', (e) => use(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse'), true);
+    root.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && used !== 'mouse' && used !== 'keys' && (e.movementX || e.movementY)) use('mouse');
+    }, true);
+    root.addEventListener('keydown', (e) => {
+      if (!NOT_PLAYED.test(e.code || '') && !e.target.closest?.('input, select, textarea')) use('keys');
+    }, true);
   }
 
   const PREVENT_DEFAULT = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
@@ -121,15 +142,8 @@
       game.newGame = false;
       ui.changeMode('title');
     };
-    $('#partyBtn').onclick = ui.openSheet;
-    $('#journalBtn').onclick = ui.openJournal;
-    $('#placeJournalBtn').onclick = ui.openJournal;
-    $('#townCompanyBtn').onclick = () => CL.menuNav.go('company');
     ui.bindTownMenu();
-    $('#townMenuBtn').onclick = () => {
-      game.placeMode = 'settlement';
-      ui.changeMode('settlement');
-    };
+    $('#townMenuBtn').onclick = () => CL.menuNav.go('town');
     $('#waitBtn').onclick = () => (CL.game.waiting ? CL.world.toggleWait() : ui.openWait()); // P10-01: the Wait screen
     $('#hideBtn').onclick = () => CL.world.toggleHide(); // P7-04
     $('#tradeBtn').onclick = () => ui.changeMode('trade');
@@ -140,7 +154,6 @@
       ui.changeMode('detachments');
     };
     bindSaves($);
-    $('#gearBtn').onclick = ui.openSheet;
     for (const sel of ['#recruitA', '#recruitB', '#recruitC']) $(sel).onclick = (e) => party.recruit(e.currentTarget.dataset.troop);
     // P13-01: a story stage's volunteers, outside the place's own men.
     $('#volunteersBtn').onclick = () => {
@@ -285,6 +298,8 @@
         else CL.ui.togglePause();
         return;
       }
+      if (/^Digit[1-5]$/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && CL.menuNav.key(e.code)) return; // P17-15
+      if (g.mode === 'battle' && e.code === 'KeyO' && !e.repeat && !g.duel) return $('#ordersBtn').click(); // P17-15
       if (g.mode === 'map' && !e.ctrlKey && !e.metaKey && (e.code in MAP_KEYS || e.code === 'KeyC')) {
         // W-02: + and − zoom the map, C centres it on the party.
         e.preventDefault();

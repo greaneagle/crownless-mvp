@@ -2,7 +2,7 @@
 // and the siege that follows (Assault, Wait a day, Lift); your fort besieged is an urgent message with
 // Ride back and Leave it. (The map's ring round a besieged fort is checked by eye; the rules are in
 // tests/sieges.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap, revealTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, revealTown, dock } = require('./helpers');
 
 test('Sieges: at Castra Nova at war, the Besiege preview, then your siege’s choices; Lift ends it', async ({ page }) => {
   await open(page);
@@ -83,7 +83,7 @@ test('P9-05: summoned to an army, you ride to its banner from the Allegiance tab
     Object.assign(c.world, { x: q.x + 6, y: q.y, location: null });
   });
   await toMap(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');

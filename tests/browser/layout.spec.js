@@ -1,9 +1,9 @@
 // Flow 9: responsive layout at desktop size and on a landscape phone (812×375). On each key screen the
 // controls are inside the viewport, don't overlap, and on touch are at least 44×44 CSS px
 // (expectLayoutSound, which W-01 reuses at every text size) (W-00).
-const { test, expect, open, waitMode, press, newGame, toMap, debug, expectLayoutSound, game, holdMessage, pressTown, openTownPanel } = require('./helpers');
+const { test, expect, open, waitMode, press, newGame, toMap, debug, expectLayoutSound, game, holdMessage, openTownPanel, dock } = require('./helpers');
 
-const TOP_RIGHT_MAP = ['#waitBtn', '#partyBtn', '#journalBtn', '#settingsBtn'];
+const TOP_RIGHT_MAP = ['#waitBtn', '#settingsBtn', '#campaignDock [data-dock="hero"]', '#campaignDock [data-dock="journal"]'];
 const BATTLE_CONTROLS = ['#joystick', '#mapBtn', '#ordersBtn', '#blockBtn', '#attackBtn', '#pauseBtn', '#settingsBtn'];
 
 test('title screen', async ({ page }) => {
@@ -20,7 +20,7 @@ test('settlement menu', async ({ page }) => {
   await openTownPanel(page, 'provisions');
   await expectLayoutSound(page, ['#buyFoodA', '#restBtn']);
   await openTownPanel(page, 'business');
-  await expectLayoutSound(page, ['#accountsBtn', '#gearBtn', '#savesBtn']);
+  await expectLayoutSound(page, ['#accountsBtn', '#detachBtn', '#savesBtn']);
 });
 
 test('world map, with the message line showing', async ({ page }) => {
@@ -41,7 +41,7 @@ test('P12-22: the Journal opens with where you stand; a line that needs you is m
   await game(page, (CL) => {
     CL.campaign.food = 1; // test setup: a short larder
   });
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   const card = page.locator('#journalScreen > .glanceCard');
   await expect(page.locator('#journalScreen > :first-child')).toHaveClass(/glanceCard/);

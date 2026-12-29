@@ -3,7 +3,7 @@
 // loss and the retry, the first fight won by hand, the driver, the gift, the letter, and only then the
 // result. The page is closed and opened again at every step. A scout in Valedorn: Oakford, Goodwife Edda,
 // Tam, the old mill, Hob. Then the Farmhand, whose two neighbours stand beside them.
-const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, mapToPage, fightByHand, say, lookAround, hearDriver, knowDrill } = require('./helpers');
+const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, mapToPage, fightByHand, say, lookAround, hearDriver, knowDrill, dock } = require('./helpers');
 
 async function begin(page, origin, realm = 'valedorn') {
   await open(page);
@@ -192,7 +192,7 @@ test('P17-06: the first quest by real input, closed and opened again at every st
   await waitMode(page, 'map');
   expect(await after()).toEqual(want);
   await closeCard(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await expect(page.locator('#journalScreen .glanceCard')).toContainText('Take the sealed letter to Elder Maren in Stonebridge. Marked on the map: Stonebridge.');
 });

@@ -1,6 +1,6 @@
 // P9-B3: a company of 150 on the Party screen (grouped by troop, a group opened by a tap, how the limit
 // is made up) and on the Detachments screen (choosing by troop), by real input at desktop and phone size.
-const { test, expect, open, waitMode, game, press, newGame, toMap, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, pressTown, openSheet } = require('./helpers');
 
 /** Test setup: a company of 150 of six troops, a Leadership and renown to lead them, and a veteran captain. */
 async function bigCompany(page) {
@@ -24,9 +24,9 @@ test('the Party screen with 150 soldiers: grouped by troop with counts, a group 
   const at = await bigCompany(page);
   expect(at).toEqual({ cap: 163, head: 150 }); // P12-09: Leadership 11 brings 35 places
   await toMap(page);
-  await press(page, '#partyBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
-  await expect(page.locator('#sheetStats')).toContainText('Party size 150/163 (8 + Leadership 11 (35) + renown 120 (1 per 20))');
+  await expect(page.locator('#sheetStats')).toContainText('Company size 150/163 (8 + Leadership 11 (35) + renown 120 (1 per 20))');
   const groups = page.locator('#sheetTroops details.soldierGroup');
   await expect(groups).toHaveCount(5);
   const foot = groups.filter({ hasText: 'Footman ×50' });
@@ -79,7 +79,7 @@ test('P12-20: veterans marked in the list, the officers folded on top, a soldier
     return g.name;
   });
   await toMap(page);
-  await press(page, '#partyBtn');
+  await openSheet(page);
   await waitMode(page, 'character');
   const sheet = page.locator('#sheetTroops');
   const row = sheet.locator('.soldierRow.veteran');

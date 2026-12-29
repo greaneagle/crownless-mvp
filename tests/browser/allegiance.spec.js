@@ -1,7 +1,7 @@
 // P8-04: allegiance by real input at desktop and phone size: Service on the capital's notice board, with
 // the preview of what changes and what stays before the button; then the Realm screen's Allegiance
 // tab, and leaving with its preview. (The rules are in tests/allegiance.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown, dock } = require('./helpers');
 
 async function fits(page, locator) {
   await locator.scrollIntoViewIfNeeded();
@@ -31,7 +31,7 @@ test('Allegiance: take service at Stonebridge from its preview, then see it and 
   // The Realm screen's Allegiance tab (Journal → The Realms).
   await press(page, '#primaryBtn'); // back to Stonebridge
   await waitMode(page, 'settlement');
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -56,7 +56,7 @@ test('Allegiance: a vassal’s defection preview names the fief lost, the claim 
     Object.assign(c.allegiance, { kind: 'vassal', realm: 'valedorn', since: c.day, window: { start: c.day, days: 0 } });
     CL.realm.transfer(c, 'westholt_castle', { holder: 'player', willing: true });
   });
-  await pressTown(page, '#placeJournalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');

@@ -234,7 +234,7 @@
         }
         const r = T().buy(c, sid, good, 1, opts);
         if (!r.ok) {
-          why = r.reason === 'Your party cannot carry that much' ? 'cargo full' : 'budget spent';
+          why = r.reason === 'Your company cannot carry that much' ? 'cargo full' : 'budget spent';
           break;
         }
         m.paid[good] = (m.paid[good] || 0) + r.total;

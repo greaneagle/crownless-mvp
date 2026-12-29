@@ -1,6 +1,6 @@
 // P17-05: a village to begin in, by real input: you stand on the green, walk to people by a tap or the
 // keys, the gate holds you with the giver's words and the ways out, and the menu is a tap away.
-const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, expectLayoutSound, say, knowDrill } = require('./helpers');
+const { test, expect, open, waitMode, inVillage, game, press, pressAt, canvasToPage, expectLayoutSound, say, knowDrill, dock } = require('./helpers');
 
 const REALMS = ['valedorn', 'aurelian', 'hrothmark', 'vessaro', 'ostrand', 'saltreach'];
 async function begin(page, realm = 'valedorn', options = {}) {
@@ -38,7 +38,7 @@ async function talkTo(page, id) {
 
 test('P17-05: the opening on the green: the giver comes to you, the gate that holds you, the ask, the witness, two volunteers, and out', async ({ page }) => {
   await begin(page);
-  await expect(page.locator('#townMenuBtn')).toHaveText('Village menu');
+  await expect(page.locator('#townMenuBtn')).toHaveText('Town');
   await waitMode(page, 'talk'); // P17-06: Edda comes over by herself
   await expect(page.locator('#overlayTitle')).toHaveText('Goodwife Edda');
   await say(page, 'Goodbye');
@@ -93,7 +93,7 @@ test('P17-05: every person on all six greens can be tapped where the game begins
     await inVillage(page);
     await putOff(page);
     await expect(page.locator('#tipCard')).toBeHidden();
-    await expectLayoutSound(page, ['#townMenuBtn', '#partyBtn', '#journalBtn', '#settingsBtn', '#attackBtn'], { info: ['#topLeft'] });
+    await expectLayoutSound(page, ['#townMenuBtn', '#settingsBtn', '#attackBtn'], { info: ['#topLeft'] });
     const people = await game(page, (CL) => {
       const hub = CL.game.town.hub;
       return [...CL.game.town.npcs.map((n) => [n.name, n.home.x, n.home.y]), ...hub.volunteers.map((n) => [n.name, n.x, n.y])];
@@ -115,7 +115,7 @@ test('P17-05: walking by keys or the stick, the menu a tap away, and back to the
   else await page.keyboard.down('ArrowLeft');
   await expect.poll(at).toBeLessThan(x0 - 40);
   if (!page.crownlessTouch) await page.keyboard.up('ArrowLeft');
-  await press(page, '#townMenuBtn');
+  await dock(page, 'town');
   await waitMode(page, 'settlement');
   await expect(page.locator('#overlayTitle')).toHaveText('OAKFORD');
   await expect(page.locator('#peopleHere button[data-cast="giver"]')).toBeVisible();

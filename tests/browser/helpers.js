@@ -105,6 +105,26 @@ async function press(page, locator) {
   else await l.click();
 }
 
+/** P17-15: one of the bar's screens: town, road, company, hero, journal (or battle, on a pause). */
+async function dock(page, tab) {
+  const streets = tab === 'town' && (await game(page, (CL) => CL.game.mode === 'town')); // there Town stands alone, at the top
+  await press(page, streets ? '#townMenuBtn' : `#campaignDock [data-dock="${tab}"]`);
+}
+
+/** P17-15: your own page: Hero, then Character & gear. */
+async function openSheet(page) {
+  await dock(page, 'hero');
+  await waitMode(page, 'hero');
+  await press(page, page.getByRole('button', { name: 'Character & gear', exact: true }));
+}
+
+/** Back from Character & gear, and from Hero. */
+async function closeSheet(page) {
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'hero');
+  await press(page, '#primaryBtn');
+}
+
 /** Open the relevant settlement page by its visible controls, then press the requested action. */
 async function openTownPanel(page, panel) {
   const section = page.locator(`[data-town-panel="${panel}"]`);
@@ -238,7 +258,7 @@ async function villageMenu(page) {
   await waitMode(page, 'talk');
   await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
   await waitMode(page, 'town');
-  await press(page, '#townMenuBtn');
+  await dock(page, 'town');
 }
 
 async function newGame(page, { name = 'Tester', origin = null, opening = false } = {}) {
@@ -357,6 +377,10 @@ async function expectLayoutSound(page, selectors, { info = [], scrolled = false,
   const vp = page.viewportSize();
   const boxes = [];
   for (const sel of [...selectors, ...info]) {
+    if (sel === '#joystick' && !isTouch(page)) { // P17-15: a PC has none
+      await expect(page.locator(sel), 'no stick on a PC').toBeHidden();
+      continue;
+    }
     const control = selectors.includes(sel);
     const l = page.locator(sel);
     await expect(l, `${sel} is shown`).toBeVisible();
@@ -459,6 +483,9 @@ async function knowDrill(page) {
 }
 
 module.exports = {
+  closeSheet,
+  dock,
+  openSheet,
   knowDrill,
   fightByHand,
   say,

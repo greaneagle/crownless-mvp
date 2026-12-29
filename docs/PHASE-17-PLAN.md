@@ -881,6 +881,19 @@ It is not offered in the middle of a fight.
 
 **Brief.** `#topRight` and `#campaignDock` in `index.html`, `js/input.js` (stick at 577, `coarse` at 660), `js/menu-nav.js`, `style.css`. Search all text for "Party", "tap" and "press".
 
+**Done (version at merge).**
+- **One bar:** Town, Road, Company, Hero and Journal, at the bottom of every campaign screen. It now also shows while you ride and wait, as it is the only way in. The top bar keeps Hide, Wait, Pause and Settings.
+- **In the streets** the bar would cover gates and people (tried: a phone could not reach Merrow's innkeeper, nor Eastwatch's gate). There one button, *Town*, stands at the top and leads back to the menu and the bar. The keys 1 to 5 work there too.
+- **Gone:** *Party* and *Journal* at the top; *Company*, *Hero & gear* and *Journal* under Company business; *View hero* and *View company* on the two overview pages.
+- **One name:** the old Party page is *Character & gear*, under Hero. Your soldiers are under Company. All help, hints and messages follow. The code's own word *party* stays.
+- **Keys:** 1 to 5 open the bar's screens, and each button shows its key when you play with a keyboard or a mouse. In a fight they still pick a division. **O** opens and closes the orders; before, nothing but the button did.
+- **Controls by input:** `#stage[data-input]` is `touch` or `keys` (`js/input.js`): the device's main pointer first, then the last thing used. A change lets go of everything held. Typing in a field, a screen's own keyboard and a phone's volume buttons do not count as keys.
+- **The key strip:** on a PC the same battle buttons (Attack, Block, Switch, Orders, Map, Zoom) become one thin line at the bottom, each with its key. *Key strip in a fight* in Settings turns it off (`keyStrip`, on the device).
+- **Words:** `CL.tips.say` is the one helper; How to Play, titles and the "tap again" buttons go through it too.
+- **Logs and Debug** are under Settings, *Report a problem*. On the top bar they show as before: with `?dev`, and on a local server.
+- **One more tap:** gear and points are now Hero, then *Character & gear*, where *Party* was one tap. P17-22 (a new layout) may shorten it.
+- Tests: `tests/browser/one-bar.spec.js`; the older specs follow the new way in (`dock`, `openSheet` and `closeSheet` in `tests/browser/helpers.js`).
+
 ---
 
 ### P17-16 · First-hour acceptance, milestone M11 (M) — Needs P17-00 to P17-15

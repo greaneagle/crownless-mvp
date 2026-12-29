@@ -54,7 +54,7 @@ const SCENES = {
     CL.game.godMode = true;
   },
   map: (CL) => CL.ui.changeMode('map'),
-  party: () => document.querySelector('#partyBtn')?.click(),
+  party: () => window.Crownless.ui.openSheet(),
   gallery: () => gallery([]),
   'gallery-east': () => gallery(['ArrowRight']),
   'gallery-back': () => gallery(['ArrowRight', 'ArrowRight']),
@@ -88,7 +88,7 @@ Object.assign(SCENES, {
   'map-1.6': (CL) => mapAt(CL, 1.6),
   'map-2.4': (CL) => mapAt(CL, 2.4),
   appearance: () => {
-    document.querySelector('#gearBtn')?.click();
+    window.Crownless.ui.openSheet();
     setTimeout(() => {
       const d = document.querySelector('#sheetLook');
       if (d) d.open = true;

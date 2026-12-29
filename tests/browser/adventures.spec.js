@@ -1,6 +1,6 @@
 // P13-12: a short adventure by real input, at desktop and phone size: the innkeeper's word of it, the
 // person in the village, the mark in the Journal, a fight whose scene opens by itself, and the end.
-const { test, expect, open, waitMode, game, press, newGame, pressTown } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown, dock } = require('./helpers');
 const option = (page, re) => page.locator('#talkOptions button', { hasText: re });
 const inside = async (page, loc) => {
   const b = await loc.boundingBox();
@@ -62,7 +62,7 @@ test('Someone Answers: heard of in Harrowgate, taken in Thornby, fought for at t
   await press(page, option(page, /He should meet you/));
   await press(page, option(page, /He won’t/));
   await waitMode(page, 'map');
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await expect(page.locator('#journalScreen')).toContainText('Someone Answers');
   await expect(page.locator('#journalScreen')).toContainText('Marked on the map: Thornby.');

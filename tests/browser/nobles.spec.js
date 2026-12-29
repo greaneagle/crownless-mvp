@@ -2,10 +2,10 @@
 // kin, their top need, where they are and what they think of you; Ask… a lord, a request and its
 // answer with the reasons; a negotiated price paid once; a lord's petition accepted. (The model, its
 // factors, changing realm and the saves are in tests/nobles.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, dock } = require('./helpers');
 
 async function lordsTab(page) {
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
@@ -125,7 +125,7 @@ test('P9-04: a rising in your realm: summoned by both sides on the Allegiance ta
     CL.rebellion.refuse(c, x.id);
   });
   await toMap(page);
-  await press(page, '#journalBtn');
+  await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');

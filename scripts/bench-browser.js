@@ -105,7 +105,7 @@ async function surface(browser, profile, name, seconds) {
       const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const open = async () => {
         const t0 = performance.now();
-        document.querySelector('#partyBtn').click();
+        CL.ui.openSheet();
         await frame();
         const ms = performance.now() - t0;
         if (CL.game.mode !== 'character') throw new Error(`Party opened ${CL.game.mode}`);
