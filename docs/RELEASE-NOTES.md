@@ -1,3 +1,19 @@
+## v9.23.0 — One bar, and the right controls (P17-15) · 2026-12-30
+
+### New
+- On a PC, the keys 1 to 5 open Town, Road, Company, Hero and Journal, and O opens your orders in a fight. The buttons show their keys.
+- On a PC, a thin line of keys along the bottom of a fight takes the place of the big buttons. Settings can turn it off.
+- Settings, Report a problem: the game's logs, to copy or save.
+
+### Changed
+- One bar for every screen, at the bottom, also while you ride or wait. In a town's streets, one Town button leads back to it. The second set of buttons at the top is gone.
+- "Party" is gone as a name. Your soldiers are under Company; your gear and points are under Hero, Character & gear.
+- The walking stick and the round buttons show only when you touch the screen. Pick up a mouse or press a key, and they step aside.
+- How to Play says click on a PC and tap on a phone.
+
+### Under the hood
+- `#stage[data-input]` (`js/input.js`), `CL.menuNav.key`, the `keyStrip` setting; `dock`, `openSheet` and `closeSheet` in the browser tests' helpers.
+
 ## v9.22.0 — Hints after the guide (P17-11) · 2026-12-29
 
 ### New

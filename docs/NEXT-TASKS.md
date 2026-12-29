@@ -7451,7 +7451,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-12 | M | none | ✅ 9.18.0 |
 | P17-13 | S–M | none | ✅ 9.19.0 |
 | P17-14 | S–M | none | After question 2 |
-| P17-15 | M | none | Ready |
+| P17-15 | M | none | ✅ 9.23.0 |
 | P17-16 | M | P17-00 to P17-15 | Owner gate, question 10 |
 | P17-17 | L | P17-16 | Specified |
 | P17-18 | L | none | Ready (question 5 for the stopgap) |
@@ -7521,7 +7521,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Three samples of lettering, the owner picks, then one title face and one reading face everywhere. **Done:** not started.
 
 ### P17-15 · One bar, and the right controls (M)
-**Brief.** One bar with one name for each screen; touch controls only after a touch; *click* or *tap* by the input used. **Done:** on its branch, version at merge; see the plan's P17-15.
+**Brief.** One bar with one name for each screen; touch controls only after a touch; *click* or *tap* by the input used. **Done:** 9.23.0; see the plan's P17-15.
 
 ### P17-16 · First-hour acceptance (M)
 **Brief.** The measurements again, the owner's play on PC and phone, and five watched newcomers. Owner gate M11. **Done:** not started.

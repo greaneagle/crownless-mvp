@@ -162,6 +162,14 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## P17-15 · One bar, and the right controls (9.23.0)
+
+- `npm test` in four parts: 1,587 pass, 0 fail. Lint 0 errors (the 2 old warnings); types clean.
+- Browser, desktop and phone, 44 specs, all pass at the end: one-bar (new), dock, layout, text-size, settlement, village, guide-clear, startup, map-camera, hints, controls, battle, battle-zoom, ford, fields, drill, divisions, training, opening, opening-play, first-day, first-week, ways-in, world-map, gear, look, company, portraits, hero-portrait, recruits, traits, retinue, companion-talk, realm, nobles, claims, fiefs, allegiance, sieges, lore, remarks, happenings, adventures, art.
+- The first run had 41 failures: most were tests of the old buttons; the rest found the bar covering gates and people in the streets, which was changed. The failed specs, and those of the streets and the opening, were run again after it; the others (battle, drill, divisions, training, first-week, look, company, hero-portrait, recruits, traits, retinue, companion-talk and the 11 of the realm group) passed before it only.
+- `node scripts/first-hour.js --fights 0 --realms valedorn --origins farmhand`, seed 1, desktop and phone: 2 of 2 finish the first day in 37 to 40 taps, as before; none of the cards names a control that is not there.
+- Not run here: the full browser suite (over 20 minutes; GitHub runs it at push).
+
 ## P17-11 · Hints after the guide (9.22.0)
 
 - `npm test` in two halves: 1587 pass, 0 fail. Lint 0 errors (the 2 old warnings); types clean.
@@ -329,7 +337,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-12 | 9.18.0 | `npm test`, lint, 18 browser specs on both screens | A seven-day wait with three days of food stops with a day left (0 before); below | The quicker road is not built (D-P17l); no real phone |
 | P17-13 | 9.19.0 | `npm test`, lint, 22 browser specs on both screens | Oswin is first at Eastwatch during his step; every troop has a role and a line; below | No real phone; the town page’s small scroll on a phone with larger text was mended in 9.19.1 |
 | P17-14 | | | | |
-| P17-15 | | | | |
+| P17-15 | 9.23.0 | `npm test`, lint, 44 browser specs on both screens, `first-hour.js` | One way to each screen; no touch controls on a PC; below | No real phone or touch laptop; gear is one tap further away |
 | P17-16 | | | | |
 | P17-17 | | | | |
 | P17-18 | | | | |

@@ -181,7 +181,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-12 Safe waiting, plain risks | M | none | ✅ 9.18.0 |
 | P17-13 Recruits and quest people, easy to judge | S–M | none | ✅ 9.19.0 |
 | P17-14 Readable letters | S–M | none | After question 2 |
-| P17-15 One bar, and the right controls | M | none | Ready |
+| P17-15 One bar, and the right controls | M | none | ✅ 9.23.0 |
 | P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Owner gate, question 10 |
 | P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
 | P17-18 Storming a fort | L | none | Ready (question 5 for the stopgap) |
@@ -858,7 +858,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-15 · One bar, and the right controls (M) — Needs none
+### P17-15 · One bar, and the right controls (M) — ✅ Done in 9.23.0
 
 **Problem.** *Party* and *Journal* are at the top; *Company*, *Hero* and *Journal* at the bottom (PT-18). On a PC the joystick and round buttons cover the field, and the text says "tap" (PT-19).
 
@@ -881,7 +881,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `#topRight` and `#campaignDock` in `index.html`, `js/input.js` (stick at 577, `coarse` at 660), `js/menu-nav.js`, `style.css`. Search all text for "Party", "tap" and "press".
 
-**Done (version at merge).**
+**Done (9.23.0).**
 - **One bar:** Town, Road, Company, Hero and Journal, at the bottom of every campaign screen. It now also shows while you ride and wait, as it is the only way in. The top bar keeps Hide, Wait, Pause and Settings.
 - **In the streets** the bar would cover gates and people (tried: a phone could not reach Merrow's innkeeper, nor Eastwatch's gate). There one button, *Town*, stands at the top and leads back to the menu and the bar. The keys 1 to 5 work there too.
 - **Gone:** *Party* and *Journal* at the top; *Company*, *Hero & gear* and *Journal* under Company business; *View hero* and *View company* on the two overview pages.
