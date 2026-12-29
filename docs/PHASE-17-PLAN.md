@@ -176,8 +176,8 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-07 Small fights that last | M | P17-00 | ✅ 9.16.0 (the parry moved to P17-08) |
 | P17-08 Learn on the green, then fight | L | P17-02, P17-05, P17-06, P17-07 | ✅ 9.17.0 (the owner plays it before chapter 2) |
 | P17-09 The first day in town | L | P17-06, P17-13 | ✅ 9.20.0 |
-| P17-10 The first week | L | P17-08, P17-09, P17-12 | Ready |
-| P17-11 Hints after the guide | S–M | P17-02, P17-10 | Specified |
+| P17-10 The first week | L | P17-08, P17-09, P17-12 | ✅ 9.21.0 |
+| P17-11 Hints after the guide | S–M | P17-02, P17-10 | Ready |
 | P17-12 Safe waiting, plain risks | M | none | ✅ 9.18.0 |
 | P17-13 Recruits and quest people, easy to judge | S–M | none | ✅ 9.19.0 |
 | P17-14 Readable letters | S–M | none | After question 2 |
@@ -681,7 +681,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-10 · The first week: a job, a choice and the world (L) — Needs P17-08, P17-09, P17-12
+### P17-10 · The first week: a job, a choice and the world (L) — ✅ Done in 9.21.0
 
 **Problem.** Contracts, Simulate, the tactical view, wages, wounds and ranks are explained in help pages or in cards that appear at odd moments. The game's best idea, that a captain can become a king, is never shown early.
 
@@ -708,7 +708,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/contracts.js` `offersAt`, `makeOffer`; `js/ui.js` encounter (about 1490) and prepare screens; `js/journal.js`; `js/tips.js`. The economy may not move outside the noise of `scripts/economy-report.js`.
 
-**Done (version at merge).**
+**Done (9.21.0).**
 - **`js/first-week.js`** holds the rules: the first job, the cards, the ranks, the four roads and the list. It is for *Guide and story* only, from the rescue until a road is chosen, or a week after the letter (two once a job is paid). *What you could become* and *Your road* stay in the Journal for everyone.
 - **The first job.** Until one job is paid, each board's hunt is made to suit: within a day's ride and at 67% or better by the game's own odds. It is only made nearer or smaller, with its normal pay worked out again, and draws nothing from the dice. Its card says *This one suits a company of your size*. A job that runs out, or whose band someone else beats, leaves the first job still to come.
 - **The cards**, each once, 25 words at most: the board, the choice before the first fight, the first wound, wages and low food, and the messenger. The messenger only repeats a real line of the news: land that changed hands near you in the last three days.

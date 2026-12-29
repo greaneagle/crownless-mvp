@@ -1,3 +1,19 @@
+## v9.21.0 — The first week (P17-10) · 2026-12-29
+
+### New
+- Your first job suits you: the board has a hunt close by that a company of your size should win, and says so. A short card reads the job for you: how far, how long, what it pays, your chances.
+- Before your first fight on your own, a card says your chances in words, and what Attack and Auto-resolve mean.
+- Once the lines meet, you are shown the overview: look at the whole field, send your men somewhere, go back. You can pass it.
+- The first wound, the first wages and the first low food are each explained once, when they happen. If a lord near you wins or loses land, a messenger tells you.
+- "Your first week": a short list after your first day in town. It ends with your road.
+- In the Journal: what you could become, from captain to ruler, with what the next step takes and where to go. And four roads, one of which you can mark on the map. It closes nothing, and you may change it.
+
+### Changed
+- The guide now ends when you choose your road, and says where help is.
+
+### Under the hood
+- `js/first-week.js` (`CL.firstWeek`), `CL.contracts.price`, `CL.tips.showPlace` and `commanding`, the `command` fight step, the road's mark in `CL.story.marks`.
+
 ## v9.20.0 — The first day in town (P17-09) · 2026-12-29
 
 ### New
