@@ -835,6 +835,7 @@
     $('#overlayText').before(cv); // a new screen puts the words back at the top
     cv.setAttribute('aria-label', CL.story.format(CL.gfx.moment.WORDS[kind], CL.campaign));
     const began = performance.now();
+    cv.dataset.moment = kind;
     const mine = ++momentAt;
     const still = CL.settings.get('reducedEffects');
     const { W: w, H: h } = CL.gfx.moment;

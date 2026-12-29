@@ -310,7 +310,7 @@
 #stage.lookingOn #mapZoom{display:none}
 /* P17-06: a story moment above its words. */
 #talkMoment{display:block;clear:both;width:min(100%,calc(420px * var(--ui-scale)));height:auto;margin:6px auto;border:1px solid var(--gold-lo);border-radius:4px}
-@media(max-height:430px){#openingDialog .firstStepsList{columns:2}#openingDialog .firstStepsList li{break-inside:avoid}#talkMoment{width:auto;height:66px;clear:none;margin:3px auto}}
+@media(max-height:430px){#openingDialog .firstStepsList{columns:2}#openingDialog .firstStepsList li{break-inside:avoid}#talkMoment[data-moment="lands"]{height:88px}#talkMoment{width:auto;height:66px;clear:none;margin:3px auto}}
 .firstStepsList li.now{color:var(--gold-hi)}
 #townSteps:empty{display:none}
 #townSteps{grid-column:1/-1;font-size:calc(clamp(11px,1.1vw,14px) * var(--ui-scale));margin-top:6px}
