@@ -144,6 +144,10 @@ test('P17-04: skipped from the giver’s conversation, and from the Journal; on 
   await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
   await waitMode(page, 'settlement');
   if (await page.locator('#tipCard').isVisible()) await press(page, '#tipOk');
+  // Test setup: the drill is offered already (three ride at once here, so it could come before the village is seen: drill.spec.js).
+  await game(page, (CL) => {
+    CL.game.drillAsked = CL.campaign;
+  });
   await takeTask(page);
   // Test setup: the company gathered and on the road.
   await game(page, (CL) => {
