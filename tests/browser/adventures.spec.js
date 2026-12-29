@@ -10,7 +10,7 @@ const inside = async (page, loc) => {
 const ready = (page) => game(page, (CL) => {
   const c = CL.campaign;
   CL.story.state(c).quests.q0 = { ...CL.story.state(c).quests.q0, status: 'done', stage: null };
-  CL.settings.set('tips', false);
+  CL.settings.set('tips', 'off');
   CL.parties.tick = () => null; // the world holds still
 });
 /** Stand in a place, its menu open. */

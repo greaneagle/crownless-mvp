@@ -227,3 +227,37 @@ test('prompts only for the lessons not yet done; the fight never asks for a parr
   assert.deepEqual(plain(g.fightSteps.steps), []);
   assert.equal(CL.tips.STEPS.includes('parry'), false);
 });
+
+test('P17-11: the drill again, in any practice yard: with or without soldiers, a drillmaster in the witness’s place, and nothing gained or lost', () => {
+  const { newCampaign: make } = require('../scripts/simulate-campaign');
+  for (const men of [0, 3, 12]) {
+    const { CL } = make(5, 'traveller', { realm: 'valedorn' });
+    const c = CL.campaign;
+    CL.ui.showTip = () => {};
+    c.world.location = null;
+    assert.equal(CL.drill.practise(c), false, 'not on the road');
+    const s = CL.content.table('settlements').stonebridge;
+    Object.assign(c.world, { location: s.id, x: s.mapX, y: s.mapY });
+    c.roster = [];
+    for (let i = 0; i < men; i++) CL.save.addSoldier(c, 'levy');
+    CL.town.enterPlace(s.id);
+    const before = JSON.stringify({ ...c, story: { ...c.story, guide: null } });
+    assert.equal(CL.drill.practise(c), true);
+    const g = CL.game;
+    assert.ok(g.allies.length <= CL.drill.YARD.men);
+    assert.equal(g.enemies.length, 2, 'the post and the drillmaster');
+    assert.equal(CL.tips.showing().title, 'The drillmaster');
+    assert.ok(g.drill.tasks.includes('order'), 'an order to give, if only to the drillmaster');
+    const seen = [];
+    for (let i = 0; i < 12 && g.drill; i++) {
+      const k = CL.drill.task(g);
+      if (k && seen.at(-1) !== k) seen.push(k);
+      CL.drill.pass();
+      for (let j = 0; j < 10 && g.drill; j++) CL.combat.update(0.02);
+    }
+    assert.deepEqual(seen, ['walk', 'strike', ...(seen.includes('guard') ? ['guard', 'parry'] : []), 'order']);
+    assert.equal(g.drill, null);
+    assert.ok(['settlement', 'town'].includes(g.mode), g.mode);
+    assert.equal(JSON.stringify({ ...c, story: { ...c.story, guide: null } }), before, 'the campaign is as it was');
+  }
+});

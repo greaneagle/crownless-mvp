@@ -45,9 +45,9 @@ test('a tip shows once per device — not again later, nor in a new campaign on 
 test('tips can be turned off, and shown again from Settings', () => {
   const { CL } = setup();
   CL.game.mode = 'trade';
-  CL.settings.set('tips', false);
+  CL.settings.set('tips', 'off');
   assert.equal(CL.tips.check(), null);
-  CL.settings.set('tips', true);
+  CL.settings.set('tips', 'all');
   assert.equal(CL.tips.check().id, 'trade');
   CL.tips.dismiss();
   CL.tips.reset();
@@ -73,14 +73,10 @@ test('situation tips wait for their moment: low food, points to spend, wounded',
   assert.equal(CL.tips.check().id, 'wounded');
 });
 
-test('P13-05: no controls card in a battle (the rescue teaches them); reserves and capture get their own tips', () => {
+test('P13-05: no controls card in a battle (the rescue teaches them); capture gets its own', () => {
   const { CL } = setup();
-  CL.combat.setActiveCap(20);
-  for (let i = 0; i < 15; i++) CL.save.addSoldier(CL.campaign, 'levy');
   CL.combat.startBattle({ id: 't', name: 'T', map: 'grass_field', waves: [{ looter: 8 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
-  assert.equal(CL.tips.check().id, 'reserves');
-  assert.equal(CL.game.paused, false, 'nothing waits');
-  CL.tips.dismiss();
+  assert.equal(CL.tips.check(), null);
   CL.debugTools.endBattleNow(false);
   assert.equal(CL.tips.check('result').id, 'captured');
 });
@@ -129,6 +125,7 @@ test('P11-09: the fighting hints come one at a time, each once, when first relev
     setup2?.();
     CL.combat.startBattle({ id: 't', name: 'T', map: 'grass_field', waves: [{ looter: 2 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
   };
+  CL.story.state(CL.campaign).guide.done.push('attack', 'order', 'command', 'parry'); // P17-11: the guide taught the rest (tests/guide.test.js has those)
   start();
   assert.equal(CL.tips.check(), null, 'nothing is relevant yet (P13-05: no controls card)');
   // Each when it comes, once; none pauses the battle.

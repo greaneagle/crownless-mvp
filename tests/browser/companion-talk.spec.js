@@ -15,7 +15,7 @@ test('Sigrun: talk from the Party screen, take her request, win, and she speaks 
   await game(page, (CL) => {
     const c = CL.campaign;
     CL.story.state(c).quests.q0 = { ...CL.story.state(c).quests.q0, status: 'done', stage: null };
-    CL.settings.set('tips', false);
+    CL.settings.set('tips', 'off');
     CL.retinue.join(c, 'sigrun');
     c.day += 6;
     CL.parties.tick = () => null; // the world holds still
@@ -74,7 +74,7 @@ test('Iacopo and Livia: Donna Orsola waits in Vessara, the tribune at Castra Nov
   ]) {
     await game(page, (CL, [id, quest, sid]) => {
       const c = CL.campaign;
-      CL.settings.set('tips', false);
+      CL.settings.set('tips', 'off');
       if (CL.story.questStatus(c, 'q0') === 'active') CL.story.state(c).quests.q0 = { ...CL.story.state(c).quests.q0, status: 'done', stage: null };
       CL.retinue.join(c, id);
       CL.story.start(c, quest);

@@ -743,6 +743,30 @@ It is not offered in the middle of a fight.
 
 **Brief.** `data/help.js` `C.tips`, `js/tips.js`, Settings.
 
+**Done (version at merge).**
+- **The 30 hints:** 5 retired, 25 kept and shortened. 8 short ones are new, only for who plays without the guide. Every one is 25 words at most, a battle's line 15.
+
+| Hint | What became of it |
+|---|---|
+| Food, Wounded, Contracts, Map speed, Party and gear | Shortened. Folded into the guide: not shown when the guide has said it |
+| The Journal | Now says what the guide's last steps say (what you could become, your road). Folded in the same way |
+| Saving, Points, The market, A new land, Captured, Prepare for battle | Shortened |
+| Drawing a bow, A miss, Shields, Second weapon, Riders | Kept: one line each in a fight, as before |
+| A ransom, Service and fealty, A grant of land, Under siege, A petition, Summoned, Lords and houses, Your realm | Shortened. *Service* waits until you may serve there; *Your realm* until you rule one |
+| Keep a copy | Retired: *Saving* says it |
+| Your fief | Retired: *A grant of land* says it |
+| Reserves | Retired: the panel says how many wait, and there is nothing to do about it |
+| The Realms, Diplomacy | Retired: they only described the page they stood on. How to Play has both |
+| New: Payday, Enemies in sight, Fight or leave it to others, Soldiers for hire, Fighting, Orders, The parry, The whole field | For *Just the story* and *Skip*: each at the first use of what the guide would have taught |
+
+- **`taught`** on a hint names the guide's lessons that say the same. While the guide is with you, or once it has taught one of them in this campaign, the hint stays away.
+- **Guide and hints: All, Few, Off** (Settings, on the device; an old yes or no is read). Few: food, pay, danger, and the rescue's own cards. Off: no card comes by itself, the first fight has no prompts, and the guide's card shows only when something is refused. The lists and the Journal stay.
+- **First steps** in the Journal, for everyone once the opening is over: nine things to know, with *Show me* where it can be done from here, and else where to go.
+- **The drill again:** *Learn to fight, step by step* in any town's practice yard, with a drillmaster. Nothing is gained, lost or saved by it.
+- The old two-step guide (food and saving) and its *Skip the guide* button are gone; both are plain hints now.
+- **For P17-15:** the drill's end button still reads *I know this*.
+- Tests: `tests/guide.test.js`, `tests/tips.test.js`, `tests/drill.test.js`, `tests/browser/hints.spec.js`. Browser specs now start with every hint seen, not with the setting off, as Off quiets the guide too.
+
 ---
 
 ### P17-12 · Safe waiting, plain risks (M) — ✅ Done in 9.18.0

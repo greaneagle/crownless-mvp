@@ -52,7 +52,7 @@ test('Debug: Siege assault 100, by real taps, puts 50 a side at the wall as one 
 });
 
 test('P11-18: a pike on the walls: said on the siege card, slung on the ladder, taken up at the top', async ({ page }) => {
-  await open(page, { settings: { tips: false } });
+  await open(page, { settings: { tips: 'off' } });
   await newGame(page);
   // Test setup: a pike (its requirement waived) and no second weapon, three days into a siege of Castra Nova.
   await game(page, (CL) => {

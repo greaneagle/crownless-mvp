@@ -61,7 +61,7 @@ test('Tournament: enter the lists, win a bout with ATTACK, and the bracket moves
 
 /** P11-19: a tournament of this format open at this town, the company there with crowns. */
 async function openFormat(page, sid, format) {
-  await open(page, { settings: { tips: false } });
+  await open(page, { settings: { tips: 'off' } });
   await newGame(page);
   await game(page, (CL, [sid, format]) => {
     const c = CL.campaign;

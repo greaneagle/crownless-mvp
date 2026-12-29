@@ -180,12 +180,11 @@ test('P10-04: choose your kingdom: six realms on the new-game screen; Ostrand be
 });
 
 test('P13-05: a new game opens on the rescue’s card, not the old guide steps; tips off still shows the story’s card', async ({ page }) => {
-  await open(page, { settings: { tips: true } });
+  await open(page, { settings: { tips: 'all' } });
   await newGame(page, { opening: true });
   await expect(page.locator('#tipCard')).toBeVisible();
   await expect(page.locator('#tipTitle')).toHaveText('The Missing Driver');
   await expect(page.locator('#tipText')).toHaveText('Edda needs help. Talk to her.');
-  await expect(page.locator('#tipSkip')).toBeHidden();
   await press(page, '#tipOk');
   // No guide step anywhere the rescue teaches; on the map only the hint for the five creation points, kept.
   const due = (page) => game(page, (CL) => ['settlement', 'town', 'map', 'encounter', 'battle'].map((m) => CL.tips.due(m)?.id || null));

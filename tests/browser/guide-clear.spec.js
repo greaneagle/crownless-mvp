@@ -141,7 +141,7 @@ test('P17-02: the first fight’s prompts: one line at the top, clear of every f
 });
 
 test('P17-02: a hint in any battle is one line, clear of every fighter, and moves when they come under it', async ({ page }) => {
-  await open(page, { settings: { tips: true } });
+  await open(page, { settings: { tips: 'all' } });
   await newGame(page);
   await game(page, (CL) => {
     CL.combat.startBattle({ id: 't', name: 'T', map: 'grass_field', waves: [{ looter: 6 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });

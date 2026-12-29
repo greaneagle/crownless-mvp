@@ -1790,6 +1790,7 @@
     castFor,
     castOf,
     currentStages, // P17-08: js/drill.js
+    lessons, // P17-11: js/tips.js
     startRealms,
     startOf,
     defaultRealm,

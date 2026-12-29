@@ -175,7 +175,7 @@ test('on the ride the witness points out three places, one at a time, and the ri
   const ride = (level) => {
     const { CL, c } = road(3, 'traveller', 'saltreach');
     Object.assign(CL.ui, { showTip: () => {}, hideTip: () => {} });
-    CL.settings.set('tips', true);
+    CL.settings.set('tips', 'all');
     if (level === 'story') CL.story.leaveGuide(c);
     CL.game.mode = 'map';
     const h = CL.story.castOf(c).hideout;
