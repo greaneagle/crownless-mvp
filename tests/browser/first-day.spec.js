@@ -80,7 +80,7 @@ test('each step by Show me: the right page, a card beside the button, and nothin
   await press(page, await showMe(page, 'wear'));
   await expect.poll(() => ticked(page)).toContain('wear');
   await home(page);
-  await expect(page.locator('#townStepsBtn')).toHaveCount(0); // all done: the list is over
+  await expect(page.locator('#townStepsBtn')).toHaveText('▸ Your first week: 0 of 4 done'); // all done: the next list (P17-10)
 });
 
 test('without Show me, in another order; then you may just leave, and the Journal keeps the list', async ({ page }) => {

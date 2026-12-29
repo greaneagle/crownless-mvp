@@ -127,8 +127,8 @@
   const EVENTS = ['battle', 'enter', 'recruit', 'trade', 'contract', 'talk', 'parley', 'hire', 'stores', 'venture'];
   const GUIDE_LEVELS = ['full', 'story', 'off']; // P17-02: how much the guide says (the choice itself is P17-04)
   const LESSONS = ['move', 'attack', 'block', 'order', 'parry']; // js/tips.js STEPS; P17-08: and the parry
-  /** What the guide remembers as done: a fight's lessons, the opening's own steps (P17-06) and the first day's (P17-09, js/first-day.js). */
-  const lessons = () => [...LESSONS, ...(CL.firstDay?.IDS || []), ...Object.values(CL.content.table('quests') || {}).filter((q) => q.opening).flatMap((q) => q.stages.flatMap((st) => (st.steps || []).map((x) => x.id)))];
+  /** What the guide remembers as done: a fight's lessons, the opening's own steps (P17-06) the first day's (P17-09, js/first-day.js) and the first week's (P17-10, js/first-week.js). */
+  const lessons = () => [...LESSONS, ...(CL.firstDay?.IDS || []), ...(CL.firstWeek?.IDS || []), ...Object.values(CL.content.table('quests') || {}).filter((q) => q.opening).flatMap((q) => q.stages.flatMap((st) => (st.steps || []).map((x) => x.id)))];
   const QUEST_STATUS = ['active', 'done', 'failed'];
   const MAX_FLAGS = 200;
   const MAX_NOTES = 20;
@@ -952,6 +952,7 @@
       fired++;
     }
     CL.firstDay?.heard(c, name); // P17-09
+    CL.firstWeek?.heard(c, name, payload); // P17-10
     if (fired) CL.diag.log('info', 'Story event', { event: name, payload, fired });
     return fired;
   }
@@ -1255,12 +1256,14 @@
     return true;
   }
 
-  /** The places the current stages mark on the map: [{ quest, id, x, y, name }]. */
-  function marks(c = camp()) {
-    return currentStages(c).flatMap(({ id, st }) => {
+  /** The places the current stages mark on the map: [{ quest, id, x, y, name }]. P17-10: the road you chose first (`road` false: without it). */
+  function marks(c = camp(), road = true) {
+    const list = currentStages(c).flatMap(({ id, st }) => {
       const s = st.mark ? spotOf(st.mark, c) : null;
       return s ? [{ quest: id, ...s }] : [];
     });
+    const own = road && !openingOn(c) ? CL.firstWeek?.road(c)?.spot : null;
+    return own ? [{ quest: null, ...own }, ...list.filter((m) => m.id !== own.id)] : list;
   }
 
   /** P13-04: the conversation a current stage opens on the map (`scene`, a dialogue id), or null. */
@@ -1758,6 +1761,7 @@
     // P17-02: the guide's memory.
     if (GUIDE_LEVELS.includes(src.guide?.level)) s.story.guide.level = src.guide.level;
     if (Array.isArray(src.guide?.done)) s.story.guide.done = [...new Set(lessons())].filter((id) => src.guide.done.includes(id));
+    if (CL.firstWeek?.ROADS.includes(src.guide?.road)) Object.assign(s.story.guide, { road: src.guide.road, at: CL.content.table('settlements')[src.guide.at] ? src.guide.at : undefined }); // P17-10: the road marked, and its place
     CL.training?.sanitize(s, src.training);
     for (const [id, n] of Object.entries(src.visits || {})) {
       if (tree(id) && Number.isInteger(n) && n >= 0) s.story.visits[id] = Math.min(n, 99999);

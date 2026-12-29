@@ -557,7 +557,7 @@
     const pointed = pointAt?.[0] === '@' ? CL.story.spotOf(pointAt, CL.campaign) : null;
     if (pointed && !storyMarks.some((k) => k.id === pointed.id)) storyMarks.push({ quest: null, ...pointed });
     const look = V.shown(); // P17-06: a place pointed out on the ride has the ring too
-    if (look && !storyMarks.some((k) => k.x === look.x && k.y === look.y)) storyMarks.push({ quest: null, ...CL.tips.looking()?.list.find((l) => l.spot.x === look.x && l.spot.y === look.y)?.spot });
+    if (look && !storyMarks.some((k) => k.x === look.x && k.y === look.y)) storyMarks.push({ quest: null, ...CL.tips.looking()?.list.find((l) => l.spot?.x === look.x && l.spot.y === look.y)?.spot });
     const goal = CL.story.route(CL.campaign)?.to; // P13-02: a route's goal pulses too
     if (goal && !storyMarks.some((k) => k.id === goal.id)) storyMarks.push({ quest: null, ...goal });
     for (const s of Object.values(CL.content.table('settlements'))) if (seen(s.mapX, s.mapY)) drawSettlement(s, s.id === w.location);

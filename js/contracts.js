@@ -134,6 +134,16 @@
     return Boolean(owner) && CL.realm.realms(c).some((f) => f.id !== owner && CL.realm.relation(c, owner, f.id) === 'war');
   }
 
+  /** A hunt's time and pay, by its band and its ride. */
+  function price(c, o) {
+    const t = tpl(o.template);
+    const size = Object.values(o.troops).reduce((a, b) => a + b, 0);
+    o.days = timeLimit(rideDays(c, o.giver, o.x, o.y, t.kind), t, false);
+    o.reward.gold = Math.round((t.reward.goldBase + t.reward.goldPerTroop * size) * (o.why === 'raids' ? WORLD.raidPay : 1));
+    o.reward.xp = t.reward.xpBase + t.reward.xpPerTroop * size;
+    return o;
+  }
+
   function makeOffer(c, sid, templateId = 'bandit_hunt', dest = null) {
     const t = tpl(templateId);
     const s = settlement(sid);
@@ -141,20 +151,17 @@
     const k = workScale(c);
     if (t.kind === 'hunt') {
       const troops = rollTroops(c, t, t.strength, Math.round(t.maxTroops * Math.sqrt(k)));
-      const size = Object.values(troops).reduce((a, b) => a + b, 0);
       const angle = A().next(c) * Math.PI * 2;
       const dist = between(t.distance[0], t.distance[1], A().next(c));
       const at = CL.world.clampToMap(s.mapX + Math.cos(angle) * dist, s.mapY + (Math.sin(angle) * dist) / Y_ASPECT, TARGET_EDGE);
       const raids = raidedNear(c, s);
-      const gold = Math.round((t.reward.goldBase + t.reward.goldPerTroop * size) * (raids ? WORLD.raidPay : 1));
-      return {
+      return price(c, {
         ...base,
-        days: timeLimit(rideDays(c, sid, at[0], at[1], t.kind), t, false),
         troops,
         ...xy(at),
-        reward: { gold, renown: t.reward.renown, xp: t.reward.xpBase + t.reward.xpPerTroop * size },
+        reward: { gold: 0, renown: t.reward.renown, xp: 0 },
         ...(raids ? { why: 'raids' } : {}),
-      };
+      });
     }
     const to = dest ? settlement(dest) : pickDestination(c, sid, t);
     const leagues = Math.round(CL.world.mapDist(s.mapX, s.mapY, to.mapX, to.mapY));
@@ -207,6 +214,7 @@
         board[t.id] = makeOffer(c, sid, t.id);
         delete board[`${t.id}_until`];
       }
+      CL.firstWeek?.suit(c, board[t.id]); // P17-10: the first job is one you should win
     }
     return templates()
       .map((t) => board[t.id])
@@ -632,6 +640,7 @@
     WORK,
     workScale,
     makeOffer,
+    price,
     offersContracts,
     rollTroops,
     offersAt,

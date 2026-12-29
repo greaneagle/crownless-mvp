@@ -1204,13 +1204,15 @@
       const intro = fill(o.letter ? t.offerLetter : t.offer, o);
       const short = o.deposit && c.gold < o.deposit;
       const why = K.whyWords(o);
+      const fits = CL.firstWeek.fits(c, o); // P17-10: the first job to take
       cards.push(
         contractCard(
           `Offer: ${t.name}`,
-          [intro, ...(why ? [why] : []), ...task(o), ...sizeUp(o), `Time limit: ${CL.count(o.days, 'day')}.`, rewardLine(o)],
+          [...(fits ? ['This one suits a company of your size.'] : []), intro, ...(why ? [why] : []), ...task(o), ...sizeUp(o), `Time limit: ${CL.count(o.days, 'day')}.`, rewardLine(o)],
           [[k ? 'Finish your current contract first' : short ? `Need ${CL.count(o.deposit, 'crown')} for the deposit` : 'Accept contract', after(() => K.accept(c, sid, o.template)), Boolean(k) || short]],
         ),
       );
+      cards.at(-1).classList.toggle('suits', fits);
     }
     const work = CL.rights.may(c, 'player', 'contract', sid); // P8-03
     if (!offers.length && !work.ok) {
@@ -5248,13 +5250,21 @@
       extra.push(card);
     }
     // P17-09: the first day in town, kept here until it is over.
-    const day = CL.firstDay.steps(CL.campaign);
-    if (day) {
+    for (const [id, day] of [['journalDay', CL.firstDay.steps(CL.campaign)], ['journalWeek', CL.firstWeek.steps(CL.campaign)]]) {
+      if (!day) continue; // P17-10: and the first week
       const card = el('div', 'newsCard');
-      card.id = 'journalDay';
+      card.id = id;
       card.append(el('h3', '', `${day.title} · ${day.n} of ${day.of} done`), dayRows(day, null));
       extra.push(card);
     }
+    // P17-10: what you could become, and the road you marked.
+    const way = CL.firstWeek.road(CL.campaign);
+    const wayCard = el('div', 'newsCard');
+    wayCard.id = 'journalRoads';
+    const wayRow = el('div', 'row');
+    wayRow.append(...[['journalBecomeBtn', 'What you could become', openBecome], ...(CL.story.openingOn(CL.campaign) || CL.world.map().sandbox ? [] : [['journalRoadsBtn', way ? 'Change your road' : 'Choose your road', openRoads]])].map(([id, text, onclick]) => Object.assign(el('button', '', text), { type: 'button', id, onclick })));
+    wayCard.append(el('h3', '', 'Your road'), el('p', '', way ? `${way.title}: ${way.spot.name}, marked on the map.` : 'A captain can become a king.'), wayRow);
+    extra.unshift(wayCard);
     // P12-22: the campaign's milestones, kept for the whole campaign (js/chronicle.js).
     const marks = CL.chronicle.milestoneList(CL.campaign);
     if (marks.length) {
@@ -5737,7 +5747,7 @@
     const c = CL.campaign?.character && ['map', 'town', 'settlement'].includes(mode) ? CL.campaign : null;
     const on = c && CL.story.openingOn(c);
     const s = on ? CL.story.firstSteps(c) : null;
-    const day = c && !on ? dayLine(c, mode) : ''; // P17-09
+    const day = c && !on ? dayLine(c, mode) : ''; // P17-09, P17-10
     const text = day || (!on ? '' : s ? `▸ ${s.title} ${s.n} of ${s.of}: ${s.steps[s.n - 1].text}` : '▸ Skip the opening');
     const key = text ? `${mode}:${text}` : '';
     if (key === stepsDrawn) return;
@@ -5749,10 +5759,13 @@
 
   // ---- P17-09: the first day in town (js/first-day.js) ----
 
+  /** P17-10: the list now: the first day's, then the first week's. */
+  const listNow = (c) => CL.firstDay.steps(c) || CL.firstWeek.steps(c);
+
   /** The list in one line: on the road only the letter; in a town, how much is done. */
   function dayLine(c, mode) {
     if (mode === 'map' && CL.firstDay.delivered(c)) return ''; // it is in the Journal
-    const s = CL.firstDay.steps(c);
+    const s = listNow(c);
     return !s ? '' : mode === 'map' ? `▸ ${s.steps[0].text}` : `▸ ${s.title}: ${s.n} of ${s.of} done`;
   }
 
@@ -5772,9 +5785,20 @@
     return list;
   }
 
+  /** P17-10: a place shown on the map, from wherever you are (out of a town by the same way as the Map button). */
+  function lookThere(spot, title, text) {
+    if (CL.game.mode !== 'map') CL.menuNav.go('road');
+    if (CL.game.mode === 'map') CL.tips.showPlace(title, text, spot);
+  }
+
   /** *Show me*: the right page, and a card beside the thing to press. It is never pressed for you. */
   function showDay(x) {
     const c = CL.campaign;
+    if (x.id === 'become') return openBecome();
+    if (x.id === 'road') return openRoads();
+    const goal = x.id === 'paid' ? CL.firstWeek.jobSpot(c) : null; // P17-10
+    if (goal && goal.id !== c.world.location) return lookThere(goal, x.text, x.where);
+    if (x.id === 'paid') return changeMode('contracts');
     if (!c.world.location) { // on the road: the letter's town on the map
       if (CL.game.mode !== 'map') changeMode('map');
       const spot = CL.story.spotOf('@home', c);
@@ -5802,11 +5826,91 @@
   }
 
   /** The list in its own window: opened by the line in town, and once when the letter is delivered. */
-  function openFirstDay() {
+  /** P17-10: a page of the guide's in its own window; a ride waits while you read. `rows` draws it, again after `redraw`. */
+  function guidePage(id, title, rows) {
+    if (document.querySelector('#stage dialog[open]')) return false;
+    const ride = CL.game.travel;
+    CL.game.travel = null;
+    CL.input?.releaseHeld?.();
+    if (CL.tips.showing()) hideTip();
+    const dialog = el('dialog', { id, className: 'guideDialog weekPage' });
+    dialog.setAttribute('aria-labelledby', `${id}Title`);
+    const close = el('button', { type: 'button', textContent: 'Close', onclick: () => dialog.close() });
+    close.dataset.close = '1';
+    const redraw = () => dialog.replaceChildren(el('h2', { id: `${id}Title`, textContent: title }), ...rows({ redraw, close: () => dialog.close() }), el('div', { className: 'row' }, close));
+    redraw();
+    dialog.addEventListener('keydown', (e) => e.stopPropagation());
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (ride && CL.game.mode === 'map' && !CL.game.travel) CL.game.travel = ride;
+      if (CL.game.mode === 'journal' && !CL.game.journalLore) {
+        const at = $('#journalScreen').scrollTop;
+        renderJournal();
+        $('#journalScreen').scrollTop = at;
+      }
+    }, { once: true });
+    $('#stage').append(dialog);
+    dialog.showModal();
+    close.focus({ preventScroll: true }); // a long page opens at its top
+    dialog.scrollTop = 0;
+    return true;
+  }
+
+  /** P17-10: what you could become: the four rungs, yours, and what the next one takes. */
+  function openBecome() {
     const c = CL.campaign;
-    const s = CL.firstDay.steps(c);
+    return guidePage('becomeDialog', 'What you could become', (page) => {
+      CL.story.lessonDone(c, 'become');
+      const need = CL.firstWeek.needs(c);
+      const list = el('ol', { className: 'rungs' });
+      for (const r of CL.firstWeek.rungs(c)) {
+        const li = el('li', { className: r.state }, el('b', { textContent: `${r.name}${r.state === 'now' ? ' · you' : ''}` }), el('span', { textContent: r.text }));
+        li.dataset.rung = r.id;
+        if (r.state === 'next') {
+          const ul = el('ul', {}, ...need.lines.map((l) => el('li', { className: l.done ? 'done' : '', textContent: `${l.done ? '✓ ' : ''}${l.text}` })));
+          li.append(ul, el('span', { textContent: need.after }));
+          if (need.where) li.append(el('button', { type: 'button', textContent: 'Show on the map', ariaLabel: `Show on the map: ${need.where.name}`, onclick: () => {
+            page.close();
+            lookThere(need.where, need.where.name, need.here);
+          } }));
+        }
+        list.append(li);
+      }
+      return [list, ...(need.lines.length ? [] : [el('p', { textContent: need.after })])];
+    });
+  }
+
+  /** P17-10: four roads, one of which may be marked on the map. */
+  function openRoads() {
+    const c = CL.campaign;
+    return guidePage('roadsDialog', 'Your road', (page) => {
+      const marked = CL.firstWeek.road(c)?.id;
+      const list = el('ol', { className: 'firstStepsList roadList' });
+      for (const r of CL.firstWeek.roads(c)) {
+        const on = r.id === marked;
+        const li = el('li', { className: on ? 'now' : '' }, el('b', { textContent: r.title }), el('span', { textContent: r.text }));
+        li.dataset.road = r.id;
+        const b = el('button', { type: 'button', textContent: on ? '✓ Marked' : 'Mark it', ariaLabel: `${on ? 'Take the mark off' : 'Mark on the map'}: ${r.title}`, onclick: () => {
+          const ends = CL.firstWeek.choose(c, on ? null : r.id);
+          CL.save.write();
+          if (on) return page.redraw();
+          page.close();
+          message(`Marked on the map: ${r.spot.name}.${ends ? ' The guide ends here. How to Play is in Settings.' : ''}`);
+        } });
+        b.setAttribute('aria-pressed', String(on));
+        li.append(b);
+        list.append(li);
+      }
+      return [el('p', { textContent: 'Mark one on the map. It closes nothing: change it in the Journal at any time.' }), list];
+    });
+  }
+
+  function openFirstDay(week = false) {
+    const c = CL.campaign;
+    const s = week === true ? CL.firstWeek.steps(c) : listNow(c);
     if (!s || document.querySelector('#stage dialog[open]')) return false;
-    if (CL.firstDay.delivered(c)) CL.story.lessonDone(c, 'list');
+    if (s.title === CL.firstWeek.steps(c)?.title) CL.story.lessonDone(c, 'week'); // P17-10
+    else if (CL.firstDay.delivered(c)) CL.story.lessonDone(c, 'list');
     const ride = CL.game.travel; // a ride waits while you read
     CL.game.travel = null;
     CL.input?.releaseHeld?.();
@@ -5815,7 +5919,7 @@
     dialog.setAttribute('aria-labelledby', 'firstDayTitle');
     dialog.append(
       el('h2', { id: 'firstDayTitle', textContent: s.title }),
-      el('p', { textContent: 'In any order, or not at all: you may ride on whenever you like. The Journal keeps this list.' }),
+      el('p', { textContent: s.any ? 'In any order, or not at all: you may ride on whenever you like. The Journal keeps this list.' : 'Take your time. The Journal keeps this list.' }),
       dayRows(s, () => dialog.close()),
       el('div', { className: 'row' },
         el('button', { type: 'button', id: 'firstDayClose', textContent: 'Close', onclick: () => dialog.close() }),
@@ -5906,11 +6010,14 @@
     $('#tipCard').classList.remove('hidden');
     $('#stage').classList.toggle('lookingOn', Boolean(t.look && t.spot)); // P17-06: the view is led: no zoom buttons
     tip = { t };
-    if (t.day) controlOf(t)?.scrollIntoView({ block: 'center' });
+    if (t.day || t.week) controlOf(t)?.scrollIntoView({ block: 'center' });
     placeTip();
     requestAnimationFrame(placeTip); // again once the new screen has settled
     pointGuide();
   }
+
+  /** P17-10: is the card where it can be read? */
+  const tipSeen = () => Boolean(tip) && $('#tipCard').style.visibility !== 'hidden';
 
   /** The card goes; `passed`: the player closed it (else the screen moved on, and a guide's step still waits). */
   function hideTip(passed = false) {
@@ -6030,6 +6137,8 @@
     renderSteps,
     lookedFor,
     openOpening,
+    openWeek: () => openFirstDay(true),
+    tipSeen,
     creatorGo,
     setCreator,
     creatorStep: () => createStep,
