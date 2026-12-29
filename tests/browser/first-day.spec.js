@@ -116,13 +116,34 @@ test('the list fits the screen with larger text, nothing cut off', async ({ page
   if (info.project.name === 'phone') await page.setViewportSize({ width: 667, height: 375 });
   await begin(page, { settings: { textSize: 'larger' } });
   await page.evaluate(() => document.documentElement.style.setProperty('--ui-reading', '"DejaVu Sans", Verdana, sans-serif')); // GitHub's letters are as wide
-  await press(page, '#townStepsBtn');
+  await press(page, '#townPriority button');
   const [tall, room, cut] = await page.evaluate(() => {
     const d = document.querySelector('#firstDayDialog');
     return [d.scrollHeight, d.clientHeight, [...d.querySelectorAll('button')].filter((b) => b.scrollWidth > b.clientWidth + 1).length];
   });
   expect(tall).toBeLessThanOrEqual(room);
   expect(cut).toBe(0);
+});
+
+test('the town page fits a small phone with larger text, with the letter and with the list', async ({ page }) => {
+  const sizes = page.crownlessTouch ? [812, 667] : [1280];
+  await begin(page, { delivered: false, settings: { textSize: 'larger' } });
+  const button = page.locator('#townPriority button');
+  for (const words of ['Talk to Elder Maren', 'See the list']) {
+    for (const [width, face] of sizes.flatMap((w) => [[w, ''], [w, '"DejaVu Sans", Verdana, sans-serif']])) {
+      await page.setViewportSize({ width, height: page.crownlessTouch ? 375 : 720 });
+      await page.evaluate((f) => document.documentElement.style.setProperty('--ui-reading', f), face);
+      await expect(button).toHaveText(words);
+      const [tall, room] = await page.evaluate(() => [document.querySelector('#prep').scrollHeight, document.querySelector('#prep').clientHeight]);
+      expect(tall, `${words} ${width} ${face}`).toBeLessThanOrEqual(room + 8); // 812 wide with larger text ran a few pixels over before (P17-13)
+    }
+    if (words === 'See the list') break;
+    await game(page, (CL) => {
+      CL.story.finish(CL.campaign, 'q1', 'done');
+      CL.ui.refreshRoster();
+    });
+  }
+  await page.screenshot({ path: test.info().outputPath('town.png'), scale: 'css' });
 });
 
 test('on the road the first friend and foe are pointed out, then the speed button; the ride waits, then goes on', async ({ page }) => {

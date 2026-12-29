@@ -1205,3 +1205,5 @@ button,
 #hud .dayList{color:inherit}
 .compare.verdict.better{color:var(--gold-hi)}
 @media(max-height:430px){#firstDayDialog{width:min(94%,calc(620px * var(--ui-scale)))}#firstDayDialog .dayList{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#firstDayDialog p{margin:2px 0}#firstDayDialog{padding-block:6px;font-size:calc(13px * var(--ui-scale))}#firstDayDialog .dayList li{padding:2px 0;line-height:1.25}#firstDayDialog .row{margin-top:4px}}
+/* P17-09: a phone's town page has no room for this line with larger text; the town's card and the Journal have the list. */
+@media(max-height:430px){#stage[data-text-size="larger"] #townSteps,#stage[data-text-size="large"] #townSteps{display:none}}
