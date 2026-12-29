@@ -734,6 +734,7 @@ test('P13-04: the rescue walks through every realm’s cast: the giver, three ga
     words.push(v.text);
     v = S.choose(v, opt(CL, v, /What does it mean/).index);
     words.push(v.text);
+    words.push(S.choose(v, opt(CL, v, /Where is it now/).index).text); // P17-09: the goodbye
     assert.equal(S.questStatus(c2, 'q1'), 'done');
     assert.equal(c2.inventory.sealed_letter, 1, 'kept for the caravan master');
     for (const w of [...words, ...messages]) assert.doesNotMatch(w, /\{|\}|undefined/, `${at}: every word cast: ${w}`);

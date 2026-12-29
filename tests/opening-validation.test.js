@@ -160,6 +160,7 @@ test('P13-T: after the rescue, ride away, do a contract, come back and carry on 
   assert.equal(v.node, 'q1_deliver');
   v = S.choose(v, opt(v, /What does it mean/).index);
   assert.equal(S.questStatus(c, 'q1'), 'done');
+  v = S.choose(v, opt(v, /Where is it now/).index); // P17-09
   assert.match(v.text, /Caravan Master Oswin, in Eastwatch/);
   c.world.location = 'eastwatch';
   v = S.talk('caravan_master', c);

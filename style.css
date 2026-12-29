@@ -278,12 +278,12 @@
 #hud #hudSteps .openingLine{min-height:0;min-width:0}
 #stage[data-mode="settlement"] #hudSteps{visibility:hidden} /* behind the menu; its size still counts for the map (P17-03) */
 #hudSteps .openingLine::after{content:'';position:absolute;inset:0 0 -28px} /* a finger's height, without taking the room */
-#openingDialog{width:min(92%,calc(460px * var(--ui-scale)));max-height:94%;overflow:auto;background:#132333;color:inherit;border:2px solid var(--gold);border-radius:6px;padding:calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));font-size:calc(14px * var(--ui-scale));touch-action:pan-y}
-#openingDialog::backdrop{background:#0009}
-#openingDialog h2{margin:0 0 4px;font-size:calc(18px * var(--ui-scale));color:var(--gold-hi)}
-#openingDialog p{margin:calc(8px * var(--ui-scale)) 0}
-#openingDialog button{min-height:calc(48px * var(--ui-grow))}
-#openingDialog .row{display:flex;flex-wrap:wrap;gap:8px}
+:is(#openingDialog,#firstDayDialog){width:min(92%,calc(460px * var(--ui-scale)));max-height:94%;overflow:auto;background:#132333;color:inherit;border:2px solid var(--gold);border-radius:6px;padding:calc(12px * var(--ui-scale)) calc(16px * var(--ui-scale));font-size:calc(14px * var(--ui-scale));touch-action:pan-y}
+:is(#openingDialog,#firstDayDialog)::backdrop{background:#0009}
+:is(#openingDialog,#firstDayDialog) h2{margin:0 0 4px;font-size:calc(18px * var(--ui-scale));color:var(--gold-hi)}
+:is(#openingDialog,#firstDayDialog) p{margin:calc(8px * var(--ui-scale)) 0}
+:is(#openingDialog,#firstDayDialog) button{min-height:calc(48px * var(--ui-grow))}
+:is(#openingDialog,#firstDayDialog) .row{display:flex;flex-wrap:wrap;gap:8px}
 /* P17-04: the creator's steps: the captain beside each */
 #create{display:flex;gap:14px;align-items:flex-start}
 #create.hidden{display:none}
@@ -1197,3 +1197,11 @@ button,
 #loadingBar::-webkit-progress-bar { background: var(--navy); }
 #loadingBar::-webkit-progress-value { background: var(--gold); }
 #loadingBar::-moz-progress-bar { background: var(--gold); }
+/* P17-09: "Before you ride on": what is left, each with its button. */
+.dayList li{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;padding:3px 0;border-top:1px solid #ffffff1c}
+.dayList li>span{flex:1 1 0;min-width:0}
+.dayList li small{flex:1 1 100%;opacity:.85}
+.dayList li button{flex:0 0 auto;min-height:calc(44px * var(--ui-grow));padding-block:2px}
+#hud .dayList{color:inherit}
+.compare.verdict.better{color:var(--gold-hi)}
+@media(max-height:430px){#firstDayDialog{width:min(94%,calc(620px * var(--ui-scale)))}#firstDayDialog .dayList{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#firstDayDialog p{margin:2px 0}#firstDayDialog{padding-block:6px;font-size:calc(13px * var(--ui-scale))}#firstDayDialog .dayList li{padding:2px 0;line-height:1.25}#firstDayDialog .row{margin-top:4px}}

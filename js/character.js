@@ -659,6 +659,7 @@
     if (previous) c.inventory[previous] = (c.inventory[previous] || 0) + 1;
     c.equipment[to] = itemId;
     CL.diag.log('info', 'Equipped', { item: itemId, slot: to, replaced: previous });
+    CL.firstDay?.note(c, 'wear'); // P17-09
     return true;
   }
 

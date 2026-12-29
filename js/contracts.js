@@ -262,6 +262,7 @@
     start(c, o);
     c.contractOffers[sid][templateId] = null; // the board refills when offers refresh
     c.contractOffers[sid][`${templateId}_until`] = o.offeredUntil;
+    CL.firstDay?.note(c, 'job'); // P17-09
     return { ok: true };
   }
 

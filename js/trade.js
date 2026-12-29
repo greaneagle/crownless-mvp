@@ -175,6 +175,7 @@
     CL.accounts.spend(c, price, `armoury: ${CL.content.item(itemId).name}`);
     c.inventory[itemId] = (c.inventory[itemId] || 0) + 1;
     CL.upkeep.stowFood(c);
+    CL.firstDay?.note(c, 'food'); // P17-09: a sack of food is food
     CL.diag.log('info', 'Bought gear', { at: sid, item: itemId, cost: price });
     CL.audio?.play('coin');
     return { ok: true, total: price };

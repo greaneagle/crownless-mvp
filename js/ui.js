@@ -693,6 +693,7 @@
       const said = CL.game.messageUntil !== since ? CL.game.message : '';
       CL.town.backToPlace();
       if (said && CL.game.mode !== 'result') message(said);
+      if (CL.firstDay.delivered(c) && !CL.story.state(c).guide.done.includes('list')) openFirstDay(); // P17-09: once, the letter delivered
     };
     const opt = (label, onClick, disabled = false, note = '', troop = null) => {
       const b = Object.assign(document.createElement('button'), { type: 'button', disabled });
@@ -816,7 +817,7 @@
     }
     // P17-01: no second way to say the same: an answer that only ends the talk is the goodbye.
     const wayOut = conv?.options?.some((o) => !o.next && !o.do);
-    if (conv?.dialogue !== CL.drill.DIALOGUE && !wayOut) opt('Goodbye', () => CL.town.backToPlace());
+    if (conv?.dialogue !== CL.drill.DIALOGUE && !wayOut) opt('Goodbye', () => leaveTalk(CL.game.messageUntil));
     $('#talkOptions').replaceChildren(...opts);
     talkPortrait(n);
     talkMoment(conv);
@@ -834,8 +835,8 @@
     }
     $('#overlayText').before(cv); // a new screen puts the words back at the top
     cv.setAttribute('aria-label', CL.story.format(CL.gfx.moment.WORDS[kind], CL.campaign));
-    const began = performance.now();
     cv.dataset.moment = kind;
+    const began = performance.now();
     const mine = ++momentAt;
     const still = CL.settings.get('reducedEffects');
     const { W: w, H: h } = CL.gfx.moment;
@@ -2407,11 +2408,12 @@
             return;
           }
           tradeAction(() => T.buyGear(c, sid, id));
+          CL.tips.told('wear'); // P17-09: what it pointed at is bought
           if (it.slot) message(`Bought ${it.name} — equip it from Character & gear.`);
         };
         if (it.region) row.append(el('small', { className: 'compare muted', textContent: 'Made here' }));
         if (it.slot === 'weapon') row.append(el('small', { className: 'compare muted', textContent: CL.gear.compare(c, id, c.equipment.weapon) }));
-        row.append(...findingRows(findings, 'span'));
+        row.append(...verdictLine(c, id), ...findingRows(findings, 'span'));
         return row;
       }),
     );
@@ -3002,6 +3004,7 @@
     const ic = itemIco(itemId);
     if (ic) words.prepend(ic);
     row.append(words);
+    if (itemId) row.dataset.item = itemId;
     if (buttonLabel) {
       const b = Object.assign(document.createElement('button'), { type: 'button', textContent: buttonLabel });
       b.onclick = onClick;
@@ -3295,10 +3298,17 @@
               row.append(el('small', { className: 'compare muted', textContent: G.compare(c, id, c.equipment.weapon) }));
               row.append(...findingRows(G.checkItem(c, id), 'span'));
             }
+            row.append(...verdictLine(c, id));
             return row;
           })
         : [li('Empty')]),
     );
+  }
+
+  /** P17-09: armour or a shield against what you wear in its place, in words. */
+  function verdictLine(c, id) {
+    const v = CL.gear.verdict(c, id);
+    return v ? [el('small', { className: `compare verdict ${v.word.toLowerCase()}`, textContent: v.text })] : [];
   }
 
   /** P11-09: a battle button's icon (one of the kit's, or none), named in its label. */
@@ -4029,6 +4039,7 @@
 
   function openTownPage(page, parent = 'more') {
     const g = CL.game;
+    if (CL.tips.showing()?.day) hideTip(); // P17-09: its page is left
     g.townPage = page;
     if (page !== 'home' && page !== 'more') g.townParent = parent;
     if (page === 'people') g.townPeoplePage = 0;
@@ -4257,6 +4268,7 @@
     const canRestock = !$('#buyFoodA').classList.contains('hidden');
     const card = $('#townPriority');
     const offer = quest ? null : document.querySelector('#prep button[data-quest]');
+    const listHere = CL.firstDay.delivered(c) && CL.story.spotOf('@home', c)?.id === c.world.location ? CL.firstDay.steps(c) : null;
     const show = (title, text, label, action) => {
       card.classList.remove('hidden');
       card.replaceChildren(
@@ -4278,6 +4290,7 @@
       const foodButton = $('#buyFoodA');
       (foodButton.disabled ? $('#townPageTitle') : foodButton).focus();
     });
+    else if (listHere) show(listHere.title, `Still to do: ${listHere.steps.filter((s) => s.state !== 'done').map((s) => s.text.toLowerCase()).join(', ')}.`, 'See the list', openFirstDay); // P17-09
     else if (quest?.objective) {
       // The letter has a named recipient even though its stage does not open a tutorial card.
       const here = CL.story.marks(c).some((mark) => mark.quest === quest.id && mark.id === c.world.location);
@@ -4313,7 +4326,8 @@
   function pointGuide() {
     const guide = CL.campaign && CL.story.guide(CL.campaign);
     const step = CL.game.mode === 'battle' && CL.tips.touchy() ? CL.tips.showing()?.control : null; // P17-02: the button a fight's prompt names
-    const target = step ? $(step) : guideWay(guide?.point);
+    const asked = CL.tips.showing(); // P17-09: *Show me*, or the speed button on the road
+    const target = step ? $(step) : asked?.control && !asked.step ? controlOf(asked) : guideWay(guide?.point);
     const cls = CL.settings?.get('reducedEffects') ? 'guideFrame' : 'guidePulse';
     for (const e of document.querySelectorAll('.guidePulse, .guideFrame')) if (e !== target) e.classList.remove('guidePulse', 'guideFrame');
     if (target) {
@@ -5233,6 +5247,14 @@
       card.append(el('h3', '', first ? first.title : 'The opening'), ...(first ? [list] : []), openingButton('journalStepsBtn', first ? 'Leave the guide or skip the opening' : 'Skip the opening')); // P17-04
       extra.push(card);
     }
+    // P17-09: the first day in town, kept here until it is over.
+    const day = CL.firstDay.steps(CL.campaign);
+    if (day) {
+      const card = el('div', 'newsCard');
+      card.id = 'journalDay';
+      card.append(el('h3', '', `${day.title} · ${day.n} of ${day.of} done`), dayRows(day, null));
+      extra.push(card);
+    }
     // P12-22: the campaign's milestones, kept for the whole campaign (js/chronicle.js).
     const marks = CL.chronicle.milestoneList(CL.campaign);
     if (marks.length) {
@@ -5524,6 +5546,9 @@
   const WORDS = 'h1, h2, h3, h4, p, li, label, small, #summaryText, #version, #message';
   let tip = null; // the tip shown: { t, line, at, side }
 
+  /** P17-09: the control a card is about: by its selector, or the element itself. */
+  const controlOf = (t) => (typeof t.control === 'string' ? $(t.control) : t.control) || null;
+
   /** The living fighters as drawn: about 28 px wide, head to feet. */
   function fighters(g) {
     const z = CL.camera.zoomOf(g);
@@ -5571,7 +5596,13 @@
       }
     }
     if (target) hard.push(target);
-    else if (tip?.t.id === 'prepare') target = boxOf($('#prepPanel .prepActions') || $('#prepPanel'));
+    else if (tip?.t.control && !tip.t.step) { // P17-09: the control shown
+      const e = controlOf(tip.t);
+      if (e && shown(e)) {
+        target = boxOf(e);
+        hard.push(target);
+      }
+    } else if (tip?.t.id === 'prepare') target = boxOf($('#prepPanel .prepActions') || $('#prepPanel'));
     return { hard, soft, target, stage };
   }
 
@@ -5624,7 +5655,7 @@
         const at = clearSpot(w, h, o, line);
         if (at && (!best || at.cost + 40 < best.cost)) best = { ...at, line, width, w, h };
       }
-      if (best) break;
+      if (best && !tip.t.day) break; // P17-09: beside a control asked about, whichever hides less
     }
     if (!best && tip.t.look && give !== 'all') return placeTip(give ? 'all' : 'marks');
     card.style.visibility = best ? '' : 'hidden';
@@ -5693,24 +5724,117 @@
     message(step.where);
     if (step.state === 'now') CL.story.remind(CL.campaign);
   }
-  function openingButton(id, text) {
+  function openingButton(id, text, open = () => openOpening()) {
     const b = el('button', { type: 'button', className: 'openingLine', id, textContent: text });
     b.onclick = (e) => {
       e.stopPropagation(); // the panel it sits in tells the time on a tap
-      openOpening();
+      open();
     };
     return b;
   }
   function renderSteps() {
     const mode = CL.game.mode;
-    const on = CL.campaign?.character && ['map', 'town', 'settlement'].includes(mode) && CL.story.openingOn(CL.campaign);
-    const s = on ? CL.story.firstSteps(CL.campaign) : null;
-    const text = !on ? '' : s ? `▸ ${s.title} ${s.n} of ${s.of}: ${s.steps[s.n - 1].text}` : '▸ Skip the opening';
-    const key = on ? `${mode}:${text}` : '';
+    const c = CL.campaign?.character && ['map', 'town', 'settlement'].includes(mode) ? CL.campaign : null;
+    const on = c && CL.story.openingOn(c);
+    const s = on ? CL.story.firstSteps(c) : null;
+    const day = c && !on ? dayLine(c, mode) : ''; // P17-09
+    const text = day || (!on ? '' : s ? `▸ ${s.title} ${s.n} of ${s.of}: ${s.steps[s.n - 1].text}` : '▸ Skip the opening');
+    const key = text ? `${mode}:${text}` : '';
     if (key === stepsDrawn) return;
     stepsDrawn = key;
-    $('#hudSteps').replaceChildren(...(on ? [openingButton('hudStepsBtn', text)] : []));
-    $('#townSteps').replaceChildren(...(on && mode === 'settlement' ? [openingButton('townStepsBtn', text)] : []));
+    const open = day ? openFirstDay : undefined;
+    $('#hudSteps').replaceChildren(...(text ? [openingButton('hudStepsBtn', text, open)] : []));
+    $('#townSteps').replaceChildren(...(text && mode === 'settlement' ? [openingButton('townStepsBtn', text, open)] : []));
+  }
+
+  // ---- P17-09: the first day in town (js/first-day.js) ----
+
+  /** The list in one line: on the road only the letter; in a town, how much is done. */
+  function dayLine(c, mode) {
+    if (mode === 'map' && CL.firstDay.delivered(c)) return ''; // it is in the Journal
+    const s = CL.firstDay.steps(c);
+    return !s ? '' : mode === 'map' ? `▸ ${s.steps[0].text}` : `▸ ${s.title}: ${s.n} of ${s.of} done`;
+  }
+
+  /** The list's rows: what is done, and *Show me* for the rest. */
+  function dayRows(s, before) {
+    const list = el('ol', { className: 'firstStepsList dayList' });
+    for (const x of s.steps) {
+      const row = el('li', { className: x.state }, el('span', { textContent: `${x.state === 'done' ? '✓ ' : ''}${x.text}` }));
+      row.dataset.step = x.id;
+      if (x.show) row.append(el('button', { type: 'button', textContent: 'Show me', ariaLabel: `Show me: ${x.text}`, onclick: () => {
+        before?.();
+        showDay(x);
+      } }));
+      else if (x.state !== 'done') row.append(el('small', { textContent: x.where }));
+      list.append(row);
+    }
+    return list;
+  }
+
+  /** *Show me*: the right page, and a card beside the thing to press. It is never pressed for you. */
+  function showDay(x) {
+    const c = CL.campaign;
+    if (!c.world.location) { // on the road: the letter's town on the map
+      if (CL.game.mode !== 'map') changeMode('map');
+      const spot = CL.story.spotOf('@home', c);
+      if (spot) CL.mapView.lookAt(spot);
+      return message(x.where);
+    }
+    const toTown = (page) => {
+      CL.game.placeMode = 'settlement';
+      if (CL.game.mode !== 'settlement') changeMode('settlement');
+      openTownPage(page, 'home');
+    };
+    if (x.id === 'letter') {
+      toTown('home');
+      const who = guideTarget('@recipient');
+      if (who) CL.tips.point({ id: 'letter', title: x.text, text: 'The letter is for the one marked here.', control: who });
+      else message(x.where);
+      return;
+    }
+    const a = CL.firstDay.ask(c, x.id);
+    if (!a) return message(x.where);
+    toTown(a.page || 'home');
+    if (a.screen === 'character') openSheet();
+    else if (a.screen) changeMode(a.screen);
+    if (controlOf(a)) CL.tips.point({ id: x.id, title: x.text, text: a.text, control: a.control });
+  }
+
+  /** The list in its own window: opened by the line in town, and once when the letter is delivered. */
+  function openFirstDay() {
+    const c = CL.campaign;
+    const s = CL.firstDay.steps(c);
+    if (!s || document.querySelector('#stage dialog[open]')) return false;
+    if (CL.firstDay.delivered(c)) CL.story.lessonDone(c, 'list');
+    const ride = CL.game.travel; // a ride waits while you read
+    CL.game.travel = null;
+    CL.input?.releaseHeld?.();
+    if (CL.tips.showing()) hideTip();
+    const dialog = el('dialog', { id: 'firstDayDialog', className: 'guideDialog' });
+    dialog.setAttribute('aria-labelledby', 'firstDayTitle');
+    dialog.append(
+      el('h2', { id: 'firstDayTitle', textContent: s.title }),
+      el('p', { textContent: 'In any order, or not at all: you may ride on whenever you like. The Journal keeps this list.' }),
+      dayRows(s, () => dialog.close()),
+      el('div', { className: 'row' },
+        el('button', { type: 'button', id: 'firstDayClose', textContent: 'Close', onclick: () => dialog.close() }),
+        el('button', { type: 'button', id: 'firstDayLeave', textContent: 'Leave the guide', onclick: () => {
+          dialog.close();
+          CL.story.leaveGuide(c);
+          afterOpening('You are on your own now. How to Play is in Settings.');
+        } }),
+      ),
+    );
+    dialog.addEventListener('keydown', (e) => e.stopPropagation());
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (ride && CL.game.mode === 'map' && !CL.game.travel) CL.game.travel = ride;
+    }, { once: true });
+    $('#stage').append(dialog);
+    dialog.showModal();
+    $('#firstDayClose').focus();
+    return true;
   }
 
   /** P17-04: the opening's window: where you are in it, and the two ways out. It is the question before a skip. P17-05: `why`, first, when the gate turned you back. */
@@ -5780,8 +5904,9 @@
     $('#tipText').textContent = t.late ? `${t.text} ${t.help2}` : t.text;
     $('#tipMore').dataset.topic = t.help;
     $('#tipCard').classList.remove('hidden');
-    $('#stage').classList.toggle('lookingOn', Boolean(t.look)); // P17-06: the view is led: no zoom buttons
+    $('#stage').classList.toggle('lookingOn', Boolean(t.look && t.spot)); // P17-06: the view is led: no zoom buttons
     tip = { t };
+    if (t.day) controlOf(t)?.scrollIntoView({ block: 'center' });
     placeTip();
     requestAnimationFrame(placeTip); // again once the new screen has settled
     pointGuide();

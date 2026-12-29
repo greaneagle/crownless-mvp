@@ -73,14 +73,13 @@
           text: ['The whole town turns out. {veteran} is seated at the head of the table, red to the ears, while the children ask for the story of every scar. You will hear about this feast in every tavern in the land.'],
           options: [{ text: 'To {veteran}!', do: [{ honourVeteran: 30 }, { complete: 'sq_homecoming' }] }]
         },
-        // P13-04 (D-P13b, D-P13c): the driver's sealed letter. The elder or official knows the seal, pays the
+        // P13-04 (D-P13b, D-P13c), shorter from P17-09: the driver's sealed letter. The elder or official knows the seal, pays the
         // wage and sends you on to the caravan master (Q2).
         q1_deliver: {
           services: false,
           text: [
-            'You brought {cast:driver.short} home from {cast:hideout}? Then {cast:start} owes you, and so does {cast:home}.',
-            'A letter? Let me see the seal. The old imperial eagle. I have not seen that wax since I was a child.',
-            'It is the seal on the charter both crowns quarrel over, the one that says who should hold {cast:fort.place}. And the robbers sent the rest of {cast:driver.short}’s post on to their camp?'
+            'You brought {cast:driver.short} home from {cast:hideout}? Then we owe you.',
+            'And a letter? That is the old imperial eagle.'
           ],
           options: [{ text: 'What does it mean?', do: [{ set: 'knows_charter' }, { note: 'The story goes on with {cast:caravan} in {cast:rival_town}, if you want it. Or leave it: the world goes on without it.', quest: 'q1' }, { complete: 'q1' }], next: 'q1_charter' }]
         },
@@ -136,10 +135,21 @@
         },
         q1_charter: {
           services: false,
+          moment: 'lands', // P17-09: the two crowns' lands and the fort (js/art/moment.js)
           text: [
-            'A letter under that seal goes ahead of a charter, to say it is coming. So the charter itself was on that road, and robbers do not take such a thing for the wax.',
-            'Someone is paying them to move it, or to lose it.',
-            'Keep the letter safe, {name}. {Cast:caravan}, in {cast:rival_town}, lost a sealed packet to the same road last month. Show {cast:caravan.short} the seal.'
+            'It goes with a charter that says who should hold {cast:fort.place}.',
+            { if: { owner: '@fort', is: '@crown' }, text: '{Cast:crown} holds it; {cast:rival} claims it.' },
+            { if: { not: { owner: '@fort', is: '@crown' } }, text: '{Cast:crown} and {cast:rival} both claim it.' },
+            'Both want that charter.'
+          ],
+          options: [{ text: 'Where is it now?', next: 'q1_bye' }]
+        },
+        // P17-09: the goodbye, with the next name in the story, so the caravan master is no surprise.
+        q1_bye: {
+          services: false,
+          text: [
+            '{Cast:caravan}, in {cast:rival_town}, lost a sealed packet. Show {cast:caravan.short} your letter.',
+            'But eat, arm yourself and find work here first.'
           ],
           options: [{ text: 'I’ll keep it safe.' }]
         },

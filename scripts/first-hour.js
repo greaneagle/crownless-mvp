@@ -1,6 +1,7 @@
 // P17-00: the first hour measured (docs/PHASE-17-PLAN.md §3 and §6). A new game in each kingdom, on a
 // desktop and a phone screen, played by real input (Playwright: clicks and keys, or taps and a finger on
-// the stick) from the main menu, through the rescue, to the town the letter is for. At every beat it
+// the stick) from the main menu, through the rescue, to the town the letter is for and its first day
+// (P17-09: the letter given, then each step of "Before you ride on" by Show me). At every beat it
 // writes down what a player sees: the words, the card, what the card names, the goal, the hero, the
 // nearest foe, and every overlap between them. It only reads the game; it changes nothing in it.
 //
@@ -223,6 +224,7 @@ function pageProbe({ CLEAR, drawAll }) {
       const s = STEP_CONTROL[t.id.slice(5)];
       return seen($('#touch')) && matchMedia('(pointer: coarse)').matches ? { what: s, el: $(s) } : null; // keys are not on the screen
     }
+    if (t.control) return { what: nameOf($(t.control)), el: $(t.control) }; // P17-09: Show me, and the speed button
     if (t.story) {
       const p = CL.story.guide(CL.campaign)?.point;
       if (!p) return null;
@@ -534,7 +536,7 @@ class Player {
       await this.at(goal.at.x, goal.at.y);
       this.note(`goal: ${goal.name}`);
       await this.wait(200, true);
-      if (await this.page.evaluate(() => Boolean(window.Crownless.game.travel) || window.Crownless.game.mode !== 'map')) return;
+      if (await this.page.evaluate(() => Boolean(window.Crownless.game.travel || window.Crownless.tips.looking()) || window.Crownless.game.mode !== 'map')) return; // P17-09: or the ride already waits for a card
     }
     throw new Error('the goal could not be reached by tapping');
   }
@@ -769,6 +771,13 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     for (let i = 0; i < 12; i++) {
       const s = await page.evaluate(() => ({ mode: window.Crownless.game.mode, at: window.Crownless.campaign.world.location, going: Boolean(window.Crownless.game.travel) }));
       if (s.at === home) break;
+      if (await page.evaluate(() => Boolean(window.Crownless.tips.looking()))) {
+        await p.wait(1500); // P17-09: the first friend, the first foe, the speed button
+        await p.see('the road home: a card');
+        await p.press('#tipOk', 'Go on');
+        i--;
+        continue;
+      }
       if (s.mode === 'map' && !s.going) await p.tapGoal();
       else if (s.mode === 'encounter') {
         row.met++;
@@ -788,6 +797,35 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     row.reached = 'town';
     await p.wait(1200);
     await p.see('the town');
+
+    // P17-09: the letter given, then the list, each step by its Show me.
+    await p.press('#townMainPeople button[data-quest="q1"]', 'the letter’s person');
+    for (let i = 0; i < 6 && (await p.mode()) === 'talk'; i++) {
+      await p.wait(1200);
+      await p.see(`the letter ${i + 1}`);
+      await p.press('#talkOptions button', 'an answer');
+    }
+    row.taps.letter = p.taps;
+    await p.wait(1200);
+    await p.see('the list');
+    const next = () => page.evaluate(() => window.Crownless.firstDay.steps(window.Crownless.campaign)?.steps.find((s) => s.show)?.id);
+    for (let id = await next(), i = 0; id && i < 8; id = await next(), i++) {
+      if (!(await page.locator('#firstDayDialog').isVisible())) await p.press('#townStepsBtn', 'the list');
+      await p.press(`#firstDayDialog li[data-step="${id}"] button`, `Show me: ${id}`);
+      await p.wait(1200);
+      const { target } = await p.see(`Show me: ${id}`);
+      if (!target?.pressable) throw new Error(`Show me: ${id} points at nothing that can be pressed`);
+      await p.press(await page.evaluate(() => window.Crownless.tips.showing().control), `do it: ${id}`);
+      await p.press('#campaignDock [data-dock="town"]', 'Town');
+      await p.until('settlement');
+    }
+    Object.assign(row, await page.evaluate(() => {
+      const c = window.Crownless.campaign;
+      return { day: { done: window.Crownless.firstDay.TOWN.filter((x) => c.story.guide.done.includes(x)), gold: c.gold, wages: window.Crownless.upkeep.weeklyWages(c) } };
+    }));
+    row.taps.day = p.taps;
+    row.reached = 'day';
+    await p.see('the list done');
   } catch (e) {
     row.stopped = String(e.message).split('\n')[0];
     if (folder) await page.screenshot({ path: path.join(folder, 'stopped.png'), scale: 'css' }).catch(() => {});
@@ -925,6 +963,8 @@ function summary(rows, weak) {
   out['Taps, menu to village: as it opens (nothing chosen)'] = span(rows.filter((r) => r.realm === 'valedorn' && r.origin === 'farmhand' && r.taps.village).map((r) => r.taps.village));
   out['Taps, menu to village: kingdom and origin chosen'] = span(rows.filter((r) => r.realm !== 'valedorn' && r.origin !== 'farmhand' && r.taps.village).map((r) => r.taps.village));
   out['Taps to the map, the fight, the town'] = ['map', 'fight', 'town'].map((k) => span(rows.map((r) => r.taps[k]).filter((x) => x != null))).join(' · ');
+  const days = rows.map((r) => r.day).filter(Boolean);
+  if (days.length) out['First day: lists done, taps, crowns left, first week payable'] = `${days.filter((d) => d.done.length === 4).length} of ${rows.length} · ${span(rows.map((r) => r.taps.day).filter((x) => x != null))} · ${span(days.map((d) => d.gold))} · ${days.filter((d) => d.gold >= d.wages).length}`;
   out['Skip the opening offered to a new player'] = rows.some((r) => r.skipOffered) ? 'yes' : 'no';
   const speech = all.filter((b) => b.speechWords).sort((a, b) => b.speechWords - a.speechWords)[0];
   const card = all.filter((b) => b.card).sort((a, b) => b.card.words - a.card.words)[0];
