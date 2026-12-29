@@ -2,13 +2,13 @@
  * situation comes up, a short card explains it once — per device, so a second campaign on the same
  * phone isn't lectured again. Tips can be turned off or shown again from Settings. The first battle
  * waits while its controls card is read. The rescue (q0, P13-04) is the playable tutorial.
- * P10-07: the beginner steps are a guide (`guide: true`, in the table's order); from P13-05 only food
- * and saving: the rescue teaches the town, hiring, the map, the encounter and the first battle. Each
- * shows once at its moment; one can be passed with Got it, or the whole guide with Skip the guide.
- * Everything deeper is a hint card only. One setting turns both off; "Show hints again" resets them.
+ * P17-11: a hint is never about something the guide has taught in this campaign, or is still there to teach
+ * (`taught`), nor about something you cannot do yet (`when`). One setting, Guide and hints: All; Few (money,
+ * food and danger: `few`, and FEW of the guide's own cards); Off (no card comes by itself; the lists and the
+ * Journal stay). "Show hints again" forgets what was seen.
  * P17-02: one thing at a time, and never in the way. A story guide's card and a fight's step wait until
  * the thing is done (a new stage; a blow landed); Not now passes them. The guide comes first, then the
- * hints, the longest waiting first; a hint about a passing moment that waited too long is dropped. Nothing
+ * hints, money, food and danger before the rest, the longest waiting first; a hint about a passing moment that waited too long is dropped. Nothing
  * is shown whose control is not on the screen (CL.ui.canPoint, a tip's `needs`). In battle a tip is one
  * line (`short`); where any of them goes is js/ui.js placeTip.
  * How to Play opens at your stage (`stage`: captain, vassal, lord or ruler).
@@ -77,16 +77,27 @@
     CL.diag.log('info', 'Tips reset');
   }
 
+  /** P17-11: how much is said by itself: 'all', 'few' or 'off'. */
+  const amount = () => CL.settings?.get('tips') || 'all';
+  const FEW = ['foe', 'board', 'choice', 'wound', 'wages', 'hunger']; // of the guide's cards after the rescue
+  /** The guide's cards after the rescue that the setting lets through. */
+  const allowed = (list) => (amount() === 'all' ? list || [] : amount() === 'few' ? (list || []).filter((x) => FEW.includes(x.id)) : []);
+
+  /** Is the guide still there to teach: the rescue, the first day or the first week? */
+  const guiding = (c) => CL.story.guideLevel(c) === 'full' && (CL.story.openingOn(c) || CL.firstDay.on(c) || CL.firstWeek.on(c));
+  /** Has the guide taught what this hint says, or is it about to? */
+  const taught = (t, c) => Boolean(t.taught) && (guiding(c) || t.taught.some((id) => CL.story.state(c).guide?.done.includes(id)));
+
+  const living = (list) => (list || []).filter((u) => u.alive);
+  const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
   // Situations a tip can wait for.
   const WHEN = {
-    // P10-01: the speed hint, after the first contract done; P10-05: or at the end of your origin's opening quest.
-    contractDone: (c) => (c.contractsDone || 0) > 0,
     // P17-09: with the guide on, the road's own card says it, shorter.
     originDone: (c) => !CL.firstDay?.paceWaits(c) && (Boolean(CL.story.state(c).flags.origin_done) || (c.contractsDone || 0) > 0),
     lowFood: (c) => c.roster.length > 0 && CL.upkeep.foodDays(c) < 2 && !CL.story.openingOn(c), // P13-06: the giver feeds the company until the handoff
     points: (c) => Boolean(c.character?.skillPoints || c.character?.attributePoints),
     wounded: () => CL.party.woundedSoldiers().length > 0,
-    reserves: () => Boolean(CL.game.allyReserve?.length || CL.game.enemyReserve?.length),
     captured: () => Boolean(CL.game.result?.captured), // P17-01: only when someone took you (js/party.js), not a lost bout, lesson or assault
     // W-05c: the party has left the story's home land, for a named region of the world that isn't
     // `home` (data/world_map.js regions).
@@ -94,27 +105,41 @@
       const r = CL.world.regionAt(c.world.x, c.world.y, c);
       return Boolean(r) && !r.home;
     },
-    // P10-07: the guide's moments. In a settlement with no soldiers yet, where some are for hire.
-    canHire: (c) => c.roster.length === 0 && Boolean(c.world?.location) && CL.party.recruitsHere().length > 0,
+    // In a settlement with no soldiers yet, where some are for hire and you can pay for one.
+    canHire: (c) => c.roster.length === 0 && !CL.story.openingOn(c) && Boolean(CL.firstDay.purse(c)?.ok),
+    payday: (c) => c.roster.length > 0 && !CL.story.openingOn(c) && c.nextWagesDay - c.day < 1.5,
+    foeInSight: (c) => {
+      if (c.world.location || CL.story.openingOn(c)) return false;
+      const view = CL.sight.view(c);
+      return (c.parties || []).some((p) => !p.questTag && !p.contractId && view.sees(p) && CL.parties.measure(c, p));
+    },
+    mayChoose: (c) => {
+      const e = CL.parties.current(c);
+      return Boolean(e?.hostile && !e.tutorial);
+    },
+    mayWork: (c) => !c.contract && CL.contracts.offersAt(c, c.world?.location).length > 0,
+    onTheirOwn: (c) => !CL.story.openingOn(c),
     // A day on the road: time to say the game saves itself.
     secondDay: (c) => c.day >= 1,
     // P10-07: deeper hints. You are summoned to ride with your realm's army.
     summoned: (c) => Boolean(c.armyCall),
-    // The Realms screen's Lords tab (houses and marriage) and Fief tab are open.
+    // The Realms screen's Lords tab (houses and marriage) is open.
     lordsTab: () => CL.game.realmTab === 'lords',
-    fiefTab: () => CL.game.realmTab === 'fief',
-    // P8-04: at a kingdom's capital, where Service and fealty are offered.
-    atCapital: (c) => {
+    // P8-04: at a kingdom's capital, where you may take service now.
+    mayServe: (c) => {
       const sid = c.world?.location;
       const f = sid ? CL.realm.owner(sid, c) : null;
-      return Boolean(f) && CL.realm.isRealm(f) && CL.realm.capitalOf(f) === sid;
+      return Boolean(f) && CL.realm.isRealm(f) && CL.realm.capitalOf(f) === sid && !CL.allegiance.serves(c) && CL.rights.may(c, 'player', 'serve', sid).ok;
     },
     // P8-07: a lord's petition is waiting for your answer.
     petition: (c) => Boolean(CL.nobles?.petition(c)),
-    // P9-02: the Realms screen's Diplomacy tab is open.
-    diplomacyTab: () => CL.game.realmTab === 'diplomacy',
-    // P9-03: the Your realm tab is open.
-    ruleTab: () => CL.game.realmTab === 'rule',
+    // P9-03: the Your realm tab is open, and you rule.
+    ruleTab: (c) => CL.game.realmTab === 'rule' && stage(c) === 'ruler',
+    // P17-11: what the guide's fights teach, for who fights without it.
+    facingFoes: () => living(CL.game.enemies).some((e) => apart(e, CL.game.hero) < STEP_FRONT),
+    menToLead: () => living(CL.game.allies).some((a) => !a.companion && !a.outside) && living(CL.game.enemies).some((e) => apart(e, CL.game.hero) < STEP_FRONT),
+    blocked: () => CL.game.report?.hero.blocks > 0 && CL.settings.get('timedParry') !== false && CL.tuning?.get('parry.on') !== false,
+    wideField: () => CL.camera.scrolls(CL.game) && !CL.game.overview && living(CL.game.allies).some((a) => !a.companion && !a.outside),
     // P11-05: the hero swung at nothing; the hero broke a shield's guard.
     whiff: () => Boolean(CL.game.whiffed),
     bowInHand: () => Boolean(CL.game.hero?.ranged), // P11-07
@@ -153,23 +178,6 @@
   /** P17-02: a battle tip's one line. */
   const shortFor = (t) => t.short || (touchy() ? t.shortTouch : t.shortKeys) || textFor(t);
 
-  /** P10-07: the guide's steps, in order. */
-  const guideSteps = () => tips().filter((t) => t.guide);
-
-  /** Skip the whole guide: its steps are marked seen (the hints still show). */
-  function skipGuide() {
-    for (const t of guideSteps()) markSeen(t.id);
-    if (showing?.guide) dismiss();
-    CL.diag.log('info', 'Guide skipped');
-  }
-
-  /** "Guide 2 of 7" for a guide step, or null. */
-  function step(t) {
-    const all = guideSteps();
-    const i = all.findIndex((x) => x.id === t.id);
-    return i < 0 ? null : { n: i + 1, of: all.length };
-  }
-
   /**
    * Your stage, for How to Play (P10-07): a ruler of a realm, a lord holding land, a vassal sworn to a
    * crown, or a captain of a free company.
@@ -184,18 +192,18 @@
 
   /** Every unseen tip for this screen whose situation holds and whose controls are there, in the table's order. */
   function allDue(mode) {
-    if (CL.settings?.get('tips') === false || !CL.campaign) return [];
+    if (amount() === 'off' || !CL.campaign) return [];
     if (mode === 'map' && CL.story?.looks(CL.campaign)) return []; // P17-06: the witness speaks first on this ride
     loadSeen();
-    return tips().filter((t) => t.on === mode && !seen.has(t.id) && (!t.when || WHEN[t.when]?.(CL.campaign))
+    return tips().filter((t) => t.on === mode && !seen.has(t.id) && (t.few || amount() === 'all') && !taught(t, CL.campaign) && (!t.when || WHEN[t.when]?.(CL.campaign))
       && (!t.needs || !CL.ui.onScreen || t.needs.every(CL.ui.onScreen)));
   }
 
-  /** The next tip for this screen, or null: a step of the guide first, then the hint that has waited longest. */
+  /** The next tip for this screen, or null: money, food and danger first, then the hint that has waited longest. */
   function due(mode) {
     const list = allDue(mode);
     const since = (t) => waiting.get(t.id) ?? Infinity;
-    return list.find((t) => t.guide) || list.reduce((a, t) => (a && since(a) <= since(t) ? a : t), null);
+    return list.find((t) => t.few) || list.reduce((a, t) => (a && since(a) <= since(t) ? a : t), null);
   }
 
   /** P17-02: who is waiting for the card to be free; a moment that has gone by is dropped, not told late. */
@@ -210,7 +218,7 @@
   }
 
   // P13-01: a story stage's guide card, on the screens where what it points at can be tapped. It lives in
-  // the campaign (CL.story.guide), not with the seen tips, and shows whatever the tips setting.
+  // the campaign (CL.story.guide), not with the seen tips. P17-11: with Guide and hints off it shows only when something is refused.
   const GUIDE_MODES = ['map', 'town', 'settlement'];
 
   // The screens where a guide's point can be tapped: a map place on the map, a person or a menu button in
@@ -246,6 +254,7 @@
 
   /** Show the story guide's card if it is due here; it waits for its stage to end, or for Not now. Returns it, or null. */
   function guideCard(mode, asked = false) {
+    if (amount() === 'off' && !asked) return null;
     const g = guideHere(mode, asked);
     if (!g) return null;
     showing = { id: `guide:${g.quest}`, story: true, title: g.title, raw: g.text, point: g.point, text: guideText(g.text, g.point), help2: guideHelp(g.point) };
@@ -326,14 +335,14 @@
   }
 
   /** Is this one of the fight's lessons? */
-  const taught = (s, k) => s.steps.includes(COMMAND.includes(k) ? 'command' : k === 'hold' || k === 'charge' ? 'order' : k);
+  const lessonOf = (s, k) => s.steps.includes(COMMAND.includes(k) ? 'command' : k === 'hold' || k === 'charge' ? 'order' : k);
   /** P17-10: is the lesson in command on, its own words on the screen? */
-  const commanding = (g) => Boolean(g.fightSteps && taught(g.fightSteps, 'send') && !g.fightSteps.passed.send && !CL.story.state(CL.campaign).guide.done.includes('command'));
+  const commanding = (g) => Boolean(amount() !== 'off' && g.fightSteps && lessonOf(g.fightSteps, 'send') && !g.fightSteps.passed.send && !CL.story.state(CL.campaign).guide.done.includes('command'));
 
   /** The step to ask for now: the first of these still to do whose moment it is. */
   function stepDue(g, s) {
     if (!g.hero?.alive) return null;
-    const want = (k) => taught(s, k) && !s.done[k] && !s.passed[k];
+    const want = (k) => lessonOf(s, k) && !s.done[k] && !s.passed[k];
     const able = (k) => !touchy() || !CL.ui.onScreen || !STEP_TEXT[k].control || CL.ui.onScreen(STEP_TEXT[k].control);
     return ['move', 'block', 'attack', 'hold', 'charge', ...COMMAND].find((k) => want(k) && stepHolds(g, s, k) && able(k)) || null;
   }
@@ -360,10 +369,11 @@
     if (!s || g.mode !== 'battle') return null;
     s.from ||= { x: g.hero.x, y: g.hero.y };
     for (const k of Object.keys(STEP_TEXT)) {
-      if (s.done[k] || !taught(s, k) || !stepDone(g, s, k)) continue;
+      if (s.done[k] || !lessonOf(s, k) || !stepDone(g, s, k)) continue;
       s.done[k] = true;
       CL.story.lessonDone?.(CL.campaign, k === 'hold' || k === 'charge' ? 'order' : COMMAND.includes(k) ? 'command' : k);
     }
+    if (amount() === 'off') return null; // P17-11
     const cur = showing?.step ? showing.key : null;
     if (showing && !cur) return null; // another card
     const k = stepDue(g, s);
@@ -414,7 +424,7 @@
     if (looking || g.mode !== 'map' || !g.travel || (showing && !showing.story) || !CL.campaign) return false;
     if (!CL.story.openingOn(CL.campaign)) return onTheRoad(g, now);
     const rt = CL.story.route?.(CL.campaign);
-    const list = rt && CL.story.looks(CL.campaign);
+    const list = amount() !== 'off' && rt && CL.story.looks(CL.campaign);
     if (!list?.length) return false;
     const w = CL.campaign.world;
     const d = CL.world.mapDist;
@@ -432,7 +442,10 @@
   function onTheRoad(g, now, list = null) {
     if (now != null && now - roadAt < ROAD_EVERY) return false;
     roadAt = now ?? roadAt;
-    list ||= CL.firstDay.sighting(CL.campaign) || CL.firstWeek.cards(CL.campaign, 'map');
+    if (!list) {
+      list = allowed(CL.firstDay.sighting(CL.campaign));
+      if (!list.length) list = allowed(CL.firstWeek.cards(CL.campaign, 'map'));
+    }
     if (!list.length) return false;
     if (showing) CL.ui.hideTip?.();
     looking = { i: -1, list, travel: g.travel, road: true };
@@ -446,8 +459,8 @@
 
   /** P17-10: a card of the first week, here and now: { id, title, text, control?, hints? }. On the map they are told as the road's are. */
   function weekCard(mode) {
-    if (mode === 'map') return onTheRoad(CL.game, null, CL.firstWeek.cards(CL.campaign, 'map')) ? showing : null;
-    const w = CL.firstWeek.cards(CL.campaign, mode)[0];
+    if (mode === 'map') return onTheRoad(CL.game, null, allowed(CL.firstWeek.cards(CL.campaign, 'map'))) ? showing : null;
+    const w = allowed(CL.firstWeek.cards(CL.campaign, mode))[0];
     if (!w) return null;
     showing = { id: `week:${w.id}`, week: w.id, title: w.title, text: say(w.text), control: w.control || null, hints: w.hints, ok: 'Got it' };
     CL.ui.showTip?.(showing);
@@ -502,7 +515,7 @@
 
   /** Show a due tip for this screen, if any and none is showing. Returns the tip shown. */
   function check(mode = CL.game.mode) {
-    if ((mode === 'battle' && (CL.game.encounterDef?.lesson || CL.game.drill || CL.game.encounterDef?.drill || CL.game.encounterDef?.tutorial)) || (mode === 'result' && CL.game.result?.training)) return null; // P13-03: the first fight teaches by its own steps
+    if ((mode === 'battle' && (CL.game.encounterDef?.lesson || CL.game.drill || CL.game.encounterDef?.drill || (CL.game.encounterDef?.tutorial && CL.game.fightSteps))) || (mode === 'result' && CL.game.result?.training)) return null; // P13-03: the first fight teaches by its own steps, if the guide is with you
     if (showing || CL.game.practice) return null;
     const card = guideCard(mode);
     if (card) return card;
@@ -514,7 +527,7 @@
     waiting.delete(t.id);
     markSeen(t.id);
     if (t.pause && mode === 'battle') CL.ui.setPaused?.(true, 'tip');
-    CL.ui.showTip?.({ ...t, text: mode === 'battle' ? shortFor(t) : textFor(t), step: null });
+    CL.ui.showTip?.({ ...t, text: mode === 'battle' ? shortFor(t) : textFor(t) });
     CL.diag.log('info', 'Tip shown', { tip: t.id });
     return t;
   }
@@ -587,7 +600,7 @@
       return CL.ui.talkTo?.(lesson);
     }
     // P17-10: the first job is paid: the week's list opens by itself, once.
-    if (!showing && !CL.game.travel && ['map', 'town', 'settlement'].includes(CL.game.mode) && CL.firstWeek.opens() && CL.ui.openWeek?.()) return;
+    if (!showing && !CL.game.travel && ['map', 'town', 'settlement'].includes(CL.game.mode) && amount() === 'all' && CL.firstWeek.opens() && CL.ui.openWeek?.()) return;
     tend(now);
     queue(CL.game.mode, now);
     if (['map', 'town', 'settlement', 'battle'].includes(CL.game.mode)) check();
@@ -602,6 +615,7 @@
       if (!C.help_topics?.[t.help]) err(`tip ${t.id}: unknown help topic ${t.help}`);
       if (t.when && !WHEN[t.when]) err(`tip ${t.id}: unknown situation ${t.when}`);
       if (t.on === 'battle' && !(t.short || (t.shortTouch && t.shortKeys))) err(`tip ${t.id}: a battle's tip needs a line (short, or shortTouch and shortKeys)`);
+      if (t.taught && !(Array.isArray(t.taught) && t.taught.every((x) => CL.story.lessons().includes(x)))) err(`tip ${t.id}: taught names an unknown lesson`);
       if (t.needs && !(Array.isArray(t.needs) && t.needs.every((x) => typeof x === 'string'))) err(`tip ${t.id}: needs is a list of controls`);
     }
     // P13-03: a story band's first fight names known steps and a battle map.
@@ -628,5 +642,5 @@
     }
   }
 
-  CL.tips = { commanding, showPlace, point, told, lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, skipGuide, guideSteps, openingDone, markOpeningDone, OPENING_KEY, step, stage, showing: () => showing };
+  CL.tips = { commanding, showPlace, point, told, lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, amount, FEW, openingDone, markOpeningDone, OPENING_KEY, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

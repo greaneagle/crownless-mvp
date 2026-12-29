@@ -1222,3 +1222,5 @@ button,
 .contractCard.suits{border-color:var(--gold)}
 .contractCard.suits h3+p{color:var(--gold-hi)}
 @media(max-height:430px){.weekPage{width:min(96%,calc(700px * var(--ui-scale)))!important;padding-block:6px!important;font-size:calc(13px * var(--ui-scale))!important}.weekPage .rungs{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:0 14px}.weekPage p{margin:2px 0!important}.weekPage li{line-height:1.25}.weekPage .row{margin-top:4px}.weekPage .roadList li{padding:1px 0}}
+/* P17-11: First steps, to read again. */
+#basicsDialog .roadList li>small{grid-column:1;opacity:.8}

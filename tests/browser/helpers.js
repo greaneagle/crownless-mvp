@@ -15,7 +15,13 @@ const FIXTURES = path.join(__dirname, '..', 'fixtures');
  * at the screen's real pixels, six workers at once, slowed frames enough to expire the map's 2.5 s
  * message before the layout checks reached it. `art.spec.js` tests Balanced and Sharp on purpose.
  */
-const TEST_SETTINGS = { music: 0, sfx: 0, battleSize: 30, battleSizeChosen: true, battlefield: 'large', prepPreset: 'balanced', prepSkip: false, prepCustom: null, reducedEffects: false, healthBars: true, tips: false, fullscreen: false, mapSpeed: 'fast', mapSpeedChosen: true, sharpness: 'fast' }; // P10-01: Fast, as before 4.1.0's Normal default (P12-05: chosen, so Relaxed doesn't replace it)
+const TEST_SETTINGS = { music: 0, sfx: 0, battleSize: 30, battleSizeChosen: true, battlefield: 'large', prepPreset: 'balanced', prepSkip: false, prepCustom: null, reducedEffects: false, healthBars: true, tips: 'all', fullscreen: false, mapSpeed: 'fast', mapSpeedChosen: true, sharpness: 'fast' }; // P10-01: Fast, as before 4.1.0's Normal default (P12-05: chosen, so Relaxed doesn't replace it)
+
+/** P17-11: every hint, seen already: the guide's own cards show, and no hint comes over the controls. A spec about hints passes `tips` in its settings. */
+const HINTS = Object.keys((() => {
+  require('../../data/help.js');
+  return globalThis.CROWNLESS_CONTENT.tips;
+})());
 
 /** A fixed moment for Date.now and timers (Playwright's clock), so dates and animations repeat. */
 const START_TIME = new Date('2026-11-18T10:00:00Z');
@@ -45,7 +51,7 @@ async function prepare(page, { storage = {}, settings = {}, seed = 1234, loading
   if (!loading) await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => Object.assign(window.Crownless?.loading?.options || {}, { screen: false, ahead: false })));
   await page.clock.install({ time: START_TIME });
   await page.addInitScript(
-    ({ storage, settings, seed }) => {
+    ({ storage, settings, seed, hints }) => {
       // Mulberry32: the same small seeded generator the Node bots use.
       let a = seed >>> 0;
       Math.random = () => {
@@ -59,12 +65,13 @@ async function prepare(page, { storage = {}, settings = {}, seed = 1234, loading
         sessionStorage.setItem('crownless_test_ready', '1');
         localStorage.clear();
         localStorage.setItem('crownless_settings', JSON.stringify(settings));
+        if (hints) localStorage.setItem('crownless_tips_seen', JSON.stringify(hints));
         // Play as the published site does: the Logs and Debug buttons hidden (debug() shows them briefly).
         localStorage.setItem('crownless_dev', '0');
         for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
       }
     },
-    { storage, settings: { ...TEST_SETTINGS, ...settings }, seed },
+    { storage, settings: { ...TEST_SETTINGS, ...settings }, seed, hints: 'tips' in settings ? null : HINTS },
   );
 }
 

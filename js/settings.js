@@ -85,11 +85,13 @@
     });
   }
 
+  const TIPS = ['all', 'few', 'off'];
+
   /** Touch phones and desktops start at their own battle size (BATTLE_DEFAULT). */
   function defaults() {
     const touch = isTouch();
     // Full screen is on by default on phones, where the address bar costs the most room.
-    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, timedParry: true, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered' };
+    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, timedParry: true, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: 'all', fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered' };
   }
 
   let current = defaults();
@@ -118,7 +120,7 @@
       aimMouse: typeof r.aimMouse === 'boolean' ? r.aimMouse : d.aimMouse, // P11-07: a bow aims at the mouse pointer (desktop)
       aimTouch: typeof r.aimTouch === 'boolean' ? r.aimTouch : d.aimTouch, // P11-07: a finger on the field aims (phones), off by default
       healthBars: typeof r.healthBars === 'boolean' ? r.healthBars : d.healthBars,
-      tips: typeof r.tips === 'boolean' ? r.tips : d.tips,
+      tips: r.tips === false ? 'off' : TIPS.includes(r.tips) ? r.tips : d.tips, // P17-11: how much the guide and the hints say (a stored false: off)
       fullscreen: typeof r.fullscreen === 'boolean' ? r.fullscreen : d.fullscreen,
       textSize: Object.hasOwn(TEXT_SIZES, r.textSize) ? r.textSize : d.textSize,
       mapZoom: mapZoom(r.mapZoom, d.mapZoom), // null: the world's own opening zoom

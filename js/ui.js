@@ -752,6 +752,7 @@
     } else if (n.action === 'practice') {
       const T = CL.training;
       const rules = CL.content.table('practice');
+      opt('Learn to fight, step by step', () => CL.drill.practise(c), false, 'The drill: walk, strike, guard, and give an order.'); // P17-11
       for (const id of rules.sparring) {
         const style = CL.content.table('fighting_styles')[id];
         opt(`Spar with a ${style.name.toLowerCase()}`, () => T.practice(c, 'bout', id), false, style.words);
@@ -4229,7 +4230,7 @@
         type: 'button', textContent: `Talk to ${m.master}`, onclick: () => CL.town.open(CL.training.npc(m))
       })),
       ...(CL.training.yard(c) ? [el('button', {
-        type: 'button', textContent: 'Practice', onclick: () => CL.town.open({ id: 'practice', name: 'Practice yard', action: 'practice', lines: ['Try your own kit in the yard. Your company and gear are safe.'] })
+        type: 'button', textContent: 'Practice', onclick: openYard
       })] : []),
     ];
     $('#townMainPeople').replaceChildren(...contactButtons.slice(0, 4));
@@ -5262,7 +5263,7 @@
     const wayCard = el('div', 'newsCard');
     wayCard.id = 'journalRoads';
     const wayRow = el('div', 'row');
-    wayRow.append(...[['journalBecomeBtn', 'What you could become', openBecome], ...(CL.story.openingOn(CL.campaign) || CL.world.map().sandbox ? [] : [['journalRoadsBtn', way ? 'Change your road' : 'Choose your road', openRoads]])].map(([id, text, onclick]) => Object.assign(el('button', '', text), { type: 'button', id, onclick })));
+    wayRow.append(...[['journalBecomeBtn', 'What you could become', openBecome], ...(CL.story.openingOn(CL.campaign) ? [] : [['journalBasicsBtn', 'First steps', openBasics]]), ...(CL.story.openingOn(CL.campaign) || CL.world.map().sandbox ? [] : [['journalRoadsBtn', way ? 'Change your road' : 'Choose your road', openRoads]])].map(([id, text, onclick]) => Object.assign(el('button', '', text), { type: 'button', id, onclick })));
     wayCard.append(el('h3', '', 'Your road'), el('p', '', way ? `${way.title}: ${way.spot.name}, marked on the map.` : 'A captain can become a king.'), wayRow);
     extra.unshift(wayCard);
     // P12-22: the campaign's milestones, kept for the whole campaign (js/chronicle.js).
@@ -5349,7 +5350,7 @@
     $('#setGlint').checked = s.glint;
     $('#setSwitch').value = s.switchControl;
     $('#setAimTouch').checked = s.aimTouch;
-    $('#setTips').checked = s.tips;
+    $('#setTips').value = s.tips;
     $('#setMapSpeed').value = s.mapSpeed;
     $('#packResult').textContent = '';
     $('#mainMenuRow').classList.toggle('hidden', !canLeave()); // P16-08
@@ -5856,6 +5857,32 @@
     return true;
   }
 
+  /** A town's practice yard. */
+  const openYard = () => CL.town.open({ id: 'practice', name: 'Practice yard', action: 'practice', lines: ['Try your own kit in the yard. Your company and gear are safe.'] });
+
+  /** P17-11: what a captain should know, to read again at any time; *Show me* where it can be done from here. */
+  function openBasics() {
+    const c = CL.campaign;
+    return guidePage('basicsDialog', 'First steps', (page) => {
+      const list = el('ol', { className: 'firstStepsList roadList' });
+      for (const x of CL.firstDay.basics(c)) {
+        const li = el('li', {}, el('b', { textContent: x.title }), el('span', { textContent: CL.tips.say(x.text) }));
+        li.dataset.basic = x.id;
+        if (x.show) li.append(el('button', { type: 'button', textContent: 'Show me', ariaLabel: `Show me: ${x.title}`, onclick: () => {
+          page.close();
+          if (x.id === 'drill') openYard();
+          else if (x.id === 'pace') {
+            changeMode('map');
+            CL.tips.point({ id: 'pace', title: x.title, text: 'This button sets how fast time runs on the map.', control: '#speedBtn' });
+          } else showDay({ id: x.id, text: x.title, where: x.where });
+        } }));
+        else li.append(el('small', { textContent: x.where }));
+        list.append(li);
+      }
+      return [list];
+    });
+  }
+
   /** P17-10: what you could become: the four rungs, yours, and what the next one takes. */
   function openBecome() {
     const c = CL.campaign;
@@ -5999,10 +6026,7 @@
   }
 
   function showTip(t) {
-    // P10-07: a guide step says it is one (not its number: some steps never come for some starts),
-    // and the whole guide can be skipped.
-    $('#tipTitle').textContent = t.guide ? `${t.title} · guide` : t.title;
-    $('#tipSkip').classList.toggle('hidden', !t.guide);
+    $('#tipTitle').textContent = t.title;
     $('#tipOk').textContent = t.ok || (t.story || t.step ? 'Not now' : 'Got it'); // P17-02: a step waits until it is done, or passed
     $('#tipMore').classList.toggle('hidden', !t.help || CL.game.mode === 'battle'); // P13-01: a story guide's card has no help topic
     $('#tipText').textContent = t.late ? `${t.text} ${t.help2}` : t.text;
@@ -6086,11 +6110,6 @@
   function bindHelp() {
     $('#tipOk').onclick = () => hideTip(true);
     root.addEventListener('resize', () => requestAnimationFrame(placeTip)); // P17-02
-    $('#tipSkip').onclick = () => {
-      CL.tips.skipGuide();
-      hideTip(true);
-      message('Guide skipped. Hints still show the first time something comes up.');
-    };
     $('#tipMore').onclick = () => {
       const topic = $('#tipMore').dataset.topic;
       hideTip(true);
@@ -6103,7 +6122,10 @@
     };
     $('#closeHelp').onclick = closeHelp;
     $('#doneHelp').onclick = closeHelp;
-    $('#setTips').onchange = () => CL.settings.set('tips', $('#setTips').checked);
+    $('#setTips').onchange = () => {
+      CL.settings.set('tips', $('#setTips').value);
+      if (CL.settings.get('tips') === 'off' && CL.tips.showing()) hideTip(); // P17-11
+    };
     $('#setMapSpeed').onchange = () => {
       CL.settings.set('mapSpeed', $('#setMapSpeed').value);
       refreshSpeed();
@@ -6112,9 +6134,9 @@
     bindClock();
     $('#resetTips').onclick = () => {
       CL.tips.reset();
-      CL.settings.set('tips', true);
-      $('#setTips').checked = true;
-      message('The guide and hints will show again.');
+      CL.settings.set('tips', 'all');
+      $('#setTips').value = 'all';
+      message('Hints will show again. What the guide taught you is under First steps, in the Journal.');
     };
   }
 

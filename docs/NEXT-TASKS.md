@@ -7509,7 +7509,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A first job that suits a small company, fight or Simulate explained once, one order from the overview, the first bill, a page of what you could become, and four roads to choose from. **Done:** 9.21.0; see the plan's P17-10.
 
 ### P17-11 · Hints after the guide (S–M)
-**Brief.** The 30 hint cards cut, shortened or folded into the guide; *First steps* can be read and repeated; hints set to All, Few or Off. **Done:** not started.
+**Brief.** The 30 hint cards cut, shortened or folded into the guide; *First steps* can be read and repeated; hints set to All, Few or Off. **Done:** on its branch, version at merge; see the plan's P17-11.
 
 ### P17-12 · Safe waiting, plain risks (M)
 **Brief.** Waiting warns and stops before food or wages run out; odds also said in five plain words. The quicker map on an empty road is not built (D-P17l). **Done:** 9.18.0; see the plan's P17-12.

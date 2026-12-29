@@ -6,6 +6,8 @@
  * nothing is gained and no result is written (`g.drill`; js/party.js endBattle comes here). The save keeps
  * only the lessons done (`c.story.guide.done`).
  *
+ * P17-11: the same drill again in any town's practice yard (`practise`), with a drillmaster in the witness's place.
+ *
  * The first fight (`begin`, `wave`, `tick`; a story band's `tutorial` in data/quests.js):
  *   field: '@yard' (your realm's hideout, data/factions.js story.opening.yard) or a battle map
  *   first: n        so many stand outside; the rest come from the door once those are beaten
@@ -35,7 +37,7 @@
   const DIALOGUE = 'opening_drill';
 
   const story = () => CL.story;
-  const nameOf = () => story().format('{Cast:witness.short}');
+  const nameOf = () => (CL.game.drill?.yard ? 'The drillmaster' : story().format('{Cast:witness.short}'));
 
   // ---- The drill ----
 
@@ -79,25 +81,42 @@
   }
 
   /** What there is to practise with what you hold. */
-  function tasksFor(g) {
+  function tasksFor(g, yard = false) {
     const guards = (g.hero.guardKind || 'none') !== 'none';
     const parries = guards && CL.settings.get('timedParry') !== false && CL.tuning?.get('parry.on') !== false;
-    return TASKS.filter((k) => (k === 'guard' ? guards : k === 'parry' ? parries : k === 'order' ? g.allies.length > 0 : true));
+    return TASKS.filter((k) => (k === 'guard' ? guards : k === 'parry' ? parries : k === 'order' ? yard || g.allies.length > 0 : true));
   }
 
   const STILL = { reach: 0, damage: 0, armor: 0, ranged: null, canBlock: false, guardKind: 'none', hp: 1e6, maxhp: 1e6 };
 
   function start(c = CL.campaign) {
     if (!open(c)) return false;
-    CL.combat.startBattle({ id: 'opening_drill', name: 'On the green', drill: true, mapDef: green(c), waves: [{ looter: 1 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
+    return run(c, green(c), spot(CL.town.hubFor(c.world.location)));
+  }
+
+  const YARD = { post: { x: 598, y: 290 }, men: 4 }; // P17-11: where the post stands in the lists, and how many of yours come
+
+  /** P17-11: the drill again, in a town's practice yard. */
+  function practise(c = CL.campaign) {
+    if (CL.game.mode === 'battle' || !c?.character || !CL.training.yard(c)) return false;
+    return run(c, { ...CL.arena.mapFor(CL.tourney.rules().map), mounts: false }, YARD.post, true);
+  }
+
+  /** The post at `at` on this field; `yard`: a drillmaster shows you, not the witness. */
+  function run(c, mapDef, at, yard = false) {
+    CL.combat.startBattle({ id: 'opening_drill', name: yard ? 'Practice yard' : 'On the green', drill: true, mapDef, waves: [{ looter: 1 }], reward: { goldBase: 0, goldPerKill: 0, renown: 0 }, loot: 'low' });
     const g = CL.game;
-    const at = spot(CL.town.hubFor(c.world.location));
     const post = g.enemies[0];
+    if (yard) {
+      g.allies.length = Math.min(g.allies.length, YARD.men);
+      Object.assign(g, { allyReserve: [], joining: [] });
+      Object.assign(g.hero, { x: at.x - 130, y: at.y - 5 });
+    }
     Object.assign(post, STILL, { drillTarget: 'range', speed: 0, x: at.x, y: at.y });
     // The witness steps out of your company to be struck at, and back into it for the last task.
     const who = c.roster.find((s) => s.name === story().person('witness', c)?.name);
     const i = Math.max(0, g.allies.findIndex((a) => a.soldierId === who?.id));
-    const master = g.allies.splice(i, 1)[0] || null;
+    const master = yard ? CL.units.makeUnit(0, 0, 'enemy', 'footman') : g.allies.splice(i, 1)[0] || null;
     if (master) {
       Object.assign(master, { team: 'enemy', master: true, canBlock: false, x: at.x - 62, y: at.y - 66, face: 'right', target: g.hero });
       g.enemies.push(master);
@@ -108,11 +127,11 @@
     }
     for (const div of Object.keys(g.orders)) g.orders[div] = 'hold';
     lead(g);
-    g.drill = { tasks: [], i: 0, master, post, given: {}, misses: 0, struck: 0, wait: 0, was: null, passed: {} };
-    g.drill.tasks = tasksFor(g).filter((k) => master || !['guard', 'parry'].includes(k));
-    CL.ui.message(`“This way,” says ${nameOf()}.`);
+    g.drill = { yard, tasks: [], i: 0, master, post, given: {}, misses: 0, struck: 0, wait: 0, was: null, passed: {} };
+    g.drill.tasks = tasksFor(g, yard).filter((k) => master || !['guard', 'parry'].includes(k));
+    CL.ui.message(`“This way,” says ${yard ? 'the drillmaster' : nameOf()}.`);
     ask(g);
-    CL.diag.log('info', 'Drill begun', { tasks: g.drill.tasks });
+    CL.diag.log('info', 'Drill begun', { tasks: g.drill.tasks, yard });
     return true;
   }
 
@@ -238,13 +257,14 @@
   function end() {
     const g = CL.game;
     if (!g.drill) return null;
+    const { yard } = g.drill;
     g.drill = null;
-    skip();
+    if (!yard) skip();
     CL.tips.prompt(null);
     Object.assign(g, { mode: 'result', allies: [], enemies: [], arrows: [], effects: [], battleMap: g.town?.hub || null });
     CL.save.write();
     CL.town.backToPlace();
-    CL.ui.message(story().format('“You will do,” says {cast:witness.short}. “The road to {cast:hideout} is waiting.”'));
+    CL.ui.message(yard ? '“You will do,” says the drillmaster.' : story().format('“You will do,” says {cast:witness.short}. “The road to {cast:hideout} is waiting.”'));
     CL.diag.log('info', 'Drill over');
     return null;
   }
@@ -310,5 +330,5 @@
     return Boolean(t?.retry) && n(troops) <= n(t.retry);
   };
 
-  CL.drill = { TASKS, NUM, FIGHT, DIALOGUE, open, offer, start, update, drive, blow, ordered, pass, skip, end, task, green, fieldOf, wavesOf, begin, wave, tick, beaten };
+  CL.drill = { TASKS, NUM, FIGHT, DIALOGUE, open, offer, start, practise, YARD, update, drive, blow, ordered, pass, skip, end, task, green, fieldOf, wavesOf, begin, wave, tick, beaten };
 })(typeof window !== 'undefined' ? window : globalThis);

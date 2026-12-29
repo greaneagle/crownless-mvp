@@ -193,5 +193,26 @@
   /** The speed button is still to be pointed out on the road. */
   const paceWaits = (c = camp()) => on(c) && !done(c, 'pace');
 
-  CL.firstDay = { FOOD_DAYS, WEEK, TOWN, ROAD, IDS: [...ROAD, ...TOWN, 'list'], on, delivered, over, purse, steps, better, ask, note, heard, sighting, paceWaits };
+  // ---- P17-11: First steps, to read again in the Journal ----
+
+  const YARD = 'Any large town with a practice yard has the drill.';
+  /** What a captain should know, for everyone and at any time: [{ id, title, text, show, where }]; `show`: *Show me* leads somewhere from here. @param {Campaign} c */
+  function basics(c = camp()) {
+    const at = (id) => reach(c, id);
+    const why = (id) => stop(c, id) || say(WORDS[id][1], c);
+    const yard = Boolean(c.world?.location && CL.training.yard(c));
+    return [
+      { id: 'drill', title: 'Fight', text: 'Walk, strike, guard, and send your men. The drill takes a minute and hurts nobody.', show: yard, where: YARD },
+      { id: 'overview', title: 'Command', text: 'In a wide field, the map button or M shows it all. The fight stops while you give orders.', show: false, where: 'In a fight.' },
+      { id: 'choice', title: 'Choose your fights', text: 'Tap a band to see your chances. Fight it yourself, or let your captain-at-arms do it, or ride around.', show: false, where: 'On the map.' },
+      { id: 'food', title: 'Food', text: 'Your company eats every day. Keep five days of food: hungry soldiers lose heart and leave.', show: at('food'), where: why('food') },
+      { id: 'wear', title: 'Gear', text: 'Wear the best you have. Each piece says if it is better than what you wear.', show: at('wear'), where: why('wear') },
+      { id: 'hire', title: 'Soldiers', text: 'Hire men you can feed and pay. Wages fall every seven days.', show: at('hire'), where: why('hire') },
+      { id: 'job', title: 'Work', text: 'Jobs pay crowns and renown. Read the distance, the days and your chances first.', show: at('job') && !c.contract, where: c.contract ? 'You have a job in hand.' : why('job') },
+      { id: 'pace', title: 'Time', text: 'You set how fast time runs on the map. Wait lets hours or days pass.', show: !c.world?.location, where: 'On the map.' },
+      { id: 'become', title: 'What you could become', text: 'A captain can become a vassal, a lord, and a ruler.', show: true, where: '' },
+    ];
+  }
+
+  CL.firstDay = { FOOD_DAYS, WEEK, TOWN, ROAD, IDS: [...ROAD, ...TOWN, 'list'], on, delivered, over, purse, steps, basics, better, ask, note, heard, sighting, paceWaits };
 })(typeof window !== 'undefined' ? window : globalThis);
