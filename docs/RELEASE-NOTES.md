@@ -1,3 +1,11 @@
+## v9.24.1 — The town page fits (P17-14) · 2026-12-30
+
+### Changed
+- On a phone with the largest text, a town's page no longer runs a few pixels past its panel.
+
+### Under the hood
+- The first-day and first-week tests use the game's own letters; the DejaVu stand-in failed on GitHub in 9.24.0. The town page may no longer run over at all (8 px were allowed).
+
 ## v9.24.0 — Readable letters (P17-14) · 2026-12-30
 
 ### New

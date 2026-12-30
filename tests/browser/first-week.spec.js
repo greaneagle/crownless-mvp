@@ -183,7 +183,6 @@ test('the pages fit a small phone with larger text, nothing cut off', async ({ p
   const sizes = page.crownlessTouch ? [[667, 375], [812, 375]] : [[1280, 720]];
   await begin(page, { paid: true, settings: { textSize: 'larger' } });
   await press(page, '#firstDayClose');
-  await page.evaluate(() => document.documentElement.style.setProperty('--ui-reading', '"DejaVu Sans", Verdana, sans-serif')); // GitHub's letters are as wide
   await press(page, '#campaignDock [data-dock="journal"]');
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });

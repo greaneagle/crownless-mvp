@@ -1141,6 +1141,8 @@ button,
   /* P17-13: on a phone the mark keeps its first word, and a marked name its room. */
   #townMainPeople .markTitle, #townMainPeople .talkTo { display: none; }
   #prep .townContactList .contactWho { -webkit-line-clamp: 2; }
+  /* P17-14: with the largest text the page ran 8 px past its panel. */
+  #stage[data-text-size="larger"] :is(.townPriority, .townContacts) { padding-block: 3px; }
 }
 
 /* P16-08: the main menu, on a picture of its own (js/art/menu.js). Before the scripts are ready the same

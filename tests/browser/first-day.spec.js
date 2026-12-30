@@ -115,7 +115,6 @@ test('an empty purse says when to hire; Leave the guide ends the list', async ({
 test('the list fits the screen with larger text, nothing cut off', async ({ page }, info) => {
   if (info.project.name === 'phone') await page.setViewportSize({ width: 667, height: 375 });
   await begin(page, { settings: { textSize: 'larger' } });
-  await page.evaluate(() => document.documentElement.style.setProperty('--ui-reading', '"DejaVu Sans", Verdana, sans-serif')); // GitHub's letters are as wide
   await press(page, '#townPriority button');
   const [tall, room, cut] = await page.evaluate(() => {
     const d = document.querySelector('#firstDayDialog');
@@ -130,12 +129,11 @@ test('the town page fits a small phone with larger text, with the letter and wit
   await begin(page, { delivered: false, settings: { textSize: 'larger' } });
   const button = page.locator('#townPriority button');
   for (const words of ['Talk to Elder Maren', 'See the list']) {
-    for (const [width, face] of sizes.flatMap((w) => [[w, ''], [w, '"DejaVu Sans", Verdana, sans-serif']])) {
+    for (const width of sizes) {
       await page.setViewportSize({ width, height: page.crownlessTouch ? 375 : 720 });
-      await page.evaluate((f) => document.documentElement.style.setProperty('--ui-reading', f), face);
       await expect(button).toHaveText(words);
       const [tall, room] = await page.evaluate(() => [document.querySelector('#prep').scrollHeight, document.querySelector('#prep').clientHeight]);
-      expect(tall, `${words} ${width} ${face}`).toBeLessThanOrEqual(room + 8); // 812 wide with larger text ran a few pixels over before (P17-13)
+      expect(tall, `${words} ${width}`).toBeLessThanOrEqual(room);
     }
     if (words === 'See the list') break;
     await game(page, (CL) => {
