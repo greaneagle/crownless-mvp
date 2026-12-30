@@ -7569,7 +7569,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** One ambition at a time, with steps, an epilogue and a hall of past captains; a look at what levels 10 to 30 open. **Done:** not started.
 
 ### P17-31 · Lighter portraits (M)
-**Brief.** At most about 10 MB of portraits in the first hour, with the same faces. **Done:** not started.
+**Brief.** At most about 10 MB of portraits in the first hour, with the same faces. **Done:** (version at merge); a first hour asks for 7 to 9 MB of faces instead of 20, 2.5 MB as sent instead of 6.8; see the plan's P17-31.
 
 ### P17-32 · Offline play and a clean release (S–M)
 **Brief.** A deploy folder with only the game, offline play after one visit, a description for shared links, and lint that passes from the main folder. **Done:** not started.

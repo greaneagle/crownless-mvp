@@ -133,3 +133,38 @@ test('with the face files held back the game opens at the limit; an empty frame,
   release();
   await expect(pics.first()).toHaveAttribute('data-portrait', 'painted', { timeout: 20_000 });
 });
+
+test('P17-31: a first hour asks for less than 10 MB of faces in each kingdom, and ahead only for the lords whose land it is', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  const seen = await game(page, (CL) => {
+    const c = CL.campaign;
+    const { startRealm, world } = c;
+    const was = world.location;
+    const lords = () => CL.ui.facesNeeded(c).at(-1).faces.filter((f) => f.L.crown).length;
+    const rows = CL.story.startRealms().map((realm) => {
+      c.startRealm = realm;
+      const asked = new Set();
+      const towns = Object.values(CL.content.table('settlements')).filter((s) => CL.realm.owner(s.id, c) === realm).slice(0, 2);
+      const right = towns.every((s) => {
+        world.location = s.id;
+        for (const g of CL.ui.facesNeeded(c)) for (const f of g.faces) for (const p of CL.gfx.portrait.plan(f.L, f.opts).parts) asked.add(p.join('/'));
+        return lords() === Object.values(c.people).filter((p) => p.realm === realm).length;
+      });
+      const bytes = [...asked].reduce((n, k) => n + CL.gfx.vectorIndex[k.split('/')[0]][k.split('/')[1]], 0);
+      return { realm, towns: towns.length, right, bytes };
+    });
+    world.location = null;
+    const road = lords();
+    Object.assign(c, { startRealm });
+    world.location = was;
+    return { rows, road };
+  });
+  expect(seen.rows).toHaveLength(6);
+  for (const r of seen.rows) {
+    expect(r, r.realm).toMatchObject({ towns: 2, right: true });
+    expect(r.bytes, r.realm).toBeGreaterThan(1e6);
+    expect(r.bytes, r.realm).toBeLessThan(10e6);
+  }
+  expect(seen.road).toBe(0); // on the road none, until the Realm screen shows them
+});
