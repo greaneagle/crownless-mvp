@@ -188,7 +188,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Measured half done (9.24.2); **M11 open**, the play is in PENDING-CHECKS |
 | P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
 | P17-18 Storming a fort | L | none | ✅ 9.25.0 |
-| P17-19 Honest odds | M–L | P17-07, P17-18 | Specified |
+| P17-19 Honest odds | M–L | P17-07, P17-18 | ✅ 9.26.0 |
 | P17-20 Difficulty | M | P17-19 | After question 1 |
 | P17-21 Sound | L | none | After question 3 |
 | P17-22 The desktop layout | L | P17-14, P17-15 | Specified |
@@ -1017,7 +1017,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-19 · Honest odds (M–L) — Needs P17-07, P17-18
+### P17-19 · Honest odds (M–L) — ✅ Done in 9.26.0
 
 **Problem.** Small fights are quoted well. Large and siege fights are not (PT-09):
 
@@ -1048,7 +1048,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `js/autoresolve.js` (`winChance`, `oddsPower`, `BIG`, `wallsPower`), `js/reinforce.js`, `scripts/parity.js`. Do it once: it depends on P17-07 and P17-18 being final.
 
-**Done (version at merge).** Better, not finished: some cells are still more than 10 points off and are listed below.
+**Done (9.26.0).** Better, not finished: some cells are still more than 10 points off and are listed below.
 - **What was wrong.** The odds counted the heads as well as the strength, so they were too low against many weak robbers and too high against fewer good soldiers. They were also far too gentle: between large armies a small edge nearly always decides.
 - **The fight first** (step 2). At a small battle size the first men came on in list order, so an army could begin with no archers. Now every kind of soldier is among the first. Morale also forgot the men in reserve, so a small battle size broke armies sooner. Battles where everyone fits are unchanged.
 - **The odds** (step 3). Fitted to about 3,000 fought battles (`scripts/odds-lab.js`, new). A hero alone has a rule of their own: how many come at once. Small fights are quoted a little low, for B-01.

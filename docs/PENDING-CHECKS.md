@@ -61,10 +61,12 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | P17-14, P17-22, P17-28 · Samples and mock-ups | Pick one before it is built. |
 | **P17-18 (build 9.25.0 or later) ·** One prepared siege, fought, on a PC and on a phone. Besiege a fort for three days, then Storm the walls. Leave the orders alone at first; try Follow and Charge in a second one | Did the soldiers do what you ordered? Is the wait for the ram too long (about a minute)? Did you know why you won or lost? |
 | **P17-18 (build 9.25.0 or later) ·** Defend a fort of yours once | Does the garrison stay on its wall? Do you live long enough to matter? |
-| `node --test tests/slow/battle-parity.test.js` (long; ask first) | Sieges in the whole parity run; expect the attack far above the quoted 18% until P17-19 |
+| `node --test tests/slow/battle-parity.test.js` (26 to 45 min; ask first) | Passes. The siege attack is a real check again, no longer `todo`. Veterans at a battle size of 40 are a new `todo` |
+| `node --test tests/slow/gate-d-campaigns.test.js` (about 41 min; ask first) | Every campaign ends: the bot reads the new odds |
+| **P17-19 (build 9.26.0 or later) ·** Look at the odds before ten fights of different sizes, and fight them | Do the words (safe, likely, even, risky) match what happens? |
 | P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
 | P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
-| P17-06, P17-07, P17-19, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |
+| P17-06, P17-07, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |
 
 ### How to play P17-16 (milestone M11, the first hour)
 

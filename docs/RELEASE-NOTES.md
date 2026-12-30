@@ -1,3 +1,23 @@
+## v9.26.0 — Honest odds (P17-19) · 2026-12-30
+
+### New
+- The contract board counts another band near enough to the camp to join in, and says so.
+- The Besiege preview says the odds with ladders tomorrow and with a ram after three days.
+
+### Changed
+- The odds are much nearer to what happens. An enemy with four fifths to nine tenths of your strength is an even fight; a small edge decides more surely the bigger the battle.
+- Storming a fort has odds of its own. With equal numbers and a ram they are about even; with ladders alone you need far more men.
+- A small battle size no longer changes an army: every kind of soldier is among the first on the field, and soldiers waiting in reserve steady those who fight.
+- A band you tap far away on the map is judged with whoever is near it, not near you.
+- The first job's camp is kept clear of other bands: on another side of the town, or a little nearer.
+- The siege card gives its odds in words too.
+
+### Under the hood
+- `js/autoresolve.js`: `fieldOdds`, `companyOdds`, `heroPart`, tables `FIELD` and `ALONE`; `js/sieges.js`: `stormOdds`. Fights between others, detachments, the kingdoms' sieges and the enemy's plans keep their old odds. The Debug levers `odds.power` and `odds.numbers` now move only those.
+- `js/morale.js` `reserveOf`; `js/combat.js` mixes the first ranks in a shared battle that does not all fit; `js/reinforce.js` `plan` takes a place (`e.at`).
+- `scripts/odds-lab.js` (new) fights a grid of strengths, army sizes and battle sizes. `scripts/siege-lab.js` has `--garrison`, `--from` and part companies.
+- Recorded again on purpose, for morale with reserves: `bench@40`, `mixed-40`, `mixed-200`, `archers-100`, `cavalry-100`, `squares-80`, `escort-60`, `small-land-40`. With the reserve count switched off, every old recording matched.
+
 ## v9.25.0 — Storming a fort (P17-18) · 2026-12-30
 
 ### New

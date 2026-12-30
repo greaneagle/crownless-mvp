@@ -381,6 +381,37 @@ Castra Nova: 48 soldiers and the hero against 47 on the wall. 20 seeds a line, `
 - Checks: Node 1,600 passed; lint and types clean; browser `assault`, `sieges`, `battle-size`, `battle`, `prep`, `battle-share` 46 passed, desktop and phone. Not run: `tests/slow/battle-parity.test.js` (long).
 - Open: size 40 is below the aim for the attack. The script's hero falls in 85 to 100% of defences. Quoted odds are P17-19's. `siege.early` took more than two tries.
 
+## P17-19 · Honest odds (9.26.0)
+
+Field: 120 cells (robbers and soldiers; 9, 21, 46 and 91 of yours; five strengths; battle sizes 40, 100, 200), 12 seeds a cell not used for the first fit: `node scripts/odds-lab.js 12 --from 500 --men 8,20,45,90 --ratio 0.6,0.75,0.85,0.95,1.15`.
+
+| The same 1,440 battles | Old odds | New odds |
+|---|---:|---:|
+| Cells more than 10 points off | 68 | 35 |
+| Off on average, points | 19.4 | 12.9 |
+
+- With perfect odds, 12 fights a cell would still leave about 29 cells more than 10 points off, by luck. Odds kept between 10% and 90% count as 10 off when the fight is always lost or won.
+- The last small correction to the constants was made after seeing these battles, so they are not a wholly fresh test of it.
+
+`parity.js` (30 seeds), fought against quoted: lone hero 57/58, small 100/90, close 87/81, veterans 90/90, outnumbered 13/10. Small close fights keep a small lead over the quote (B-01).
+
+| Siege (Castra Nova; your company against its usual 48) | Quoted | Won |
+|---|---:|---:|
+| Ram, 0.85 of the company | 19% | 2 of 20 |
+| Ram, the same company, size 150 (`parity.js`'s 30 seeds) | 48% | 14 of 30 |
+| Ram, 1.2 of the company | 78% | 22 of 30 |
+| Two ladders, 1.6 | 60% | 6 of 20 |
+| Two ladders, 1.8 | 90% | 20 of 20 |
+| Defending | 60% | 17 of 30 |
+
+### Open (more than 10 points off, and more than luck)
+- **Battle size 40, large close fights** (the default is 150): 91 against 81 or 109, quoted 50%, won 17%. 46 against 57 robbers: 43% and 17%. 55 veterans against 60: 90% and 65% (at size 100: 100%). It is about a tenth of the army's strength. A correction by battle size mended only 3 of 40 cells and would give Simulate a different answer on each device, so it was left out.
+- **Battle size 200, the same close fights:** 91 against 81 or 109, quoted 50%, won 83 to 92%; 46 against 57 robbers, 43% and 100%.
+- **Nine against twelve robbers:** quoted 45%, won 67 to 75%.
+- **Storming at size 40** with a ram and equal numbers: quoted 48%, won 6 of 32.
+- **Two ladders and 1.6 times the men:** quoted 60%, won 6 of 20. A few men more and it is always won.
+- **Outnumbered with Auto** still loses every fight (known since 9.15.0).
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -414,7 +445,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-16 (measured half) | 9.24.2 | `npm test`, lint, `first-hour.js`, `early-game.js` | Most targets met; contact time and blocking missed; chapter 3 played three ways in; below | **M11 open:** the owner's play and five newcomers |
 | P17-17 | | | | |
 | P17-18 | 9.25.0 | `npm test`, lint, 46 browser runs on both screens, `siege-lab.js`, `parity.js --siege` | A prepared attack wins 60% at size 150 (0 of 12 before), an unprepared one none; defence 55%; below | Not played by hand; 30% at size 40; quoted odds are P17-19's |
-| P17-19 | | | | |
+| P17-19 | 9.26.0 | `npm test`, lint, browser specs of the changed screens, 11 slow bot files, `odds-lab.js`, `siege-lab.js`, `parity.js` | Cells more than 10 points off: 35 of 120 (68 before; luck alone about 29); below | The 10-point aim is not met everywhere; misses listed below; field cells not measured at size 150; not played by hand |
 | P17-20 | | | | |
 | P17-21 | | | | |
 | P17-22 | | | | |

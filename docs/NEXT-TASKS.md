@@ -7455,7 +7455,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-16 | M | P17-00 to P17-15 | Measured half done (9.24.2); M11 open |
 | P17-17 | L | P17-16 | Specified |
 | P17-18 | L | none | ✅ 9.25.0 |
-| P17-19 | M–L | P17-07, P17-18 | Specified |
+| P17-19 | M–L | P17-07, P17-18 | ✅ 9.26.0 |
 | P17-20 | M | P17-19 | After question 1 |
 | P17-21 | L | none | After question 3 |
 | P17-22 | L | P17-14, P17-15 | Specified |
@@ -7533,7 +7533,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** No blows through walls, orders that make sense at ladders, safe waiting, a foothold on the wall, and a prepared attack that can win. **Done:** 9.25.0; a prepared attack wins 60% at the usual battle size, an unprepared one none; see the plan's P17-18.
 
 ### P17-19 · Honest odds (M–L)
-**Brief.** The quoted odds right within 10 points for every size of army, every battle size and for sieges. **Done:** (version at merge); cells more than 10 points off fell from 68 to 35 of 120 (luck alone gives about 29), sieges have their own odds, the misses are listed; see the plan's P17-19.
+**Brief.** The quoted odds right within 10 points for every size of army, every battle size and for sieges. **Done:** 9.26.0; cells more than 10 points off fell from 68 to 35 of 120 (luck alone gives about 29), sieges have their own odds, the misses are listed; see the plan's P17-19.
 
 ### P17-20 · Difficulty (M)
 **Brief.** Story, Captain and Veteran, honest in the odds, Captain identical to today. Only if the owner reopens D-P12j. **Done:** not started.
