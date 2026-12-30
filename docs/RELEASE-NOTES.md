@@ -1,3 +1,16 @@
+## v9.24.0 — Readable letters (P17-14) · 2026-12-30
+
+### New
+- **New lettering.** Titles, names and the map are in Alegreya, a storybook face; everything you read is in its plain sister, Alegreya Sans. The C no longer looks like an O, and a zero no longer looks like the letter O.
+
+### Changed
+- The same two faces are used everywhere: menus, map, streets, battles and Settings. Before, there were three that did not match.
+- Numbers are all the same width, so columns line up.
+- The credits name the fonts and their maker.
+
+### Under the hood
+- Faces, sizes and line heights are set once, at the top of `style.css`. The first load is 54 KB heavier. The game waits for the letters before it opens, 2.5 seconds at most.
+
 ## v9.23.0 — One bar, and the right controls (P17-15) · 2026-12-30
 
 ### New

@@ -52,6 +52,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-15 (build 9.23.0 or later) ·** Phone: walk a town's streets, then press Town at the top | Is it clear how to get back to the menu and the bar? |
 | **P17-15 (build 9.23.0 or later) ·** Phone: change your gear | Is Hero, then Character & gear, easy to find? |
 | **P17-15 (build 9.23.0 or later) ·** A tablet or laptop with a touch screen, if you have one: change between touch and mouse in a fight | Do the controls follow at once, with nothing stuck? |
+| **P17-14 (build 9.24.0 or later) ·** Your phone: the main menu, a town, a soldier's card, the map and a battle, at Normal and Larger text | Every word is easy to read, nothing is cut off, and no text jumps as the game opens |
 | **P17-12 (build 9.18.0 or later) ·** On a phone: wait seven days with little food; tap a strong band on the map, then meet it | Do you see the warning before you press Wait? Do the words match how the fight feels? |
 | **P17-01 (build 9.17.2 or later) ·** The opening's people in a few kingdoms, on the green and in the talk | Do their faces fit their names, age and work? |
 | **FIX-WALK (build 9.17.1 or later) ·** On a phone, walk Vessara and Merrow by tapping people | You always arrive, and the way taken looks natural |

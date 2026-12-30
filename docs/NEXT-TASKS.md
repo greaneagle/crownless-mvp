@@ -7450,7 +7450,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-11 | S–M | P17-02, P17-10 | ✅ 9.22.0 |
 | P17-12 | M | none | ✅ 9.18.0 |
 | P17-13 | S–M | none | ✅ 9.19.0 |
-| P17-14 | S–M | none | After question 2 |
+| P17-14 | S–M | none | ✅ 9.24.0 |
 | P17-15 | M | none | ✅ 9.23.0 |
 | P17-16 | M | P17-00 to P17-15 | Owner gate, question 10 |
 | P17-17 | L | P17-16 | Specified |
@@ -7518,7 +7518,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Each recruit shows a role, strengths, wage and what they become; people with a quest, payment or news come first, with one mark. **Done:** 9.19.0; see the plan's P17-13.
 
 ### P17-14 · Readable letters (S–M)
-**Brief.** Three samples of lettering, the owner picks, then one title face and one reading face everywhere. **Done:** (version at merge) Alegreya and Alegreya Sans; see the plan's P17-14.
+**Brief.** Three samples of lettering, the owner picks, then one title face and one reading face everywhere. **Done:** 9.24.0; Alegreya and Alegreya Sans; see the plan's P17-14.
 
 ### P17-15 · One bar, and the right controls (M)
 **Brief.** One bar with one name for each screen; touch controls only after a touch; *click* or *tap* by the input used. **Done:** 9.23.0; see the plan's P17-15.

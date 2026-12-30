@@ -162,6 +162,13 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
+## P17-14 · Readable letters (9.24.0)
+
+- Fonts: 62208 in three files; Pixelify Sans was 7,904.
+- `npm test` 1,588 pass; lint (the two old warnings) and types clean. 53 of the 76 browser specs on a PC and a phone: 498 pass. Not run here: the long specs (battle, opening, opening-play, startup, perf-suite, p14-acceptance and the rest of the full suite); GitHub runs the full suite on a push.
+- `recruits.spec.js` no longer swaps in DejaVu for "a phone's own letters": the game ships its own. In DejaVu that page is 11 px too tall.
+- Bold C and G at 9 px differ by 19% of their ink (14% in the old face), the closest pair looked at.
+
 ## P17-15 · One bar, and the right controls (9.23.0)
 
 - `npm test` in four parts: 1,587 pass, 0 fail. Lint 0 errors (the 2 old warnings); types clean.
@@ -336,7 +343,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-11 | 9.22.0 | `npm test`, lint, 40 browser specs on both screens, `first-hour.js` | 30 hints cut to 25 and shortened, 8 added for who plays without the guide; longest card 25 words; below | No real phone; on a phone *First steps* scrolls |
 | P17-12 | 9.18.0 | `npm test`, lint, 18 browser specs on both screens | A seven-day wait with three days of food stops with a day left (0 before); below | The quicker road is not built (D-P17l); no real phone |
 | P17-13 | 9.19.0 | `npm test`, lint, 22 browser specs on both screens | Oswin is first at Eastwatch during his step; every troop has a role and a line; below | No real phone; the town page’s small scroll on a phone with larger text was mended in 9.19.1 |
-| P17-14 | | | | |
+| P17-14 | 9.24.0 | `npm test`, lint, 53 browser specs on both screens | C and O, O and 0 told apart at 9 px; one pair of faces for page and canvas; below | No real phone |
 | P17-15 | 9.23.0 | `npm test`, lint, 44 browser specs on both screens, `first-hour.js` | One way to each screen; no touch controls on a PC; below | No real phone or touch laptop; gear is one tap further away |
 | P17-16 | | | | |
 | P17-17 | | | | |

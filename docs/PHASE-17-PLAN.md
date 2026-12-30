@@ -181,7 +181,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-11 Hints after the guide | S–M | P17-02, P17-10 | ✅ 9.22.0 |
 | P17-12 Safe waiting, plain risks | M | none | ✅ 9.18.0 |
 | P17-13 Recruits and quest people, easy to judge | S–M | none | ✅ 9.19.0 |
-| P17-14 Readable letters | S–M | none | After question 2 |
+| P17-14 Readable letters | S–M | none | ✅ 9.24.0 |
 | P17-15 One bar, and the right controls | M | none | ✅ 9.23.0 |
 | P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Owner gate, question 10 |
 | P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
@@ -836,7 +836,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-14 · Readable letters (S–M) — ✅ Done (version at merge)
+### P17-14 · Readable letters (S–M) — ✅ Done in 9.24.0
 
 **Problem.** In Pixelify Sans the C looks like an O: "OROWNLESS", "Oompany", "Oentre" (PT-16). The game mixes three kinds of lettering: pixel headings, the system's sans, and Georgia on the map and in Settings, over painted art (PT-17).
 
@@ -857,7 +857,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `style.css` 651–720, `fonts/`, `ctx.font` in `js/render.js` and `js/art/*.js`.
 
-**Done (version at merge).**
+**Done (9.24.0).**
 - **The owner's pick (D-P17m):** sample A. Alegreya for titles, the bar, names and everything written on the map; Alegreya Sans for everything read. Almendra (its 0 and 1 look like o and l) and Cinzel (wide) were the other samples; IM Fell was tried and dropped as faint.
 - **Set once:** the top of `style.css` holds the two faces, nine text sizes (`--text-1` to `--text-9`, 11 to 20 px at Normal), the name's size and three line heights. Weights are 400 and 700. Sizes that grow with the window stay with their screens. `CL.settings.FACES` is the same pair for the canvas, and a test keeps the two lists equal.
 - **Files:** three, 62 KB together, cut to Latin letters with full-height digits of one width, so numbers line up. Pixelify Sans (8 KB) is gone: the first load is 54 KB heavier.
