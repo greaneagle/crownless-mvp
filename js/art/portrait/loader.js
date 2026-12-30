@@ -17,7 +17,8 @@
 
   const BASE = 'art/vectors/';
   // About a dozen studies: a face, hair, beard and headwear for three people. (16 MB before P14-09 wrote the
-  // same paths in 62% of the bytes; what a path takes once compiled did not change, so the count stays.)
+  // same paths in 62% of the bytes; what a path takes once compiled did not change, so the count stays. P17-31 took half of the points out:
+  // the count of records is now the bound that is met first.)
   const MAX_BYTES = 10 * 1024 * 1024;
   const MAX_RECORDS = 24;
   const RETRY_MS = 5000;

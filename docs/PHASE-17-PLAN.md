@@ -1351,6 +1351,16 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `art/vectors/`, `scripts/make-vector-index.js`, `js/art/portrait/`, `js/loading.js`. The shipped records are changed by a script that can run again, never by hand.
 
+**Done (version at merge).**
+- **Measured first** (step 1, `scripts/portrait-load.js`, new): the village, the four menus, the first town and six soldiers, in each kingdom, with every face the quiet painting would come to. Before: 22 to 26 records, 19.7 to 20.7 MB, 6.6 to 7.0 MB as sent. After: 7.3 to 8.7 MB, 2.2 to 2.6 MB as sent.
+- **Lighter outlines** (step 2, `scripts/lighten-vectors.js`, new): a portrait is at most 120 px at three device pixels each, about half a study's own size. Outlines are now short straight steps within 0.35 px of the traced ones, and specks under 1.5 px are gone. All records: 45.8 MB to 19.9 MB. The full traces stay in git.
+- **The hero's record** (step 3): it was drawn only for its short hair, so what the hair's clip hides is cut away: 2.3 MB to 0.4 MB. Hair, beards and headgear had records of their own already.
+- **Small faces** (step 4): no second set of records. The one lighter set serves every size.
+- **Faces you can meet** (step 5): the quiet painting takes the lords of the land you stand in, not all 38. The Realm screen still paints whoever it shows.
+- **The loading screen** (step 6) waits for what it did before.
+- **The same faces:** every record drawn before and after (`scripts/portrait-compare.js`, new; 105 faces). At the largest size shown 0.1% of pixels differ by more than 16 of 255 and almost none by more than 32; at twice that size 0.17% and 0.02%. A face also paints about 30% faster.
+- **Not done:** the debug page's *Modular painted* style is never downloaded in play, so its records are lighter but still shipped.
+
 ---
 
 ### P17-32 · Offline play and a clean release (S–M) — Needs none

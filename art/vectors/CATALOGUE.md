@@ -80,6 +80,12 @@ The isolated beard studies were traced separately from the face and hair. Their 
 - `hair/double-braid` and `gear/veil-circlet` (a lady's circlet over a linen veil, `crown: 'veil-circlet'`) by the same script, from pictures painted worn on the clean oval head (2026-12-18): the piece is what differs from the head, carried into the portrait plane through the oval's own bands, so it sits on the painted faces exactly.
 - Every headwear item has front/profile/rear gameplay paths in `stonebridge-headgear.js`. The detail records reproduce the approved front art. Test every new dye against the same material and art level.
 
+## Full detail and shipped detail (P17-31)
+
+The records here are written by `node scripts/lighten-vectors.js` at the detail a portrait can show: the same shapes, colours and order, with outlines within 0.35 px of the traced ones on a half-pixel grid, and specks under 1.5 px left out. `reference/hero` keeps only the shapes the short hair's clip lets through, so it no longer draws the whole face.
+
+The full traces are in git at commit `f15fb59` (9.26.0): `git show f15fb59:art/vectors/<group>/<id>.json`. The script always starts from them. Never edit a record by hand. For a new study: commit its full trace, name that commit in the script's `FROM`, run the script, then `node scripts/make-vector-index.js`, and compare with `node scripts/portrait-compare.js f15fb59 .`.
+
 ## Record format
 
 Each file has source `width` and `height`, an SVG-command `silhouette` string, and two arrays of `[colour, path]` in painting order. The portrait uses them as Canvas `Path2D` descriptions. From P14-09 the paths in those arrays (and `mask`) are written as steps from the last point, each shape starting at an absolute `M`; the silhouettes stay absolute, for the figures' own path reader. `pipeline/compact_paths.py` does this for every record `write_study` writes. Hair, beard and headwear generally carry `placement: [x,y,width,height]` in the shared portrait plane. Some also have `frame`, `id`, colour or band metadata. Beard records include `spriteSilhouette`, `spriteWidth` and `spriteHeight`. Source face landmark fits and skin reference values stay in the rig. The builder derives an ID index and the initial sprite-only data from this catalogue.

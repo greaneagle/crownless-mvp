@@ -990,7 +990,9 @@
       here.push(face(look, FACE.contact, { role }));
       talks.push(face(look, FACE.speaker, { role }));
     }
-    const lords = Object.keys(c.people || {}).map((pid) => face(CL.gfx.ui.lordLook(c, pid), FACE.lord));
+    // P17-31: the lords whose land you stand on, whom you can meet; the others when the Realm screen shows them.
+    const realm = c.world.location && CL.realm.owner(c.world.location, c);
+    const lords = Object.keys(c.people || {}).filter((pid) => realm && c.people[pid].realm === realm).map((pid) => face(CL.gfx.ui.lordLook(c, pid), FACE.lord));
     return [
       { id: 'hero', need: true, faces: own },
       { id: 'town', need: true, faces: here }, // on the town's own screen, the first you see
