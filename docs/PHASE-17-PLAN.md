@@ -74,6 +74,7 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 | **D-P17m** | **The lettering is Alegreya for titles and the map, Alegreya Sans for reading** (question 2; sample A of three) | **Owner, 2026-12-30** |
 | **D-P17n** | **The play by hand comes later, and nothing is changed because of it this time** (question 10). The agent does the measured half of P17-16; the play goes into PENDING-CHECKS. So P17-16's step 6 is dropped. The agent's reading: M11 stays open, and Parts B to E may go on | **Owner, 2026-12-30** |
 | **D-P17o** | **Until storming a fort worked, both fighting it and *Simulate* stayed on offer** (question 5): no stopgap | **Owner, 2026-12-30** |
+| **D-P17p** | **No difficulty choices** (question 1). D-P12j stands and P17-20 is not built | **Owner, 2026-12-30** |
 
 Kept from before: the village start (D-P13a), the sealed letter (D-P13b), q1 as the delivery (D-P13c), one flow for all origins (D-P13d), no capture after the first fight (D-P13g), old saves ignored (D-P10g, D-P11a) until question 9 is answered, art drawn in code or traced (D-P10k, D-P14a), gameplay and art in separate commits.
 
@@ -83,7 +84,7 @@ None of these blocks the core of the first hour (P17-00 to P17-06). Each task sa
 
 | # | Question | The agent's recommendation | Needed by |
 |---|---|---|---|
-| 1 | Three difficulty choices? D-P12j says "no difficulty system" | Yes: Story, Captain, Veteran | P17-20 |
+| 1 | ✅ **Answered 2026-12-30: no** (D-P17p). Three difficulty choices? D-P12j says "no difficulty system" | Yes: Story, Captain, Veteran | P17-20 |
 | 2 | ✅ **Answered 2026-12-30: Alegreya, with Alegreya Sans for reading** (D-P17m). Which lettering? | Choose from three samples made in the task | P17-14 |
 | 3 | May recorded sounds be shipped, with a clear licence for each? Today every sound is made in code | Yes, for effects and music | P17-21 |
 | 4 | ✅ **Answered 2026-12-27: teach it** (D-P17k). The timed parry has been a switched-off experiment since M1. Teach it or remove it? | Teach it as the hero's skill move | P17-08 |
@@ -189,7 +190,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
 | P17-18 Storming a fort | L | none | ✅ 9.25.0 |
 | P17-19 Honest odds | M–L | P17-07, P17-18 | ✅ 9.26.0 |
-| P17-20 Difficulty | M | P17-19 | After question 1 |
+| P17-20 Difficulty | M | P17-19 | Not built (D-P17p) |
 | P17-21 Sound | L | none | After question 3 |
 | P17-22 The desktop layout | L | P17-14, P17-15 | Specified |
 | P17-23 The phone's whole screen | M | P17-15 | Specified |
@@ -200,7 +201,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-28 Realm screens you can read | L | P17-22 | Specified |
 | P17-29 A real ending | M–L | none | Ready |
 | P17-30 Ambitions and epilogues | L | P17-29 | After question 7 |
-| P17-31 Lighter portraits | M | none | Ready |
+| P17-31 Lighter portraits | M | none | ✅ 9.27.0 |
 | P17-32 Offline play and a clean release | S–M | none | Ready |
 | P17-33 Credits and art records | S–M | none | Facts ready; the rest after question 8 |
 | P17-34 Saves and feedback for testers | M | P17-32 | After question 9 |
@@ -421,7 +422,7 @@ It is not offered in the middle of a fight.
 
 **Tests and acceptance.** Node: skip at every stage for five origins × six kingdoms reaches one state, and a second skip changes nothing. Browser: three taps to the village; two taps to skip; *Back* keeps choices; each step fits 812×375 at Larger text without long scrolling. `tests/origins.test.js`, `tests/opening-validation.test.js`, `opening`, `startup` and `layout` specs; the full browser suite.
 
-**Out.** New origins or looks. Difficulty (P17-20 adds its choice to the last step).
+**Out.** New origins or looks. Difficulty.
 
 **Brief.** `#create` in `index.html`, `js/ui.js` around 2330 and 2706, `opening` and `skipQuest` in `js/story.js`, `q0.skip` and `skipKeeps` in `data/quests.js`, `openingDone` in `js/tips.js`. Rewrite D-P13i's tests, and say so in the change note.
 
@@ -1061,7 +1062,9 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ---
 
-### P17-20 · Difficulty (M) — Needs P17-19 and question 1
+### P17-20 · Difficulty (M) — Not built (D-P17p)
+
+**The owner said no on 2026-12-30.** The text below is kept as it was, in case the question is opened again.
 
 **Problem.** The repository's own bots show a careful pilot beaten in 23% of starts by day 3 and 50% by day 7; a casual one in 71% and 90% (PT-11). For others the late game may be too easy. There is nothing to choose.
 
@@ -1329,7 +1332,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ## 10. Part E — Ready for other people
 
-### P17-31 · Lighter portraits (M) — Needs none
+### P17-31 · Lighter portraits (M) — ✅ Done in 9.27.0
 
 **Problem.** One session loaded about 34 MB of data before compression, nearly all portraits. `hero.json` alone is 2.3 MB (PT-25). All records together are 44 MB in 86 files.
 
@@ -1351,7 +1354,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `art/vectors/`, `scripts/make-vector-index.js`, `js/art/portrait/`, `js/loading.js`. The shipped records are changed by a script that can run again, never by hand.
 
-**Done (version at merge).**
+**Done (9.27.0).**
 - **Measured first** (step 1, `scripts/portrait-load.js`, new): the village, the four menus, the first town and six soldiers, in each kingdom, with every face the quiet painting would come to. Before: 22 to 26 records, 19.7 to 20.7 MB, 6.6 to 7.0 MB as sent. After: 7.3 to 8.7 MB, 2.2 to 2.6 MB as sent.
 - **Lighter outlines** (step 2, `scripts/lighten-vectors.js`, new): a portrait is at most 120 px at three device pixels each, about half a study's own size. Outlines are now short straight steps within 0.35 px of the traced ones, and specks under 1.5 px are gone. All records: 45.8 MB to 19.9 MB. The full traces stay in git.
 - **The hero's record** (step 3): it was drawn only for its short hair, so what the hair's clip hides is cut away: 2.3 MB to 0.4 MB. Hair, beards and headgear had records of their own already.

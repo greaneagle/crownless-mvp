@@ -412,6 +412,34 @@ Field: 120 cells (robbers and soldiers; 9, 21, 46 and 91 of yours; five strength
 - **Two ladders and 1.6 times the men:** quoted 60%, won 6 of 20. A few men more and it is always won.
 - **Outnumbered with Auto** still loses every fight (known since 9.15.0).
 
+## P17-31 · Lighter portraits (9.27.0)
+
+`node scripts/portrait-load.js`, 9.26.0 against the branch, the same script:
+
+| Kingdom | Before, MB (as sent) | After, MB (as sent) |
+|---|---:|---:|
+| Valedorn | 20.7 (7.0) | 8.7 (2.6) |
+| Aurelian | 19.7 (6.6) | 8.2 (2.5) |
+| Hrothmark | 20.3 (6.8) | 8.5 (2.6) |
+| Vessaro | 20.3 (6.8) | 8.1 (2.5) |
+| Ostrand | 19.7 (6.6) | 7.3 (2.2) |
+| Saltreach | 20.0 (6.7) | 8.4 (2.5) |
+
+"As sent" is each file gzipped, reckoned from the files, not read from GitHub.
+
+`node scripts/portrait-compare.js <full> <light>`, every record drawn:
+
+| Faces | Size | Mean difference (of 255) | Pixels over 16 / 32 / 64 | Paint, ms a face |
+|---|---|---:|---:|---:|
+| 78 in the usual style | 120 px ×3, the largest shown | 0.65 | 0.10 / 0.00 / 0.00% | 349 → 248 |
+| 78 in the usual style | 240 px ×3, twice that | 0.59 | 0.17 / 0.02 / 0.00% | 380 → 258 |
+| 27 modular (Debug only) | 120 px ×3 | 0.24 | 0.01 / 0.00 / 0.00% | 252 → 205 |
+
+Three coarser settings were tried and left: 16.6, 12.4 and 10.4 MB in all, with 2 to 7 times the pixels over 16.
+
+- Checks: `npm test` 1,611 pass (the new `tests/vectors-light.test.js` corrected and run again by itself); lint and types clean but the 2 old warnings; browser `portrait`, `hero-portrait`, `portraits`, `startup`, `loading`, `appearance-inspector`: 60 pass, desktop and phone.
+- Not run: the whole browser suite, the slow tests (nothing here reaches a rule, a battle or a save), a real phone.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -446,7 +474,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-17 | | | | |
 | P17-18 | 9.25.0 | `npm test`, lint, 46 browser runs on both screens, `siege-lab.js`, `parity.js --siege` | A prepared attack wins 60% at size 150 (0 of 12 before), an unprepared one none; defence 55%; below | Not played by hand; 30% at size 40; quoted odds are P17-19's |
 | P17-19 | 9.26.0 | `npm test`, lint, browser specs of the changed screens, 11 slow bot files, `odds-lab.js`, `siege-lab.js`, `parity.js` | Cells more than 10 points off: 35 of 120 (68 before; luck alone about 29); below | The 10-point aim is not met everywhere; misses listed below; field cells not measured at size 150; not played by hand |
-| P17-20 | | | | |
+| P17-20 | not built | | The owner said no (D-P17p) | |
 | P17-21 | | | | |
 | P17-22 | | | | |
 | P17-23 | | | | |
@@ -457,7 +485,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-28 | | | | |
 | P17-29 | | | | |
 | P17-30 | | | | |
-| P17-31 | | | | |
+| P17-31 | 9.27.0 | `npm test`, lint, 60 browser specs on both screens, `portrait-load.js`, `portrait-compare.js` | A first hour asks for 7.3 to 8.7 MB of faces (19.7 to 20.7 before), 2.2 to 2.6 MB as sent; below | No real phone; the owner's look at the faces |
 | P17-32 | | | | |
 | P17-33 | | | | |
 | P17-34 | | | | |

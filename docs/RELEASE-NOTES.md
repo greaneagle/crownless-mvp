@@ -1,3 +1,14 @@
+## v9.27.0 — Lighter portraits (P17-31) · 2026-12-31
+
+### Changed
+- The painted faces take less than half the data to download, and look the same. They also paint faster.
+- The game no longer fetches the faces of lords in far lands before you look at them.
+
+### Under the hood
+- `scripts/lighten-vectors.js` writes the shipped records from the full traces in git (commit f15fb59). `scripts/portrait-compare.js` compares two sets pixel by pixel. `scripts/portrait-load.js` measures a first hour's records.
+- `facesNeeded` (js/ui.js) asks ahead only for the lords of the land you stand in.
+- The size budget in `tests/assets.test.js` is 22 MiB in all (was 56) and 1 MiB a record (was 8).
+
 ## v9.26.0 — Honest odds (P17-19) · 2026-12-30
 
 ### New

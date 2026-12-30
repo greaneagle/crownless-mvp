@@ -64,6 +64,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | `node --test tests/slow/battle-parity.test.js` (26 to 45 min; ask first) | Passes. The siege attack is a real check again, no longer `todo`. Veterans at a battle size of 40 are a new `todo` |
 | `node --test tests/slow/gate-d-campaigns.test.js` (about 41 min; ask first) | Every campaign ends: the bot reads the new odds |
 | **P17-19 (build 9.26.0 or later) ·** Look at the odds before ten fights of different sizes, and fight them | Do the words (safe, likely, even, risky) match what happens? |
+| **P17-31 (build 9.27.0 or later) ·** On your phone: the creator, your hero, a town's people, your company and the Realm screen | Do the faces look as they did? Any broken edge or missing piece? Any face that comes late? |
 | P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
 | P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
 | P17-06, P17-07, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |

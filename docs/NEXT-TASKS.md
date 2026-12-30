@@ -7456,7 +7456,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-17 | L | P17-16 | Specified |
 | P17-18 | L | none | ✅ 9.25.0 |
 | P17-19 | M–L | P17-07, P17-18 | ✅ 9.26.0 |
-| P17-20 | M | P17-19 | After question 1 |
+| P17-20 | M | P17-19 | Not built (D-P17p) |
 | P17-21 | L | none | After question 3 |
 | P17-22 | L | P17-14, P17-15 | Specified |
 | P17-23 | M | P17-15 | Specified |
@@ -7467,7 +7467,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-28 | L | P17-22 | Specified |
 | P17-29 | M–L | none | Ready |
 | P17-30 | L | P17-29 | After question 7 |
-| P17-31 | M | none | Ready |
+| P17-31 | M | none | ✅ 9.27.0 |
 | P17-32 | S–M | none | Ready |
 | P17-33 | S–M | none | Facts ready; the rest after question 8 |
 | P17-34 | M | P17-32 | After question 9 |
@@ -7536,7 +7536,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The quoted odds right within 10 points for every size of army, every battle size and for sieges. **Done:** 9.26.0; cells more than 10 points off fell from 68 to 35 of 120 (luck alone gives about 29), sieges have their own odds, the misses are listed; see the plan's P17-19.
 
 ### P17-20 · Difficulty (M)
-**Brief.** Story, Captain and Veteran, honest in the odds, Captain identical to today. Only if the owner reopens D-P12j. **Done:** not started.
+**Brief.** Story, Captain and Veteran, honest in the odds, Captain identical to today. **Not built:** the owner said no on 2026-12-30 (D-P17p).
 
 ### P17-21 · Sound (L)
 **Brief.** Hits, blocks, falls, crowds, places and music, with a licence for each recording if the owner allows them. **Done:** not started.
@@ -7569,7 +7569,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** One ambition at a time, with steps, an epilogue and a hall of past captains; a look at what levels 10 to 30 open. **Done:** not started.
 
 ### P17-31 · Lighter portraits (M)
-**Brief.** At most about 10 MB of portraits in the first hour, with the same faces. **Done:** (version at merge); a first hour asks for 7 to 9 MB of faces instead of 20, 2.5 MB as sent instead of 6.8; see the plan's P17-31.
+**Brief.** At most about 10 MB of portraits in the first hour, with the same faces. **Done:** 9.27.0; a first hour asks for 7 to 9 MB of faces instead of 20, 2.5 MB as sent instead of 6.8; see the plan's P17-31.
 
 ### P17-32 · Offline play and a clean release (S–M)
 **Brief.** A deploy folder with only the game, offline play after one visit, a description for shared links, and lint that passes from the main folder. **Done:** not started.
