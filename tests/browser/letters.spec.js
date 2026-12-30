@@ -58,12 +58,12 @@ test('letters: a slow connection holds the first screen until the lettering is h
   });
   await page.addInitScript(() => {
     window.atOpen = null;
-    document.addEventListener('DOMContentLoaded', () => {
-      new MutationObserver(() => {
-        if (window.atOpen || document.querySelector('#stage').dataset.loading) return;
-        window.atOpen = [...document.fonts].map((f) => `${f.family} ${f.weight} ${f.status}`.replaceAll('"', ''));
-      }).observe(document.querySelector('#stage'), { attributes: true });
-    });
+    // From the start: the game's scripts run before DOMContentLoaded.
+    new MutationObserver(() => {
+      const stage = document.querySelector('#stage');
+      if (window.atOpen || !stage || stage.dataset.loading) return;
+      window.atOpen = [...document.fonts].map((f) => `${f.family} ${f.weight} ${f.status}`.replaceAll('"', ''));
+    }).observe(document, { attributes: true, childList: true, subtree: true });
   });
   await open(page);
   expect((await page.evaluate(() => window.atOpen)).sort()).toEqual(['Alegreya 700 loaded', 'Alegreya Sans 400 loaded', 'Alegreya Sans 700 loaded']);
