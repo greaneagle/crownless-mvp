@@ -1,6 +1,6 @@
 # Crownless — Phase 17 validation, the first hour
 
-_Planned 2026-12-25 at 9.10.2. The plan is [PHASE-17-PLAN.md](PHASE-17-PLAN.md); its §3 holds the targets. **Only the "before" column has been measured (P17-00, 2026-12-26).** Each row is filled when its task is merged. An empty cell means not done. Never fill a person's play from a script._
+_Planned 2026-12-25 at 9.10.2. The plan is [PHASE-17-PLAN.md](PHASE-17-PLAN.md); its §3 holds the targets. **The "before" column is P17-00's (2026-12-26), the "after" column P17-16's (2026-12-30).** Each row is filled when its task is merged. An empty cell means not done. Never fill a person's play from a script._
 
 ## The first hour, before and after (P17-00, P17-16, P17-T)
 
@@ -8,19 +8,19 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 
 | Measure | Target (§3) | Before (9.10.2) | After (P17-16) | At the end (P17-T) |
 |---|---|---|---|---|
-| Taps, main menu to the village, recommended start | 3 or fewer | 2 as creation opens (Valedorn, Farmhand); 4 with another kingdom and origin | | |
-| Taps to skip the opening | 2 or fewer | A new player is not offered it | | |
-| Longest speech or card, in words | 25 or fewer | Speech 81 (the giver's ask, Aurelian); card 41 (*Map speed*) | | |
-| Cards on screen at once | 1 | 1 (the battle's prompts are the same card) | | |
-| Cards covering their target, the hero, a foe, the goal or a control: starts of 6 at 1280×720 | 0 | 6 (the goal in 2: Vessaro, Saltreach; a fighter in 0) | | |
-| The same at 812×375 | 0 | 6 (the goal in 6, by the first card, the next one or a panel; fighters in 6, 4 to 6 s of the fight) | | |
-| Steps naming a control that is not there | 0 | 1 card (*Prepare for battle*: Simulate, Balanced, Defensive, Aggressive, Custom) | | |
-| Goal visible and clear when the map opens: starts of 6, both sizes | 6 and 6 | 4 on desktop, 3 on the phone (one tap can reach it; on two of those three the card touches its ring) | | |
-| Contact time, first fight | 30–60 s | 2.4 to 6.1 s | | |
-| Lessons done by the player: move, strike, block, order | 4 of 4 | Of 24 fights: move 24, strike 21, block 1, order 24; all four in 1 | | |
-| Weak pilot's wins in the first fight, of 100 | 95 or more | 100 | | |
-| Defeats by day 3 and day 7, careful pilot | recorded only | 23% and 50% of 150 starts | | |
-| Defeats by day 3 and day 7, casual pilot | recorded only | 71% and 90% of 150 starts | | |
+| Taps, main menu to the village, recommended start | 3 or fewer | 2 as creation opens (Valedorn, Farmhand); 4 with another kingdom and origin | 2 (Valedorn, Farmhand); 8 with another kingdom and origin | |
+| Taps to skip the opening | 2 or fewer | A new player is not offered it | 2, offered to everyone (P17-04) | |
+| Longest speech or card, in words | 25 or fewer | Speech 81 (the giver's ask, Aurelian); card 41 (*Map speed*) | Speech 23; card 26 (*Take a job*, in the list). One word over | |
+| Cards on screen at once | 1 | 1 (the battle's prompts are the same card) | 1 | |
+| Cards covering their target, the hero, a foe, the goal or a control: starts of 6 at 1280×720 | 0 | 6 (the goal in 2: Vessaro, Saltreach; a fighter in 0) | 0, menu to the end of the first day. Two in chapter 3: below | |
+| The same at 812×375 | 0 | 6 (the goal in 6, by the first card, the next one or a panel; fighters in 6, 4 to 6 s of the fight) | 0, menu to the end of the first day. Two in chapter 3: below | |
+| Steps naming a control that is not there | 0 | 1 card (*Prepare for battle*: Simulate, Balanced, Defensive, Aggressive, Custom) | 0 | |
+| Goal visible and clear when the map opens: starts of 6, both sizes | 6 and 6 | 4 on desktop, 3 on the phone (one tap can reach it; on two of those three the card touches its ring) | 6 and 6 | |
+| Contact time, first fight | 30–60 s | 2.4 to 6.1 s | **11.4 to 26.1 s: missed** | |
+| Lessons done by the player: move, strike, block, order | 4 of 4 | Of 24 fights: move 24, strike 21, block 1, order 24; all four in 1 | Of 24 fights: move 24, strike 24, block 15, order 24; all four in 15. **Missed** | |
+| Weak pilot's wins in the first fight, of 100 | 95 or more | 100 | 100 | |
+| Defeats by day 3 and day 7, careful pilot | recorded only | 23% and 50% of 150 starts | 23% and 50% of 150, the same | |
+| Defeats by day 3 and day 7, casual pilot | recorded only | 71% and 90% of 150 starts | 71% and 90% of 150, the same | |
 
 ### How the "before" column was measured (P17-00)
 
@@ -161,6 +161,50 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - `drill.spec.js` plays the whole drill by mouse and keys, and by touch: 10 of 10 in a row.
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
+
+## P17-16 · First-hour acceptance, the measured half
+
+**The first hour is not accepted.** This is what scripts can say. The owner's play and the five newcomers are still to come (PENDING-CHECKS). Game 9.24.1 (9577455), Windows 10, headless Chromium, seed 1.
+
+### The first day
+
+- `node scripts/first-hour.js`: six kingdoms, Farmhand and Traveller, 1280×720 and 812×375. All 24 starts finish the first day's list. Digest `6cf3d01de56d`, three times.
+- **Targets met:** taps, speech, one card at a time, nothing covered, no missing control, goal clear, weak pilot.
+- **Targets missed:** the first fight's contact is 11.4 to 26.1 s, not 30 to 60 (2.4 to 6.1 before). The learner blocked in 15 of 24 fights (1 before). One card has 26 words.
+- **Taps** to the map 9 to 19, the fight 14 to 24, the town 22 to 34, the whole day 37 to 49. The day ends with 92 to 119 crowns, enough for the first week's wages in all 24.
+- **The first tap on *Continue* lost on the phone** (Traveller): 6 of 6 kingdoms, as before. It needs a real phone.
+
+### To the end of chapter 3, three ways in
+
+`node scripts/first-hour.js --begin full|story|skip --week --fights 0 --realms valedorn,vessaro --origins farmhand` (new). Real clicks, keys and touches from the main menu. Then a job, the ride, the fight, the pay, *What you could become* and a road marked. All 12 plays reach the end, with no page errors. Each set was run twice, with the same digest.
+
+| Way in | Taps, menu to the end | The first job |
+|---|---:|---|
+| Guide | 59 to 75 | Won 4 of 4, at quoted chances of 90%. The order from the overview was given in all four |
+| Just the story | 34 to 54 | Vessaro: won on both screens (82%). Valedorn: left alone on both |
+| Skip | 23 to 41 | Vessaro: won on the PC, lost on the phone (42%). Valedorn: left alone on both |
+
+Without the guide the script takes the hunt with the best chances. It rides away when the game asks it to think again.
+
+### Found, and left open
+
+1. **The board's chances can be far off at the camp.** In Valedorn the board said 58% (story) and 55% (skip). At the camp it was 10%, because other bands stood near and would join. The game warned in time. A count of 20 starts a kingdom, without the guide: 15 points worse or more in 9 of 20 in Valedorn and in none elsewhere. With the guide's help: 5 of 20 in Valedorn, 1 of 20 in Saltreach. This count puts the company at the camp at once, so bands have not moved. For P17-19.
+2. **Two hint cards cover something in chapter 3.** *Points to spend* covers the marked camp in Vessaro as the map opens (guide on both screens, story on both). *Contracts* covers *Accept contract* on a phone (story and skip, both kingdoms). One tap closes them. For P17-22.
+3. **The overview's lesson waits behind a hint.** While *A miss costs time* is open in a fight, the lesson cannot come. A player who never closes the hint never gets the lesson. The first runs did just that on the phone; the script now closes a hint after two seconds.
+4. **Early defeats are still many.** See below. For P17-20.
+
+### Early defeats
+
+- `node scripts/early-game.js 7 5 --summary`, 150 starts a pilot, the bare start: careful 22.7% by day 3 and 50% by day 7; casual 70.7% and 90%. **Exactly the review's numbers:** these bots start in a town with no opening, no guide and no Phase 17 help.
+- The same with `--rescued`, as a real player begins after the rescue: careful 50% and 80.7%; casual 52% and 79.3%. About 1.5 lost fights a week, most of them on jobs. P17-04 counted 495 lost fights in 300 such weeks; now about 462.
+- The first job that suits a small company (P17-10) is only for players on the guide, so it is not in these numbers.
+
+### What it cannot say
+
+- Nothing here shows that a person understood, or had fun. The table for people below stays empty.
+- Two kingdoms, one origin and one seed for chapter 3. The learner reads every card and never wanders.
+- No real phone.
+- **Checks run:** `npm test` 1588 of 1588; lint (the two old warnings) and types clean. No browser spec was run: no game file changed.
 
 ## P17-14 · Readable letters (9.24.0)
 
@@ -345,7 +389,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-13 | 9.19.0 | `npm test`, lint, 22 browser specs on both screens | Oswin is first at Eastwatch during his step; every troop has a role and a line; below | No real phone; the town page’s small scroll on a phone with larger text was mended in 9.19.1 |
 | P17-14 | 9.24.0 | `npm test`, lint, 53 browser specs on both screens | C and O, O and 0 told apart at 9 px; one pair of faces for page and canvas; below | No real phone |
 | P17-15 | 9.23.0 | `npm test`, lint, 44 browser specs on both screens, `first-hour.js` | One way to each screen; no touch controls on a PC; below | No real phone or touch laptop; gear is one tap further away |
-| P17-16 | | | | |
+| P17-16 (measured half) | version at merge | `npm test`, lint, `first-hour.js`, `early-game.js` | Most targets met; contact time and blocking missed; chapter 3 played three ways in; below | **M11 open:** the owner's play and five newcomers |
 | P17-17 | | | | |
 | P17-18 | | | | |
 | P17-19 | | | | |

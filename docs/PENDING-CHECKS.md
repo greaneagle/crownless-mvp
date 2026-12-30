@@ -9,7 +9,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 
 ## Pending
 
-**Planned Phase 17 owner checks (nothing built yet; the builds are recorded at merge).** The manual-play deferral stands until the owner answers question 10 of `docs/PHASE-17-PLAN.md` §2.2. M11 replaces M8's play below, whose opening is about to change.
+**Phase 17 owner checks.** The play by hand comes later (question 10 answered 2026-12-30, D-P17n). The first hour, M11, has its own instructions: *How to play P17-16*, below this table. It replaces M8's play further down.
 
 | Run | What to look for |
 |---|---|
@@ -57,12 +57,62 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-01 (build 9.17.2 or later) ·** The opening's people in a few kingdoms, on the green and in the talk | Do their faces fit their names, age and work? |
 | **FIX-WALK (build 9.17.1 or later) ·** On a phone, walk Vessara and Merrow by tapping people | You always arrive, and the way taken looks natural |
 | **P17-08 (build 9.17.0 or later) ·** The parry, on a PC and on a phone | Can you do it on purpose? Do you see when to press? Is the opening worth it, without making fights easy? |
-| P17-16 (M11) · The whole first hour on a PC and on a phone; the three ways in; skip in the middle; then five newcomers, watched | The moments in the plan's P17-16; every "wait, what?" and where. |
+| **P17-16 (M11) ·** The whole first hour: you on a PC and on a phone, then five newcomers, watched | *How to play P17-16*, below. |
 | P17-14, P17-22, P17-28 · Samples and mock-ups | Pick one before it is built. |
 | P17-18 · One prepared siege, fought | Did the soldiers do what you ordered? Did you know why you won or lost? |
 | P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
 | P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
 | P17-06, P17-07, P17-19, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |
+
+### How to play P17-16 (milestone M11, the first hour)
+
+For later, when the owner chooses. **Nothing is changed because of this play in this phase** (owner, 2026-12-30, D-P17n): write down what happens, for a later plan. Until it is done, the first hour is not accepted. Write the results in the table *M11 · People in the first hour* of [PHASE-17-VALIDATION.md](PHASE-17-VALIDATION.md).
+
+**Before each play**
+1. Use the newest version of the game, and note it. Once you play, it stands beside the game's name, at the top left.
+2. Use a browser that has never opened the game, or a private window. Old saves and hints already seen spoil a first hour. A private window forgets the game when it is closed.
+3. On a phone, hold it sideways and turn the sound on.
+
+**Part 1 · You, about an hour on a PC and an hour on a phone**
+1. PC: *New game*, *Show me how to play*, the recommended captain. Play to the end of the first week's list, when you have marked a road.
+2. Phone: the same with *Make my own*, in another kingdom.
+3. Then two short starts, on either: *Just the story*, up to the town; and *Skip the opening*, up to your first job.
+4. Once more with the guide, and skip the opening half way. Does what follows make sense?
+
+Ask yourself:
+- When the map opened, did you know where to go?
+- At the mill: who is missing, and who rules here?
+- Did the first fight last long enough, and did you block on purpose? (By script: 11 to 26 seconds, and only 15 of 24 blocked.)
+- On the phone, did the first tap on *Continue* after the victory work?
+- Did you lose a fight in the first week? Did it feel fair?
+- Did a job turn out much harder than the board said? (By script: at times in Valedorn, when other bands stand near.)
+- Did a card ever cover what you wanted to press?
+- Where did you say "wait, what?"
+
+Then give your word on M11: accepted, or not yet, and why.
+
+**Part 2 · Five people who have never seen the game, 45 minutes each, watched**
+
+Never use the same person twice. Use at least one phone and one PC. Say only this: "Play as you like, and think out loud." **Do not help**, even if they are stuck; write it down instead. If they ask you something, say "What would you try?" Ask before you record anyone.
+
+| Watch for | Goal | Write down |
+|---|---|---|
+| Presses *Begin*, or *Start with a recommended captain* | Under 5 minutes | The time |
+| Knows where to go when the map opens | Under 30 seconds | The time, and what they tapped first |
+| At the mill, ask: "Who is missing? Who rules here?" | Both right | Their words |
+| Strikes, blocks and gives an order on purpose | By the end of the first fight | Which of the three |
+| Takes a first job | Within the first half hour | The time |
+| "Wait, what?" | None | Every time, and where |
+| Wants to stop | Not before the end | When, and why |
+
+At the end, ask:
+1. What were you trying to do when you stopped?
+2. Tell me about one soldier, by name.
+3. Which fight do you remember, and why?
+4. When did you feel cheated?
+5. What did you never understand?
+
+**Afterwards:** one row for each person in the table, as "newcomer 1" to "newcomer 5". No names in the repository. Mark whatever two or more of them stumbled on.
 
 **Planned Phase 16 owner checks (not implemented; candidate build to be recorded by the integrator).** These are future routes, not measured results; keep existing manual-play deferral. The P16-00 run is the one exception the owner asked for: it comes right after P16-00 merges, since its report sets the order of the rest. The others need not run before P16-T. P16-05 may require an earlier real-device comparison before enabling a disputed tile backend.
 
