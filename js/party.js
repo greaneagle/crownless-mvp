@@ -651,6 +651,7 @@
       waves: `${g.wave}/${g.totalWaves}`,
       names,
       wagon: CL.objective.fate(g, win),
+      siege: CL.assault?.decided(g, win) || null, // P17-18
       report, // P11-15
     });
     g.result = { win, html, ...r, slowOffer: slowOffer(g) };
@@ -764,13 +765,13 @@
   /**
    * Result screen text for a fought or auto-resolved battle. Only numbers and data names are interpolated.
    * @param {{ win: boolean, r: BattleResult | null, kills: number, routed?: number, fled?: number, helped?: number, standouts?: string[], killed: number[], wounded: number[], saved?: number[], medicineUsed?: number,
-   *   survivors: number, waves?: string, auto?: { pp: number, pe: number, odds?: number, reasons?: string[] }, names?: Record<number, string>, wagon?: 'saved' | 'lost' | null,
+   *   survivors: number, waves?: string, auto?: { pp: number, pe: number, odds?: number, reasons?: string[] }, names?: Record<number, string>, wagon?: 'saved' | 'lost' | null, siege?: string | null,
    *   report?: { place?: string | null, summary: string, divisions: string[], hero: string | null, notable: string[], timing: string | null, tuning?: string | null } | null, people?: string[] }} info
    *   names: soldier names by ID, taken before the battle (soldiers can be renamed, so they are escaped)
    *   report: a fought battle's report (P11-15): its summary line on top, and the rest under "More"
    *   people: what the battle made of the company's people (P12-20), shown on top"
    */
-  function resultHtml({ win, r, kills, routed = 0, fled = 0, helped = 0, standouts = [], killed, wounded, saved = [], medicineUsed = 0, survivors, waves, auto, names, wagon = null, report = null, people = [] }) {
+  function resultHtml({ win, r, kills, routed = 0, fled = 0, helped = 0, standouts = [], killed, wounded, saved = [], medicineUsed = 0, survivors, waves, auto, names, wagon = null, siege = null, report = null, people = [] }) {
     const recoverDay = dayNumber(CL.campaign.day + CL.surgeon.woundDays(CL.campaign));
     const lines = [
       `<strong>${win ? `+${CL.count(r.gold, 'crown')} · +${r.renown} renown` : r.safe ? 'Beaten back. Nothing is lost, and your men will mend.' : `${CL.count(-r.gold, 'crown')} lost (20%)`}</strong>`,
@@ -778,6 +779,7 @@
     /** P11-15: lines that go under More (a fought battle's report); without a report they stay in the list. */
     const more = report ? [] : lines;
     if (report?.place) lines.push(`<span class="reportPlace">${escapeHtml(report.place)}</span>`); // P15-05
+    if (siege) lines.push(`<span class="reportPlace">${escapeHtml(siege)}</span>`); // P17-18: what decided it
     if (report) lines.push(`<span class="reportSummary">${escapeHtml(report.summary)}</span>`);
     if (auto) {
       const odds = Math.round((auto.odds ?? CL.autoresolve.winChance(auto.pp, auto.pe)) * 100);

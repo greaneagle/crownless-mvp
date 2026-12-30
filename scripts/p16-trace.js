@@ -21,7 +21,7 @@ const SCENARIOS = {
   'mixed-40': { size: 40, frames: 1800, seed: 1640 },
   'mixed-200': { size: 200, frames: 2400, seed: 16200 },
   'archers-100': { size: 100, frames: 1800, seed: 16100, scenario: 'archers' },
-  'siege-60': { size: 60, frames: 1800, seed: 1660, siege: true },
+  'siege-60': { size: 60, frames: 4800, seed: 1660, siege: true },
 };
 /**
  * P16-04: six more battles for the searches the four above reach less: horse against squares, the wagon's
@@ -35,7 +35,7 @@ const MORE = {
   'escort-60': { size: 60, frames: 1200, seed: 16403, wagon: true },
   'small-land-40': { size: 40, frames: 1200, seed: 16404, land: [110.5, 95, 0], small: true, uneven: true },
   'hero-60': { size: 60, frames: 1200, seed: 16405, orders: 'charge', play: true },
-  'siege-play-40': { size: 40, frames: 1200, seed: 16406, siege: true, play: true, uneven: true },
+  'siege-play-40': { size: 40, frames: 3600, seed: 16406, siege: true, play: true, uneven: true },
 };
 const DTS = [1 / 60, 1 / 30, 1 / 144, 1 / 50, 0.05];
 const FACE = { up: 1, down: 2, left: 3, right: 4 };

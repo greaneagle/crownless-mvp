@@ -51,9 +51,9 @@
     shot: 0.25, // an arrow or bolt stopped presses a shield a quarter as hard as a sword's blow (measured: the night run of 5.7.0, the walls' defenders' shields broken by volleys)
   };
   const WEAPON_GUARD = { arc: Math.cos(Math.PI / 4), take: 0.45 }; // a 90° guard that lets 45% through
-  // P11-09 (the night run of 5.7.0): a soldier on a ladder is off balance: no guard, and a blow lands
-  // harder. The walls' edge for their defenders, once the hero no longer sweeps the ladder heads alone.
-  const CLIMB = { exposed: 3.2 }; // measured: defending 13 of 15 against odds of 65, storming 8 of 15 against 41
+  // P11-09 (the night run of 5.7.0): a soldier on a ladder is off balance: no guard, and a blow lands harder.
+  // P17-18: 3.2 before, when most defenders came out over their own wall; with a real wall 2 is enough.
+  const CLIMB = { exposed: 2 };
   // P17-08 (D-P17k): the parry, the hero's skill move. Block raised just before a blow lands turns it aside
   // and leaves the attacker open. All in Debug → Tuning, "Parry".
   const PARRY = {
@@ -325,10 +325,12 @@
     const biggestWave = Math.max(...enc.waves.map((w) => Object.values(w).reduce((a, b) => a + b, 0)));
     // P8-06b: defending a fort, its garrison fights beside you, for itself (most of it; the rest hold the other
     // walls). P9-B5: it counts on your side of the shared field, and what doesn't fit waits in reserve.
-    const guard = g.siege?.side === 'defend' && enc.garrison ? CL.assault.onThisWall(CL.autoresolve.expand(enc.garrison), 'defend') : [];
+    const guard = g.siege?.side === 'defend' && enc.garrison ? CL.assault.mixed(CL.assault.onThisWall(CL.autoresolve.expand(enc.garrison), 'defend'), (x) => x) : [];
     if (g.share) {
       // P9-B2: the field shared by the armies' numbers (both sides feed in reserves to keep their share).
-      const s = shareOf(BATTLE.activeCap, 1 + withMara + soldiers.length + guard.length, biggestWave);
+      const mine = 1 + withMara + soldiers.length + guard.length;
+      const s = shareOf(BATTLE.activeCap, mine, biggestWave);
+      if (g.siege?.side === 'defend') s.allies = CL.assault.wallShare(BATTLE.activeCap, mine, biggestWave, s.allies); // P17-18
       g.allyCap = Math.max(1 + withMara, s.allies);
       g.enemyCap = Math.max(1, BATTLE.activeCap - g.allyCap);
     } else {
@@ -345,7 +347,7 @@
     const room = Math.max(0, g.allyCap - 1 - withMara);
     const forming = { infantry: 0, archer: 0, cavalry: 0 }; // how many of each role form up at the start
     const placing = [];
-    for (const s of soldiers) {
+    for (const s of g.siege ? CL.assault.mixed(soldiers, (x) => x.troop) : soldiers) { // P17-18: archers among those who fit
       const role = CL.content.troop(s.troop).role;
       if (!(role in forming)) continue;
       if (placing.length >= room || (legacy && forming[role] >= deployCap(role))) {
@@ -405,6 +407,7 @@
       });
       for (const troop of guard.slice(room)) g.allyReserve.push({ troop, soldierId: null, garrison: true });
     }
+    if (g.practice && g.siege?.side === 'attack') for (const div of Object.keys(g.orders)) g.orders[div] = 'charge'; // P17-18: a practice assault opens as the campaign's does (js/prep.js)
     spawnWave();
     enemyPlan(g); // P9-B4: the enemy's own plan (layer 1, and layer 3's placement), in a battle with an army
     CL.clash.begin(g); // P17-07: a small fight starts closer, and has a pace of its own
@@ -463,7 +466,8 @@
     const g = game();
     g.wave++;
     const wave = g.encounterDef.waves[g.wave - 1];
-    const troops = Object.entries(wave).flatMap(([id, n]) => Array(n).fill(id));
+    const all = Object.entries(wave).flatMap(([id, n]) => Array(n).fill(id));
+    const troops = g.siege ? CL.assault.mixed(all, (x) => x) : all;
     // P12-02: up to the enemy's share, and never past the battle size for both sides together.
     const room = Math.max(0, Math.min(enemyCapOf(g) - aliveCount(g.enemies), roomOf(g)));
     for (const troopId of troops.slice(0, room)) addEnemy(g, troopId);
@@ -781,7 +785,7 @@
     if (target === g.hero && g.godMode) return 'blocked'; // debug panel
     if (target.contestTarget) return CL.tourney.onTarget(g, target, source, shot); // P11-19: scored, never hurt
     const climbing = Boolean(CL.assault?.climbing?.(g, target));
-    if (climbing) raw *= CLIMB.exposed;
+    if (climbing) raw *= tun('siege.exposed', CLIMB.exposed);
     const guard = target.guard && !climbing ? guardOf(target) : 'none';
     if (!shot && source && guard !== 'none' && parries(g, target, source)) return parry(g, target, source);
     if (g.drill) return CL.drill.blow(g, target, source, guard !== 'none' && Boolean(source) && inArc(target, source, guard === 'shield' ? blockArc(target) : WEAPON_GUARD.arc));
@@ -959,10 +963,12 @@
     if (u.swing.hit.length >= most) return;
     // P11-05: who is in reach and in the arc, nearest first; the second and later take less.
     const near = [];
+    const siege = game().siege;
     for (const v of opponentsOf(u)) {
       if (!v?.alive || beyond(u, v, u.reach) || u.swing.hit.includes(v.id)) continue;
       const d = dist(u, v);
       if (d > u.reach || !(u.swing.dir ? alongArc(u, v, u.swing.dir, d, arc) : inArc(u, v, arc))) continue;
+      if (siege && CL.assault.walled(game(), u, v)) continue; // P17-18: no blow through a wall
       near.push([d, v]);
     }
     if (near.length > 1) near.sort((a, b) => a[0] - b[0]);
@@ -1162,8 +1168,20 @@
     }
     if (u.morale === 'fallback' && gap > fireRange(u) + 10) {
       // Falling back (V2-08b): give ground toward their own side, fighting only what reaches them.
-      dest = CL.morale.fallbackPoint(game(), u);
+      dest = CL.assault?.fallBack(game(), u) || CL.morale.fallbackPoint(game(), u); // P17-18: from under a wall, out of bowshot
       goal = 30;
+    }
+
+    // P17-18: on a fort's walls: an attacker to their ladder, the ram or their place in the queue; a defender to
+    // the head of the ladder, and never out over their own wall.
+    const siege = game().siege;
+    const walled = siege ? CL.assault.walled(game(), u, target) : false;
+    let post = siege ? CL.assault.stormPost(game(), u, target) : null;
+    if (siege && !post && !u.ranged && (dest === target || u.outside)) post = CL.assault.holdWall(game(), u, target);
+    if (post) {
+      dest = post.go ? { x: target.x, y: target.y } : { x: post.x, y: post.y };
+      goal = post.goal ?? 8;
+      if (post.shield && !u.swing && !broken(u) && CL.groups.canGuard(u) && (walled || gap > (u.reach || 40) + 30)) u.guard = true;
     }
 
     // P11-10: by style, against the one it fights: hold at a longer weapon's reach, wait outside a ready
@@ -1200,12 +1218,12 @@
       if (u.team === 'enemy' && ENEMY.use.line && aheadOfLine(u, target)) u.speed *= ENEMY.lineWait; // B-01: wait for the line
       if (u.raider && !CL.objective.sprung(game())) u.speed *= CL.objective.WAGON.lurk; // P7-T: lie in wait for the front to close
       // P8-06b: on the walls, the way across is through a ladder or the gate; some attackers carry the ram.
-      const post = CL.assault?.ramPost(game(), u) || (dest === target ? CL.assault?.holdWall(game(), u, target) : null);
-      const to = post && dest === target && gap > fireRange(u) + 40 ? post : dest;
-      const via = CL.arena.wayThrough(game().battleMap, u.x, u.y, to.x, to.y) || to;
+      const hold = siege && !post && dest === target ? CL.assault.holdWall(game(), u, target) : null; // an archer in the fort
+      const to = hold || dest;
+      const via = (siege ? CL.assault.way(game(), u, to.x, to.y) : CL.arena.wayThrough(game().battleMap, u.x, u.y, to.x, to.y)) || to;
       if (!CL.assault?.waitAtLadder(game(), u, via)) move(u, via.x - u.x, via.y - u.y, dt); // P9-B5: two on a ladder at a time
       u.speed = s;
-    } else if (dest === target) aim(u, target);
+    } else if (dest === target || post) aim(u, target);
     if (was != null && !top) {
       // P11-13: the leash: a formed soldier on Hold never steps further than it from their slot (going
       // back is always allowed: a crowd's shove beyond it is walked back, not followed). Hold holds.
@@ -1217,7 +1235,7 @@
         if (dest === target) aim(u, target);
       }
     }
-    if (dist(u, target) < fireRange(u)) {
+    if (dist(u, target) < fireRange(u) && (u.ranged || !walled)) {
       if (u.ranged && !CL.groups.clearShot(u, target)) {
         // A tree or wall in the way: step aside for a clear shot instead of wasting arrows (V2-08a).
         CL.groups.seekShot(u, target, dt);
@@ -1539,7 +1557,7 @@
       a.x = x0 + (x1 - x0) * bt;
       a.y = y0 + (y1 - y0) * bt;
       a.flown = (a.flown || 0) + len * bt;
-      const cover = best ? CL.formations.coverOf(best) : 0;
+      const cover = best ? Math.max(CL.formations.coverOf(best), g.siege ? CL.assault.parapet(g, best, a.source) : 0) : 0;
       if (cover > 0 && Math.random() < cover) {
         // P11-14: the trees round the target take it.
         a.life = 0;
@@ -1856,6 +1874,11 @@
     if (g.duel) return; // a bout is fought out: nobody slips away (or keeping away would win it)
     // P9-B5: in a shared battle the whole army withdraws, its reserves with it (they could wait for ever).
     if (g.t - (g.lastBlowAt ?? 0) < BATTLE.stall || (g.enemyReserve?.length && !g.share)) return;
+    if (g.siege?.side === 'attack') { // P17-18: before a wall it is the besiegers who give up, not the garrison
+      g.siege.calledOff = true;
+      CL.ui.message('Nobody goes for the wall. The assault is called off');
+      return CL.party.endBattle(false);
+    }
     const left = g.enemies.filter((e) => e.alive);
     if (!left.length || !(g.hero.alive || g.allies.some((a) => a.alive))) return;
     for (const e of left) CL.morale.leave(g, e);
@@ -1895,6 +1918,7 @@
     if (cmd) {
       g.orders[div] = cmd;
       g.waiting = null; // P17-08: the order they waited for
+      CL.assault?.ordered(g, div); // P17-18: they no longer wait for the gate
       CL.drill?.ordered(g, cmd);
       if (g.fightSteps) g.fightSteps.given[cmd] = true; // P13-03: the order the first fight's prompt asked for
       if (cmd === 'hold') {
