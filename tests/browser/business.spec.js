@@ -51,7 +51,7 @@ test('Mill: buy it at Oakford, fund it, a week runs on its own, and sell it from
   await sell.scrollIntoViewIfNeeded();
   await expect(sell).toHaveText('Sell · 180 crowns');
   await press(page, sell);
-  await expect(sell).toContainText("It can't be undone. Tap again");
+  await expect(sell).toContainText(`It can't be undone. ${page.crownlessTouch ? 'Tap' : 'Click'} again`);
   const before = await game(page, (CL) => ({ gold: CL.campaign.gold, mill: CL.business.cash(CL.campaign) }));
   await press(page, sell);
   await expect(page.locator('#accountsScreen .mill')).toHaveCount(0);
