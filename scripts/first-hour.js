@@ -6,7 +6,10 @@
 // nearest foe, and every overlap between them. It only reads the game; it changes nothing in it.
 //
 //   node scripts/first-hour.js [--realms valedorn,...] [--origins farmhand,traveller] [--screens desktop,phone]
-//        [--text normal|small|large|larger] [--seed 1] [--jobs 6] [--fights 100] [--out <folder>] [--no-shots] [--draw-all] [--json]
+//        [--begin full|story|skip] [--week] [--text normal|small|large|larger] [--seed 1] [--jobs 6] [--fights 100] [--out <folder>] [--no-shots] [--draw-all] [--json]
+//
+// `--begin` is the way in (P17-04). `--week` (P17-16) plays on through chapter 3: a job from the board, the ride,
+// the fight led by hand with one order from the overview, the pay, what you could become, and a road chosen.
 //
 // Time is the page's own clock, held still and moved on by the script, so frames are always 16 ms apart
 // however busy the machine is: the same seed gives the same numbers (the digest on the last line).
@@ -184,7 +187,7 @@ function pageProbe({ CLEAR, drawAll }) {
   /** The goal on the map: its middle (what a player taps) and its ring (radius 19, js/render.js drawStoryMark). */
   function goal() {
     if (CL.game.mode !== 'map') return null;
-    const m = CL.story.marks(CL.campaign)[0] || CL.story.route(CL.campaign)?.to;
+    const m = window.__fh.aim || CL.story.marks(CL.campaign)[0] || CL.story.route(CL.campaign)?.to;
     if (!m) return null;
     const [x, y] = CL.mapView.toScreen(m.x, m.y);
     const p = onPage(x, y - 2, 0, 0);
@@ -371,6 +374,7 @@ function pageProbe({ CLEAR, drawAll }) {
 
   window.__fh = {
     look,
+    aim: null, // P17-16: a place the player means to ride to that is not the story's own mark: { name, x, y }
     /** Draw the screen as it is now (the status text is written as it is drawn), and let it settle. */
     async draw() {
       for (let i = 0; i < 2; i++) {
@@ -387,7 +391,7 @@ function pageProbe({ CLEAR, drawAll }) {
       const h = g.hero;
       const f = nearestFoe();
       const wind = g.enemies.some((e) => e.alive && e.target === h && ['windup', 'active'].includes(CL.units.swingPhase(e)) && Math.hypot(e.x - h.x, e.y - h.y) < (e.reach || 40) + 30);
-      return { mode: g.mode, t: window.__clock.at().now / 1000, paused: g.paused, card: Boolean(card()), alive: h.alive, dx: f ? f.x - h.x : 0, dy: f ? f.y - h.y : 0, reach: h.reach || 40, wind, shown: { ...(fight?.told || {}) } };
+      return { mode: g.mode, t: window.__clock.at().now / 1000, paused: g.paused, card: Boolean(card()), hint: card() && !CL.tips.showing()?.step ? CL.tips.showing()?.id : null, alive: h.alive, dx: f ? f.x - h.x : 0, dy: f ? f.y - h.y : 0, reach: h.reach || 40, wind, shown: { ...(fight?.told || {}) } };
     },
   };
 }
@@ -542,8 +546,8 @@ class Player {
   }
 }
 
-/** The fight by keys and mouse, or by one finger at a time on the stick and the buttons. */
-async function fightAsLearner(p) {
+/** The fight by keys and mouse, or by one finger at a time on the stick and the buttons. `knows`: a later fight, played as the first one taught, without its prompts. */
+async function fightAsLearner(p, knows = false) {
   const { page, touch } = p;
   const box = async (s) => {
     const b = await page.locator(s).boundingBox();
@@ -593,6 +597,7 @@ async function fightAsLearner(p) {
   const shot = {};
   let swungAt = -9;
   let windAt = null;
+  let hintAt = null;
   for (let i = 0; i < 1200; i++) {
     const s = await page.evaluate(() => window.__fh.sees());
     if (s.mode !== 'battle') break;
@@ -601,19 +606,35 @@ async function fightAsLearner(p) {
       await p.press('#tipOk', 'Got it');
       continue;
     }
+    if (knows && s.hint) { // a hint is read for two seconds, then closed: while it is up no lesson can come
+      hintAt ??= s.t;
+      if (s.t - hintAt >= 2) {
+        hintAt = null;
+        await stop();
+        await p.see(`fight: the hint ${s.hint}`);
+        await p.press('#tipOk', 'Got it');
+        continue;
+      }
+    } else hintAt = null;
+    if (s.shown.overview != null && s.t - s.shown.overview >= PROMPT && !gave.overview) { // P17-16: the week's lesson in command
+      gave.overview = true;
+      await stop();
+      await oneOrder(p);
+      continue;
+    }
     for (const k of Object.keys(s.shown)) {
       if (shot[k]) continue;
       shot[k] = true;
       await p.see(`fight: ${k}`);
     }
     const told = (k) => s.shown[k] != null && s.t - s.shown[k] >= PROMPT;
-    const cmd = ['hold', 'charge'].find((k) => told(k) && !gave[k]);
+    const cmd = knows ? (gave.charge ? null : 'charge') : ['hold', 'charge'].find((k) => told(k) && !gave[k]);
     windAt = s.wind ? windAt ?? s.t : null;
     if (!s.alive) await stop();
     else if (cmd) {
       gave[cmd] = true;
       await give(cmd);
-    } else if (s.wind && told('block') && s.t - windAt >= REACT) await guard();
+    } else if (s.wind && (knows || told('block')) && s.t - windAt >= REACT) await guard();
     else if (Math.hypot(s.dx, s.dy) > s.reach * 0.8) await walk(s);
     else {
       await stop();
@@ -629,9 +650,181 @@ async function fightAsLearner(p) {
   await cdp?.detach();
 }
 
-/** From the main menu to the town the letter is for. */
-async function playOne(browser, { realm, origin, screen, seed, text, out, shots, drawAll }) {
-  const id = `${realm}-${origin}-${screen}`;
+/** P17-16: the overview opened, the men sent to the middle of the field, and back to the fight. */
+async function oneOrder(p) {
+  const { page, touch } = p;
+  const map = async () => {
+    if (touch) return p.press('#mapBtn', 'MAP');
+    await page.keyboard.press('KeyM');
+    p.note('M');
+    return p.wait(200, true);
+  };
+  await map();
+  await p.see('fight: the overview');
+  const at = await page.evaluate(() => {
+    const CL = window.Crownless;
+    const r = CL.tactics.overviewRect(CL.game);
+    const b = document.querySelector('#game').getBoundingClientRect();
+    return { x: b.x + ((r.x + r.w * 0.5) * b.width) / CL.W, y: b.y + ((r.y + r.h * 0.62) * b.height) / CL.H };
+  });
+  await p.at(at.x, at.y);
+  p.note('send them there');
+  await p.wait(400, true);
+  await p.see('fight: the order given');
+  await map();
+}
+
+/** Ride to a place, whatever is met on the way: cards are gone on from, bands left alone. `there` says it is reached. */
+async function rideTo(p, row, there, beatName) {
+  const { page } = p;
+  for (let i = 0; i < 16; i++) {
+    if (await page.evaluate(there)) return;
+    const s = await page.evaluate(() => ({ mode: window.Crownless.game.mode, going: Boolean(window.Crownless.game.travel) }));
+    if (await page.evaluate(() => Boolean(window.Crownless.tips.looking()))) {
+      await p.wait(1500); // P17-09: the first friend, the first foe, the speed button
+      await p.see(`${beatName}: a card`);
+      await p.press('#tipOk', 'Go on');
+      i--;
+      continue;
+    }
+    if (s.mode === 'map' && !s.going) await p.tapGoal();
+    else if (s.mode === 'encounter') {
+      row.met = (row.met || 0) + 1;
+      const away = page.locator('#encounterOptions button:not([disabled])').filter({ hasText: /Retreat|Leave|Ride on|Let them|toll/i });
+      if (!(await away.count())) throw new Error('a band on the road that cannot be left');
+      await p.press(away, 'leave the band');
+    } else if (s.mode === 'result') await p.press('#primaryBtn', 'Continue');
+    else if (s.mode === 'battle') throw new Error('caught by a band on the road');
+    await p.until(['encounter', 'settlement', 'town', 'result', 'battle', 'map'], 1000);
+    for (let k = 0; k < 600; k++) {
+      if (!(await page.evaluate(() => window.Crownless.game.mode === 'map' && Boolean(window.Crownless.game.travel)))) break;
+      await p.wait(500);
+    }
+  }
+  if (!(await page.evaluate(there))) throw new Error(`${beatName}: not reached`);
+}
+
+/** P17-16: chapter 3 from the town, by real input: a job, the fight, the pay, what you could become, and a road. */
+async function playWeek(p, row) {
+  const { page } = p;
+  const from = p.taps;
+  const w = {};
+  row.week = w;
+  const cl = (fn, arg) => page.evaluate(fn, arg);
+  if (await page.locator('#firstDayDialog').isVisible()) await p.press('#firstDayClose', 'close the list');
+  // The board: the job it points at; without the guide, the hunt with the best chances.
+  const board = page.locator('#prep button', { hasText: 'Contracts' });
+  if (!(await board.first().isVisible())) await p.press('#townMoreBtn', 'More in town');
+  if (!(await board.first().isVisible())) await p.press(await board.first().evaluate((e) => `[data-town-open="${e.closest('[data-town-panel]').dataset.townPanel}"]`), 'the page with the board');
+  await p.press(board, 'Contracts');
+  await p.until('contracts');
+  await p.wait(1200);
+  await p.see('week: the board');
+  const taken = await cl(() => {
+    const k = window.Crownless.campaign.contract;
+    return k && { suits: true, odds: Math.round(window.Crownless.contracts.danger(window.Crownless.campaign, k)?.odds * 100) || null };
+  });
+  const best = taken || await cl(() => {
+    const list = [...document.querySelectorAll('.contractCard')].map((e, i) => ({ i, suits: e.classList.contains('suits'), hunt: /Destroy the marked band/.test(e.textContent), odds: Number(e.textContent.match(/(\d+)%/)?.[1] || 0), take: [...e.querySelectorAll('button')].some((b) => b.textContent.startsWith('Accept') && !b.disabled) }));
+    const open = list.filter((x) => x.take && x.odds && x.hunt);
+    return open.find((x) => x.suits) || open.sort((a, b) => b.odds - a.odds)[0] || null;
+  });
+  if (!best) throw new Error('week: no hunt on the board');
+  Object.assign(w, { suits: best.suits, odds: best.odds });
+  if (!taken) await p.press(page.locator('.contractCard').nth(best.i).locator('button', { hasText: 'Accept' }), 'Accept contract');
+  await cl(() => {
+    const k = window.Crownless.campaign.contract;
+    window.__fh.aim = { name: 'the camp', x: k.x, y: k.y };
+  });
+  await p.press('#campaignDock [data-dock="road"]', 'Road');
+  await p.until('map');
+  await p.wait(1200);
+  await p.see('week: to the camp');
+  let won = false;
+  await rideTo(p, row, () => {
+    const CL = window.Crownless;
+    return CL.game.mode === 'encounter' && CL.parties.current()?.party?.contractId != null;
+  }, 'week: the ride out');
+  await p.wait(1200);
+  await p.see('week: the choice');
+  w.oddsThere = await cl(() => Number([...document.querySelectorAll('#encounterOptions button')].map((b) => b.textContent.match(/^Auto-resolve.*?(\d+)%/)?.[1]).find(Boolean) ?? 0) || null);
+  const option = (hasText) => page.locator('#encounterOptions button', { hasText });
+  await p.press(option('Attack'), 'Attack');
+  const again = option('Think again');
+  if (await again.isVisible()) { // the game asks "are you sure": this player believes it, and rides away
+    w.left = true;
+    await p.see('week: think again');
+    await p.press(again, 'Think again');
+    await p.press(option('Retreat'), 'Retreat');
+  }
+  const mode = await p.until(['prepare', 'battle', 'map', 'result']);
+  if (mode === 'prepare') await p.press(page.locator('#prepPanel button', { hasText: /^Fight$/ }), 'Fight');
+  if (mode === 'prepare' || mode === 'battle') {
+    await p.until('battle');
+    await fightAsLearner(p, true);
+    const f = await cl(() => window.__fh.fight());
+    won = f.win;
+    Object.assign(w, { fought: true, contact: r1(f.end - (f.contact ?? f.end)), orders: f.orders.length });
+    await p.until(['result', 'map']);
+    await p.wait(1200);
+    await p.see(won ? 'week: the fight won' : 'week: the fight lost');
+  }
+  if ((await p.mode()) === 'result') await p.press('#primaryBtn', 'Continue');
+  await p.until(['map', 'settlement']);
+  w.won = won;
+  w.command = await cl(() => window.Crownless.campaign.story.guide.done.includes('command'));
+  // Back for the pay.
+  if (won) {
+    await cl(() => {
+      const CL = window.Crownless;
+      const k = CL.campaign.contract;
+      const s = CL.content.get('settlements', k.payAt || k.giver);
+      window.__fh.aim = { name: s.name, id: s.id, x: s.mapX, y: s.mapY };
+    });
+    await rideTo(p, row, () => window.Crownless.campaign.world.location === window.__fh.aim.id, 'week: the ride back');
+    await cl(() => (window.__fh.aim = null));
+    await p.wait(1200);
+    if (!(await board.first().isVisible())) await p.press('#townMoreBtn', 'More in town');
+    await p.press(board, 'Contracts');
+    await p.press(page.locator('.contractCard button', { hasText: 'Collect payment' }), 'Collect payment');
+    await p.press('#campaignDock [data-dock="town"]', 'Town');
+    await p.wait(1500);
+  } else await cl(() => (window.__fh.aim = null));
+  // What you could become, then a road: from the list that opens by itself, or without the guide from the Journal.
+  const list = page.locator('#firstDayDialog');
+  w.listOpened = await list.isVisible();
+  if (w.listOpened) {
+    await p.see('week: the list');
+    await p.press('#firstDayDialog li[data-step="become"] button', 'Show me: become');
+  } else {
+    await p.press('#campaignDock [data-dock="journal"]', 'Journal');
+    await p.press('#journalBecomeBtn', 'What you could become');
+  }
+  await p.see('week: what you could become');
+  await p.press('#becomeDialog [data-close]', 'close');
+  if (w.listOpened) {
+    if (!(await list.isVisible())) await p.press('#townStepsBtn', 'the list');
+    await p.press('#firstDayDialog li[data-step="road"] button', 'Show me: road');
+  } else await p.press('#journalRoadsBtn', 'Your road');
+  await p.see('week: the roads');
+  await p.press('#roadsDialog li[data-road="work"] button', 'More work');
+  await p.see('week: the road marked');
+  Object.assign(w, await cl(() => {
+    const c = window.Crownless.campaign;
+    return { road: c.story.guide.road, day: Math.floor(c.day), gold: c.gold, men: c.roster.length };
+  }));
+  if (!w.road) throw new Error('week: no road was marked');
+  await p.press('#campaignDock [data-dock="road"]', 'Road');
+  await p.until('map');
+  await p.wait(1200);
+  await p.see('week: the map, marked');
+  w.taps = p.taps - from;
+  row.reached = 'week';
+}
+
+/** From the main menu to the town the letter is for, its first day, and with `week` to the end of chapter 3. */
+async function playOne(browser, { realm, origin, screen, seed, text, begin = 'full', week = false, out, shots, drawAll }) {
+  const id = `${realm}-${origin}-${screen}${begin === 'full' ? '' : `-${begin}`}`;
   const folder = shots ? path.join(out, id) : null;
   if (folder) {
     fs.rmSync(folder, { recursive: true, force: true });
@@ -641,7 +834,7 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  const row = { realm, origin, screen, seed, taps: {}, reached: 'menu' };
+  const row = { realm, origin, screen, seed, ...(begin === 'full' ? {} : { begin }), taps: {}, reached: 'menu' };
   const p = new Player(page, Boolean(SCREENS[screen].hasTouch), folder);
   try {
     await page.addInitScript(pagePrepare, { seed: seed * 7919 + REALMS.indexOf(realm) * 101 + ALL_ORIGINS.indexOf(origin), settings: { ...SETTINGS, textSize: text }, start: START.getTime() });
@@ -666,6 +859,7 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     if (!names.ready[0]) await p.press(page.locator('#realmChoices button', { hasText: names.realm }), `kingdom: ${names.realm}`);
     if (!names.ready[1]) await p.press(page.locator('#bgChoices button', { hasText: names.origin }), `origin: ${names.origin}`);
     for (let i = 0; own && i < 3; i++) await p.press('#primaryBtn', 'Next');
+    if (begin !== 'full') await p.press(`[data-begin="${begin}"]`, `how to begin: ${begin}`);
     await p.press('#primaryBtn', own ? 'Begin' : 'Start with a recommended captain');
     await p.until(['settlement', 'town']);
     row.taps.village = p.taps;
@@ -673,126 +867,113 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     await p.wait(1200);
     await p.see('village');
 
-    // The ask, on the village's green: the giver comes over (P17-06); then the witness by the cart, each volunteer, and out.
-    await p.until('talk', 20_000);
-    for (let i = 0; i < 8 && (await p.mode()) === 'talk'; i++) {
-      await p.see(`the ask ${i + 1}`);
-      await p.press('#talkOptions button', 'an answer');
-    }
-    await p.until('town');
-    await p.wait(1200);
-    await p.see('meet the witness');
-    await p.tapSpot();
-    await p.see('the witness');
-    await p.press('#talkOptions button', 'an answer');
-    await p.until(['town', 'talk']);
-    await p.wait(1200);
-    await p.see('gather');
-    for (let i = 0; i < 3 && (await page.evaluate(() => window.Crownless.campaign.roster.length)) < 3; i++) {
+    if (begin === 'skip') {
+      await p.press('#campaignDock [data-dock="road"]', 'Road');
+      await p.until('map');
+      await p.wait(1200);
+      await p.see('map with the letter');
+    } else {
+      // The ask, on the village's green: the giver comes over (P17-06); then the witness by the cart, each volunteer, and out.
+      await p.until('talk', 20_000);
+      for (let i = 0; i < 8 && (await p.mode()) === 'talk'; i++) {
+        await p.see(`the ask ${i + 1}`);
+        await p.press('#talkOptions button', 'an answer');
+      }
+      await p.until('town');
+      await p.wait(1200);
+      await p.see('meet the witness');
       await p.tapSpot();
-      await p.until('talk');
-      await p.see(`gather: volunteer ${i + 1}`);
-      await p.press('#talkOptions button', 'Enlist');
-      await p.until(['town', 'talk']);
-    }
-    await p.until('talk'); // P17-08: the witness offers the drill; this player says they know it
-    await p.wait(1200);
-    await p.see('the drill offered');
-    await p.press(page.locator('#talkOptions button', { hasText: 'I know this' }), 'I know this');
-    await p.until('town');
-    await p.wait(1200);
-    await p.see('ready to leave');
-    await p.tapSpot();
-    await p.until('map');
-    row.taps.map = p.taps;
-    row.reached = 'map';
-    await p.wait(1200);
-    const open = await p.see('map opens');
-    if (open.card) {
-      await p.press('#tipOk', 'Got it');
-      p.taps--; // only to see the map without it; counted again below if the card was in the way
-      p.tapLog.pop();
-      if (open.goal?.underCard) p.note('Got it (the card was over the goal)');
-      await p.wait(3000); // the opening message gone
-      await p.see('map, first card closed');
-    }
-    await p.tapGoal();
-    await p.ride();
-    await p.wait(1200);
-    await p.see('encounter');
-    await p.press('#encounterOptions button', 'Go in');
-    if ((await p.until(['prepare', 'battle'])) === 'prepare') {
-      await p.wait(1200);
-      await p.see('prepare');
-      await p.press(page.locator('#prepPanel button', { hasText: 'Fight' }), 'Fight');
-      await p.until('battle');
-    }
-    row.taps.fight = p.taps;
-    row.reached = 'fight';
-    row.fightTries = 0;
-    for (let won = false; !won && row.fightTries < 4; row.fightTries++) {
-      if (row.fightTries) {
-        await p.tapGoal();
-        await p.until('encounter', 240_000);
-        await p.press('#encounterOptions button', 'Go in');
-        if ((await p.until(['prepare', 'battle'])) === 'prepare') await p.press(page.locator('#prepPanel button', { hasText: 'Fight' }), 'Fight');
-      }
-      await fightAsLearner(p);
-      const f = await page.evaluate(() => window.__fh.fight());
-      row.fight ??= fightRow(f);
-      won = f.win;
-      await p.until(['result', 'map', 'talk']);
-      if (won) break; // P17-06: the driver speaks first
-      if (!row.fightTries) {
-        await p.wait(1200);
-        await p.see('after the fight');
-      }
-      if ((await p.mode()) === 'result') await p.press('#primaryBtn', 'Continue');
-      if (!won) await p.until('map');
-    }
-    await p.until('talk');
-    for (let i = 0; i < 6 && (await p.mode()) === 'talk'; i++) {
-      await p.wait(1200);
-      await p.see(`the driver ${i + 1}`);
+      await p.see('the witness');
       await p.press('#talkOptions button', 'an answer');
+      await p.until(['town', 'talk']);
+      await p.wait(1200);
+      await p.see('gather');
+      for (let i = 0; i < 3 && (await page.evaluate(() => window.Crownless.campaign.roster.length)) < 3; i++) {
+        await p.tapSpot();
+        await p.until('talk');
+        await p.see(`gather: volunteer ${i + 1}`);
+        await p.press('#talkOptions button', 'Enlist');
+        await p.until(['town', 'talk']);
+      }
+      if (begin !== 'full') await p.wait(3000);
+      if (begin === 'full' ? await p.until('talk') : (await p.mode()) === 'talk') { // P17-08: the witness offers the drill; this player says they know it
+        await p.wait(1200);
+        await p.see('the drill offered');
+        await p.press(page.locator('#talkOptions button', { hasText: 'I know this' }), 'I know this');
+      }
+      await p.until('town');
+      await p.wait(1200);
+      await p.see('ready to leave');
+      await p.tapSpot();
+      await p.until('map');
+      row.taps.map = p.taps;
+      row.reached = 'map';
+      await p.wait(1200);
+      const open = await p.see('map opens');
+      if (open.card) {
+        await p.press('#tipOk', 'Got it');
+        p.taps--; // only to see the map without it; counted again below if the card was in the way
+        p.tapLog.pop();
+        if (open.goal?.underCard) p.note('Got it (the card was over the goal)');
+        await p.wait(3000); // the opening message gone
+        await p.see('map, first card closed');
+      }
+      await p.tapGoal();
+      await p.ride();
+      await p.wait(1200);
+      await p.see('encounter');
+      await p.press('#encounterOptions button', 'Go in');
+      if ((await p.until(['prepare', 'battle'])) === 'prepare') {
+        await p.wait(1200);
+        await p.see('prepare');
+        await p.press(page.locator('#prepPanel button', { hasText: 'Fight' }), 'Fight');
+        await p.until('battle');
+      }
+      row.taps.fight = p.taps;
+      row.reached = 'fight';
+      row.fightTries = 0;
+      for (let won = false; !won && row.fightTries < 4; row.fightTries++) {
+        if (row.fightTries) {
+          await p.tapGoal();
+          await p.until('encounter', 240_000);
+          await p.press('#encounterOptions button', 'Go in');
+          if ((await p.until(['prepare', 'battle'])) === 'prepare') await p.press(page.locator('#prepPanel button', { hasText: 'Fight' }), 'Fight');
+        }
+        await fightAsLearner(p);
+        const f = await page.evaluate(() => window.__fh.fight());
+        row.fight ??= fightRow(f);
+        won = f.win;
+        await p.until(['result', 'map', 'talk']);
+        if (won) break; // P17-06: the driver speaks first
+        if (!row.fightTries) {
+          await p.wait(1200);
+          await p.see('after the fight');
+        }
+        if ((await p.mode()) === 'result') await p.press('#primaryBtn', 'Continue');
+        if (!won) await p.until('map');
+      }
+      await p.until('talk');
+      for (let i = 0; i < 6 && (await p.mode()) === 'talk'; i++) {
+        await p.wait(1200);
+        await p.see(`the driver ${i + 1}`);
+        await p.press('#talkOptions button', 'an answer');
+      }
+      await p.until('result');
+      await p.wait(1200);
+      await p.see('after the fight');
+      await p.press('#primaryBtn', 'Continue');
+      await p.until('map');
+      row.reached = 'letter';
+      await p.wait(1200);
+      await p.see('map with the letter');
     }
-    await p.until('result');
-    await p.wait(1200);
-    await p.see('after the fight');
-    await p.press('#primaryBtn', 'Continue');
-    await p.until('map');
-    row.reached = 'letter';
-    await p.wait(1200);
-    await p.see('map with the letter');
 
     // To the town. A band met on the way is left alone if it lets you.
-    const home = await page.evaluate(() => window.Crownless.story.castOf(window.Crownless.campaign).home);
     row.met = 0;
-    for (let i = 0; i < 12; i++) {
-      const s = await page.evaluate(() => ({ mode: window.Crownless.game.mode, at: window.Crownless.campaign.world.location, going: Boolean(window.Crownless.game.travel) }));
-      if (s.at === home) break;
-      if (await page.evaluate(() => Boolean(window.Crownless.tips.looking()))) {
-        await p.wait(1500); // P17-09: the first friend, the first foe, the speed button
-        await p.see('the road home: a card');
-        await p.press('#tipOk', 'Go on');
-        i--;
-        continue;
-      }
-      if (s.mode === 'map' && !s.going) await p.tapGoal();
-      else if (s.mode === 'encounter') {
-        row.met++;
-        const away = page.locator('#encounterOptions button:not([disabled])').filter({ hasText: /Retreat|Leave|Ride on|Let them|toll/i });
-        if (!(await away.count())) throw new Error('a band on the road that cannot be left');
-        await p.press(away, 'leave the band');
-      } else if (s.mode === 'result') await p.press('#primaryBtn', 'Continue');
-      else if (s.mode === 'battle') throw new Error('caught by a band on the road');
-      await p.until(['encounter', 'settlement', 'town', 'result', 'battle', 'map'], 1000);
-      for (let k = 0; k < 600; k++) {
-        if (!(await page.evaluate(() => window.Crownless.game.mode === 'map' && Boolean(window.Crownless.game.travel)))) break;
-        await p.wait(500);
-      }
-    }
-    if ((await page.evaluate(() => window.Crownless.campaign.world.location)) !== home) throw new Error('the town was not reached');
+    await rideTo(p, row, () => {
+      const c = window.Crownless.campaign;
+      return c.world.location === window.Crownless.story.castOf(c).home;
+    }, 'the road home');
     row.taps.town = p.taps;
     row.reached = 'town';
     await p.wait(1200);
@@ -807,17 +988,18 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     }
     row.taps.letter = p.taps;
     await p.wait(1200);
-    await p.see('the list');
-    const next = () => page.evaluate(() => window.Crownless.firstDay.steps(window.Crownless.campaign)?.steps.find((s) => s.show)?.id);
-    for (let id = await next(), i = 0; id && i < 8; id = await next(), i++) {
-      if (!(await page.locator('#firstDayDialog').isVisible())) await p.press('#townStepsBtn', 'the list');
-      await p.press(`#firstDayDialog li[data-step="${id}"] button`, `Show me: ${id}`);
-      await p.wait(1200);
-      const { target } = await p.see(`Show me: ${id}`);
-      if (!target?.pressable) throw new Error(`Show me: ${id} points at nothing that can be pressed`);
-      await p.press(await page.evaluate(() => window.Crownless.tips.showing().control), `do it: ${id}`);
-      await p.press('#campaignDock [data-dock="town"]', 'Town');
-      await p.until('settlement');
+    if (begin === 'full') {
+      await p.see('the list');
+      const next = () => page.evaluate(() => window.Crownless.firstDay.steps(window.Crownless.campaign)?.steps.find((s) => s.show)?.id);
+      for (let id = await next(), i = 0; id && i < 8; id = await next(), i++) {
+        if (!(await page.locator('#firstDayDialog').isVisible())) await p.press('#townStepsBtn', 'the list');
+        await p.press(`#firstDayDialog li[data-step="${id}"] button`, `Show me: ${id}`);
+        await p.wait(1200);
+        const { target } = await p.see(`Show me: ${id}`);
+        if (!target?.pressable) throw new Error(`Show me: ${id} points at nothing that can be pressed`);
+        await p.press(await page.evaluate(() => window.Crownless.tips.showing().control), `do it: ${id}`);
+        await p.press('#campaignDock [data-dock="town"]', 'Town');
+        await p.until('settlement');
     }
     Object.assign(row, await page.evaluate(() => {
       const c = window.Crownless.campaign;
@@ -826,6 +1008,8 @@ async function playOne(browser, { realm, origin, screen, seed, text, out, shots,
     row.taps.day = p.taps;
     row.reached = 'day';
     await p.see('the list done');
+    }
+    if (week) await playWeek(p, row);
   } catch (e) {
     row.stopped = String(e.message).split('\n')[0];
     if (folder) await page.screenshot({ path: path.join(folder, 'stopped.png'), scale: 'css' }).catch(() => {});
@@ -999,11 +1183,11 @@ function summary(rows, weak) {
   return out;
 }
 
-async function run({ realms = REALMS, origins = ['farmhand', 'traveller'], screens = Object.keys(SCREENS), seed = 1, text = 'normal', jobs = Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2))), fights = 100, out = path.join(ROOT, 'test-results', 'first-hour'), shots = true, drawAll = false } = {}) {
+async function run({ realms = REALMS, origins = ['farmhand', 'traveller'], screens = Object.keys(SCREENS), seed = 1, text = 'normal', begin = 'full', week = false, jobs = Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2))), fights = 100, out = path.join(ROOT, 'test-results', 'first-hour'), shots = true, drawAll = false } = {}) {
   const { chromium } = require('@playwright/test');
   fs.mkdirSync(out, { recursive: true });
   const list = [];
-  for (const screen of screens) for (const realm of realms) for (const origin of origins) list.push({ realm, origin, screen, seed, text, out, shots, drawAll });
+  for (const screen of screens) for (const realm of realms) for (const origin of origins) list.push({ realm, origin, screen, seed, text, begin, week, out, shots, drawAll });
   const rows = new Array(list.length);
   const server = spawn(process.execPath, [path.join(ROOT, 'scripts/static-server.js'), String(PORT)], { stdio: 'ignore' });
   let gone = false;
@@ -1053,7 +1237,7 @@ if (require.main === module && process.argv[2] === '--weak') {
   const began = Date.now();
   run({
     realms: list('--realms', REALMS), origins: list('--origins', ALL_ORIGINS), screens: list('--screens', Object.keys(SCREENS)),
-    text: list('--text', ['small', 'normal', 'large', 'larger'])?.[0], seed: num('--seed'), jobs: num('--jobs'), fights: num('--fights'), out: opt('--out'), shots: !args.includes('--no-shots'), drawAll: args.includes('--draw-all'),
+    text: list('--text', ['small', 'normal', 'large', 'larger'])?.[0], seed: num('--seed'), jobs: num('--jobs'), fights: num('--fights'), begin: list('--begin', ['full', 'story', 'skip'])?.[0], week: args.includes('--week'), out: opt('--out'), shots: !args.includes('--no-shots'), drawAll: args.includes('--draw-all'),
   }).then((r) => {
     if (args.includes('--json')) console.log(JSON.stringify(r, null, 2));
     else {
@@ -1070,6 +1254,7 @@ if (require.main === module && process.argv[2] === '--weak') {
       for (const [k, v] of Object.entries(cards)) console.log(`  ${v.size}  ${k}`);
       console.log('');
       for (const [k, v] of Object.entries(r.summary)) console.log(`${k}: ${v}`);
+      for (const row of r.rows) if (row.week) console.log(`Chapter 3, ${row.realm} ${row.origin} ${row.screen}: ${JSON.stringify(row.week)}${row.stopped ? ` STOPPED ${row.stopped}` : ''}`);
       for (const row of r.rows) if (row.errors.length) console.log(`Errors, ${row.realm} ${row.origin} ${row.screen}: ${row.errors.join(' | ')}`);
       console.log(`\nSeed ${r.seed}, digest ${r.digest}, ${Math.round((Date.now() - began) / 1000)} s`);
     }

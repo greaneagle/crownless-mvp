@@ -72,6 +72,7 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 | **D-P17k** | **The timed parry is taught, as the hero's skill move** (question 4). It is planned into P17-08, and P17-08's build waits for the owner's verdict on the first quest (P17-06). How it works is the agent's default: P17-08, "The parry" | **Owner, 2026-12-27** |
 | **D-P17l** | **The map never changes speed by itself** (question 11). *Quicker when the road is empty* is not built; the ▶ button stays the only way | **Owner, 2026-12-28** |
 | **D-P17m** | **The lettering is Alegreya for titles and the map, Alegreya Sans for reading** (question 2; sample A of three) | **Owner, 2026-12-30** |
+| **D-P17n** | **The play by hand comes later, and nothing is changed because of it this time** (question 10). The agent does the measured half of P17-16; the play goes into PENDING-CHECKS. So P17-16's step 6 is dropped. The agent's reading: M11 stays open, and Parts B to E may go on | **Owner, 2026-12-30** |
 
 Kept from before: the village start (D-P13a), the sealed letter (D-P13b), q1 as the delivery (D-P13c), one flow for all origins (D-P13d), no capture after the first fight (D-P13g), old saves ignored (D-P10g, D-P11a) until question 9 is answered, art drawn in code or traced (D-P10k, D-P14a), gameplay and art in separate commits.
 
@@ -90,7 +91,7 @@ None of these blocks the core of the first hour (P17-00 to P17-06). Each task sa
 | 7 | May a sandbox campaign end by choice, with an epilogue? | Yes, and you may always play on | P17-30 |
 | 8 | Some portrait parts were traced from AI-made pictures. How is that told to players, and are they redrawn? | Say it plainly in the credits now; redraw the base heads later | P17-33 |
 | 9 | From which build are saves kept? | From the first build given to outside testers | P17-34 |
-| 10 | May hand play resume for this phase? It has been deferred since 2026-12-01 | Yes. A first hour cannot be accepted by a script | P17-16, P17-36 |
+| 10 | ✅ **Answered 2026-12-30: later, and nothing is changed from it this time** (D-P17n). May hand play resume for this phase? It has been deferred since 2026-12-01 | Yes. A first hour cannot be accepted by a script | P17-16, P17-36 |
 | 11 | ✅ **Answered 2026-12-28: not at all** (D-P17l). May the map run faster by itself when nothing is near? D-P12g set Relaxed as the default | The map keeps the speed the player chose | P17-12 |
 
 ---
@@ -183,7 +184,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-13 Recruits and quest people, easy to judge | S–M | none | ✅ 9.19.0 |
 | P17-14 Readable letters | S–M | none | ✅ 9.24.0 |
 | P17-15 One bar, and the right controls | M | none | ✅ 9.23.0 |
-| P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Owner gate, question 10 |
+| P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Measured half done (version at merge); **M11 open**, the play is in PENDING-CHECKS |
 | P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
 | P17-18 Storming a fort | L | none | Ready (question 5 for the stopgap) |
 | P17-19 Honest odds | M–L | P17-07, P17-18 | Specified |
@@ -933,6 +934,14 @@ It is not offered in the middle of a fight.
 **Gate.** M11 is the owner's word, after 4 and 5. It also covers M8 (P13-T), which was never played.
 
 **Brief.** Needs question 10. If hand play stays deferred, merge the automated half, write 4 and 5 into PENDING-CHECKS, and do not call the first hour accepted.
+
+**Done, the measured half (version at merge). The first hour is not accepted: M11 is open.**
+- **Measured again** (step 1): the "after" column is filled. Most targets are met. Missed: the first fight's contact, 11 to 26 s against 30 to 60, and blocking, 15 of 24 learners.
+- **Played by real input** (step 2): menu to the end of chapter 3, Valedorn and Vessaro, all three ways in, on both screens. All 12 arrive. `scripts/first-hour.js` has `--begin full|story|skip` and `--week` for it.
+- **Early defeats** (step 3): the same as the review's for a bare start. After the rescue about 4 in 5 lose a fight in the first week.
+- **The play** (steps 4 and 5): written out in PENDING-CHECKS, *How to play P17-16*, for later.
+- **Step 6 is dropped** (D-P17n): nothing is changed because of the play this time.
+- **Found and left open:** the board's chances against the camp's (P17-19), two hint cards over something (P17-22), early defeats (P17-20), a hint that holds back the overview's lesson. No game file was changed.
 
 ---
 

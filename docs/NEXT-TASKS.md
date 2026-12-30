@@ -7452,7 +7452,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-13 | S–M | none | ✅ 9.19.0 |
 | P17-14 | S–M | none | ✅ 9.24.0 |
 | P17-15 | M | none | ✅ 9.23.0 |
-| P17-16 | M | P17-00 to P17-15 | Owner gate, question 10 |
+| P17-16 | M | P17-00 to P17-15 | Measured half done (version at merge); M11 open |
 | P17-17 | L | P17-16 | Specified |
 | P17-18 | L | none | Ready (question 5 for the stopgap) |
 | P17-19 | M–L | P17-07, P17-18 | Specified |
@@ -7524,7 +7524,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** One bar with one name for each screen; touch controls only after a touch; *click* or *tap* by the input used. **Done:** 9.23.0; see the plan's P17-15.
 
 ### P17-16 · First-hour acceptance (M)
-**Brief.** The measurements again, the owner's play on PC and phone, and five watched newcomers. Owner gate M11. **Done:** not started.
+**Brief.** The measurements again, the owner's play on PC and phone, and five watched newcomers. Owner gate M11. **Done, the measured half:** version at merge; the play is written out in PENDING-CHECKS for later (D-P17n), and the first hour is not accepted. See the plan's P17-16.
 
 ### P17-17 · Six kingdoms, six openings (L)
 **Brief.** The same shape and letter, but a first scene, helper, ground and small choice of its own for each kingdom. **Done:** not started.
