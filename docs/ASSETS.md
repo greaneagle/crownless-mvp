@@ -2,7 +2,7 @@
 
 _GDD §11–§12 art bible ("No real Pokémon sprites, tiles, trademarks, or assets") and §14 Gate E ("original/licensed art"). Rewritten for P10-G6, build 4.15.0 (2026-11-26)._
 
-**In one line:** everything the game shows is drawn in code, written for this project. The only image files are the three home-screen icons, and a script draws those with the same code. There is no third-party art, sound, music, font or runtime library.
+**In one line:** everything the game shows is drawn in code, written for this project. The only image files are the three home-screen icons, and a script draws those with the same code. There is no third-party art, sound, music or runtime library. The lettering is the one thing by others: two open fonts.
 
 ## What ships, and where it came from
 
@@ -14,12 +14,12 @@ _GDD §11–§12 art bible ("No real Pokémon sprites, tiles, trademarks, or ass
 | **Interface** (panels, buttons, HUD, cards) | `style.css` | CSS | Written for this project |
 | **Sound effects and music** (14 effects, 3 loops) | none | Synthesized live with the Web Audio API in `js/audio.js` | Code, written for this project |
 | **Text** (story, dialogue, quests, help, news) | `data/*.js` | Written for this project | Project owner |
-| **Font** | none shipped | The device's own Georgia (serif fallback) and system UI fonts | Not distributed |
+| **Fonts** (P17-14) | `fonts/alegreya-700.woff2`, `fonts/alegreya-sans-400.woff2`, `fonts/alegreya-sans-700.woff2` | Alegreya and Alegreya Sans, by Juan Pablo del Peral, Huerta Tipográfica; from the google/fonts repository, 2026-12-29. Cut to Latin letters with fontTools; the digits are the fonts' own full-height, equal-width ones | SIL Open Font License 1.1: `fonts/alegreya-OFL.txt`, `fonts/alegreya-sans-OFL.txt` |
 | **Page icon** | inline in `index.html` | The ⚔️ emoji, drawn by the device's emoji font | Not distributed |
 
 **The guard.** `tests/assets.test.js` fails if the repository ships any image but the three icons, if code or data names an image file, a sprite id or a sprite tile, or if the page reaches another site. `tests/browser/art.spec.js` walks the menus, the party sheet, the Realm screen, a town, a conversation, the map and a battle, and fails if any of them requests an image.
 
-**Runtime dependencies:** none. The page loads only its own files: no CDN, web fonts, analytics or trackers. Development tools (`@biomejs/biome` for lint, Playwright for the browser tests and the icons) run on the developer's machine and are not shipped.
+**Runtime dependencies:** none. The page loads only its own files: no CDN, fonts from other sites, analytics or trackers. Development tools (`@biomejs/biome` for lint, Playwright for the browser tests and the icons) run on the developer's machine and are not shipped.
 
 ## Adding art
 
@@ -44,4 +44,4 @@ The art requests that earlier phases listed here are all drawn by the kit now:
 - **The GDD's "no Pokémon" rule.** The art is a generic, warm, low-detail medieval miniature style drawn from simple shapes. It copies no character, tile or logo from an existing game.
 
 ## Credits shown in the game
-How to Play → **Credits** says that the art, the map and the interface are drawn in code, that the sound is synthesized in code, and that the game uses no third-party art, music, fonts or libraries.
+How to Play → **Credits** says that the art, the map and the interface are drawn in code, that the sound is synthesized in code, names the two fonts, their maker and their licence, and says that the game uses no other third-party art, music, fonts or libraries.

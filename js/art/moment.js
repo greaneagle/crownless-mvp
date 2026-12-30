@@ -167,7 +167,7 @@
     /** A place's name where there is room: below it, beside it, or above. */
     const name = (s, big) => {
       const [px, py] = at(s);
-      ctx.font = `${big ? 'bold ' : ''}${LABEL}px Georgia, serif`;
+      ctx.font = `bold ${LABEL}px ${CL.settings.FACES.title}`;
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
       const half = ctx.measureText(s.name).width / 2 + 4;
@@ -209,7 +209,7 @@
     // Whose land is whose, in the roomiest part of each.
     for (const f of [L.crown, L.rival]) {
       const text = CL.realm.faction(f).short.toUpperCase();
-      ctx.font = `bold ${LABEL - 2}px Georgia, serif`;
+      ctx.font = `bold ${LABEL - 2}px ${CL.settings.FACES.title}`;
       const half = ctx.measureText(text).width / 2 + 3;
       let best = null;
       for (let y = 12; y <= H - 12; y += CELL) {

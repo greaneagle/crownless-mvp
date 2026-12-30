@@ -333,7 +333,8 @@
       body: [
         'Crownless: The Border March. Design, story and code by the game’s developer.',
         'Everything you see is drawn in code, made for this game: the soldiers, towns, battles, the map and the interface. Sound effects and music are synthesized live in your browser.',
-        'No third-party art, music, fonts or libraries are used, and the game loads nothing from other sites.'
+        'The lettering is Alegreya and Alegreya Sans, by Juan Pablo del Peral of Huerta Tipográfica, under the SIL Open Font License 1.1.',
+        'No other third-party art, music, fonts or libraries are used, and the game loads nothing from other sites.'
       ]
     },
     rule: {

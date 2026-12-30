@@ -466,13 +466,13 @@ test('Pixel Keep Fine is consistent across art settings and screens', async ({ p
   await waitMode(page, 'result');
   await same('result');
   const type = await page.evaluate(() => ({
-    loaded: [...document.fonts].some((face) => face.family === 'Pixelify Sans' && face.status === 'loaded'),
+    loaded: [...document.fonts].some((face) => /^"?Alegreya"?$/.test(face.family) && face.status === 'loaded'),
     title: getComputedStyle(document.querySelector('#overlayTitle')).fontFamily,
     reading: getComputedStyle(document.querySelector('#overlayText')).fontFamily,
   }));
   expect(type.loaded).toBe(true);
-  expect(type.title).toContain('Pixelify Sans');
-  expect(type.reading).toContain('system-ui');
+  expect(type.title).toMatch(/^Alegreya,/);
+  expect(type.reading).toMatch(/^"Alegreya Sans"/);
   expect(asked, 'no image is asked for').toEqual([]);
 });
 

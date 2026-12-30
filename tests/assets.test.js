@@ -107,3 +107,21 @@ test('no runtime dependencies: the page loads only its own files', () => {
     assert.doesNotMatch(text, /@import|fonts\.googleapis/, `${path.basename(file)} loads web fonts`);
   }
 });
+
+// P17-14: two faces, three files, each with its licence; the page and the canvas name the same ones.
+test('the lettering: only the faces in use, with their licences, light enough, one list for page and canvas', () => {
+  const files = fs.readdirSync(path.join(ROOT, 'fonts')).sort();
+  assert.deepEqual(files, ['alegreya-700.woff2', 'alegreya-OFL.txt', 'alegreya-sans-400.woff2', 'alegreya-sans-700.woff2', 'alegreya-sans-OFL.txt']);
+  const bytes = files.filter((f) => f.endsWith('.woff2')).reduce((n, f) => n + fs.statSync(path.join(ROOT, 'fonts', f)).size, 0);
+  assert.ok(bytes <= 66 * 1024, `the fonts weigh ${bytes} bytes`);
+  const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const f of files.filter((n) => n.endsWith('.woff2'))) {
+    assert.ok(css.includes(`url("fonts/${f}")`), `${f} is used`);
+    assert.ok(html.includes(`href="fonts/${f}" as="font"`), `${f} is asked for early`);
+  }
+  const { FACES } = require('./helpers/load').loadGame().CL.settings;
+  assert.equal(css.match(/--ui-display:([^;]+);/)[1], FACES.title);
+  assert.equal(css.match(/--ui-reading:([^;]+);/)[1], FACES.reading);
+  assert.doesNotMatch(css.replace(/--ui-(display|reading):[^;]+;/g, ''), /Georgia|system-ui|Pixelify/, 'no other face is named');
+});

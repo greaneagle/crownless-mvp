@@ -114,9 +114,9 @@ async function walkScreens(page, size) {
   await holdMessage(page);
   await expectLayoutSound(page, [...TOP_RIGHT_MAP, ...MAP_VIEW], { info: ['#topLeft', '#message'] });
   await press(page, '#speedBtn');
-  const label = `bold ${Math.round(14 * SIZES[size])}px Georgia`;
+  const label = `bold ${Math.round(14 * SIZES[size])}px Alegreya,Georgia,serif`;
   await page.waitForFunction((f) => window.crownlessFonts.has(f), label);
-  if (size !== 'normal') expect(await page.evaluate(() => window.crownlessFonts.has('bold 14px Georgia')), 'no unscaled labels').toBe(false);
+  if (size !== 'normal') expect(await page.evaluate(() => window.crownlessFonts.has('bold 14px Alegreya,Georgia,serif')), 'no unscaled labels').toBe(false);
   // Settings.
   await press(page, '#settingsBtn');
   await expect(page.locator('#settingsPanel')).toBeVisible();

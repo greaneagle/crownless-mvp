@@ -202,11 +202,14 @@
   /** The text-size factor: 0.9, 1, 1.15 or 1.3. */
   const textScale = () => TEXT_SIZES[current.textSize] ?? 1;
 
+  /** P17-14: the game's two faces for the canvas, as style.css sets them for the page (--ui-display, --ui-reading). */
+  const FACES = { title: 'Alegreya,Georgia,serif', reading: '"Alegreya Sans",system-ui,sans-serif' };
+
   /**
-   * A canvas font at the player's text size (W-01): `font(14)` is "bold 14px Georgia" at Normal and
-   * "bold 18px Georgia" at Larger. Every font the renderer draws with comes from here (CL.ui.font).
+   * A canvas font at the player's text size (W-01): `font(14)` is "bold 14px" of the title face at Normal
+   * and "bold 18px" at Larger. Every font the renderer draws with comes from here (CL.ui.font).
    */
-  function font(px, { weight = 'bold', family = 'Georgia' } = {}) {
+  function font(px, { weight = 'bold', family = FACES.title } = {}) {
     return `${weight} ${Math.round(px * textScale())}px ${family}`;
   }
 
@@ -226,5 +229,5 @@
     return true;
   }
 
-  CL.settings = { KEY, BATTLE_SIZES, BATTLE_DEFAULT, SLOW, slowerOffer, BATTLEFIELDS, PREP_PRESETS, TEXT_SIZES, MAP_ZOOM, BATTLE_ZOOM, MAP_SPEEDS, MAP_SPEED_ORDER, SHARPNESS, ART_FIGURES, ART_SETTINGS, defaults, sanitize, load, get, all, set, apply, textScale, font };
+  CL.settings = { KEY, BATTLE_SIZES, BATTLE_DEFAULT, SLOW, slowerOffer, BATTLEFIELDS, PREP_PRESETS, TEXT_SIZES, MAP_ZOOM, BATTLE_ZOOM, MAP_SPEEDS, MAP_SPEED_ORDER, SHARPNESS, ART_FIGURES, ART_SETTINGS, FACES, defaults, sanitize, load, get, all, set, apply, textScale, font };
 })(typeof window !== 'undefined' ? window : globalThis);
