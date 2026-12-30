@@ -172,7 +172,7 @@
         if (at) anchors[grp] = legal({ x0: map.bounds.minX, x1: map.bounds.maxX, y0: map.bounds.minY, y1: map.bounds.maxY }, at.x, at.y);
       }
       const attacking = map.spawn.hero.x * map.wall.outside > map.wall.centre * map.wall.outside;
-      if (attacking) Object.assign(orders, { infantry: 'charge', archer: 'hold', cavalry: 'follow' });
+      if (attacking) Object.assign(orders, { infantry: 'charge', archer: 'charge', cavalry: 'charge' }); // P17-18: the archers cover, the foot wait for the gate or climb in turn
       else Object.assign(orders, { infantry: 'hold', archer: 'hold', cavalry: 'hold' });
     }
     // P9-B4: the second divisions stand beside their first, with its orders.

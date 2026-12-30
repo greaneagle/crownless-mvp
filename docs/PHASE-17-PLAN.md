@@ -1003,6 +1003,17 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/assault.js`, `js/arena.js` `assault` and `wayThrough`, `js/combat.js` `strike`, 1035, 1078–1160, `js/prep.js` 167–175, `js/divisions.js`. Levers in `js/tuning.js`. Two tries a number. The change note `p12-24.md` tells what was tried before (removed at its merge, still in the git history): read it first.
 
+**Done (version at merge).**
+- **No stopgap** (question 5, D-P17o): both *Storm the walls* and *Simulate* stayed on offer.
+- **What was wrong** (step 2; `scripts/siege-lab.js`, new, says where everyone falls and by what). Spears through the wall were a small part: about 19 blows of 331. *Follow* won every time because the garrison climbed out over its own wall and died in the field. *Charge* never won. Most of the garrison's archers were left out of the fight.
+- **The wall is a wall.** A blow passes only where its line runs through a ladder or a broken gate. The garrison stays inside: a few men at each ladder's head, a line behind, archers on the walkway. The parapet stops 60% of arrows from below. The part of a garrison on this wall has some of every kind.
+- **Orders.** With a ram the archers cover, a crew works the ram under its roof, and the rest wait out of bowshot with shields up, then go in together. *Charge* sends them up the ladders sooner, a few at a time. *Follow* sends them up the ladder nearest the hero, once the hero is near the wall. *Hold* keeps them back. The first men over hold the ladder's head. Shaken men fall back out of bowshot.
+- **Besiegers against you** do the same, but one in five tries the ladders at once. On a small field the two sides come nearer to even, because a wall lets only so many come on.
+- **Said on screen:** the gate's state while the ram works, half way through, a foothold, the courtyard and its seconds, and one line at the end on what decided it. An attack where nobody strikes for 45 seconds is called off. Help is rewritten.
+- **Numbers:** climbing 0.45 of walking speed (0.25 before); a blow on a climber 2 times as hard (3.2 before); the ram still 50 seconds.
+- **Measured** (20 seeds each). Attack with three days' preparation: 60% at a battle size of 150, 45% at 60, 30% at 40. After one or two days: 0%. Two ladders with twice the men: 100% (measured before the last changes). Only archers: 0%. Defence: 55% at 150, 45% at 60, 70% at 40. Nobody stood idle under the wall for more than 3 seconds, but for 0.1 s of soldiers' time a battle at 150.
+- **Open:** at size 40 the attack is below the aim of 40 to 60%. *Charge* before the gate falls never won with equal numbers; the game now says it costs many men. The script's hero falls in 85 to 100% of defences. The quoted 18% for the attack is far too low: P17-19. The share of besiegers on the ladders took more than the two tries allowed. Not played by hand yet.
+
 ---
 
 ### P17-19 · Honest odds (M–L) — Needs P17-07, P17-18

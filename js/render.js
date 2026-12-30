@@ -89,6 +89,7 @@
     if (g.drill) $('#summaryText').textContent = `The drill · ${Math.min(g.drill.i + 1, g.drill.tasks.length)} of ${g.drill.tasks.length}`; // P17-08
     // P7-11: the escort's wagon, while there is one.
     if (g.wagon) $('#summaryText').textContent += g.wagon.alive ? ` · Wagon ${Math.round((100 * g.wagon.hp) / g.wagon.maxhp)}%` : ' · Wagon lost';
+    if (g.siege) $('#summaryText').textContent += CL.assault.status(g); // P17-18: the gate, or the courtyard
     // W-03: the zoom button shows the current zoom.
     const z = `${Math.round(CL.camera.zoomOf(g) * 100) / 100}×`;
     if ($('#zoomBtn').textContent !== z) $('#zoomBtn').textContent = z;

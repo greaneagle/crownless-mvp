@@ -7530,7 +7530,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The same shape and letter, but a first scene, helper, ground and small choice of its own for each kingdom. **Done:** not started.
 
 ### P17-18 · Storming a fort (L)
-**Brief.** No blows through walls, orders that make sense at ladders, safe waiting, a foothold on the wall, and a prepared attack that can win. **Done:** not started.
+**Brief.** No blows through walls, orders that make sense at ladders, safe waiting, a foothold on the wall, and a prepared attack that can win. **Done:** (version at merge); a prepared attack wins 60% at the usual battle size, an unprepared one none; see the plan's P17-18.
 
 ### P17-19 · Honest odds (M–L)
 **Brief.** The quoted odds right within 10 points for every size of army, every battle size and for sieges. **Done:** not started.
