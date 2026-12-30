@@ -33,7 +33,7 @@ test('Sieges: at Castra Nova at war, the Besiege preview, then your siege’s ch
   await press(page, '#siegeWait');
   await expect(page.locator('#siegeHere .siegeCard h3')).toHaveText('Your siege of Castra Nova · day 2');
   await expect(page.locator('#siegeAssault')).toBeEnabled();
-  await expect(page.locator('#siegeHere .siegeCard')).toContainText(/Storm it now: about \d+%\./);
+  await expect(page.locator('#siegeHere .siegeCard')).toContainText(/Storm it now: about \d+% to win, [a-z ]+\./);
   await press(page, '#siegeLift');
   await expect(page.locator('#siegeHere .siegeCard')).toHaveAttribute('data-siege', 'none');
   // Yours is over. (Valedorn and Aurelia are at war: during the day you waited, Aurelia's lords may

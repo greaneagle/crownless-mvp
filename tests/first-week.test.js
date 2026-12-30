@@ -130,7 +130,7 @@ test('P17-10: the choice is told in words that agree with the odds, at the first
   const said = {};
   for (const men of [0, 3, 6, 12, 30]) {
     while (c.roster.length < men) CL.save.addSoldier(c, 'levy');
-    for (const troops of [{ looter: 1 }, { looter: 4 }, { reaver: 8 }, { reaver: 20 }]) {
+    for (const troops of [{ looter: 1 }, { looter: 4 }, { looter: 7 }, { reaver: 5 }, { reaver: 8 }, { reaver: 9 }, { reaver: 20 }]) {
       p.troops = troops;
       const text = CL.firstWeek.cards(c, 'encounter')[0].text;
       const odds = CL.parties.autoEstimate(c).odds;
@@ -279,5 +279,25 @@ test('P17-10: a job that runs out, or whose band someone else beat, leaves the f
     c.world.location = home;
     c.contractOffers = {};
     assert.equal(CL.firstWeek.fits(c, CL.contracts.offerAt(c, home)), true, 'another that suits');
+  }
+});
+
+test('P17-19: the first job keeps clear of other bands, one at the town’s gate too, and the camp does not creep nearer', () => {
+  for (const realm of REALMS) {
+    const { CL, c, home } = week('traveller', realm);
+    while (c.roster.length < 5) CL.save.addSoldier(c, 'levy');
+    const s = CL.content.table('settlements')[home];
+    const o = CL.contracts.offerAt(c, home);
+    const far = CL.world.mapDist(s.mapX, s.mapY, o.x, o.y);
+    // A band beside the camp, then one between the camp and the town, read again and again.
+    for (const k of [1, 0.75, 1, 0.75, 1, 0.75]) {
+      const q = CL.parties.spawn(c, 'bandits');
+      Object.assign(q, { troops: { reaver: 6 }, x: s.mapX + (o.x - s.mapX) * k, y: s.mapY + (o.y - s.mapY) * k, tx: null, ty: null });
+      const b = CL.contracts.offerAt(c, home);
+      assert.equal(CL.contracts.danger(c, b).joined, 0, realm);
+      assert.equal(CL.firstWeek.fits(c, b), true, realm);
+      c.parties.splice(c.parties.indexOf(q), 1);
+    }
+    assert.ok(CL.world.mapDist(s.mapX, s.mapY, o.x, o.y) > far * 0.3, `${realm}: ${far} then ${CL.world.mapDist(s.mapX, s.mapY, o.x, o.y)}`);
   }
 });

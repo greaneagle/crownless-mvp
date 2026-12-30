@@ -5,7 +5,7 @@
  "scenarios": {
   "mixed-40": {
    "frames": 1800,
-   "digest": "2ff5eb8fe4fbd897f366c82b5ac1ca6c0e79e879c00664027febb306328e0c52",
+   "digest": "82f61b61938ec275b073aefb6ff5d6a7fae23c115c2c71f23b9ab0fa48702e05",
    "checkpoints": [
     "44d66440e42601df",
     "82346b8fde4de59b",
@@ -31,12 +31,12 @@
     "9257483eead165ad",
     "252b40edf90296af",
     "1161e3f61c9a57a7",
-    "a12c5425c567e770",
-    "159739102057a781",
-    "6f0c170b17201c6f",
-    "143c6858707ffa67",
-    "33aa445d25442671",
-    "2ff5eb8fe4fbd897"
+    "9ee59fc920b9c26d",
+    "ca23522b101ed0cb",
+    "40898624ccaf8485",
+    "4340f10814e98ec0",
+    "15cc61abc523f17c",
+    "82f61b61938ec275"
    ],
    "summary": {
     "mode": "battle",
@@ -44,13 +44,13 @@
     "allies": 17,
     "enemies": 19,
     "fallen": 21,
-    "arrows": 1,
-    "rngCalls": 4592
+    "arrows": 0,
+    "rngCalls": 4610
    }
   },
   "mixed-200": {
    "frames": 2400,
-   "digest": "468c807fef69b0dc8fefb9538e4e03f18fdeb04a958e8950c6fe4047e6f75c9a",
+   "digest": "50235fdd16fc7f457993c5cb64b661f1e210a55c413300d4a37e2d1df1375e63",
    "checkpoints": [
     "932167b028c5d914",
     "c0252cd6a0c6f01d",
@@ -83,29 +83,29 @@
     "b742e17b6b05d015",
     "9754bb1c007c323c",
     "1050e754a5504083",
-    "1e9a0a8df4cc7eb5",
-    "1fdfaac6d84c916c",
-    "3f4b7e6c5b743e3d",
-    "61ba8f05ffe32b97",
-    "dcc35985104ae5e5",
-    "bd4b8935a12e114b",
-    "8d92e94deabe2052",
-    "74ed51f0deb85587",
-    "468c807fef69b0dc"
+    "6c4862f5c4d200ee",
+    "96e1fc15ed215a62",
+    "2107200530438cec",
+    "043623acd1b86b9d",
+    "375ab40c3a359886",
+    "e97db25fd0dbae64",
+    "f2b1c1a91fb8c0d0",
+    "bd9c3790655abe1b",
+    "50235fdd16fc7f45"
    ],
    "summary": {
     "mode": "battle",
-    "kills": 50,
-    "allies": 98,
+    "kills": 53,
+    "allies": 97,
     "enemies": 98,
-    "fallen": 93,
-    "arrows": 14,
-    "rngCalls": 30811
+    "fallen": 97,
+    "arrows": 12,
+    "rngCalls": 30796
    }
   },
   "archers-100": {
    "frames": 1800,
-   "digest": "4a923d11b7a6fed105371e4df162c2c9e36a043be44c5a7a367059a6fd311b10",
+   "digest": "2c83035ad7e57233a4eb1d5bb97f1358d6289f0b0ec30b56d2e6d57108bea7f2",
    "checkpoints": [
     "0a0a02c28a15132f",
     "f5ad6c8bd4686bf2",
@@ -135,17 +135,17 @@
     "d205e745753a9bd3",
     "c8cbaaf05a04fa4f",
     "0f50a48582973204",
-    "b4f9747232d2cfa1",
-    "4a923d11b7a6fed1"
+    "7fe2760e9c26c000",
+    "2c83035ad7e57233"
    ],
    "summary": {
     "mode": "battle",
     "kills": 3,
-    "allies": 48,
+    "allies": 47,
     "enemies": 50,
-    "fallen": 22,
-    "arrows": 20,
-    "rngCalls": 11227
+    "fallen": 23,
+    "arrows": 18,
+    "rngCalls": 11247
    }
   },
   "siege-60": {
@@ -245,6 +245,9 @@
   }
  },
  "rerecorded": {
-  "siege-60": "P17-18: storming a fort changed on purpose"
+  "siege-60": "P17-18: storming a fort changed on purpose",
+  "mixed-40": "P17-19: morale counts the men in reserve, on purpose",
+  "mixed-200": "P17-19: morale counts the men in reserve, on purpose",
+  "archers-100": "P17-19: morale counts the men in reserve, on purpose"
  }
 }

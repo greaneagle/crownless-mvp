@@ -28,7 +28,7 @@ test('the odds follow a power law: the stronger side wins more often than its sh
   assert.equal(A.winChance(1, 100), 0.1);
   assert.equal(A.winChance(0, 0), 0.1);
   const lines = A.explain(CL.campaign, { looter: 3 });
-  assert.match(lines.at(-1), /counts its fighters too/);
+  assert.match(lines.at(-1), /a small edge decides more surely the bigger the battle/, 'P17-19: a battle of yours in the field');
 });
 
 test('enemy shields cover their own: a raised shield beside an enemy takes the blow meant for it', () => {

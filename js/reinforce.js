@@ -86,7 +86,8 @@
   }
 
   /**
-   * The parties that will join a battle at the player's position, nearest first.
+   * The parties that will join a battle at the player's position, nearest first; with `e.at` ({ x, y }), a battle
+   * there, as they stand now (P17-19: the odds of a band seen from afar, or of a contract on the board).
    * @param {Campaign} c @param {any} e the open encounter (CL.parties.current())
    * @returns {Array<{ id: number, template: string, name: string, side: string, troops: Record<string, number>, size: number, hours: number, arriveAt: number, seen: boolean, dir: { x: number, y: number }, from: string }>}
    */
@@ -94,7 +95,7 @@
     const foe = foeOf(e);
     if (!foe || foe.quest || !Array.isArray(c.parties)) return [];
     const W = CL.world;
-    const at = c.world;
+    const at = e.at || c.world;
     const limit = CL.clock.hours('battle');
     const out = [];
     // W-07: only parties near enough to hear the fight (the grid narrows the search; the order of

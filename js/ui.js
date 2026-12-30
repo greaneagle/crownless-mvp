@@ -1203,7 +1203,7 @@
       const span = CL.scout.howLong(hours);
       const ride = t.kind === 'hunt' ? `The camp is ${span} away.` : t.kind === 'escort' ? `${span} on the road at the caravan's pace.` : `${span} on the road.`;
       const d = K.danger(c, o);
-      return [ride.charAt(0).toUpperCase() + ride.slice(1), ...(d ? [`The fight as you stand. ${CL.autoresolve.riskLine(d.odds)}.`] : [])];
+      return [ride.charAt(0).toUpperCase() + ride.slice(1), ...(d ? [`The fight as you stand${d.joined ? `, with ${d.joined === 1 ? 'another band' : 'other bands'} near enough to join it` : ''}. ${CL.autoresolve.riskLine(d.odds)}.`] : [])];
     };
     const offers = K.offersAt(c, sid);
     for (const o of offers) {
@@ -1600,7 +1600,7 @@
         return q ? `${CL.realm.titled(pid, c)} ${CL.world.mapDist(q.x, q.y, f.mapX, f.mapY) <= S.RULES.camp * 2 ? 'is in camp' : 'is on the road'}` : null;
       }).filter(Boolean);
       if (camp.length) card.append(el('p', 'siegeLords', `${camp.join('; ')}.`));
-      card.append(el('p', '', odds ? `Storm it now: about ${Math.round(odds * 100)}%.` : 'No assault until the ladders are ready.'));
+      card.append(el('p', '', odds ? `Storm it now: about ${Math.round(odds * 100)}% to win, ${CL.autoresolve.riskWord(odds)}.` : 'No assault until the ladders are ready.'));
       card.append(Object.assign(el('p', 'setNote', CL.assault.fieldLine(c, 'attack')), { id: 'siegeField' })); // P11-18: said before the battle
       const row = el('div', 'row');
       row.append(

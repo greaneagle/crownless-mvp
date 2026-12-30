@@ -347,7 +347,7 @@
     const room = Math.max(0, g.allyCap - 1 - withMara);
     const forming = { infantry: 0, archer: 0, cavalry: 0 }; // how many of each role form up at the start
     const placing = [];
-    for (const s of g.siege ? CL.assault.mixed(soldiers, (x) => x.troop) : soldiers) { // P17-18: archers among those who fit
+    for (const s of g.siege || (g.share && soldiers.length > room) ? CL.assault.mixed(soldiers, (x) => x.troop, !g.siege) : soldiers) { // P17-18: archers among those who fit; P17-19: in the field too
       const role = CL.content.troop(s.troop).role;
       if (!(role in forming)) continue;
       if (placing.length >= room || (legacy && forming[role] >= deployCap(role))) {
@@ -467,9 +467,9 @@
     g.wave++;
     const wave = g.encounterDef.waves[g.wave - 1];
     const all = Object.entries(wave).flatMap(([id, n]) => Array(n).fill(id));
-    const troops = g.siege ? CL.assault.mixed(all, (x) => x) : all;
     // P12-02: up to the enemy's share, and never past the battle size for both sides together.
     const room = Math.max(0, Math.min(enemyCapOf(g) - aliveCount(g.enemies), roomOf(g)));
+    const troops = g.siege || (g.share && all.length > room) ? CL.assault.mixed(all, (x) => x, !g.siege) : all; // P17-19: a fair sample of the army comes on first, at any battle size
     for (const troopId of troops.slice(0, room)) addEnemy(g, troopId);
     g.enemyReserve = troops.slice(room);
     if (g.encounterDef.drill || CL.drill?.wave(g) || (g.encounterDef.tutorial?.wait && g.wave === 1)) return; // P17-08: they say it their own way
