@@ -1,3 +1,22 @@
+## v9.25.0 — Storming a fort (P17-18) · 2026-12-30
+
+### New
+- A fort can be taken by fighting. After three days of siege your archers cover the wall, a crew works the ram under its roof, and the rest wait out of bowshot and go in together when the gate falls.
+- The battle says how the gate stands, when you have a foothold, and how long the courtyard is held. The result has one line on what decided it.
+
+### Changed
+- Blows no longer pass through a fort's wall, and its parapet stops many arrows from below.
+- A garrison stays inside its walls. It no longer climbs out to fight in the field.
+- At a wall, Charge sends your infantry up the ladders a few at a time, Follow sends them up the ladder nearest you, and Hold keeps them back. The others wait with their shields up.
+- Climbing is quicker, and a blow on a climber is less deadly.
+- An attack where nobody strikes a blow for 45 seconds is called off, and counts as thrown back.
+- The help on storming a fort is rewritten.
+
+### Under the hood
+- `js/assault.js`: `share`, `stormPost`, `garrison`, `walled`, `parapet`, `fallBack`, `mixed`, `wallShare`, `status`, `decided`. Debug levers `siege.climb`, `siege.at`, `siege.exposed`, `siege.ram`, `siege.parapet`, `siege.early`.
+- `scripts/siege-lab.js`: fights sieges and says who falls where and by what.
+- Three recorded battles are recorded again on purpose, and no other changed: `assault:attack`, `siege-60`, `siege-play-40`. The last two run longer (4,800 and 3,600 frames), because the fighting now starts later.
+
 ## v9.24.2 — The first hour measured (P17-16) · 2026-12-30
 
 Nothing in the game changes.

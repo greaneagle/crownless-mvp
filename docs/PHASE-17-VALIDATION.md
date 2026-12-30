@@ -359,6 +359,28 @@ The knoll was sized again after P17-07: 6 crossbowmen and 4 militia (48% won wit
 - Also not run: the whole browser suite (P17-06 ran it on this same 9.15.0; nothing here changes a page); the workflow itself, on GitHub.
 - On 9.16.1: `npm test` 1525 of 1525, lint; `battle-extras` and `battle-parity`'s layer 1 pass but for the rows marked `todo`.
 
+## P17-18 · Storming a fort (9.25.0)
+
+Castra Nova: 48 soldiers and the hero against 47 on the wall. 20 seeds a line, `node scripts/siege-lab.js 20 …`.
+
+| Setting | Before (9.24.2) | After |
+|---|---:|---:|
+| Attack, three days (3 ladders and the ram), size 150 | 0 of 12 | 60% |
+| The same, size 60 | not measured | 45% |
+| The same, size 40 | not measured | 30% |
+| Attack after one day (1 ladder) / two days (2 ladders) | not measured | 0% / 0% |
+| Two ladders, twice the men (before the last changes) | not measured | 100% |
+| Only archers (before the last change) | not measured | 0% |
+| *Charge* before the gate falls | 0 of 12 | 0% |
+| Defence, size 150 | 58% (12 seeds) | 55% (63% over 30 seeds) |
+| Defence, size 60 / 40 | 100% / 100% | 45% / 70% |
+
+- With 20 seeds a figure can be off by about 20 points either way.
+- Before, *Follow* won 12 of 12, because the garrison left its wall.
+- `parity.js --siege 20`, before the last changes to defending: attack 60% (quoted 18%, simulated 0%), defence 50% (quoted 60%, simulated 45%).
+- Checks: Node 1,600 passed; lint and types clean; browser `assault`, `sieges`, `battle-size`, `battle`, `prep`, `battle-share` 46 passed, desktop and phone. Not run: `tests/slow/battle-parity.test.js` (long).
+- Open: size 40 is below the aim for the attack. The script's hero falls in 85 to 100% of defences. Quoted odds are P17-19's. `siege.early` took more than two tries.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -391,7 +413,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-15 | 9.23.0 | `npm test`, lint, 44 browser specs on both screens, `first-hour.js` | One way to each screen; no touch controls on a PC; below | No real phone or touch laptop; gear is one tap further away |
 | P17-16 (measured half) | 9.24.2 | `npm test`, lint, `first-hour.js`, `early-game.js` | Most targets met; contact time and blocking missed; chapter 3 played three ways in; below | **M11 open:** the owner's play and five newcomers |
 | P17-17 | | | | |
-| P17-18 | | | | |
+| P17-18 | 9.25.0 | `npm test`, lint, 46 browser runs on both screens, `siege-lab.js`, `parity.js --siege` | A prepared attack wins 60% at size 150 (0 of 12 before), an unprepared one none; defence 55%; below | Not played by hand; 30% at size 40; quoted odds are P17-19's |
 | P17-19 | | | | |
 | P17-20 | | | | |
 | P17-21 | | | | |

@@ -73,6 +73,7 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 | **D-P17l** | **The map never changes speed by itself** (question 11). *Quicker when the road is empty* is not built; the ▶ button stays the only way | **Owner, 2026-12-28** |
 | **D-P17m** | **The lettering is Alegreya for titles and the map, Alegreya Sans for reading** (question 2; sample A of three) | **Owner, 2026-12-30** |
 | **D-P17n** | **The play by hand comes later, and nothing is changed because of it this time** (question 10). The agent does the measured half of P17-16; the play goes into PENDING-CHECKS. So P17-16's step 6 is dropped. The agent's reading: M11 stays open, and Parts B to E may go on | **Owner, 2026-12-30** |
+| **D-P17o** | **Until storming a fort worked, both fighting it and *Simulate* stayed on offer** (question 5): no stopgap | **Owner, 2026-12-30** |
 
 Kept from before: the village start (D-P13a), the sealed letter (D-P13b), q1 as the delivery (D-P13c), one flow for all origins (D-P13d), no capture after the first fight (D-P13g), old saves ignored (D-P10g, D-P11a) until question 9 is answered, art drawn in code or traced (D-P10k, D-P14a), gameplay and art in separate commits.
 
@@ -86,7 +87,7 @@ None of these blocks the core of the first hour (P17-00 to P17-06). Each task sa
 | 2 | ✅ **Answered 2026-12-30: Alegreya, with Alegreya Sans for reading** (D-P17m). Which lettering? | Choose from three samples made in the task | P17-14 |
 | 3 | May recorded sounds be shipped, with a clear licence for each? Today every sound is made in code | Yes, for effects and music | P17-21 |
 | 4 | ✅ **Answered 2026-12-27: teach it** (D-P17k). The timed parry has been a switched-off experiment since M1. Teach it or remove it? | Teach it as the hero's skill move | P17-08 |
-| 5 | Until storming a fort works, should an attack offer only *Simulate*? | Yes, as a stopgap, with corrected odds | P17-18 |
+| 5 | ✅ **Answered 2026-12-30: keep both** (D-P17o). Until storming a fort works, should an attack offer only *Simulate*? | Yes, as a stopgap, with corrected odds | P17-18 |
 | 6 | What should land mainly give: crowns, soldiers or influence? | Soldiers and influence first, modest crowns | P17-27 |
 | 7 | May a sandbox campaign end by choice, with an epilogue? | Yes, and you may always play on | P17-30 |
 | 8 | Some portrait parts were traced from AI-made pictures. How is that told to players, and are they redrawn? | Say it plainly in the credits now; redraw the base heads later | P17-33 |
@@ -186,7 +187,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-15 One bar, and the right controls | M | none | ✅ 9.23.0 |
 | P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Measured half done (9.24.2); **M11 open**, the play is in PENDING-CHECKS |
 | P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
-| P17-18 Storming a fort | L | none | Ready (question 5 for the stopgap) |
+| P17-18 Storming a fort | L | none | ✅ 9.25.0 |
 | P17-19 Honest odds | M–L | P17-07, P17-18 | Specified |
 | P17-20 Difficulty | M | P17-19 | After question 1 |
 | P17-21 Sound | L | none | After question 3 |
@@ -976,7 +977,7 @@ It is not offered in the middle of a fight.
 
 ## 7. Part B — Battles worth fighting
 
-### P17-18 · Storming a fort (L) — Needs none; question 5 for the stopgap
+### P17-18 · Storming a fort (L) — ✅ Done in 9.25.0
 
 **Problem.** Fought attacks on a fort won 0 of 10 (PT-05), and the records show 0% since 6.13.0. Under the default *Follow*, the company stands at the wall and is speared through it. *Charge* lost 15 soldiers for 5. Help says the infantry go for the ladders by themselves (`data/help.js` 79).
 
@@ -1003,7 +1004,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** `js/assault.js`, `js/arena.js` `assault` and `wayThrough`, `js/combat.js` `strike`, 1035, 1078–1160, `js/prep.js` 167–175, `js/divisions.js`. Levers in `js/tuning.js`. Two tries a number. The change note `p12-24.md` tells what was tried before (removed at its merge, still in the git history): read it first.
 
-**Done (version at merge).**
+**Done (9.25.0).**
 - **No stopgap** (question 5, D-P17o): both *Storm the walls* and *Simulate* stayed on offer.
 - **What was wrong** (step 2; `scripts/siege-lab.js`, new, says where everyone falls and by what). Spears through the wall were a small part: about 19 blows of 331. *Follow* won every time because the garrison climbed out over its own wall and died in the field. *Charge* never won. Most of the garrison's archers were left out of the fight.
 - **The wall is a wall.** A blow passes only where its line runs through a ladder or a broken gate. The garrison stays inside: a few men at each ladder's head, a line behind, archers on the walkway. The parapet stops 60% of arrows from below. The part of a garrison on this wall has some of every kind.

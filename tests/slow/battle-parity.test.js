@@ -61,7 +61,7 @@ test('sieges: an assault fought on the walls comes out over the odds, but not fa
 });
 
 // Known open, as above (docs/NEXT-TASKS.md, P12-24 to P12-27: "a fight problem", not the odds').
-test('sieges, known open: storming the walls, within the same limits', { todo: 'the storming side loses every fight; needs a balance decision' }, () => {
+test('sieges, known open: storming the walls, within the same limits', { todo: 'a prepared assault now wins far more than the quoted odds (P17-18); the odds are P17-19' }, () => {
   siegeWithin(sieges().find((r) => r.scenario === 'siege-attack'));
 });
 
