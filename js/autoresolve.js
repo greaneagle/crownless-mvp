@@ -238,14 +238,16 @@
   }
 
   /** A read-only estimate shared by displayed odds, the roll and off-screen fights. */
+  // P17-19: `hero`: this is a battle of the player's own, and the hero's part of `ownPower` (fieldOdds); without it,
+  // a fight between others or a detachment's, by the law as it was.
   // P12-26: `ownExtra`/`otherExtra` fighters not in the tables (the hero and companions: playerExtra).
-  function estimate(ownTroops, otherTroops, ownPower = troopsPower(ownTroops), otherPower = troopsPower(otherTroops), walls = false, ownExtra = 0, otherExtra = 0) {
+  function estimate(ownTroops, otherTroops, ownPower = troopsPower(ownTroops), otherPower = troopsPower(otherTroops), walls = false, ownExtra = 0, otherExtra = 0, hero = null) {
     const own = composition(ownTroops, otherTroops);
     const other = composition(otherTroops, ownTroops);
     const pa = ownPower * own.modifier;
     const pb = otherPower * other.modifier;
     const [na, nb] = [bodies(ownTroops) + ownExtra, bodies(otherTroops) + otherExtra];
-    return { ownPower: pa, otherPower: pb, ownBase: ownPower, otherBase: otherPower, ownBodies: na, otherBodies: nb, ownEffects: own.effects, otherEffects: other.effects, odds: winChance(pa, pb, walls, na, nb) };
+    return { ownPower: pa, otherPower: pb, ownBase: ownPower, otherBase: otherPower, ownBodies: na, otherBodies: nb, ownEffects: own.effects, otherEffects: other.effects, odds: hero == null || walls ? winChance(pa, pb, walls, na, nb) : fieldOdds(pa, pb, na, nb, hero * own.modifier), field: hero != null && !walls };
   }
 
   /**
@@ -305,7 +307,7 @@
     const others = CL.retinue?.power(c) || 0;
     if (others) own.push(`your other companions ${others.toFixed(1)}`);
     const tactics = CL.character.effect('tactics', c);
-    const assessed = estimateForBattle || estimate(playerTroops(c), enemyTroops, playerPower(c), troopsPower(enemyTroops));
+    const assessed = estimateForBattle || estimate(playerTroops(c), enemyTroops, oddsStrength(c), troopsPower(enemyTroops), false, playerExtra(c), 0, heroPart(c));
     const pp = assessed.ownPower;
     const pe = assessed.otherPower;
     const foes = Object.entries(enemyTroops).map(([id, n]) => `${CL.count(n, CL.content.troop(id).name)}`);
@@ -314,7 +316,8 @@
     lines.push(`Their side ${pe.toFixed(1)}: ${foes.join(', ')}.`);
     for (const e of assessed.ownEffects) lines.push(`Your ${e.text}.`);
     for (const e of assessed.otherEffects) lines.push(`Their ${e.text}.`);
-    lines.push(`Odds ${Math.round(assessed.odds * 100)}%: ${numbersPower() > 0 ? `each side's strength counts its fighters too${assessed.ownBodies && assessed.otherBodies ? ` (${assessed.ownBodies} against ${assessed.otherBodies})` : ''}: many strike at once. ` : ''}The stronger side wins more often than its share of the strength, and more surely still in a big battle (kept between 10% and 90%).`);
+    if (assessed.field) lines.push(`Odds ${Math.round(assessed.odds * 100)}%: ${assessed.ownBodies <= 1 ? 'alone, what counts most is how many come at you at once' : 'an enemy with four fifths to nine tenths of your strength is an even fight, and a small edge decides more surely the bigger the battle'} (kept between 10% and 90%).`);
+    else lines.push(`Odds ${Math.round(assessed.odds * 100)}%: ${numbersPower() > 0 ? `each side's strength counts its fighters too${assessed.ownBodies && assessed.otherBodies ? ` (${assessed.ownBodies} against ${assessed.otherBodies})` : ''}: many strike at once. ` : ''}The stronger side wins more often than its share of the strength, and more surely still in a big battle (kept between 10% and 90%).`);
     return lines;
   }
 
@@ -329,6 +332,39 @@
     const [a, b] = [sa ** k, sb ** k];
     return clamp(a / Math.max(1e-9, a + b), walls ? (CL.tuning?.get('odds.wallsLeast') ?? WIN_CLAMP[0]) : WIN_CLAMP[0], WIN_CLAMP[1]);
   };
+
+  // P17-19: your own battles in the field have odds of their own, fitted to 3,000 fought by scripts/odds-lab.js
+  // (companies of 1 to 90, battle sizes 40 to 200). What decides them is the strength of the two sides, not the
+  // heads: an enemy with four fifths to nine tenths of your strength is an even fight, and the bigger the battle the more
+  // surely a small edge tells. `from` to `to`: the fighters on the smaller side between which `steep` and
+  // `even` go from their first value to their second. `hero`: the part of the hero's strength that tells
+  // among others. `modest`: small fights are quoted a little low, so that fighting them yourself does a little better
+  // than the number (B-01's aim), gone by some 16 fighters. The odds do not know the battle size: the fight itself is the same at any (js/combat.js
+  // startBattle, js/morale.js reserveOf), so Simulate has one answer on every device.
+  const FIELD = { from: 5, to: 50, steep: [7.1, 24.4], even: [-0.13, -0.15], hero: 0.65, modest: { by: 0.12, until: 0.5 } };
+  // Alone, what tells is how many come at you: they won 99, 64, 14 and 0% against 2, 3, 4 and 5 looters.
+  const ALONE = { steep: 5.7, even: -0.53, foe: 0.32, heads: 1.18 };
+  /**
+   * The odds of a battle of yours in the field. @param {number} pa your side's strength @param {number} pb theirs
+   * @param {number} na your fighters @param {number} nb theirs @param {number} [hero] the hero's part of `pa`
+   */
+  function fieldOdds(pa, pb, na, nb, hero = 0) {
+    if (!(pa > 0)) return WIN_CLAMP[0];
+    if (!(pb > 0)) return WIN_CLAMP[1];
+    let z;
+    if (na <= 1) z = ALONE.steep * (Math.log(pa) - ALONE.foe * Math.log(pb) - ALONE.heads * Math.log(Math.max(1, nb)) + ALONE.even);
+    else {
+      const x = clamp(Math.log(Math.max(1, Math.min(na, nb)) / FIELD.from) / Math.log(FIELD.to / FIELD.from), 0, 1);
+      const at = ([a, b]) => a + (b - a) * x;
+      const shade = FIELD.modest.by * Math.max(0, 1 - x / FIELD.modest.until);
+      z = at(FIELD.steep) * (Math.log(Math.max(0.1, pa - (1 - FIELD.hero) * hero) / pb) + at(FIELD.even) - shade);
+    }
+    return clamp(1 / (1 + Math.exp(-z)), WIN_CLAMP[0], WIN_CLAMP[1]);
+  }
+  /** P17-19: the hero's part of oddsStrength. */
+  const heroPart = (c = CL.campaign) => heroPower(c) * (1 + CL.character.effect('tactics', c));
+  /** P17-19: the odds of your company, as it stands, against these troops, with nobody else near. */
+  const companyOdds = (c, troops) => estimate(playerTroops(c), troops, oddsStrength(c), troopsPower(troops), false, playerExtra(c), 0, heroPart(c)).odds;
 
   const lossChance = (spec, ownPower, otherPower) => clamp(spec.scale * (otherPower / ownPower), spec.min, spec.max);
 
@@ -408,6 +444,11 @@
     worldOdds,
     explain,
     winChance,
+    FIELD,
+    ALONE,
+    fieldOdds,
+    heroPart,
+    companyOdds,
     ODDS_POWER,
     BIG,
     oddsPower,

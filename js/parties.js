@@ -747,7 +747,7 @@
     if (!hostileTo(c, t) || p.escortTo || !CL.sight.playerSees(c, p)) return null;
     const spec = p.questTag ? CL.story.bandSpec(p.questTag, c) : null;
     if (spec?.tutorial) return null;
-    const { odds } = autoEstimate(c, { kind: 'party', party: p, t, troops: p.troops, hostile: true, def: {} });
+    const { odds } = autoEstimate(c, { kind: 'party', party: p, t, troops: p.troops, hostile: true, def: {}, at: p }); // P17-19: with whoever is near them, not near you
     return { name: spec?.name || nameOf(c, p), about: CL.scout.about(troopCount(p)), odds };
   }
 
@@ -968,7 +968,7 @@
     const enemyTroops = mergeTroops(e.troops, ...help.list.filter((j) => j.side === 'enemy').map((j) => j.troops));
     const ownPower = A().oddsStrength(c) + help.allyPower; // P12-27: the hero as the odds weigh them
     const enemyPower = A().troopsPower(e.troops) + help.enemyPower;
-    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower, false, A().playerExtra(c)), help, ownTroops, enemyTroops };
+    return { ...A().estimate(ownTroops, enemyTroops, ownPower, enemyPower, false, A().playerExtra(c), 0, A().heroPart(c)), help, ownTroops, enemyTroops };
   }
 
   /** P12-26: the odds Auto plans by (js/autoresolve.js planOdds), with the same help as autoEstimate. */

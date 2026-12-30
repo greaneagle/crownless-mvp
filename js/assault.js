@@ -97,11 +97,11 @@
   /**
    * P17-18: soldiers in an order that keeps the arms mixed, so that when only some fit on the field there are
    * archers among them (the list as it stood put all the foot first). Each arm keeps its own order.
-   * @template T @param {T[]} list @param {(x: T) => string} troopOf @returns {T[]}
+   * @template T @param {T[]} list @param {(x: T) => string} troopOf @param {boolean} [byTroop] @returns {T[]}
    */
-  function mixed(list, troopOf) {
+  function mixed(list, troopOf, byTroop = false) {
     const n = {};
-    const role = (x) => CL.content.troop(troopOf(x))?.role || 'infantry';
+    const role = (x) => (byTroop ? troopOf(x) : CL.content.troop(troopOf(x))?.role || 'infantry'); // P17-19: in the field, every kind of troop
     for (const x of list) n[role(x)] = (n[role(x)] || 0) + 1;
     const seen = {};
     const place = (x, i) => {

@@ -197,8 +197,11 @@
    */
   function danger(c, o) {
     if (!o.troops) return null;
-    const odds = A().winChance(A().oddsStrength(c), A().troopsPower(o.troops), false, A().playerBodies(c), A().bodies(o.troops));
-    return { odds, word: A().riskWord(odds) }; // P17-12: the same words as every fight
+    // P17-19: with the parties near enough to the camp or the ambush to join in, as they stand now.
+    const t = CL.content.get('party_templates', tpl(o.template).band);
+    const est = CL.parties.autoEstimate(c, { kind: 'party', party: { id: null }, t, troops: o.troops, at: { x: o.x, y: o.y } });
+    const { odds } = est;
+    return { odds, joined: est.help.list.filter((j) => j.side === 'enemy').length, word: A().riskWord(odds) }; // P17-12: the same words as every fight
   }
 
   /** Every offer on a settlement's board (one per template), refreshed when stale. */
@@ -624,6 +627,8 @@
   }
 
   CL.contracts = {
+    Y_ASPECT,
+    TARGET_EDGE,
     fill,
     DEADLINE,
     WORLD,

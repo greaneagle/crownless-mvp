@@ -49,7 +49,26 @@
   const wantsJob = (c) => on(c) && !paid(c) && !c.contract;
   const suits = (c, o) => Boolean(o.troops) && CL.contracts.danger(c, o).odds >= SUITS && CL.contracts.rideDays(c, o.giver, o.x, o.y, 'hunt') <= 1;
 
-  /** The board's hunt made to suit, if the first job is still to come. Only smaller or nearer; no random draws. */
+  /**
+   * P17-19: a camp for this hunt where no other band would join the fight: as far from the town, on another side of
+   * it (the nearest side first), else a little nearer. Null if there is none. No random draws.
+   */
+  function clearCamp(c, o) {
+    const s = place(o.giver);
+    const [dx, dy] = [o.x - s.mapX, (o.y - s.mapY) * CL.contracts.Y_ASPECT];
+    for (const k of [1, 0.85, 0.7])
+      for (const deg of [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]) {
+        const a = (deg * Math.PI) / 180;
+        const [x, y] = [s.mapX + (dx * Math.cos(a) - dy * Math.sin(a)) * k, s.mapY + ((dx * Math.sin(a) + dy * Math.cos(a)) * k) / CL.contracts.Y_ASPECT];
+        const [ix, iy] = CL.world.clampToMap(x, y, CL.contracts.TARGET_EDGE);
+        if (Math.abs(ix - x) + Math.abs(iy - y) > 0.01) continue; // off the map
+        if (CL.contracts.danger(c, { ...o, x, y }).joined || CL.contracts.rideDays(c, o.giver, x, y, 'hunt') > DAY_RIDE) continue;
+        return { x, y };
+      }
+    return null;
+  }
+
+  /** The board's hunt made to suit, if the first job is still to come. Only smaller, nearer or on another side of town; no random draws. */
   function suit(c, o) {
     if (!o || CL.content.get('contracts', o.template).kind !== 'hunt' || !wantsJob(c)) return o;
     const ride = CL.contracts.rideDays(c, o.giver, o.x, o.y, 'hunt');
@@ -58,13 +77,15 @@
       const k = DAY_RIDE / ride;
       Object.assign(o, { x: s.mapX + (o.x - s.mapX) * k, y: s.mapY + (o.y - s.mapY) * k });
     }
+    const clear = CL.contracts.danger(c, o).joined ? clearCamp(c, o) : null; // P17-19
+    if (clear) Object.assign(o, clear);
     let fewer = false;
-    while (A().bodies(o.troops) > 1 && CL.contracts.danger(c, o).odds < SUITS) {
+    while (A().bodies(o.troops) > 1 && A().companyOdds(c, o.troops) < SUITS) { // P17-19: the band itself; another near it is no reason to thin it
       const [strongest] = Object.keys(o.troops).sort((a, b) => A().troopPower(b) - A().troopPower(a));
       if (!--o.troops[strongest]) delete o.troops[strongest];
       fewer = true;
     }
-    if (fewer || ride > DAY_RIDE) CL.contracts.price(c, o);
+    if (fewer || clear || ride > DAY_RIDE) CL.contracts.price(c, o);
     return o;
   }
 

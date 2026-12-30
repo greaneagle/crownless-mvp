@@ -7,6 +7,7 @@
  *
  *   start 70
  *   − 60 × the share of the group lost (fallen or fled)       − 25 × the share of the whole side lost
+ *     (P17-19: of all its men, those still in reserve too, so a small battle size breaks nobody sooner)
  *   − 15 for each extra enemy per friend (up to −30)            − 25 × the share hit from the flank or
  *                                                                 behind in the last 3 s
  *   − 6 for each friend seen running nearby in the last 6 s (up to −24)
@@ -114,6 +115,21 @@
   }
 
   /**
+   * P17-19: how many of a side wait in reserve, by role. @param {any} g @param {string} team
+   * @returns {Record<string, number>}
+   */
+  function reserveOf(g, team) {
+    /** @type {Record<string, number>} */
+    const out = { all: 0, infantry: 0, archer: 0, cavalry: 0 };
+    for (const r of (team === 'ally' ? g.allyReserve : g.enemyReserve) || []) {
+      const role = CL.content.troop(typeof r === 'string' ? r : r.troop)?.role;
+      out.all++;
+      if (role in out) out[role]++;
+    }
+    return out;
+  }
+
+  /**
    * What a group's cohesion is heading for, part by part (for tests and the debug report).
    * @param {any} g @param {string} team @param {string} role
    * @returns {{ total: number, parts: Record<string, number> } | null} null when the group has nobody standing
@@ -130,7 +146,8 @@
     if (!up.length) return null;
     const lost = mine.length - up.length;
     // The whole side, every group's record counted together.
-    let seen = 0;
+    const waiting = reserveOf(g, team);
+    let seen = waiting.all;
     let gone = 0;
     for (const grp of GROUPS) {
       const r = record(g, team, grp);
@@ -143,7 +160,7 @@
     /** @type {Record<string, number>} */
     const parts = {};
     parts.base = TERMS.base;
-    parts.groupLoss = -TERMS.groupLoss * (lost / mine.length);
+    parts.groupLoss = -TERMS.groupLoss * (lost / (mine.length + waiting[role]));
     parts.sideLoss = seen ? -TERMS.sideLoss * (gone / seen) : 0;
     const ratio = strength(g, team === 'ally' ? 'enemy' : 'ally') / Math.max(1, strength(g, team));
     parts.outnumbered = -Math.min(TERMS.outnumberedMax, TERMS.outnumbered * Math.max(0, ratio - 1));

@@ -3,7 +3,7 @@
 // of Castra Nova, the campaign bot leading as a careful captain, or holding it against Valedorn's lords.
 //
 //   node scripts/siege-lab.js [seeds=20] [--side attack|defend] [--size 150] [--ladders 3 (with the ram, as after three days of siege; 1 or 2: without)]
-//        [--company 1] (how many times parity's company) [--only infantry|archer] [--orders follow|charge|hold]
+//        [--company 1] (how many times parity's company) [--garrison 1] [--from 0] [--only infantry|archer] [--orders follow|charge|hold]
 //        [--set id=value,...] (Debug's levers) [--jobs 6] [--json]
 //
 // "Through the wall": a blow from one side of the solid wall that lands on the other. "Stood about": an
@@ -18,13 +18,16 @@ const REACH = 90; // px outside the wall: within a spear's reach of it, and a st
 
 /** One assault. @param {any} o @param {number} i the seed's number */
 function one(o, i) {
-  const { CL, s } = siegeSetup(o.side, spread(1000 + i), o.size);
+  const { CL, s } = siegeSetup(o.side, spread(1000 + o.from + i), o.size);
   const c = CL.campaign;
   for (const [id, v] of o.set) if (!CL.tuning.set(id, v)) throw new Error(`no such lever or value: ${id}=${v}`);
   if (o.side === 'attack') s.began = c.day - (o.ram ? 3.5 : o.ladders + 0.5);
   if (o.only) c.roster = c.roster.filter((x) => CL.content.troop(x.troop).role === o.only);
+  const garrison = CL.realm.holding(s.sid, c).garrison;
+  for (const t of Object.keys(garrison)) garrison[t] = Math.max(1, Math.round(garrison[t] * o.garrison)); // P17-19
   const men = [...c.roster];
-  for (let k = 1; k < o.company; k++) for (const m of men) CL.save.addSoldier(c, m.troop);
+  if (o.company < 1) c.roster = c.roster.filter((_, k) => Math.floor((k + 1) * o.company) > Math.floor(k * o.company)); // an even part of it
+  for (let k = men.length; k < men.length * o.company; k++) CL.save.addSoldier(c, men[k % men.length].troop);
   const odds = o.side === 'attack' ? CL.sieges.odds(c, s) : null;
   const g = CL.game;
   const r = { odds, falls: {}, foes: {}, through: 0, blows: 0, idle: 0, climbed: 0, inside: 0, first: null };
@@ -86,7 +89,9 @@ const o = {
   size: Number(opt('--size', 150)),
   ladders: Number(opt('--ladders', 3)),
   ram: Number(opt('--ladders', 3)) >= 3,
+  from: Number(opt('--from', 0)), // P17-19: other seeds
   company: Number(opt('--company', 1)),
+  garrison: Number(opt('--garrison', 1)),
   only: opt('--only', null),
   orders: opt('--orders', null),
   set: opt('--set', '').split(',').filter(Boolean).map((x) => { const [k, v] = x.split('='); return [k, v === 'true' ? true : v === 'false' ? false : Number(v)]; }),

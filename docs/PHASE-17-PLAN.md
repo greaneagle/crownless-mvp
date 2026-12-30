@@ -1048,6 +1048,17 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `js/autoresolve.js` (`winChance`, `oddsPower`, `BIG`, `wallsPower`), `js/reinforce.js`, `scripts/parity.js`. Do it once: it depends on P17-07 and P17-18 being final.
 
+**Done (version at merge).** Better, not finished: some cells are still more than 10 points off and are listed below.
+- **What was wrong.** The odds counted the heads as well as the strength, so they were too low against many weak robbers and too high against fewer good soldiers. They were also far too gentle: between large armies a small edge nearly always decides.
+- **The fight first** (step 2). At a small battle size the first men came on in list order, so an army could begin with no archers. Now every kind of soldier is among the first. Morale also forgot the men in reserve, so a small battle size broke armies sooner. Battles where everyone fits are unchanged.
+- **The odds** (step 3). Fitted to about 3,000 fought battles (`scripts/odds-lab.js`, new). A hero alone has a rule of their own: how many come at once. Small fights are quoted a little low, for B-01.
+- **Sieges** (step 4). One curve for ladders, one with the ram.
+- **One number** (step 5). The quote does not use the battle size, so Simulate and every screen say the same on every device. The contract board now counts a band near the camp that would join in. The first job's camp is moved clear of other bands.
+- **Words** (step 6): the siege card and the Besiege preview have them too.
+- **Kept as before:** fights between others, detachments, the kingdoms' sieges, the enemy's own plans.
+- **Measured** on 120 cells of 12 battles: more than 10 points off, 68 with the old odds and 35 with the new (luck alone gives about 29); on average 19.4 and 12.9 points. A prepared assault with equal numbers: quoted 48%, won 14 of 30.
+- **Open:** large close fights are won less than quoted at a battle size of 40 (50% and 17% for 91 against 81) and more at 200 (50% and 83%); the default is 150. Nine against twelve robbers: 45% and about 70%. Storming at size 40: 48% and 6 of 32. Two ladders with 1.6 times the men: 60% and 6 of 20. `battle-parity` and `gate-d-campaigns` were not run: they need the owner's yes.
+
 ---
 
 ### P17-20 · Difficulty (M) — Needs P17-19 and question 1

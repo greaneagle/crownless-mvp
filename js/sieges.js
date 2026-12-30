@@ -115,6 +115,15 @@
     if (s.by === PLAYER) n += A().playerBodies(c);
     return n;
   }
+  // P17-19: your own assault has odds of its own, from assaults fought on the walls (scripts/siege-lab.js: 20 to 180
+  // against 33 to 132). `even`: your strength as a part of the garrison's behind its walls at which it is an even fight;
+  // `steep`: how surely more than that tells. The kingdoms' own sieges keep theirs (wallOdds), as balanced.
+  const STORM_ODDS = { ladders: { even: 0.76, steep: 26 }, ram: { even: 0.61, steep: 9 } };
+  /** @param {number} pa your strength (and your lords') @param {number} power the garrison's behind its walls @param {boolean} ram */
+  function stormOdds(pa, power, ram) {
+    const o = ram ? STORM_ODDS.ram : STORM_ODDS.ladders;
+    return Math.max(0.1, Math.min(0.9, 1 / (1 + (Math.max(0.1, power) * o.even / Math.max(0.1, pa)) ** o.steep)));
+  }
   const wallOdds = (c, s, pa = attack(c, s), d = defence(c, s)) => A().winChance(pa, d.power, true, attackers(c, s), d.bodies);
   const near = (_c, q, sid, r = RULES.camp * 2) => {
     const f = place(sid);
@@ -123,7 +132,7 @@
   /** The odds of an assault now (0 with no ladders yet). */
   function odds(c, s) {
     if (s.phase !== 'encircled' || c.day - s.began < RULES.ladders) return 0;
-    return wallOdds(c, s);
+    return s.by === PLAYER ? stormOdds(attack(c, s), defence(c, s).power, prepared(c, s).ram) : wallOdds(c, s);
   }
   /** How many days of food the fort has, and so how long starving it out would take. */
   const foodDays = (c, sid) => Math.max(0, R().holding(sid, c)?.food ?? 0);
@@ -136,9 +145,10 @@
     const h = R().holding(sid, c);
     const s = { sid, phase: 'encircled', began: c.day - RULES.ladders, lords: [], relief: [], by: PLAYER };
     const d = defence(c, s);
-    const now = A().winChance(A().oddsStrength(c), d.power, true, A().playerBodies(c), d.bodies);
+    const now = stormOdds(A().oddsStrength(c), d.power, false);
+    const ram = stormOdds(A().oddsStrength(c), defence(c, { ...s, began: c.day - RULES.ram }).power, true);
     const lines = [`The garrison: ${CL.count(CL.fiefs.count(h.garrison), 'soldier')} (power ${d.raw.toFixed(1)}), ×${d.wall.toFixed(2)} behind walls at ${h.walls}%.`];
-    lines.push(`Storming it with ladders (from tomorrow): about ${Math.round(now * 100)}% against your company's ${A().oddsStrength(c).toFixed(1)}; a ram after ${RULES.ram} days makes it easier.`);
+    lines.push(`Storming it with ladders (from tomorrow): about ${Math.round(now * 100)}%, ${A().riskWord(now)}, against your company's ${A().oddsStrength(c).toFixed(1)}; with a ram, after ${RULES.ram} days, about ${Math.round(ram * 100)}%, ${A().riskWord(ram)}.`);
     lines.push(`Starving it out: about ${CL.count(Math.ceil(foodDays(c, sid)), 'day')}, if no relief comes.`);
     if (!CL.allegiance.serves(c)) lines.push(`You ride for no crown: the ${factionName(h.controller)} will count it an attack (${RULES.playerRep} standing).`);
     lines.push('Leaving the camp lifts the siege.');
@@ -373,7 +383,7 @@
     const healthy = CL.party.healthySoldiers().map((x) => x.id);
     const pa = attack(c, s);
     const d = defence(c, s);
-    const win = A().next(c) < wallOdds(c, s, pa, d);
+    const win = A().next(c) < odds(c, s); // P17-19: the odds its card shows
     const fallen = A().rollFallen(c, healthy, A().lossChance(win ? A().WINNER_LOSS : A().LOSER_LOSS, pa, d.power), win);
     const { killed, wounded } = CL.surgeon.triage(c, fallen.map((id) => ({ id, roll: A().next(c) })));
     c.roster = c.roster.filter((x) => !killed.includes(x.id));
@@ -634,5 +644,5 @@
     s.siegePlanned = Number.isInteger(d?.siegePlanned) ? d.siegePlanned : null;
   }
 
-  CL.sieges = { RULES, stretch, gatherNeed, list, at, shut, of, defence, attack, odds, foodDays, preview, begin, plan, byArmy, lastHeld, end, take, assault, playerAssault, prepared, storm, defend, lift, callRelief, relieve, step, postFor, sanitize };
+  CL.sieges = { RULES, stormOdds, wallOdds, stretch, gatherNeed, list, at, shut, of, defence, attack, odds, foodDays, preview, begin, plan, byArmy, lastHeld, end, take, assault, playerAssault, prepared, storm, defend, lift, callRelief, relieve, step, postFor, sanitize };
 })(typeof window !== 'undefined' ? window : globalThis);

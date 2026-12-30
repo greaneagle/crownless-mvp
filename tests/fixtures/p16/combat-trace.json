@@ -11,7 +11,7 @@
  "scenarios": {
   "cavalry-100": {
    "frames": 900,
-   "digest": "da4f4c7b92749600910f1145f23c7c924740d9aafa0f26b4a91a34020c50f5c9",
+   "digest": "f16434c0a42f87d0f692d1efe4defd60674bfc30aa2da9411d572a6f6fba5448",
    "checkpoints": [
     "2c677fb35a04942a",
     "bf55f58e97f9acfe",
@@ -26,8 +26,8 @@
     "62bdca518427d3dd",
     "a5b5bd25bea6532c",
     "52061b1a9d5cc28e",
-    "2d5013e0cfd9a3fd",
-    "da4f4c7b92749600"
+    "561c434b33af6136",
+    "f16434c0a42f87d0"
    ],
    "summary": {
     "mode": "battle",
@@ -41,7 +41,7 @@
   },
   "squares-80": {
    "frames": 1500,
-   "digest": "767afe08197996b6b1a0cd329a2d1241892501c0e1f3beb74932a1c952777f77",
+   "digest": "e1f25281de459eb52665d83c594354b459ca8a323a50834fbe39bdf69f69c245",
    "checkpoints": [
     "523f3ad47ecedff6",
     "c6cd66381fa5d834",
@@ -62,12 +62,12 @@
     "7a061e68697f6ab5",
     "c630d70684e16cde",
     "f82d91695bb9904a",
-    "87d097885130c46d",
-    "8c6be510c4028a1a",
-    "90bdfdb44f9b0f47",
-    "106822d7ba8d0495",
-    "b4cb5ca47706618b",
-    "767afe08197996b6"
+    "10f93e3a7e69cf09",
+    "504b1f0ebb2745ae",
+    "47fe4798f84060b3",
+    "db9f64be7ad67d80",
+    "8972bbf73980b734",
+    "e1f25281de459eb5"
    ],
    "summary": {
     "mode": "battle",
@@ -76,12 +76,12 @@
     "enemies": 39,
     "fallen": 71,
     "arrows": 0,
-    "rngCalls": 7833
+    "rngCalls": 7837
    }
   },
   "escort-60": {
    "frames": 1200,
-   "digest": "fecfb155191b6b240582d6801f9a757acb1ca4f0526e45de19c17f1a43143a66",
+   "digest": "215b2a3f72779abea9ffeba1bc6dbeb31d15f0c118fd474b450587bfe9416ec1",
    "checkpoints": [
     "09b473405bfea261",
     "419ce53692438230",
@@ -91,32 +91,32 @@
     "69c792a8bb5cbbc1",
     "c9e1176bc94838b3",
     "dce7a967cdcae201",
-    "b6048ab716383e0c",
-    "fc7f4faf201f6f0f",
-    "e4148cdd8e900198",
-    "1c086a9a73c60f57",
-    "f997de68f959a454",
-    "28f649f1a5683c07",
-    "4aaaab267d22f6f8",
-    "2da6675c714fcfd6",
-    "cf9b1764db27a4ba",
-    "8c50c973b8c2bdb6",
-    "d4960afec5df1523",
-    "fecfb155191b6b24"
+    "cc2b8f8a51491279",
+    "040f48c8b5ab2427",
+    "80654e55341af704",
+    "106ea1bd78ab1688",
+    "97871fc123351fd6",
+    "6734404e94665690",
+    "33e1760ba32c0350",
+    "d41f30872ae686aa",
+    "71b808c804178bd8",
+    "4bd4a69189ebfa68",
+    "b917177dcd5a82a6",
+    "215b2a3f72779abe"
    ],
    "summary": {
     "mode": "battle",
-    "kills": 33,
-    "allies": 28,
-    "enemies": 28,
-    "fallen": 60,
-    "arrows": 12,
-    "rngCalls": 5519
+    "kills": 39,
+    "allies": 29,
+    "enemies": 36,
+    "fallen": 51,
+    "arrows": 16,
+    "rngCalls": 5496
    }
   },
   "small-land-40": {
    "frames": 1200,
-   "digest": "33e0c33bb3929b7ffd517358ecb850437013d72622e123ccf4a28dddced522c4",
+   "digest": "fc189bc76e2068162b3f71d776702603cffcfcfd60cf728ef1a399dbf90bc43c",
    "checkpoints": [
     "d07599c02aa5a866",
     "fe22ab41e9342262",
@@ -125,28 +125,28 @@
     "d138c8b8f92427a0",
     "fa11924373f7e7e2",
     "2bd8bc4d8596407b",
-    "40aff439837b7d83",
-    "54ad300e89ec4c00",
-    "12128e27090e96bd",
-    "3c429855b60a602a",
-    "4e23c0de7e49dd44",
-    "df300bb6b4d1466f",
-    "f26c0e2622fdc5ce",
-    "65664a9248f49bcc",
-    "60e0daf71b165204",
-    "447a0a4ac9decff1",
-    "2ef4f1d6379526bf",
-    "1f56268ac3cc9c4e",
-    "33e0c33bb3929b7f"
+    "d639f0c834188fec",
+    "924e3b923edeb6c6",
+    "ee5a33724ceb5ba5",
+    "05aa3dfd5f9d52ec",
+    "82ec596529c20918",
+    "5751828f63894e9f",
+    "156b8fd39310f6d4",
+    "0a226c564c18b82e",
+    "2980132255b7d634",
+    "0c08e24b1e053907",
+    "7eb7ec742a0c1d69",
+    "260cc7f21a669e4f",
+    "fc189bc76e206816"
    ],
    "summary": {
     "mode": "battle",
-    "kills": 32,
+    "kills": 37,
     "allies": 18,
-    "enemies": 20,
-    "fallen": 59,
-    "arrows": 6,
-    "rngCalls": 5332
+    "enemies": 21,
+    "fallen": 58,
+    "arrows": 8,
+    "rngCalls": 5365
    }
   },
   "hero-60": {
@@ -246,6 +246,10 @@
   }
  },
  "rerecorded": {
-  "siege-play-40": "P17-18: storming a fort changed on purpose"
+  "siege-play-40": "P17-18: storming a fort changed on purpose",
+  "cavalry-100": "P17-19: morale counts the men in reserve, on purpose",
+  "squares-80": "P17-19: morale counts the men in reserve, on purpose",
+  "escort-60": "P17-19: morale counts the men in reserve, on purpose",
+  "small-land-40": "P17-19: morale counts the men in reserve, on purpose"
  }
 }
