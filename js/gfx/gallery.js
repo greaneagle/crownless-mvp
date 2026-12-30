@@ -435,14 +435,14 @@
   }
 
   function label(ctx, text, x, y, api) {
-    ctx.font = `600 ${Math.round(12 * api.textScale())}px system-ui, sans-serif`;
+    ctx.font = `bold ${Math.round(12 * api.textScale())}px ${CL.settings.FACES.reading}`;
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(30,40,26,0.78)';
     ctx.fillText(text, x, y);
     ctx.textAlign = 'left';
   }
   function small(ctx, text, x, y, api) {
-    ctx.font = `600 ${Math.round(9.5 * api.textScale())}px system-ui, sans-serif`;
+    ctx.font = `bold ${Math.round(9.5 * api.textScale())}px ${CL.settings.FACES.reading}`;
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(30,40,26,0.7)';
     ctx.fillText(text, x, y);

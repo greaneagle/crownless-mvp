@@ -6,11 +6,29 @@
 
   // P9-07: the content packs turned on are applied first, before anything reads the content. With
   // none on (most games) the game starts at once; with some, it waits for IndexedDB.
-  if (CL.packs.onIds().length) CL.packs.boot().then(start, (e) => {
+  if (CL.packs.onIds().length) CL.packs.boot().then(letters, (e) => {
     diag.log('error', 'Packs failed at boot', { error: String(e) });
-    start();
+    letters();
   });
-  else start();
+  else letters();
+
+  // P17-14: the first screen opens in the game's own lettering, so no text moves when it arrives. The page
+  // asks for it before the scripts, so it is nearly always here; a slow connection waits FONT_WAIT ms at most.
+  function letters() {
+    const FONT_WAIT = 2500;
+    const fonts = root.document.fonts;
+    const { title, reading } = CL.settings.FACES;
+    const wanted = [`bold 16px ${title}`, `16px ${reading}`, `bold 16px ${reading}`];
+    if (!fonts?.load || wanted.every((f) => fonts.check(f))) return start();
+    let begun = false;
+    const go = () => {
+      if (begun) return;
+      begun = true;
+      start();
+    };
+    setTimeout(go, FONT_WAIT);
+    Promise.all(wanted.map((f) => fonts.load(f))).then(go, go);
+  }
 
   function start() {
     CL.content.init();

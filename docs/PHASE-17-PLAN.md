@@ -71,6 +71,7 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 | D-P17j | Part A comes first. Parts B to E start after M11, unless the owner picks one or §5 lists it as safe beside a Part A task | Agent's default |
 | **D-P17k** | **The timed parry is taught, as the hero's skill move** (question 4). It is planned into P17-08, and P17-08's build waits for the owner's verdict on the first quest (P17-06). How it works is the agent's default: P17-08, "The parry" | **Owner, 2026-12-27** |
 | **D-P17l** | **The map never changes speed by itself** (question 11). *Quicker when the road is empty* is not built; the ▶ button stays the only way | **Owner, 2026-12-28** |
+| **D-P17m** | **The lettering is Alegreya for titles and the map, Alegreya Sans for reading** (question 2; sample A of three) | **Owner, 2026-12-30** |
 
 Kept from before: the village start (D-P13a), the sealed letter (D-P13b), q1 as the delivery (D-P13c), one flow for all origins (D-P13d), no capture after the first fight (D-P13g), old saves ignored (D-P10g, D-P11a) until question 9 is answered, art drawn in code or traced (D-P10k, D-P14a), gameplay and art in separate commits.
 
@@ -81,7 +82,7 @@ None of these blocks the core of the first hour (P17-00 to P17-06). Each task sa
 | # | Question | The agent's recommendation | Needed by |
 |---|---|---|---|
 | 1 | Three difficulty choices? D-P12j says "no difficulty system" | Yes: Story, Captain, Veteran | P17-20 |
-| 2 | Which lettering? | Choose from three samples made in the task | P17-14 |
+| 2 | ✅ **Answered 2026-12-30: Alegreya, with Alegreya Sans for reading** (D-P17m). Which lettering? | Choose from three samples made in the task | P17-14 |
 | 3 | May recorded sounds be shipped, with a clear licence for each? Today every sound is made in code | Yes, for effects and music | P17-21 |
 | 4 | ✅ **Answered 2026-12-27: teach it** (D-P17k). The timed parry has been a switched-off experiment since M1. Teach it or remove it? | Teach it as the hero's skill move | P17-08 |
 | 5 | Until storming a fort works, should an attack offer only *Simulate*? | Yes, as a stopgap, with corrected odds | P17-18 |
@@ -835,7 +836,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-14 · Readable letters (S–M) — Needs question 2
+### P17-14 · Readable letters (S–M) — ✅ Done (version at merge)
 
 **Problem.** In Pixelify Sans the C looks like an O: "OROWNLESS", "Oompany", "Oentre" (PT-16). The game mixes three kinds of lettering: pixel headings, the system's sans, and Georgia on the map and in Settings, over painted art (PT-17).
 
@@ -855,6 +856,16 @@ It is not offered in the middle of a fight.
 **Out.** The name or the logo's drawing.
 
 **Brief.** `style.css` 651–720, `fonts/`, `ctx.font` in `js/render.js` and `js/art/*.js`.
+
+**Done (version at merge).**
+- **The owner's pick (D-P17m):** sample A. Alegreya for titles, the bar, names and everything written on the map; Alegreya Sans for everything read. Almendra (its 0 and 1 look like o and l) and Cinzel (wide) were the other samples; IM Fell was tried and dropped as faint.
+- **Set once:** the top of `style.css` holds the two faces, nine text sizes (`--text-1` to `--text-9`, 11 to 20 px at Normal), the name's size and three line heights. Weights are 400 and 700. Sizes that grow with the window stay with their screens. `CL.settings.FACES` is the same pair for the canvas, and a test keeps the two lists equal.
+- **Files:** three, 62 KB together, cut to Latin letters with full-height digits of one width, so numbers line up. Pixelify Sans (8 KB) is gone: the first load is 54 KB heavier.
+- **No jump:** the page asks for the files before the scripts, and `js/main.js` waits for them, 2.5 seconds at most. Without them the game opens in the device's own letters.
+- **The name** on the main menu and the loading screen is a little smaller, as the new letters are wider and the last S was cut.
+- **Marks the faces lack** (▶ ★ ✓ and the like) come from the device, as before.
+- **The credits** name the faces, their maker and their licence. P17-33 has the rest of the records.
+- Tests: `tests/browser/letters.spec.js` (how much the ink of two letters differs at 9 px: C and O were 3% apart in the old face and are 34% now; O and 0 were the same drawing), `tests/assets.test.js` (files, licences, weight, one list).
 
 ---
 

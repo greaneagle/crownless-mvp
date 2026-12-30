@@ -41,13 +41,12 @@ test('More opens the longer look, one at a time', async ({ page }) => {
   await expect(more.nth(1)).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('on a small phone with larger text the page fits in wide lettering too, with nothing cut off', async ({ page }, info) => {
+test('on a small phone with larger text the page fits, with nothing cut off', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'a phone’s page');
   await page.setViewportSize({ width: 667, height: 375 });
   await game(page, (CL) => {
     CL.settings.set('textSize', 'larger');
     CL.save.addSoldier(CL.campaign, 'levy'); // the hint takes its room as well
-    document.documentElement.style.setProperty('--ui-reading', '"DejaVu Sans", Verdana, sans-serif'); // as wide as a phone's own letters may be
   });
   for (const sid of ['stonebridge', 'eastwatch', 'hrothgard', 'vessara']) {
     await goTo(page, sid);

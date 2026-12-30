@@ -459,7 +459,7 @@
     }
     const name = u.named || u.duelist;
     if (name) {
-      ctx.font = CL.settings?.font?.(10) ?? 'bold 10px Georgia';
+      ctx.font = CL.settings?.font?.(10) ?? 'bold 10px serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffe2a8';
       ctx.fillText(name, u.x, top - (u.routing ? 24 : 12));

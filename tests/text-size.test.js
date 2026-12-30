@@ -36,7 +36,7 @@ test('text size: applied at once to the UI, and every canvas font follows it', (
   const S = CL.settings;
   S.load();
   assert.deepEqual(applied, [1], 'on load');
-  assert.equal(S.font(14), 'bold 14px Georgia');
+  assert.equal(S.font(14), 'bold 14px Alegreya,Georgia,serif');
   for (const [size, px] of [
     ['small', 13],
     ['large', 16],
@@ -44,10 +44,10 @@ test('text size: applied at once to the UI, and every canvas font follows it', (
   ]) {
     S.set('textSize', size);
     assert.equal(applied.at(-1), S.TEXT_SIZES[size], `${size} applied at once`);
-    assert.equal(S.font(14), `bold ${px}px Georgia`);
+    assert.equal(S.font(14), `bold ${px}px Alegreya,Georgia,serif`);
   }
-  assert.equal(S.font(13, { family: 'system-ui, sans-serif' }), 'bold 17px system-ui, sans-serif');
-  assert.equal(S.font(10, { weight: 'normal' }), 'normal 13px Georgia');
+  assert.equal(S.font(13, { family: S.FACES.reading }), 'bold 17px "Alegreya Sans",system-ui,sans-serif');
+  assert.equal(S.font(10, { weight: 'normal' }), 'normal 13px Alegreya,Georgia,serif');
 });
 
 test('text size: the renderer sets no fixed font, and every pixel font size in style.css scales', () => {

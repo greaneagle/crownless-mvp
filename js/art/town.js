@@ -724,7 +724,7 @@
 
   /** The few words: a building's name and the people's titles when near; who is in reach, and how to talk. */
   function labels(ctx, t, hub, opts, lift = 0) {
-    const font = opts.font || ((px) => `bold ${px}px Georgia`);
+    const font = opts.font || ((px) => `bold ${px}px serif`);
     const C = G.ui.chrome(); // P14-12
     const pill = (text, x, y, colour, strong) => {
       ctx.font = font(strong ? 14 : 12);

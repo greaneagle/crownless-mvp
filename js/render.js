@@ -5,7 +5,7 @@
   const { W, H } = CL;
   // W-01: every canvas font comes from the player's text size (CL.settings.font); `fixed` is only for
   // letters that are part of an icon's art (the emblem on a flag or a party marker).
-  const font = (px, opts) => CL.settings?.font(px, opts) ?? `bold ${px}px Georgia`;
+  const font = (px, opts) => CL.settings?.font(px, opts) ?? `bold ${px}px serif`;
   const ts = () => CL.settings?.textScale() ?? 1;
   /** The top-left HUD's short form, at the Larger text size. */
   const compactHud = () => ts() >= 1.3;
@@ -299,7 +299,7 @@
     ctx.arc(bx, by, 7 * ts(), 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fff';
-    ctx.font = font(9, { family: 'system-ui' }); // a count is information: it grows with the text
+    ctx.font = font(9, { family: CL.settings.FACES.reading }); // a count is information: it grows with the text
     ctx.textAlign = 'center';
     ctx.fillText(String(n), bx, by + 3 * ts());
     ctx.restore();
@@ -911,7 +911,7 @@
     if (!list.length) return;
     const [cx, cy] = [W / 2, H / 2];
     ctx.save();
-    ctx.font = font(13, { family: 'system-ui, sans-serif' });
+    ctx.font = font(13, { family: CL.settings.FACES.reading });
     const k = ts();
     const C = CL.gfx.ui.chrome(); // P14-12
     ctx.textAlign = 'center';
