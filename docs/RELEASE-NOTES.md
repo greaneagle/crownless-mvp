@@ -1,3 +1,11 @@
+## v9.24.2 — The first hour measured (P17-16) · 2026-12-30
+
+Nothing in the game changes.
+
+### Under the hood
+- `scripts/first-hour.js` can begin all three ways (`--begin`) and play on to the end of the first week's list (`--week`).
+- The first hour was measured again beside the numbers from before Phase 17. How people find it is still to be seen.
+
 ## v9.24.1 — The town page fits (P17-14) · 2026-12-30
 
 ### Changed

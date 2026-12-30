@@ -184,7 +184,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-13 Recruits and quest people, easy to judge | S–M | none | ✅ 9.19.0 |
 | P17-14 Readable letters | S–M | none | ✅ 9.24.0 |
 | P17-15 One bar, and the right controls | M | none | ✅ 9.23.0 |
-| P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Measured half done (version at merge); **M11 open**, the play is in PENDING-CHECKS |
+| P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Measured half done (9.24.2); **M11 open**, the play is in PENDING-CHECKS |
 | P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
 | P17-18 Storming a fort | L | none | Ready (question 5 for the stopgap) |
 | P17-19 Honest odds | M–L | P17-07, P17-18 | Specified |
@@ -935,7 +935,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** Needs question 10. If hand play stays deferred, merge the automated half, write 4 and 5 into PENDING-CHECKS, and do not call the first hour accepted.
 
-**Done, the measured half (version at merge). The first hour is not accepted: M11 is open.**
+**Done, the measured half (9.24.2). The first hour is not accepted: M11 is open.**
 - **Measured again** (step 1): the "after" column is filled. Most targets are met. Missed: the first fight's contact, 11 to 26 s against 30 to 60, and blocking, 15 of 24 learners.
 - **Played by real input** (step 2): menu to the end of chapter 3, Valedorn and Vessaro, all three ways in, on both screens. All 12 arrive. `scripts/first-hour.js` has `--begin full|story|skip` and `--week` for it.
 - **Early defeats** (step 3): the same as the review's for a bare start. After the rescue about 4 in 5 lose a fight in the first week.

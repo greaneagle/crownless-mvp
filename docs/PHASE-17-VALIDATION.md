@@ -162,7 +162,7 @@ The "before" column is measured by P17-00 with `scripts/first-hour.js`. The revi
 - **At the merge:** `npm test` 1538 of 1538 on `main`. `opening.spec.js:113` (phone) failed 2 of 9: it read where the mill is while the map still eased on after a ride, and tapped 0.31 map units beside it (0.3 allowed). The map's code is as in 9.16.1; `mapToPage` in the browser helpers now waits until the map is still. 30 of 30 since, and all nine specs that use it pass.
 - **Not checked:** a real phone; a hand that really learns the parry.
 
-## P17-16 · First-hour acceptance, the measured half
+## P17-16 · First-hour acceptance, the measured half (9.24.2)
 
 **The first hour is not accepted.** This is what scripts can say. The owner's play and the five newcomers are still to come (PENDING-CHECKS). Game 9.24.1 (9577455), Windows 10, headless Chromium, seed 1.
 
@@ -389,7 +389,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-13 | 9.19.0 | `npm test`, lint, 22 browser specs on both screens | Oswin is first at Eastwatch during his step; every troop has a role and a line; below | No real phone; the town page’s small scroll on a phone with larger text was mended in 9.19.1 |
 | P17-14 | 9.24.0 | `npm test`, lint, 53 browser specs on both screens | C and O, O and 0 told apart at 9 px; one pair of faces for page and canvas; below | No real phone |
 | P17-15 | 9.23.0 | `npm test`, lint, 44 browser specs on both screens, `first-hour.js` | One way to each screen; no touch controls on a PC; below | No real phone or touch laptop; gear is one tap further away |
-| P17-16 (measured half) | version at merge | `npm test`, lint, `first-hour.js`, `early-game.js` | Most targets met; contact time and blocking missed; chapter 3 played three ways in; below | **M11 open:** the owner's play and five newcomers |
+| P17-16 (measured half) | 9.24.2 | `npm test`, lint, `first-hour.js`, `early-game.js` | Most targets met; contact time and blocking missed; chapter 3 played three ways in; below | **M11 open:** the owner's play and five newcomers |
 | P17-17 | | | | |
 | P17-18 | | | | |
 | P17-19 | | | | |
