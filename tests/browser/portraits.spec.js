@@ -3,7 +3,7 @@
 // are painted as they come into view, and a group of 20 soldiers shows 20 different faces. With Figures
 // Original, the busts, and no record is asked for. The time to open each screen is noted for the
 // validation file (P14-00's baseline: Party with 40 soldiers, 90 ms cold, 32 ms warm, on the desktop).
-const { test, expect, open, waitMode, game, press, newGame, dock, openSheet, closeSheet } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, dock, closeSheet, openSoldiers } = require('./helpers');
 
 const RECORD = /\/art\/vectors\//;
 const painted = (locator) => expect(locator).toHaveAttribute('data-portrait', 'painted', { timeout: 20_000 });
@@ -36,14 +36,13 @@ test('Party with 40 soldiers: the rows in view are painted first, and 20 soldier
   await open(page);
   await newGame(page);
   await company(page);
-  const ms = await timed(page, () => openSheet(page));
-  await waitMode(page, 'character');
+  const ms = await timed(page, () => openSoldiers(page));
   info.annotations.push({ type: 'open Party, 40 soldiers (cold, ms)', description: String(ms) });
   // The groups are closed: their rows are not seen, so not painted yet.
   const levies = page.locator('#sheetTroops details.soldierGroup').filter({ hasText: 'Levy' });
   await expect(levies).toHaveCount(1);
   const pics = levies.locator('.soldierRow img.portrait');
-  await expect(pics.first()).toHaveAttribute('data-portrait', 'waiting'); // P16-09: an empty frame, no longer the bust
+  await expect(pics.nth(1)).toHaveAttribute('data-portrait', 'waiting'); // P16-09: an empty frame, no longer the bust
   await levies.locator('summary').scrollIntoViewIfNeeded();
   await press(page, levies.locator('summary'));
   await expect(pics).toHaveCount(24);
@@ -72,8 +71,7 @@ test('Party with 40 soldiers: the rows in view are painted first, and 20 soldier
   // Warm: Back, and Character & gear again.
   await closeSheet(page);
   await waitMode(page, 'settlement');
-  const warm = await timed(page, () => openSheet(page));
-  await waitMode(page, 'character');
+  const warm = await timed(page, () => openSoldiers(page));
   info.annotations.push({ type: 'open Party, 40 soldiers (warm, ms)', description: String(warm) });
 });
 
@@ -117,8 +115,7 @@ test('Figures Original: soldiers, lords and speakers keep their busts, and no re
   await open(page, { settings: { artFigures: 'original' } });
   await newGame(page);
   await company(page);
-  await openSheet(page);
-  await waitMode(page, 'character');
+  await openSoldiers(page);
   const levies = page.locator('#sheetTroops details.soldierGroup').filter({ hasText: 'Levy' });
   await levies.locator('summary').scrollIntoViewIfNeeded();
   await press(page, levies.locator('summary'));

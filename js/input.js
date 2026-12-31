@@ -41,6 +41,7 @@
     }, true);
   }
 
+  const BACK = new Set(['character', 'trade', 'contracts', 'accounts', 'detachments']);
   const PREVENT_DEFAULT = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   // P17-24: keys by what they do (js/keys.js), not by their letters.
   const DIVISIONS = new Set(['infantry', 'archer', 'cavalry', 'infantry2', 'archer2', 'cavalry2']); // P9-B4: the second divisions
@@ -125,7 +126,7 @@
         else CL.town.backToPlace();
       } else if (game.mode === 'trade' || game.mode === 'contracts' || game.mode === 'accounts') CL.town.backToPlace();
       else if (game.mode === 'detachments') {
-        if (game.returnMode === 'roster') ui.changeMode('roster');
+        if (game.returnMode === 'roster' || game.returnMode === 'company') ui.changeMode(game.returnMode);
         else if (game.returnMode === 'map') ui.changeMode('map');
         else CL.town.backToPlace();
       }
@@ -337,6 +338,7 @@
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('#campaignDock button, #overlay button, #overlay summary')) return;
       CL.keys.learn(e);
       if (PREVENT_DEFAULT.includes(e.code)) e.preventDefault();
+      if (CL.wide.arrow(e.code)) return; // P17-22
       if (e.code === 'F3') {
         e.preventDefault();
         CL.ui.toggleDebug();
@@ -345,6 +347,7 @@
       if (e.code === 'Escape') {
         if (g.menuBattle || ['company', 'hero', 'roster'].includes(g.mode)) CL.menuNav.back();
         else if (g.mode === 'settlement' && g.townPage && g.townPage !== 'home') $('#townPageBack').click();
+        else if (BACK.has(g.mode)) $('#primaryBtn').click(); // P17-22: Escape leaves every one of these
         else if (g.overview) CL.tactics.overview(g, false);
         else if (!$('#ordersPanel').classList.contains('hidden')) $('#ordersPanel').classList.add('hidden');
         else CL.ui.togglePause();

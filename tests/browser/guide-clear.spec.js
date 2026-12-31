@@ -2,7 +2,7 @@
 // screen, its thing pressable, its card over nothing that matters; it waits, comes back after a reload,
 // and passes with Not now; the list of first steps; a battle's prompts and hints on one line, clear of
 // every fighter. All six kingdoms and both origins are played by scripts/first-hour.js.
-const { test, expect, open, waitMode, game, press, newGame, takeTask, villageMenu, knowDrill } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, takeTask, villageMenu, knowDrill, isWide, openTownPanel } = require('./helpers');
 
 /** What the tip card covers of what it must not: controls, the goal, the company, living fighters. */
 const covered = (page) => page.evaluate(() => {
@@ -71,10 +71,14 @@ test('P17-02: each step of the opening on its real screen: its thing pressable, 
   await expect(text).toHaveText(enlist);
   await clear(page, 'at home');
   await expect(page.locator('#townPriority button')).toHaveClass(/guidePulse/);
-  await press(page, '#townMoreBtn');
-  await clear(page, 'More in town');
-  await expect(page.locator('[data-town-open="recruit"]').first()).toHaveClass(/guidePulse/);
-  await press(page, '[data-town-panel="more"] [data-town-open="recruit"]');
+  const wide = await isWide(page); // P17-22: the services are always beside the page there
+  if (wide) await openTownPanel(page, 'provisions');
+  else {
+    await press(page, '#townMoreBtn');
+    await clear(page, 'More in town');
+  }
+  await expect(page.locator(`${wide ? '#townServices' : '[data-town-panel="more"]'} [data-town-open="recruit"]`)).toHaveClass(/guidePulse/);
+  await openTownPanel(page, 'recruit');
   await clear(page, 'the volunteers');
   await expect(page.locator('#volunteersBtn')).toHaveClass(/guidePulse/);
   // At every text size, and in a smaller window.

@@ -282,8 +282,20 @@
     root.setProperty('--ui-grow', String(Math.max(1, scale)));
     const stage = $('#stage');
     if (stage) stage.dataset.textSize = CL.settings?.get('textSize') || 'normal';
+    arrange();
     requestAnimationFrame(fitHud); // the top-left panel and the message line move with the text
     placeTip(); // P17-02: the card has grown or shrunk
+  }
+
+  /** P17-22: the screens drawn another way when there is room, and whether `mode` is such a screen now. */
+  const ARRANGED = ['hero', 'character', 'company', 'roster', 'settlement', 'trade', 'contracts'];
+  const wideHero = (mode = CL.game.mode) => CL.wide.isWide() && (mode === 'character' || (mode === 'hero' && !CL.game.menuBattle));
+  const wideCompany = (mode = CL.game.mode) => CL.wide.isWide() && (mode === 'roster' || (mode === 'company' && !CL.game.menuBattle));
+  /** The town with its people and services beside the one that is open (the market and the board among them). */
+  const widePlace = (mode = CL.game.mode) => CL.wide.isWide() && Boolean(CL.campaign?.world?.location) && ['settlement', 'trade', 'contracts'].includes(mode);
+  /** Measure the stage again (a window or text of another size); an open screen follows. */
+  function arrange() {
+    if (CL.wide.measure(CL.settings?.textScale?.() ?? 1) && ARRANGED.includes(CL.game?.mode)) changeMode(CL.game.mode);
   }
 
   /** P17-15: the keys along the bottom of a fight, shown or not (Settings). */
@@ -380,12 +392,15 @@
     $('#overlay').classList.remove('hidden');
     const modal = $('#overlay .modal');
     if (modal) modal.scrollTop = 0; // a new screen starts at its top (not where a long one was scrolled to)
-    $('#prep').classList.toggle('hidden', mode !== 'settlement');
+    $('#prep').classList.toggle('hidden', mode !== 'settlement' && !widePlace(mode));
+    settleTown(widePlace(mode)); // P17-22
     $('#result').classList.toggle('hidden', mode !== 'result');
     $('#create').classList.toggle('hidden', mode !== 'create');
-    $('#sheet').classList.toggle('hidden', mode !== 'character' && mode !== 'roster');
-    $('#companyScreen').classList.toggle('hidden', mode !== 'company');
-    $('#heroScreen').classList.toggle('hidden', mode !== 'hero');
+    $('#sheet').classList.toggle('hidden', mode !== 'character' && mode !== 'roster' && !wideHero(mode) && !wideCompany(mode));
+    $('#stage').dataset.wide = wideHero(mode) ? 'hero' : wideCompany(mode) ? 'company' : widePlace(mode) ? 'town' : ''; // P17-22
+    $('#wideBar').classList.toggle('hidden', !wideHero(mode) && !wideCompany(mode));
+    $('#companyScreen').classList.toggle('hidden', mode !== 'company' || wideCompany(mode));
+    $('#heroScreen').classList.toggle('hidden', mode !== 'hero' || wideHero(mode));
     $('#tradeScreen').classList.toggle('hidden', mode !== 'trade');
     $('#encounterOptions').classList.toggle('hidden', mode !== 'encounter');
     $('#contractsScreen').classList.toggle('hidden', mode !== 'contracts');
@@ -416,7 +431,11 @@
     const actions = $('#overlayActions');
     const titleMenu = mode === 'title';
     actions.classList.toggle('hidden', townMenu || titleMenu || (!screen.button && !screen.secondary));
-    if (townMenu) {
+    if (widePlace(mode)) {
+      actions.classList.add('hidden');
+      $('#townBar').replaceChildren($('#overlayTitle'), $('#townStatus'), $('#secondaryBtn'), $('#primaryBtn'));
+      $('.townVisit').append($('#overlayText'));
+    } else if (townMenu) {
       $('#townHeroHeader').append($('#overlayTitle'), $('#secondaryBtn'));
       $('#townDescription').append($('#overlayText'));
       $('#townExit').append($('#primaryBtn'));
@@ -434,7 +453,7 @@
     if (screen.button) $('#primaryBtn').textContent = screen.button;
     $('#secondaryBtn').classList.toggle('hidden', !screen.secondary);
     if (screen.secondary) $('#secondaryBtn').textContent = screen.secondary;
-    if (mode === 'settlement') {
+    if (mode === 'settlement' || widePlace(mode)) {
       if (previous === 'map' || previous === 'town' || previous === 'title' || previous === 'create' || previous === 'result') {
         CL.game.townPage = 'home';
         CL.game.townParent = 'more';
@@ -442,10 +461,12 @@
       refreshRoster();
       renderTownPage();
     }
-    if (mode === 'company' || mode === 'hero') renderOverview(mode);
-    if (mode === 'roster') renderTroops();
+    if (wideHero(mode)) renderSheet();
+    else if (wideCompany(mode)) renderTroops();
+    else if (mode === 'company' || mode === 'hero') renderOverview(mode);
+    if (mode === 'roster' && !wideCompany(mode)) renderTroops();
     if (mode === 'create') renderCreator();
-    if (mode === 'character') renderSheet();
+    if (mode === 'character' && !wideHero(mode)) renderSheet();
     if (mode === 'trade') renderTrade();
     if (mode === 'encounter') renderEncounter();
     if (mode === 'contracts') renderContracts();
@@ -2389,7 +2410,56 @@
     const r = fn();
     if (r.ok) CL.save.write();
     else message(r.reason);
-    renderTrade(r.said);
+    if (widePlace()) CL.wide.keep($('#overlay .modal'), () => {
+      renderTrade(r.said);
+      refreshRoster(); // the purse at the top
+    });
+    else renderTrade(r.said);
+  }
+
+  const TRADE_TABS = { goods: 'Goods', gear: 'Weapons and armour', horses: 'Horses', sell: 'Sell your gear' };
+  /** P17-22: the market in parts on a wide screen, so nothing is far down the page. @param {string[]} stock */
+  function tradeTabs(stock) {
+    const g = CL.game;
+    const wide = widePlace();
+    const isHorse = (id) => CL.content.item(id).slot === 'horse';
+    $('#tradeTabs').classList.toggle('hidden', !wide);
+    $('#tradePick').classList.add('hidden');
+    if (!wide) {
+      delete $('#tradeScreen').dataset.tab;
+      return;
+    }
+    const has = { goods: true, gear: stock.some((id) => !isHorse(id)), horses: stock.some(isHorse), sell: true };
+    if (!has[g.tradeTab]) g.tradeTab = 'goods';
+    const tab = g.tradeTab;
+    $('#tradeScreen').dataset.tab = tab;
+    $('#tradeTabs').replaceChildren(...Object.entries(TRADE_TABS).filter(([id]) => has[id]).map(([id, text]) => {
+      const b = el('button', { type: 'button', textContent: text, className: id === tab ? 'active' : '', ariaPressed: String(id === tab), onclick: () => {
+        g.tradeTab = id;
+        CL.wide.keep($('#overlay .modal'), () => renderTrade());
+        $('.townPageBody').scrollTop = 0;
+      } });
+      b.dataset.tradeTab = id;
+      return b;
+    }));
+    if (tab !== 'gear' && tab !== 'horses') return;
+    // What a piece is against yours shows beside the list as you point at it or reach it by key.
+    const box = $('#tradePick');
+    box.classList.remove('hidden');
+    const show = (row) => {
+      for (const r of $('#tradeArmoury').children) r.classList.toggle('shown', r === row);
+      const notes = [...row.querySelectorAll('.compare, .finding')].map((e) => e.cloneNode(true));
+      box.replaceChildren(el('h3', {}, itemIco(row.dataset.item), CL.content.item(row.dataset.item).name), ...(notes.length ? notes : [el('p', { textContent: 'Nothing to compare it with.' })]));
+    };
+    const rows = [...$('#tradeArmoury').children];
+    for (const row of rows) {
+      row.classList.toggle('hidden', isHorse(row.dataset.item) !== (tab === 'horses'));
+      row.onpointerenter = () => show(row);
+      row.onfocus = null;
+      row.addEventListener('focusin', () => show(row));
+    }
+    const at = rows.find((r) => r.contains(document.activeElement)) || rows.find((r) => r.dataset.item === g.tradePick && !r.classList.contains('hidden')) || rows.find((r) => !r.classList.contains('hidden'));
+    if (at) show(at);
   }
 
   /** @param {{ name: string, text: string } | null} [said] a remark on the sale just made (P13-14): the panel covers the message line */
@@ -2478,6 +2548,7 @@
       b.disabled = c.gold < T.gearBuyPrice(c, id);
     }
 
+    tradeTabs(stock);
     const gear = Object.entries(c.inventory).filter(([id]) => T.gearPrice(c, id) > 0);
     $('#tradeGear').replaceChildren(
       ...(gear.length
@@ -3215,7 +3286,12 @@
     );
   }
 
+  /** P17-22: the hero's page again, with the focus and the lists where they were. */
   function renderSheet() {
+    if (CL.wide.isWide()) CL.wide.keep($('#overlay .modal'), drawSheet);
+    else drawSheet();
+  }
+  function drawSheet() {
     const c = CL.campaign;
     const C = CL.character;
     renderSheetLook();
@@ -3243,7 +3319,7 @@
       return span;
     };
     const spendLine = (parts) => {
-      const d = Object.assign(document.createElement('div'), { className: 'statLine' });
+      const d = Object.assign(document.createElement('div'), { className: 'statLine spendLine' });
       d.append(...parts);
       return d;
     };
@@ -3285,10 +3361,11 @@
       stat('star', 'Renown', c.renown),
       stat('coin', 'Crowns', c.gold),
     );
-    stats.replaceChildren(
+    // P17-22: three parts, so a wide screen can give each its own place.
+    stats.replaceChildren(el('div', { className: 'sheetCore' },
       card,
       grid,
-      line(points),
+      Object.assign(line(points), { className: 'statLine pointsLine' }),
       spendLine(
         C.ATTRIBUTES.map((a) =>
           spendable(`${C.ATTRIBUTE_NAMES[a]} ${C.attribute(a)}`, ch.attributePoints > 0 && C.attribute(a) < C.MAX_ATTRIBUTE, () =>
@@ -3302,9 +3379,9 @@
         ),
       ),
       // P11-03: what the points you have would let you use, of the gear you have (Guided).
-      line(unlockWords(c) ? [unlockWords(c)] : []),
+      line(unlockWords(c) ? [unlockWords(c)] : [])),
       statHelp(),
-      line([
+      el('div', { className: 'sheetRealms' }, line([
         `Company size ${CL.party.headcount(c)}/${cap} (${limitWords(c)})`,
       ]),
       line(
@@ -3313,11 +3390,10 @@
           return `${f.name}: ${CL.realm.STANDING_LABEL[st]} (${CL.realm.score(c, f.id)})`;
         }),
       ),
-      Object.assign(document.createElement('div'), { className: 'statLine' }),
+      el('div', { className: 'statLine' }, ...supplyParts(c))),
     );
     renderTroops();
     renderCompanion();
-    stats.lastChild.append(...supplyParts(c));
     const after = () => {
       CL.save.write();
       renderSheet();
@@ -3326,10 +3402,12 @@
     // and what the gear check finds, in words with a mark for each kind.
     const G = CL.gear;
     const starts = G.bestLoadout(c);
+    const wide = wideHero();
     $('#sheetEquip').replaceChildren(
       ...C.SLOTS.filter((slot) => slot !== 'ammo' || c.equipment.ammo).map((slot) => {
         const id = c.equipment[slot];
         const it = id ? CL.content.item(id) : null;
+        if (wide) return wornSlot(slot, it, () => { C.unequip(slot); after(); });
         return li(`${C.SLOT_NAMES[slot]}: ${it ? it.name + itemSummary(it) : '—'}`, it ? 'Remove' : null, () => {
           C.unequip(slot);
           after();
@@ -3339,6 +3417,12 @@
     );
     $('#sheetFindings').replaceChildren(...findingRows(G.checkAll(c))); // full width: two lines at most
     const pack = Object.entries(c.inventory);
+    $('#sheetPick').classList.toggle('hidden', !wide);
+    if (wide) {
+      $('#sheetEquip').append(el('li', { className: 'wornFigure' }, heroFigure(c)));
+      heroTabs();
+      return packCells(c, pack, after);
+    }
     $('#sheetPack').replaceChildren(
       ...(pack.length
         ? pack.map(([id, n]) => {
@@ -3359,6 +3443,117 @@
           })
         : [li('Empty')]),
     );
+  }
+
+  // ---- P17-22: the hero's page on a wide screen: tabs, the gear round the hero, the pack beside it ----
+
+  const HERO_TABS = { gear: 'Gear', skills: 'What skills do', realms: 'Realms and company', companions: 'Companions', look: 'Appearance' };
+  function heroTabs() {
+    const g = CL.game;
+    const none = $('#sheetCompanion').classList.contains('hidden');
+    if (!HERO_TABS[g.sheetTab] || (none && g.sheetTab === 'companions')) g.sheetTab = 'gear';
+    $('#sheet').dataset.tab = g.sheetTab;
+    $('#sheetLook').open = g.sheetTab === 'look' || $('#sheetLook').open;
+    if (g.sheetTab === 'skills') $('#sheetStats .statHelp').open = true;
+    $('#wideBar').replaceChildren(...Object.entries(HERO_TABS).filter(([id]) => id !== 'companions' || !none).map(([id, text]) => {
+      const b = el('button', { type: 'button', textContent: text, ariaPressed: String(id === g.sheetTab), className: id === g.sheetTab ? 'active' : '', onclick: () => {
+        g.sheetTab = id;
+        renderSheet();
+      } });
+      b.dataset.sheetTab = id;
+      return b;
+    }));
+  }
+
+  /** A slot round the figure: what is worn there, and Remove. */
+  function wornSlot(slot, it, remove) {
+    const row = el('li', { className: `wornSlot worn-${slot}${it ? '' : ' empty'}` },
+      itemIco(it?.id),
+      el('span', {}, el('small', { textContent: `${CL.character.SLOT_NAMES[slot]}: ` }), el('b', { textContent: it ? it.name : '—' }), it ? el('small', { textContent: itemSummary(it) }) : null),
+      it ? el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove ${it.name}`, onclick: remove }) : null);
+    row.dataset.slot = slot;
+    if (it) row.dataset.item = it.id;
+    return row;
+  }
+
+  /** The hero from head to foot, in what they wear. */
+  function heroFigure(c) {
+    const cv = el('canvas', { className: 'wornHero', ariaHidden: 'true' });
+    const L = heroPortraitLook(c);
+    const painted = CL.gfx.art.style().figures === 'painted';
+    return livePortrait(cv, 170, 240, Math.max(2, portraitScale()), (x) => {
+      CL.gfx.ui.figure(x, 170, 240, L, painted ? { art: 'v02', role: 'hero' } : {});
+      return painted ? 'v02' : 'figure';
+    });
+  }
+
+  /** Better (▲), worse (▼) or both, of a piece in the pack against what is worn; '' when there is nothing to say. */
+  function packMark(c, id) {
+    const it = CL.content.item(id);
+    if (!it.slot) return '';
+    if (CL.gear.stops(CL.gear.checkItem(c, id))) return '✕';
+    if (it.slot === 'weapon') {
+      const words = CL.gear.compare(c, id, c.equipment.weapon);
+      return `${words.includes('▲') ? '▲' : ''}${words.includes('▼') ? '▼' : ''}`;
+    }
+    return { Better: '▲', Worse: '▼' }[CL.gear.verdict(c, id)?.word] || '';
+  }
+  const MARK_WORDS = { '▲': 'better', '▼': 'worse', '▲▼': 'better and worse', '✕': 'you cannot use it yet' };
+
+  /** The pack as a grid of pieces, with the chosen one (or the one pointed at) compared under it. */
+  function packCells(c, pack, after) {
+    const g = CL.game;
+    const can = (id) => Boolean(CL.content.item(id).slot && CL.character.SLOTS.includes(CL.content.item(id).slot));
+    if (!c.inventory[g.sheetPick]) g.sheetPick = (pack.find(([id]) => can(id)) || pack[0])?.[0] || null;
+    const list = $('#sheetPack');
+    const show = (id) => {
+      $('#sheetPick').replaceChildren(...pickParts(c, id, can(id), after));
+      for (const e of $('#sheetEquip').children) e.classList.toggle('against', Boolean(id && e.dataset.item && e.dataset.slot === CL.content.item(id).slot));
+    };
+    const pick = (id) => {
+      g.sheetPick = id;
+      for (const b of list.querySelectorAll('.packCell')) b.setAttribute('aria-pressed', String(b.parentElement.dataset.item === id));
+      show(id);
+    };
+    list.replaceChildren(...pack.map(([id, n]) => {
+      const it = CL.content.item(id);
+      const mark = packMark(c, id);
+      const b = el('button', { type: 'button', className: 'packCell', title: it.name, ariaLabel: `${n > 1 ? `${n}× ` : ''}${it.name}${itemSummary(it)}${mark ? `, ${MARK_WORDS[mark]}` : ''}`, ariaPressed: String(id === g.sheetPick), onclick: () => pick(id), onfocus: () => pick(id) },
+        itemIco(id) || el('span', { className: `ico itemIco ico-${it.type === 'consumable' ? 'food_ration' : 'book'}` }),
+        mark ? el('i', { className: `packMark${mark === '▲' ? ' up' : mark === '▼' ? ' down' : ''}`, textContent: mark, ariaHidden: 'true' }) : null,
+        n > 1 ? el('small', { textContent: `×${n}` }) : null);
+      b.dataset.focus = `pack-${id}`;
+      const cell = el('li', { onpointerenter: (e) => e.pointerType === 'mouse' && show(id) }, b);
+      cell.dataset.item = id;
+      return cell;
+    }), ...(pack.length ? [] : [li('Empty')]));
+    list.onpointerleave = () => show(g.sheetPick);
+    show(g.sheetPick);
+  }
+
+  /** The piece itself, how it does against yours, and what to do with it. */
+  function pickParts(c, id, can, after) {
+    if (!id) return [el('p', { className: 'muted', textContent: 'Your pack is empty.' })];
+    const C = CL.character;
+    const it = CL.content.item(id);
+    const worn = can && c.equipment[it.slot] ? CL.content.item(c.equipment[it.slot]) : null;
+    const side = (label, x, xid) => el('div', {}, el('small', { textContent: label }), withIco(el('b', { textContent: x ? x.name : 'Nothing' }), xid), x ? el('small', { textContent: itemSummary(x).trim() }) : null);
+    const wear = (slot) => {
+      const old = c.equipment[slot || it.slot];
+      if (!C.equip(id, c, slot)) return;
+      CL.game.sheetPick = old || null; // what you took off is the next to compare
+      after();
+    };
+    const equip = can ? el('button', { type: 'button', className: 'pickEquip', textContent: 'Equip', onclick: () => wear() }) : null;
+    if (equip) equip.dataset.equip = id;
+    return [
+      el('h3', { textContent: it.name }),
+      can ? el('div', { className: 'pickPair' }, side('You wear', worn, c.equipment[it.slot]), side('This one', it, id)) : el('p', { textContent: itemSummary(it).trim() || 'You carry it with you.' }),
+      it.slot === 'weapon' ? el('p', { className: 'compare', textContent: CL.gear.compare(c, id, c.equipment.weapon) }) : null,
+      ...verdictLine(c, id),
+      ...(can ? findingRows(CL.gear.checkItem(c, id), 'p') : []),
+      can ? el('div', { className: 'row' }, equip, it.slot === 'weapon' ? el('button', { type: 'button', className: 'carrySecond', textContent: 'Carry second', onclick: () => wear('weapon2') }) : null) : null,
+    ].filter(Boolean);
   }
 
   /** P17-09: armour or a shield against what you wear in its place, in words. */
@@ -3531,6 +3726,13 @@
    * older view grouped by troop type. Which one shows is remembered for the session.
    */
   function renderTroops() {
+    if (wideCompany()) CL.wide.keep($('#overlay .modal'), () => {
+      companyBar();
+      drawTroops();
+    });
+    else drawTroops();
+  }
+  function drawTroops() {
     const g = CL.game;
     const c = CL.campaign;
     const view = ['types', 'tree', 'honour'].includes(g.troopView) ? g.troopView : 'soldiers';
@@ -3547,7 +3749,7 @@
         },
       });
     const detach = el('button', { type: 'button', textContent: `Detachments${CL.detachments.active(c).length ? ` (${CL.detachments.active(c).length} out)` : ''}`, onclick: () => {
-      if (g.mode === 'roster') g.returnMode = 'roster';
+      if (g.mode === 'roster' || g.mode === 'company') g.returnMode = g.mode;
       changeMode('detachments');
     } }); // P7-05 (Back returns here)
     const tabs = el('div', {}, el('div', { className: 'viewTabs' }, tab('soldiers', 'Soldiers'), tab('types', 'By type'), tab('tree', 'Troop tree'), tab('honour', 'Roll of honour')), el('div', { className: 'row' }, detach));
@@ -3566,6 +3768,10 @@
     }
     if (view === 'types') {
       $('#sheetTroops').replaceChildren(tabs, upgradeAllBlock(), ...troopTypeRows());
+      return;
+    }
+    if (wideCompany()) {
+      $('#sheetTroops').replaceChildren(tabs, ...companyWide(c));
       return;
     }
     const profile = g.soldierProfile != null && c.roster.find((s) => s.id === g.soldierProfile);
@@ -3614,6 +3820,85 @@
       el('label', { className: 'soldierFilter' }, 'Show ', select),
       ...(rows.length ? (shown.length > GROUP_FROM ? soldierGroups(shown, rows) : rows) : [el('p', { textContent: 'Nobody matches.' })]),
     );
+  }
+
+  // ---- P17-22: the company on a wide screen: everyone in a grid, the chosen soldier's card beside it ----
+
+  /** The company's numbers, on the bar at the top. */
+  function companyBar() {
+    const c = CL.campaign;
+    const word = (label, value, warn) => el('span', { className: warn ? 'warn' : '' }, `${label} `, el('b', { textContent: value }));
+    const food = CL.upkeep.foodDays(c);
+    const wages = CL.upkeep.weeklyWages(c);
+    const rest = c.world.location && (CL.party.canRest() || CL.party.currentSettlement()?.services.includes('trade'));
+    $('#wideBar').replaceChildren(
+      word('Soldiers', `${CL.party.headcount(c)}/${CL.party.partyCap(c)}`),
+      word('Ready', String(CL.party.healthySoldiers().length)),
+      word('Food', `${food.toFixed(1)} days`, food < 1),
+      word('Morale', String(Math.round(c.morale)), c.morale < CL.upkeep.MORALE.desertBelow),
+      wages ? word('Wages', `${CL.count(wages, 'crown')}, day ${CL.party.dayNumber(c.nextWagesDay)}`, wages > c.gold + CL.accounts.balance(c, 'chest')) : '',
+      word('Purse', String(c.gold)),
+      ...(rest ? [el('button', { type: 'button', textContent: 'Food & rest', onclick: () => {
+        CL.menuNav.go('town');
+        openTownPage('provisions', 'home');
+      } })] : []),
+    );
+  }
+
+  /** What to know of a soldier at a glance: wounded, ready to rise, or how far along. */
+  function soldierState(s, c) {
+    if (s.woundedUntil !== null) return ['hurt', `Wounded until day ${CL.party.dayNumber(s.woundedUntil)}`];
+    if (CL.party.soldierUpgrades(s, c).some((o) => o.can)) return ['ready', '▲ Ready to upgrade'];
+    return ['', xpText(s)];
+  }
+
+  function companyWide(c) {
+    const g = CL.game;
+    const filter = CL.soldiers.FILTERS.includes(g.soldierFilter) ? g.soldierFilter : 'all';
+    const filters = el('div', { className: 'filterChips', role: 'group', ariaLabel: 'Show soldiers' }, ...CL.soldiers.FILTERS.map((f) => {
+      const n = CL.soldiers.list(c, f).length;
+      const b = el('button', { type: 'button', textContent: `${FILTER_LABELS[f]} ${n}`, ariaPressed: String(f === filter), className: f === filter ? 'active' : '', disabled: !n && f !== filter, onclick: () => {
+        g.soldierFilter = f;
+        renderTroops();
+      } });
+      b.dataset.filter = f;
+      b.dataset.focus = `filter-${f}`;
+      return b;
+    }));
+    const shown = CL.soldiers.list(c, filter);
+    // The one whose card is open, else the first in the list (without choosing them for the player).
+    const chosen = c.roster.find((s) => s.id === g.soldierProfile) || shown[0];
+    const card = el('div', { className: 'companyCard' }, chosen ? soldierCard(chosen) : null);
+    card.dataset.scroll = 'card';
+    const list = el('div', { className: 'companyList' });
+    list.dataset.scroll = 'list';
+    const pick = (s) => {
+      if (g.soldierProfile === s.id && card.dataset.soldier === String(s.id)) return;
+      g.soldierProfile = s.id;
+      card.dataset.soldier = String(s.id);
+      card.replaceChildren(soldierCard(s));
+      card.scrollTop = 0;
+      for (const b of list.querySelectorAll('.soldierRow')) b.setAttribute('aria-pressed', String(b.dataset.soldier === String(s.id)));
+    };
+    card.dataset.soldier = String(chosen?.id ?? '');
+    const rows = shown.map((s) => {
+      const t = CL.content.troop(s.troop);
+      const need = CL.party.UPGRADE_XP[t.tier];
+      const rises = need && CL.party.upgradeOptions(s.troop).length;
+      const [kind, words] = soldierState(s, c);
+      const b = el('button', { type: 'button', className: `soldierRow${CL.soldiers.isVeteran(s) ? ' veteran' : ''}`, ariaPressed: String(s === chosen), onclick: () => pick(s), onfocus: () => pick(s) },
+        portraitImg(s, 'portrait small'),
+        el('b', { textContent: s.name }),
+        el('span', { className: 'soldierKind', textContent: `${t.name} · ${t.tier} ${t.role}${CL.traits.def(s.trait) ? ` · ${CL.traits.def(s.trait).name}` : ''}` }),
+        el('span', { className: 'xpBar', ariaHidden: 'true' }, Object.assign(el('i'), { style: `width:${rises ? Math.min(100, Math.round((s.xp / need) * 100)) : 100}%` })),
+        el('span', { className: `soldierState ${kind}`, textContent: words }),
+        CL.soldiers.isVeteran(s) ? el('span', { className: 'veteranMark', textContent: `★ ${CL.soldiers.veteranText(s)}` }) : null);
+      b.dataset.soldier = String(s.id);
+      b.dataset.focus = `soldier-${s.id}`;
+      return b;
+    });
+    list.append(...[officersBlock(c)].filter(Boolean), ...(rows.length ? (shown.length > GROUP_FROM ? soldierGroups(shown, rows) : [el('div', { className: 'soldierGrid' }, ...rows)]) : [el('p', { textContent: 'Nobody matches.' })]));
+    return [el('div', { className: 'companyTools' }, filters, upgradeAllBlock()), el('div', { className: 'companyBody' }, list, card)];
   }
 
   /**
@@ -3774,7 +4059,7 @@
     return el(
       'div',
       { className: 'soldierCard' },
-      back,
+      wideCompany() ? null : back,
       el('div', { className: 'soldierHead' }, portrait, el('div', {}, nameRow, el('p', { textContent: `${t.name} · ${t.tier} ${t.role} · ${xpText(s)}` }), el('p', { textContent: `${status} · ${culture} · ${joined}` }), CL.styles?.card(t.id) ? el('p', { className: 'soldierStyle muted', textContent: CL.styles.card(t.id) }) : null)), // P11-10, P11-11: its weapon, armour and style
       el(
         'p',
@@ -4091,14 +4376,100 @@
   /** P17-13: the one mark of someone with something for you, and its words. */
   const markOf = (m) => el('small', { className: 'contactMark' }, el('i', { textContent: '!', ariaHidden: 'true' }), ` ${m.words.split(':')[0]}`, el('span', { className: 'markTitle', textContent: m.words.slice(m.words.split(':')[0].length) }));
 
+  // ---- P17-22: a place on a wide screen: who and what is here on the left, the chosen service on the right ----
+
+  /** Put the services list, the market and the board where the arrangement wants them. */
+  function settleTown(wide) {
+    const choices = $('.townChoices:has(#tradeBtn)');
+    const home = wide ? $('#townServices') : $('[data-town-panel="more"]');
+    if (choices.parentElement !== home) home.prepend(choices);
+    if (wide) $('#townServices').prepend($('#townServicesTitle') || el('h2', { id: 'townServicesTitle', textContent: 'Services' })); // always first
+    $('#townServices').classList.toggle('hidden', !wide);
+    $('#townBar').classList.toggle('hidden', !wide);
+    $('#townMoreBtn').classList.toggle('hidden', wide);
+    $('#townContactsTitle').textContent = wide ? 'People' : 'Town contacts';
+    if (!wide) $('#townContactHeader').after($('#townStatus'));
+    for (const sel of ['#tradeScreen', '#contractsScreen']) {
+      const e = $(sel);
+      if (wide) $('.townPageBody').append(e);
+      else if ($('.townPageBody').contains(e)) $('#accountsScreen').before(e);
+    }
+  }
+
+  /** Each service: its button, the building it is in, who keeps it and what it is for. */
+  const SERVICES = {
+    provisions: { look: 'tavern', role: 'innkeeper', label: 'Food & rest', name: 'Inn' },
+    recruit: { look: 'barracks', role: 'recruiter', label: 'Recruit soldiers', name: 'Muster Hall' },
+    trade: { look: 'stall', role: 'merchant', label: 'Market', name: 'Market', does: 'Trade & gear' },
+  };
+  const serviceOf = () => (['trade', 'contracts'].includes(CL.game.mode) ? CL.game.mode : CL.game.townPage || 'home');
+  const serviceBtn = (id) => (id === 'trade' ? $('#tradeBtn') : id === 'contracts' ? $('#contractsBtn') : $(`[data-town-open="${id}"]`));
+
+  /** The services' buttons as rows with their keepers (wide), or the plain words again. @param {any[]} contacts */
+  function serviceRows(contacts) {
+    const wide = widePlace();
+    const landmarks = CL.town.hubFor(CL.campaign.world.location)?.obstacles || [];
+    for (const [id, s] of Object.entries(SERVICES)) {
+      const b = serviceBtn(id);
+      if (!wide) {
+        b.textContent = s.label;
+        continue;
+      }
+      const keeper = contacts.find((p) => p.service && p.person?.role === s.role);
+      const { look, role } = keeper ? talkAppearance(keeper.person) : {};
+      const place = landmarks.find((o) => o.look === s.look)?.label || (keeper ? s.name : s.label);
+      b.replaceChildren(
+        look ? faceImg(el('img', { className: 'portrait contactPortrait', alt: '' }), look, FACE.contact[0], { role, ...FACE.contact[1], lazy: true }) : '',
+        el('span', {}, el('b', { textContent: place }), el('small', { textContent: [keeper && shortName(keeper), s.does || s.label].filter((x) => x && x !== place).join(' · ') })),
+      );
+    }
+    if (!wide) return;
+    for (const id of ['provisions', 'recruit', 'trade', 'contracts', 'events', 'business']) {
+      const b = serviceBtn(id);
+      if (serviceOf() === id) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    }
+    drawKeeper(contacts);
+  }
+  const shortName = (contact) => contact.person?.short || (/ of the /i.test(contact.name) ? contact.name : contact.name.replace(/ the .+$/i, ''));
+
+  /** The strip over a service: its building, and a word with whoever keeps it. */
+  function drawKeeper(contacts) {
+    const id = serviceOf();
+    const s = SERVICES[id];
+    const c = CL.campaign;
+    const keeper = s && contacts.find((p) => p.service && p.person?.role === s.role);
+    const box = $('#townKeeper');
+    box.classList.toggle('hidden', id === 'home');
+    if (id === 'home') return;
+    const key = `${c.world.location}/${CL.settings.get('artSetting')}/${id}`;
+    let cv = box.querySelector('canvas');
+    if (box.dataset.for !== key) {
+      box.dataset.for = key;
+      cv = el('canvas', { width: 1440, height: 180, ariaHidden: 'true' });
+      CL.gfx.town.strip(cv, CL.town.hubFor(c.world.location), CL.party.currentSettlement(), s?.look);
+    }
+    const talk = keeper ? el('button', { type: 'button', textContent: `Talk to ${shortName(keeper)}`, onclick: keeper.open }) : '';
+    if (talk) talk.dataset.keeper = keeper.npc;
+    box.replaceChildren(cv, talk);
+  }
+
   function openTownPage(page, parent = 'more') {
     const g = CL.game;
+    const wide = widePlace();
+    if (wide) { // everything is on the left already
+      if (page === 'more') page = 'home';
+      parent = 'home';
+      if (g.mode !== 'settlement') changeMode('settlement');
+    }
+    const here = document.activeElement?.closest?.('#townServices') ? document.activeElement : null;
     if (CL.tips.showing()?.day) hideTip(); // P17-09: its page is left
     g.townPage = page;
     if (page !== 'home' && page !== 'more') g.townParent = parent;
     if (page === 'people') g.townPeoplePage = 0;
-    renderTownPage();
-    (page === 'home' ? $('#townMoreBtn') : $('#townPageTitle')).focus({ preventScroll: true });
+    if (wide) refreshRoster();
+    else renderTownPage();
+    (wide && here ? here : page !== 'home' ? $('#townPageTitle') : wide ? $('#secondaryBtn') : $('#townMoreBtn')).focus({ preventScroll: true });
     pointGuide();
     placeTip();
   }
@@ -4118,13 +4489,18 @@
   }
   function renderTownPage() {
     const g = CL.game;
-    const page = g.townPage || 'home';
+    const wide = widePlace();
+    if (wide && g.townPage === 'more') g.townPage = 'home';
+    const page = wide ? serviceOf() : g.townPage || 'home';
     $('#townDetails').classList.toggle('hidden', page === 'home');
-    for (const panel of document.querySelectorAll('[data-town-panel]')) panel.classList.toggle('hidden', panel.dataset.townPanel !== page);
-    $('#townPageTitle').textContent = TOWN_PAGE_LABELS[page] || '';
+    for (const panel of document.querySelectorAll('[data-town-panel]')) panel.classList.toggle('hidden', panel.dataset.townPanel !== page && !(wide && panel.dataset.townPanel === 'home'));
+    $('.townVisit').classList.toggle('hidden', wide && page !== 'home');
+    $('#townPageBack').classList.toggle('hidden', wide && g.mode !== 'settlement'); // there the Back at the top leaves it
+    $('#townPageTitle').textContent = TOWN_PAGE_LABELS[page] || (wide ? { trade: 'Market', contracts: 'Contracts' }[page] : '') || '';
     if (page === 'people') pageTownCards([...$('#townOtherPeople').children], $('#townPeoplePages'), 'townPeoplePage', 4);
     if (page === 'events') pageTownCards([...$('#townEventBody').querySelectorAll(':scope > div > *')], $('#townEventPages'), 'townEventPage', 1);
     document.querySelector('#overlay .modal').scrollTop = 0;
+    if (wide) $('.townPageBody').scrollTop = 0;
   }
   function townEvent(target) {
     const events = [...$('#townEventBody').querySelectorAll(':scope > div > *')];
@@ -4132,7 +4508,7 @@
     openTownPage('events', 'home');
   }
   function bindTownMenu() {
-    $('.townPageBar #townPageBack').onclick = () => openTownPage(CL.game.townPage === 'more' ? 'home' : CL.game.townParent);
+    $('.townPageBar #townPageBack').onclick = () => openTownPage(CL.game.townPage === 'more' || widePlace() ? 'home' : CL.game.townParent);
     for (const b of document.querySelectorAll('[data-town-open]')) {
       b.onclick = () => {
         if (b.dataset.townOpen === 'events') CL.game.townEventPage = 0;
@@ -4156,7 +4532,8 @@
 
     const sid = c.world.location;
     const settlement = p.currentSettlement();
-    if (settlement && CL.game.mode === 'settlement') {
+    const wide = widePlace(); // P17-22
+    if (settlement && (wide || CL.game.mode === 'settlement')) {
       const canvas = $('#townIllustration');
       const artKey = `${sid}/${CL.settings.get('artSetting')}`;
       if (canvas.dataset.place !== artKey) {
@@ -4247,8 +4624,12 @@
       elder: [null, 'Elder’s house', 'Local affairs'],
       official: [null, 'Local official', 'Local affairs'],
     };
+    // P17-22: on a wide screen a service's keeper is met at the service, unless they have something for you.
+    const guided = CL.story.guide(c)?.point;
+    const guidedNpc = guided?.[0] === '@' ? CL.story.person(guided.slice(1), c)?.npc : null;
+    const listed = wide ? contacts.filter((p) => !p.service || p.matter || p.npc === guidedNpc || !Object.values(SERVICES).some((s) => s.role === p.person?.role)) : contacts;
     const contactButtons = [
-      ...contacts.map((contact) => {
+      ...listed.map((contact) => {
         const name = `Talk to ${contact.name}`;
         const b = el('button', { type: 'button', onclick: contact.open, ariaLabel: name });
         const service = contact.service && services[contact.person?.role];
@@ -4257,7 +4638,7 @@
           const label = landmarks.find((o) => o.look === service[0])?.label || service[1];
           const { look, role } = talkAppearance(contact.person);
           if (look) b.append(faceImg(el('img', { className: 'portrait contactPortrait', alt: '' }), look, FACE.contact[0], { role, ...FACE.contact[1], lazy: true }));
-          const namePlate = contact.person.short || (/ of the /i.test(contact.name) ? contact.name : contact.name.replace(/ the .+$/i, ''));
+          const namePlate = shortName(contact);
           b.append(el('span', {}, el('b', { textContent: label }), el('small', { textContent: namePlate }), m ? markOf(m) : el('small', { className: 'contactService', textContent: service[2] })));
         } else {
           if (m) {
@@ -4284,9 +4665,11 @@
         type: 'button', textContent: 'Practice', onclick: openYard
       })] : []),
     ];
-    $('#townMainPeople').replaceChildren(...contactButtons.slice(0, 4));
-    $('#townOtherPeople').replaceChildren(...contactButtons.slice(4));
-    $('#townOtherBtn').classList.toggle('hidden', contactButtons.length <= 4);
+    const first = wide ? contactButtons.length : 4;
+    $('#townMainPeople').replaceChildren(...contactButtons.slice(0, first));
+    $('#townOtherPeople').replaceChildren(...contactButtons.slice(first));
+    $('#townOtherBtn').classList.toggle('hidden', contactButtons.length <= first);
+    $('#townContactsTitle').classList.toggle('hidden', wide && !contactButtons.length);
     const waiting = contacts.slice(4).find((p) => p.matter)?.matter; // more marked people than the page holds
     $('#townOtherBtn').replaceChildren('More people', ...(waiting ? [markOf(waiting)] : []));
     $('#happeningsHere').replaceChildren(...happeningCards(c, c.world.location));
@@ -4299,7 +4682,8 @@
     $('#townEventsBtn').textContent = $('#siegeHere').childElementCount ? 'Siege & town events' : 'Town events';
     $('[data-town-open="provisions"]').classList.toggle('hidden', !sellsFood && !p.canRest());
     $('[data-town-open="recruit"]').classList.toggle('hidden', !offers.length && !vol?.left);
-    if (CL.game.mode === 'settlement' && CL.game.townPage) renderTownPage();
+    serviceRows(contacts);
+    if ((wide || CL.game.mode === 'settlement') && CL.game.townPage) renderTownPage();
     $('#serviceNote').textContent = !hire.ok
       ? `${hire.why}.`
       : offers.length
@@ -4362,6 +4746,7 @@
   /** P17-02: the button to press now for a guide's point: its own, else on the way to the volunteers the one that leads there. */
   function guideWay(point) {
     if (point !== '#volunteersBtn' || CL.game.mode !== 'settlement' || CL.game.townPage === 'recruit') return guideTarget(point);
+    if (widePlace()) return $(CL.game.townPage === 'home' ? '#townPriority button' : '#townServices [data-town-open="recruit"]'); // P17-22: always at hand there
     return CL.game.townPage === 'more' ? $('[data-town-open="recruit"]') : $('#townPriority button');
   }
 
@@ -6142,8 +6527,15 @@
     const a = CL.firstDay.ask(c, x.id);
     if (!a) return message(x.where);
     toTown(a.page || 'home');
-    if (a.screen === 'character') openSheet();
-    else if (a.screen) changeMode(a.screen);
+    const piece = CL.wide.isWide() && a.control?.match(/data-item="([^"]+)"/)?.[1]; // P17-22: on a wide screen the piece is chosen, and its own button named
+    if (a.screen === 'character') {
+      if (piece) Object.assign(CL.game, { sheetTab: 'gear', sheetPick: piece });
+      openSheet();
+      if (piece) a.control = `#sheetPick [data-equip="${piece}"]`;
+    } else if (a.screen) {
+      if (piece) Object.assign(CL.game, { tradeTab: 'gear', tradePick: piece });
+      changeMode(a.screen);
+    }
     if (controlOf(a)) CL.tips.point({ id: x.id, title: x.text, text: a.text, control: a.control });
   }
 
@@ -6495,6 +6887,7 @@
     placeMessage,
     readyMapHud,
     applyTextScale,
+    arrange,
     font: (px, opts) => CL.settings.font(px, opts),
     openSettings,
     front,

@@ -1,7 +1,7 @@
 // P13-09: the companions' conversations by real input, at desktop and phone size: the Talk button in the
 // Party screen (and that it says when they have news), a conversation heard, a request taken;
 // the fight won, the scene opens by itself on the map; and the new person waits in Vessara's menu.
-const { test, expect, open, waitMode, game, press, newGame, pressTown, openSheet } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown, openSheet, sheetPart } = require('./helpers');
 const inside = async (page, loc) => {
   const b = await loc.boundingBox();
   expect(b.x).toBeGreaterThanOrEqual(0);
@@ -23,7 +23,7 @@ test('Sigrun: talk from the Party screen, take her request, win, and she speaks 
     CL.ui.changeMode('map');
   });
   await openSheet(page);
-  await waitMode(page, 'character');
+  await sheetPart(page, 'companions');
   const talk = page.locator('.companionTalk[data-talk="sigrun"]');
   await talk.scrollIntoViewIfNeeded();
   await expect(talk).toHaveText('Talk to Sigrun Ashfoot · has news');
@@ -39,7 +39,7 @@ test('Sigrun: talk from the Party screen, take her request, win, and she speaks 
   await waitMode(page, 'map');
   // The request, then the fight, beaten with her there: her scene opens by itself.
   await openSheet(page);
-  await waitMode(page, 'character');
+  await sheetPart(page, 'companions');
   await talk.scrollIntoViewIfNeeded();
   await press(page, talk);
   await press(page, option(page, /looking east/));

@@ -1354,3 +1354,199 @@ button,
 
 /* P17-26: the archery contest's bar is the time left, not health. */
 #hpbar.time #hpfill { background: linear-gradient(var(--gold), var(--gold-lo)); }
+
+/* P17-22: the desktop layout. The stage says which arrangement fits (js/wide.js): phone (as it was),
+ * middle (the same page, in two columns) or wide (everything at once). The content is the same. */
+#stage[data-layout="middle"]:is([data-mode="character"], [data-mode="roster"]) #overlay > .modal { width: min(94%, calc(920px * var(--ui-scale))); }
+#stage[data-layout="middle"] #sheetTroops:has(> .soldierRow) { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; }
+#stage[data-layout="middle"] #sheetTroops:has(> .soldierRow) > :not(.soldierRow) { grid-column: 1 / -1; }
+#stage[data-layout="middle"] #sheetTroops > .soldierRow { margin: 0; }
+
+#wideBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; text-align: left; }
+#stage:is([data-wide="hero"], [data-wide="company"], [data-wide="town"]) .modal button { min-height: calc(32px * var(--ui-grow)); min-width: 0; padding: calc(4px * var(--ui-scale)) calc(10px * var(--ui-scale)); font-size: var(--text-3); }
+#stage:is([data-wide="hero"], [data-wide="company"]) #overlay > .modal {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  width: min(98%, max(80%, calc(1480px * var(--ui-scale))));
+  height: min(98%, max(80%, calc(880px * var(--ui-scale))));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+}
+#stage:is([data-wide="hero"], [data-wide="company"]) .modal > h1 { grid-area: 1 / 1; margin: 0; padding: 6px 14px; border: 0; font-size: calc(26px * var(--ui-scale)); background: var(--ui-header); }
+#stage:is([data-wide="hero"], [data-wide="company"]) #wideBar { grid-area: 1 / 2; padding: 6px 4px; background: var(--ui-header); font-size: var(--text-4); }
+#stage:is([data-wide="hero"], [data-wide="company"]) #overlayActions { grid-area: 1 / 3; position: static; margin: 0; padding: 6px 14px; border: 0; }
+#stage:is([data-wide="hero"], [data-wide="company"]) :is(#overlaySub, #overlayText) { display: none; }
+#stage:is([data-wide="hero"], [data-wide="company"]) #sheet { grid-area: 2 / 1 / 3 / 4; min-height: 0; border-top: 1px solid var(--ui-edge); padding: 10px; font-size: var(--text-4); }
+#wideBar button.active { background: var(--gold); color: var(--ui-on-gold); border-color: var(--gold-hi); }
+
+/* Hero: who you are on the left; the gear round the hero; the pack and what is compared on the right. */
+#stage[data-wide="hero"] #sheet { display: grid; gap: 10px; grid-template-columns: minmax(260px, calc(300px * var(--ui-scale))) minmax(0, 1fr); }
+#stage[data-wide="hero"] #sheet > * { grid-column: 2; grid-row: 1; min-height: 0; overflow: auto; }
+#stage[data-wide="hero"] #sheetStats { display: contents; }
+#stage[data-wide="hero"] :is(.sheetCore, .statHelp, .sheetRealms, #sheetLook, #sheetCompanion) { background: var(--navy); border: 1px solid var(--ui-edge); padding: 10px 12px; margin: 0; }
+#stage[data-wide="hero"] .sheetCore { grid-column: 1; grid-row: 1; min-height: 0; overflow: auto; line-height: 1.35; }
+#stage[data-wide="hero"] :is(.statHelp, .sheetRealms) { grid-column: 2; grid-row: 1; min-height: 0; overflow: auto; }
+#stage[data-wide="hero"] #sheet > :is(.sheetH, #sheetTroops) { display: none; }
+#stage[data-wide="hero"] #sheet:not([data-tab="gear"]) > #sheetFindings, #stage[data-wide="hero"] #sheetFindings:empty { display: none; }
+#stage[data-wide="hero"] #sheetFindings { grid-column: 1 / -1; grid-row: 2; margin: 0; max-height: 5.5em; overflow: auto; }
+#stage[data-wide="hero"] #sheet:not([data-tab="gear"]) .sheetCols,
+#stage[data-wide="hero"] #sheet:not([data-tab="skills"]) .statHelp,
+#stage[data-wide="hero"] #sheet:not([data-tab="realms"]) .sheetRealms,
+#stage[data-wide="hero"] #sheet:not([data-tab="companions"]) #sheetCompanion,
+#stage[data-wide="hero"] #sheet:not([data-tab="look"]) #sheetLook { display: none; }
+#stage[data-wide="hero"] :is(.statHelp, #sheetLook) > summary { display: none; }
+#stage[data-wide="hero"] .sheetRealms .statLine { display: grid; gap: 6px; margin-bottom: 14px; }
+#stage[data-wide="hero"] .statGrid { grid-template-columns: 1fr 1fr; gap: 0 14px; }
+#stage[data-wide="hero"] .statGrid div { padding: 2px 0; white-space: nowrap; }
+#stage[data-wide="hero"] .statGrid .loadStat { grid-column: 1 / -1; }
+#stage[data-wide="hero"] .pointsLine { color: var(--ink-warn); font-weight: bold; margin-top: 6px; }
+#stage[data-wide="hero"] .spendLine { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 14px; margin-top: 5px; }
+#stage[data-wide="hero"] .spendLine span { display: flex; justify-content: space-between; align-items: center; min-height: calc(23px * var(--ui-scale)); border-bottom: 1px solid var(--ui-rule); }
+#stage[data-wide="hero"] #sheet .plus { min-height: calc(22px * var(--ui-grow)); min-width: calc(24px * var(--ui-grow)); padding: 0; }
+#stage[data-wide="hero"] .sheetCols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(270px, 1fr); gap: 10px; margin: 0; overflow: hidden; }
+#stage[data-wide="hero"] .sheetCols > div { min-width: 0; min-height: 0; overflow: auto; background: var(--navy); border: 1px solid var(--ui-edge); padding: 6px 12px 10px; }
+#stage[data-wide="hero"] .sheetCols > div:first-child { background: radial-gradient(ellipse at 50% 45%, var(--navy-3), var(--navy) 62%); }
+#stage[data-wide="hero"] #sheetEquip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 1.3fr) minmax(0, 1fr);
+  grid-auto-rows: minmax(calc(74px * var(--ui-scale)), auto);
+  grid-template-areas: "weapon head offhand" "weapon2 fig body" "ammo fig hands" "horse fig feet" "ring fig ." "load load load";
+  gap: 7px 10px;
+}
+#stage[data-wide="hero"] #sheetEquip:not(:has(.worn-ammo)) { grid-template-areas: "weapon head offhand" "weapon2 fig body" "horse fig hands" "ring fig feet" "load load load"; }
+.wornSlot.worn-weapon { grid-area: weapon; } .wornSlot.worn-weapon2 { grid-area: weapon2; } .wornSlot.worn-ammo { grid-area: ammo; } .wornSlot.worn-offhand { grid-area: offhand; }
+.wornSlot.worn-head { grid-area: head; } .wornSlot.worn-body { grid-area: body; } .wornSlot.worn-hands { grid-area: hands; } .wornSlot.worn-feet { grid-area: feet; }
+.wornSlot.worn-horse { grid-area: horse; } .wornSlot.worn-ring { grid-area: ring; } .wornFigure { grid-area: fig; }
+#stage[data-wide="hero"] #sheetEquip .loadoutRow { grid-area: load; border: 0; justify-content: flex-start; }
+#stage[data-wide="hero"] .wornSlot { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; justify-content: stretch; gap: 2px 7px; padding: 5px 7px; min-height: calc(74px * var(--ui-scale)); background: var(--navy-2); border: 1px solid var(--ui-edge); line-height: 1.2; }
+#stage[data-wide="hero"] .wornSlot.empty { grid-template-columns: 1fr; border-style: dashed; color: var(--ink-dim); }
+#stage[data-wide="hero"] .wornSlot.against { border-color: var(--gold); background: var(--ui-hover); }
+.wornSlot > span:not(.ico) > * { display: block; }
+.wornSlot small { color: var(--ink-dim); font-size: .86em; }
+#stage[data-wide="hero"] .wornSlot .itemIco { width: calc(30px * var(--ui-scale)); height: calc(30px * var(--ui-scale)); margin: 0; }
+#stage[data-wide="hero"] .wornSlot > button { grid-column: 2; justify-self: start; min-height: calc(24px * var(--ui-grow)); padding: 0 calc(8px * var(--ui-scale)); font-size: var(--text-2); }
+#stage[data-wide="hero"] .wornFigure { display: grid; place-items: center; padding: 0; border: 0; min-height: 0; }
+.wornHero { width: 100%; max-height: calc(340px * var(--ui-scale)); height: 100%; min-height: calc(200px * var(--ui-scale)); object-fit: contain; }
+
+#stage[data-wide="hero"] .sheetCols > div:last-child { display: grid; grid-template-rows: auto minmax(calc(60px * var(--ui-scale)), 1fr) auto; }
+#stage[data-wide="hero"] #sheetPack { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(56px * var(--ui-scale)), 1fr)); gap: 6px; align-content: start; overflow: auto; padding: 2px; }
+#stage[data-wide="hero"] #sheetPack li { display: block; padding: 0; border: 0; }
+#stage[data-wide="hero"] .packCell { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; background: var(--navy-2); }
+#stage[data-wide="hero"] .packCell[aria-pressed="true"] { border-color: var(--gold); background: var(--ui-hover); box-shadow: inset 0 0 0 1px var(--gold); }
+#stage[data-wide="hero"] .packCell .itemIco { width: 62%; height: 62%; margin: 0; }
+.packMark { position: absolute; top: 1px; right: 3px; font-style: normal; font-size: .85em; line-height: 1.1; color: var(--ink-warn); }
+.packMark.up { color: var(--ink-good); } .packMark.down { color: var(--ink-bad); }
+.packCell small { position: absolute; right: 3px; bottom: 1px; }
+#sheetPick { border-top: 1px solid var(--ui-frame); margin-top: 8px; padding-top: 4px; }
+#sheetPick p { margin: 5px 0; font-size: var(--text-3); }
+#sheetPick .row { margin-top: 8px; }
+#stage[data-wide="hero"] #sheetPick .pickEquip { background: var(--gold); color: var(--ui-on-gold); border-color: var(--gold-hi); }
+.pickPair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pickPair > div + div { border-left: 1px solid var(--ui-rule); padding-left: 10px; }
+.pickPair > div > * { display: block; }
+.pickPair small { color: var(--ink-dim); }
+.pickPair .itemIco { width: 1.7em; height: 1.7em; vertical-align: middle; margin-right: 5px; display: inline-block; }
+
+/* Company: the whole company in a grid, the chosen soldier's card beside it. */
+#stage[data-wide="company"] #sheet, #stage[data-wide="company"] #sheetTroops { display: flex; flex-direction: column; min-height: 0; }
+#stage[data-wide="company"] #sheet > :not(#sheetTroops) { display: none; }
+#stage[data-wide="company"] #sheetTroops { flex: 1; gap: 8px; overflow: auto; }
+#stage[data-wide="company"] #sheetTroops > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; flex: none; }
+#stage[data-wide="company"] #sheetTroops > div:first-child > * { margin: 0; }
+#stage[data-wide="company"] .companyTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; flex: none; }
+.filterChips { display: flex; flex-wrap: wrap; gap: 5px; }
+.filterChips button.active { background: var(--ui-hover); border-color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
+#stage[data-wide="company"] .companyBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, calc(330px * var(--ui-scale))); gap: 10px; }
+#stage[data-wide="company"] :is(.companyList, .companyCard) { min-height: 0; overflow: auto; }
+#stage[data-wide="company"] .companyCard { background: var(--navy); border: 1px solid var(--ui-edge); padding: 10px 12px; font-size: var(--text-4); }
+#stage[data-wide="company"] .companyCard p { font-size: var(--text-3); margin: 3px 0; }
+#stage[data-wide="company"] .companyCard .soldierHead { margin-top: 0; }
+#stage[data-wide="company"] .soldierPics { flex: none; }
+.companyList .soldierGrid, #stage[data-wide="company"] .soldierGroup[open] { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(196px * var(--ui-scale)), 1fr)); gap: 6px; }
+#stage[data-wide="company"] .soldierGroup > summary { grid-column: 1 / -1; min-height: calc(36px * var(--ui-grow)); }
+#stage[data-wide="company"] .soldierGroup[open]::details-content { display: contents; }
+#stage[data-wide="company"] .soldierRow {
+  display: grid;
+  grid-template-columns: calc(52px * var(--ui-scale)) minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  align-content: center;
+  align-items: center;
+  gap: 1px 8px;
+  margin: 0;
+  padding: 6px;
+  min-height: calc(78px * var(--ui-scale));
+  line-height: 1.25;
+}
+#stage[data-wide="company"] .soldierRow > * { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+#stage[data-wide="company"] .soldierRow > .portrait { grid-column: 1; grid-row: 1 / span 5; width: 100%; height: auto; aspect-ratio: 1; margin: 0; }
+#stage[data-wide="company"] .soldierRow > .xpBar { height: 6px; margin: 3px 0; }
+.soldierRow .xpBar i { display: block; height: 100%; background: var(--gold); }
+#stage[data-wide="company"] .soldierRow[aria-pressed="true"] { background: var(--ui-hover); border-color: var(--gold); }
+.soldierState.hurt { color: var(--ink-bad) !important; font-weight: bold; }
+.soldierState.ready { color: var(--ink-good) !important; font-weight: bold; }
+
+/* A place: its people and services on the left, the chosen service on the right. */
+#stage[data-wide="town"] #overlay > .modal { width: min(98%, max(80%, calc(1480px * var(--ui-scale)))); height: min(98%, max(80%, calc(880px * var(--ui-scale)))); max-height: none; padding: 0; overflow: hidden; display: flex; text-align: left; }
+#stage[data-wide="town"] .modal > :not(#prep) { display: none; }
+#stage[data-wide="town"] #prep {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  grid-template: auto minmax(0, 1fr) / minmax(230px, calc(290px * var(--ui-scale))) minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 0 10px 10px 0;
+}
+#townBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+#stage[data-wide="town"] #townBar { grid-column: 1 / 3; margin-right: -10px; padding: 6px 14px; background: var(--ui-header); border-bottom: 1px solid var(--ui-edge); }
+#stage[data-wide="town"] #townBar h1 { margin: 0; padding: 0; border: 0; font-size: calc(26px * var(--ui-scale)); }
+#stage[data-wide="town"] #townStatus { flex: 1; margin: 0; gap: 2px 16px; font-size: var(--text-4); }
+#stage[data-wide="town"] .townGrid { display: contents; }
+#stage[data-wide="town"] #townContactsSection { grid-area: 2 / 1; align-self: stretch; overflow: auto; min-height: 0; border-width: 0 1px 0 0; box-shadow: none; padding: 8px 10px; }
+#stage[data-wide="town"] #townContactHeader { display: block; }
+#stage[data-wide="town"] :is(#townContactsTitle, #townServicesTitle) { margin: 0 0 4px; font-size: var(--text-6); }
+#stage[data-wide="town"] #townServicesTitle { margin-top: 5px; }
+#stage[data-wide="town"][data-mode="settlement"] #townBar #primaryBtn { background: var(--navy-3); color: var(--ink); border-color: var(--ui-edge); }
+#townPageTitle:focus { outline: none; }
+#stage[data-wide="town"] .townContactList { grid-template-columns: 1fr; gap: 4px; }
+#stage[data-wide="town"] #townServices .townChoices { grid-template-columns: 1fr; gap: 4px; margin: 0; }
+#stage[data-wide="town"] :is(.townContactList, #townServices) button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: calc(38px * var(--ui-grow)); padding: 1px 8px; text-align: left; line-height: 1.12; font-size: var(--text-4); }
+#stage[data-wide="town"] #townServices small { display: block; color: var(--ink-dim); font-size: .86em; }
+#stage[data-wide="town"] #townContactsSection .contactPortrait { width: calc(34px * var(--ui-scale)); }
+#townServices button[aria-current] { background: var(--ui-hover); border-color: var(--gold); box-shadow: inset 3px 0 var(--gold); }
+#stage[data-wide="town"] :is(.townVisit, #townDetails) { grid-area: 2 / 2; min-height: 0; height: auto; max-height: none; margin-top: 10px; }
+#stage[data-wide="town"] .townVisit > #overlayText { margin: 0; padding: 4px 2px; font-size: var(--text-4); }
+#stage[data-wide="town"] .townVisit { grid-template-rows: minmax(0, 1fr) auto auto; }
+#stage[data-wide="town"] .townPageBar { position: relative; flex: none; align-items: flex-end; justify-content: space-between; min-height: clamp(84px, 13vh, 170px); padding: 8px 12px; border: 1px solid var(--ui-edge); overflow: hidden; }
+#stage[data-wide="town"] .townPageBar > :is(h2, button) { position: relative; z-index: 1; }
+#stage[data-wide="town"] .townPageBar h2 { order: -1; margin-right: auto; font-size: calc(26px * var(--ui-scale)); text-shadow: 1px 2px var(--ui-shadow); }
+#townKeeper { display: contents; }
+#townKeeper canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; mask-image: linear-gradient(90deg, #0003, #000 45%); }
+#townKeeper button { position: relative; z-index: 1; }
+#stage[data-wide="town"] #townPageBack { order: 3; }
+#stage[data-wide="town"] .townPageBody { overflow: auto; padding: 10px 2px 0; font-size: var(--text-4); }
+#stage[data-wide="town"] .townPageBody .townChoices { grid-template-columns: repeat(auto-fit, minmax(170px, 260px)); }
+#stage[data-wide="town"] .hireCards { grid-template-columns: repeat(auto-fit, minmax(calc(220px * var(--ui-scale)), 1fr)); }
+
+/* The market in parts: goods a line each, gear beside what it is against yours. */
+#stage[data-wide="town"] #tradeHeader { float: right; margin: 6px 0; }
+#stage[data-wide="town"] #tradeScreen > h3, #stage[data-wide="town"] #tradeScreen:not([data-tab="goods"]) #tradeGoods, #stage[data-wide="town"] #tradeScreen:not([data-tab="sell"]) #tradeGear, #stage[data-wide="town"] #tradeScreen:is([data-tab="goods"], [data-tab="sell"]) #tradeArmoury { display: none; }
+#stage[data-wide="town"] #tradeScreen .viewTabs { float: left; margin: 0 0 6px; }
+#stage[data-wide="town"] #tradeScreen > :not(.viewTabs, #tradeHeader) { clear: both; }
+#stage[data-wide="town"] #tradeGoods { grid-template-columns: 1fr; gap: 3px; }
+#stage[data-wide="town"] .tradeCard { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 3.2fr) auto; align-items: center; gap: 4px 14px; padding: 3px 8px; }
+#stage[data-wide="town"] .tradeInfo { margin: 0; font-size: var(--text-3); line-height: 1.2; }
+#stage[data-wide="town"] .tradeBtns { grid-template-columns: repeat(4, minmax(calc(58px * var(--ui-scale)), auto)); }
+#stage[data-wide="town"] .tradeBtns button { min-height: calc(30px * var(--ui-grow)); padding: 2px 6px; }
+#stage[data-wide="town"] #tradeScreen:is([data-tab="gear"], [data-tab="horses"]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, calc(300px * var(--ui-scale))); gap: 0 12px; align-items: start; }
+#stage[data-wide="town"] #tradeScreen:is([data-tab="gear"], [data-tab="horses"]) #tradeTalk { grid-column: 1 / -1; }
+#stage[data-wide="town"] #tradeArmoury { list-style: none; margin: 0; padding: 0; }
+#stage[data-wide="town"] #tradeArmoury li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 8px; margin-bottom: 3px; border: 1px solid var(--ui-rule); background: var(--navy); }
+#stage[data-wide="town"] #tradeArmoury li.shown { border-color: var(--gold); background: var(--ui-hover); }
+#stage[data-wide="town"] #tradeArmoury li > :is(.compare, .finding) { display: none; }
+#tradePick { position: sticky; top: 0; padding: 8px 12px; background: var(--navy); border: 1px solid var(--ui-frame); }
+#tradePick > * { display: flex; margin: 6px 0; }
+#tradePick h3 { align-items: center; gap: 6px; }
+#stage[data-wide="town"] #contractsScreen { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(300px * var(--ui-scale)), 1fr)); gap: 8px; align-items: start; font-size: var(--text-4); }
+#stage[data-wide="town"] #contractsScreen > :not(.contractCard) { grid-column: 1 / -1; }
+#stage[data-wide="town"] .contractCard { margin: 0; }

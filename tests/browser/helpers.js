@@ -115,13 +115,42 @@ async function dock(page, tab) {
 async function openSheet(page) {
   await dock(page, 'hero');
   await waitMode(page, 'hero');
-  await press(page, page.getByRole('button', { name: 'Character & gear', exact: true }));
+  if (!(await isWide(page))) await press(page, page.getByRole('button', { name: 'Character & gear', exact: true }));
+  await sheetOpen(page);
+}
+
+/** P17-22: on a wide screen Hero is that page itself, and Company the soldiers'. */
+const isWide = (page) => game(page, (CL) => CL.wide.isWide());
+
+/** The hero's page is open (on a phone, Character & gear). */
+async function sheetOpen(page) {
+  await expect(page.locator('#sheet')).toBeVisible();
+  expect(['hero', 'character']).toContain(await game(page, (CL) => CL.game.mode));
+}
+
+/** P17-22: a part of the hero's page ('gear', 'skills', 'realms', 'companions', 'look'): a tab on a wide screen, further down on a phone. */
+async function sheetPart(page, part) {
+  if (await isWide(page)) await press(page, `#wideBar [data-sheet-tab="${part}"]`);
+}
+
+/** P17-22: a part of the market ('goods', 'gear', 'horses', 'sell'): a tab on a wide screen. */
+async function tradePart(page, part) {
+  if (await isWide(page)) await press(page, `#tradeTabs [data-trade-tab="${part}"]`);
+}
+
+/** Your soldiers: under Character & gear, or on a wide screen in Company. Opened anew from the sheet or the map. */
+async function openSoldiers(page) {
+  if (!(await isWide(page))) return openSheet(page);
+  await dock(page, 'company');
+  await waitMode(page, 'company');
 }
 
 /** Back from Character & gear, and from Hero. */
 async function closeSheet(page) {
-  await press(page, '#primaryBtn');
-  await waitMode(page, 'hero');
+  if (await game(page, (CL) => CL.game.mode === 'character')) {
+    await press(page, '#primaryBtn');
+    await waitMode(page, 'hero');
+  }
   await press(page, '#primaryBtn');
 }
 
@@ -130,6 +159,7 @@ async function openTownPanel(page, panel) {
   const section = page.locator(`[data-town-panel="${panel}"]`);
   if (await section.isVisible()) return;
   if (panel === 'home') return press(page, '#campaignDock [data-dock="town"]'); // the landing, as the dock opens it
+  if (await isWide(page)) return panel === 'more' ? undefined : press(page, `#townServices [data-town-open="${panel}"]`); // P17-22: always beside the page
   if (await page.locator('#townPageBack').isVisible()) {
     await press(page, '#townPageBack');
     if (await section.isVisible()) return;
@@ -486,6 +516,11 @@ module.exports = {
   closeSheet,
   dock,
   openSheet,
+  openSoldiers,
+  sheetPart,
+  tradePart,
+  sheetOpen,
+  isWide,
   knowDrill,
   fightByHand,
   say,

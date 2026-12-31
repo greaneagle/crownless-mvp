@@ -1,5 +1,5 @@
 // P16-09: the loading screen after Continue, New game and Load: the map and the faces ready when the game opens.
-const { test, expect, open, waitMode, game, press, newGame, fixtureCampaign } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, fixtureCampaign, isWide } = require('./helpers');
 
 const SAVE = () => ({ crownless_save: fixtureCampaign('saves-4.2', 'campaign-day20.json') });
 const RECORD = /\/art\/vectors\//;
@@ -47,7 +47,8 @@ test('New game passes through the loading screen once; the menus then open with 
   await newGame(page);
   await passedOnce(page);
   expect(await first(page)).not.toContain('bust');
-  for (const mode of ['company', 'hero', 'character', 'journal']) {
+  // P17-22: on a wide screen Company is the soldiers themselves, and a new hero has none yet.
+  for (const mode of [...((await isWide(page)) ? [] : ['company']), 'hero', 'character', 'journal']) {
     const seen = await first(page, mode);
     expect(seen.length, mode).toBeGreaterThan(0);
     expect(seen.every((s) => s === 'painted'), `${mode}: ${seen}`).toBe(true);
@@ -108,7 +109,7 @@ test('with the face files failing the game opens, and the basic face stands in',
   expect((await status(page)).painted).toBe(0);
   await first(page, 'hero');
   // At once, or after the retry the loader makes when five seconds have gone by.
-  await expect(page.locator('.overviewPortrait')).toHaveAttribute('data-portrait', 'error', { timeout: 8000 });
+  await expect(page.locator((await isWide(page)) ? '#sheetStats .heroPortrait' : '.overviewPortrait')).toHaveAttribute('data-portrait', 'error', { timeout: 8000 });
 });
 
 test('with the face files held back the game opens at the limit; an empty frame, then the basic face', async ({ page }) => {

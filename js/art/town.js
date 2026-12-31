@@ -708,6 +708,22 @@
     }
   }
 
+  /**
+   * P17-22: a wide strip of the same street with one building in it, right of the middle, for the head
+   * of a service. `look`: the building's (none: the middle of the place). @param {HTMLCanvasElement} canvas
+   */
+  function strip(canvas, hub, settlement, look) {
+    const whole = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 });
+    preview(whole, hub, settlement);
+    const o = hub?.obstacles.find((x) => x.look === look && x.shape === 'rect') || null;
+    const w = 760; // of the street's 960
+    const h = (w * canvas.height) / canvas.width;
+    const [cx, cy] = o ? [o.x + o.w / 2, o.y + o.h * 0.42] : [500, hub ? 270 : 250];
+    const x = Math.max(0, Math.min(960 - w, cx - w * 0.55));
+    const y = Math.max(0, Math.min(540 - h, cy - h / 2));
+    canvas.getContext('2d').drawImage(whole, x * 2, y * 2, w * 2, h * 2, 0, 0, canvas.width, canvas.height);
+  }
+
   /** Dusk and night: a cool shade over the street, then warm light at the doors and the well. */
   function shade(ctx, hub, night) {
     ctx.save();
@@ -781,6 +797,6 @@
     pill(text, lx, ly, '#ffe7a8', false);
   }
 
-  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, preview, specOf, personLook, paintedLook, nightOf, culture, variantOf, ground, puddleSpots };
+  G.town = { TALK_VERB, ROLE_LOOK, PAINTED_ROLE, draw, preview, strip, specOf, personLook, paintedLook, nightOf, culture, variantOf, ground, puddleSpots };
   G.lightOf = lightOf;
 })(typeof window !== 'undefined' ? window : globalThis);

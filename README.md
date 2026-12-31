@@ -142,6 +142,7 @@ js/               game runtime, attached to window.Crownless
   tips.js         first-time tips (content in data/help.js)
   fullscreen.js   full screen on tap (Settings), home-screen app detection
   ui.js           overlays, roster, pause, diagnostics panel
+  wide.js         P17-22: the phone, middle or wide layout, and arrow keys between controls
   render.js       canvas drawing (battle and world map) and HUD
   input.js        keyboard, mouse, touch buttons, joystick
   main.js         boot and main loop

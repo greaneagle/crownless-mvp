@@ -1,7 +1,7 @@
 // Flow 9: responsive layout at desktop size and on a landscape phone (812×375). On each key screen the
 // controls are inside the viewport, don't overlap, and on touch are at least 44×44 CSS px
 // (expectLayoutSound, which W-01 reuses at every text size) (W-00).
-const { test, expect, open, waitMode, press, newGame, toMap, debug, expectLayoutSound, game, holdMessage, openTownPanel, dock } = require('./helpers');
+const { test, expect, open, waitMode, press, newGame, toMap, debug, expectLayoutSound, game, holdMessage, openTownPanel, dock, isWide } = require('./helpers');
 
 const TOP_RIGHT_MAP = ['#waitBtn', '#settingsBtn', '#campaignDock [data-dock="hero"]', '#campaignDock [data-dock="journal"]'];
 const BATTLE_CONTROLS = ['#joystick', '#mapBtn', '#ordersBtn', '#blockBtn', '#attackBtn', '#pauseBtn', '#settingsBtn'];
@@ -14,7 +14,7 @@ test('title screen', async ({ page }) => {
 test('settlement menu', async ({ page }) => {
   await open(page);
   await newGame(page);
-  await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn', '#townMoreBtn']);
+  await expectLayoutSound(page, ['#primaryBtn', '#secondaryBtn', (await isWide(page)) ? '#townServices [data-town-open="recruit"]' : '#townMoreBtn']);
   await openTownPanel(page, 'recruit');
   await expectLayoutSound(page, ['#recruitA', '#recruitB']);
   await openTownPanel(page, 'provisions');

@@ -5,7 +5,7 @@
 // The game sells no two-handed weapon yet (P11-04 onward): a test greatsword is added as test setup
 // (needing nothing, over its family's requirement). P11-03: a requirement's line, with what it needs,
 // what you have and how to get there; the piece kept, and met by spending a point.
-const { test, expect, open, waitMode, game, press, newGame, toMap, debug, isTouch, pressTown, openSheet } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, debug, isTouch, pressTown, openSheet, openSoldiers, sheetPart, tradePart, isWide } = require('./helpers');
 
 /** Test setup: a two-handed sword the armoury sells, one in the pack, and a shield worn. */
 async function withGreatsword(page) {
@@ -20,13 +20,27 @@ async function withGreatsword(page) {
   });
 }
 
+/** A piece in the pack with its comparison and buttons: its row, or on a wide screen the panel beside once it is chosen (P17-22). */
+async function packPiece(page, name) {
+  if (!(await isWide(page))) return page.locator('#sheetPack li', { hasText: name });
+  await press(page, page.locator(`#sheetPack button[title="${name}"]`));
+  return page.locator('#sheetPick');
+}
+
+/** The same in the armoury. */
+async function offerOf(page, name) {
+  const row = page.locator('#tradeArmoury li', { hasText: name });
+  if (!(await isWide(page))) return row;
+  await row.hover();
+  return page.locator('#tradePick');
+}
+
 test('the sheet: carry a second weapon, read what it means, choose the one a battle starts with', async ({ page }) => {
   await open(page);
   await newGame(page);
   await withGreatsword(page);
   await openSheet(page);
-  await waitMode(page, 'character');
-  const row = page.locator('#sheetPack li', { hasText: 'Test Greatsword' });
+  const row = await packPiece(page, 'Test Greatsword');
   await expect(row.locator('.compare')).toContainText('more damage');
   await expect(row.locator('.compare')).toContainText('both hands');
   await expect(row.locator('.finding')).toContainText('needs both hands: your Oak Shield will be slung on your back');
@@ -56,6 +70,7 @@ test('the armoury: the finding before you buy; a piece you could not use needs a
   await withGreatsword(page);
   await pressTown(page, '#tradeBtn');
   await waitMode(page, 'trade');
+  await tradePart(page, 'gear');
   const row = page.locator('#tradeArmoury li', { hasText: 'Test Greatsword' });
   await expect(row.locator('.finding')).toContainText('needs both hands');
   // A note never stops a purchase: one tap buys.
@@ -98,6 +113,7 @@ test('a requirement in the armoury: what it needs, what you have, how to get the
   await withKnightsSword(page);
   await pressTown(page, '#tradeBtn');
   await waitMode(page, 'trade');
+  await tradePart(page, 'gear');
   const offer = page.locator('#tradeArmoury li', { hasText: "Knight's Sword" });
   await expect(offer.locator('.finding')).toContainText("needs One-Handed 12; you have 1. More points come as you level.");
   await expect(offer.locator('.finding .findingMark')).toHaveText('🔒');
@@ -108,8 +124,7 @@ test('a requirement on the sheet: kept though not met, what points would unlock,
   await newGame(page);
   await withKnightsSword(page);
   await openSheet(page);
-  await waitMode(page, 'character');
-  const row = page.locator('#sheetPack li', { hasText: "Knight's Sword" });
+  const row = await packPiece(page, "Knight's Sword");
   await press(page, row.locator('button', { hasText: 'Equip' }));
   const findings = page.locator('#sheetFindings');
   await expect(findings.locator('.finding')).toHaveCount(1);
@@ -130,7 +145,8 @@ test('a requirement on the sheet: kept though not met, what points would unlock,
   await expect(findings.locator('.finding')).toHaveCount(0);
   await expect(page.locator('#sheetStats')).not.toContainText('Your points would unlock');
   // What each skill does, folded away; P12-09: with its real effect at your rank and the next.
-  await press(page, page.locator('#sheetStats .statHelp summary'));
+  if (await isWide(page)) await sheetPart(page, 'skills');
+  else await press(page, page.locator('#sheetStats .statHelp summary'));
   await expect(page.locator('#sheetStats .statHelp')).toContainText('Two-Handed: More damage and a quicker recovery');
   await expect(page.locator('#statHelp_one_handed')).toContainText('One-Handed 12: +25.6% damage, recovery 14% quicker, +8.6% blows land; at 13: +26.5% damage, recovery 16% quicker, +9.4% blows land.');
   await expect(page.locator('#statHelp_str')).toContainText(/Strength \d+: \d+ health, carry [\d.]+, a crossbow loads \d+% quicker; at \d+:/);
@@ -140,7 +156,6 @@ test('P11-06: the sheet shows the load in words and a bar; heavy gear says so', 
   await open(page);
   await newGame(page);
   await openSheet(page);
-  await waitMode(page, 'character');
   const load = page.locator('#sheetStats .loadStat');
   await expect(load).toContainText(/Load\s*6 \/ 1\d · light/);
   await expect(load.locator('.loadBar')).toHaveAttribute('aria-label', /^Load 6 of 1\d, light$/);
@@ -195,19 +210,20 @@ test('regional arms in two town armouries and on the Arbalester’s card', async
     await waitMode(page, 'settlement');
     await pressTown(page, '#tradeBtn');
     await waitMode(page, 'trade');
+    await tradePart(page, 'gear');
     const row = page.locator('#tradeArmoury li', { hasText: item });
     await row.scrollIntoViewIfNeeded();
-    await expect(row.getByText('Made here')).toBeVisible();
-    await expect(row.getByText(finding, { exact: false })).toBeVisible();
+    const said = await offerOf(page, item);
+    await expect(said.getByText('Made here')).toBeVisible();
+    await expect(said.getByText(finding, { exact: false })).toBeVisible();
     if (town === 'vessara') {
-      await expect(row.getByText('reloads while standing still', { exact: false })).toBeVisible();
+      await expect(said.getByText('reloads while standing still', { exact: false })).toBeVisible();
       if (isTouch(page)) await page.screenshot({ path: info.outputPath('vessara-armoury.png') });
     }
     await press(page, '#primaryBtn');
   }
   await game(page, (CL) => CL.save.addSoldier(CL.campaign, 'arbalester'));
-  await openSheet(page);
-  await waitMode(page, 'character');
+  await openSoldiers(page);
   const soldier = page.locator('.soldierRow', { hasText: 'Arbalester' });
   await press(page, soldier);
   const card = page.locator('.soldierCard');

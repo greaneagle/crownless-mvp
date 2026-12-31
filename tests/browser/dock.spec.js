@@ -2,9 +2,10 @@ const { test, expect, open, newGame, game, press, waitMode, debug, expectLayoutS
 
 const dock = (page, tab) => page.locator(`#campaignDock [data-dock="${tab}"]`);
 
-test('town and its directory fit above the dock, with the hero in Company and portraits in Soldiers', async ({ page }) => {
+test('on a phone, town and its directory fit above the dock, with the hero in Company and portraits in Soldiers', async ({ page }) => {
+  test.skip(!page.crownlessTouch, 'a wide screen has its own arrangement (desktop-layout.spec.js)');
   test.setTimeout(90_000);
-  if (page.crownlessTouch) await page.setViewportSize({ width: 667, height: 375 });
+  await page.setViewportSize({ width: 667, height: 375 });
   await open(page, { settings: { textSize: 'larger' } });
   await newGame(page);
   await debug(page, '[data-cheat="soldier"][data-n="5"]');

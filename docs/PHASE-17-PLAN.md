@@ -1140,6 +1140,16 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** One screen a commit, *Hero* first. `style.css`, the render functions in `js/ui.js`. Existing ids stay, since many specs use them.
 
+**Done** (version at merge). The owner chose Hero B, Company A and Town A from the mock-ups.
+- **The layout** (`js/wide.js`) goes by the stage's size and the text's: phone (today's screens), middle (today's, with room for two columns), wide (from about 1100×600; larger text needs more). An open screen follows a resize. A paused battle keeps the short Hero and Company pages.
+- **Hero:** *Hero* opens the sheet at once, without *Character & gear*. Body and points on the left, the worn gear round the figure in the middle, the pack as cells and the comparison on the right. Pointing at a piece compares it; a click or a key chooses it. *What skills do*, *Realms and company*, *Companions* and *Appearance* are tabs. What your worn gear means stands along the bottom.
+- **Company:** the soldiers in a grid with face, kind, trait, experience and state, filters on top, the chosen one's card beside. Over 20 they are grouped by troop, as before.
+- **Town:** people and services always on the left; food, recruits, market, contracts and business open on the right under a strip of the place's own picture. The market has tabs (goods, weapons and armour, horses, selling), with the comparison beside the list on hover and on focus. A keeper without news is met at their service.
+- **Keys:** arrows move to the nearest control in the three screens; Escape goes back; the wheel scrolls what is under it.
+- **Differs from the mock-up:** its health bars. The game keeps no health for a soldier between fights, only fit or wounded, so the bar is experience and the state is in words.
+- **At 1280×720 with normal text** Hero and a company of 20 need no scrolling. With *Larger* text Hero's columns scroll by 76 and 230 pixels and the soldiers by 371 (measured). Long lists (the armoury, contracts) still scroll.
+- **Tests:** `tests/wide.test.js`; `tests/browser/desktop-layout.spec.js` (four sizes at four text sizes, mouse and keys). The older desktop specs follow the wide screens through the helpers (`openSoldiers`, `sheetPart`, `tradePart`); `dock.spec.js`'s first test is now the phone's.
+
 ---
 
 ### P17-23 · The phone's whole screen (M) — Needs P17-15

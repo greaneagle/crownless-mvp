@@ -142,7 +142,6 @@ test('a band that reaches you cuts the wait short and opens the encounter', asyn
 
 test('Character & gear and the Journal open from the map and come back', async ({ page }) => {
   await openSheet(page);
-  await waitMode(page, 'character');
   await closeSheet(page);
   await waitMode(page, 'map');
   await dock(page, 'journal');
