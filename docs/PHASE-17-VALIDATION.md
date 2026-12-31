@@ -402,7 +402,7 @@ Field: 120 cells (robbers and soldiers; 9, 21, 46 and 91 of yours; five strength
 | Ram, 1.2 of the company | 78% | 22 of 30 |
 | Two ladders, 1.6 | 60% | 6 of 20 |
 | Two ladders, 1.8 | 90% | 20 of 20 |
-| Defending | 60% | 17 of 30 |
+| Defending | 60% | 17 of 30 (9.28.0: 81 of 120 others, 67.5%) |
 
 ### Open (more than 10 points off, and more than luck)
 - **Battle size 40, large close fights** (the default is 150): 91 against 81 or 109, quoted 50%, won 17%. 46 against 57 robbers: 43% and 17%. 55 veterans against 60: 90% and 65% (at size 100: 100%). It is about a tenth of the army's strength. A correction by battle size mended only 3 of 40 cells and would give Simulate a different answer on each device, so it was left out.
@@ -439,6 +439,12 @@ Three coarser settings were tried and left: 16.6, 12.4 and 10.4 MB in all, with 
 
 - Checks: `npm test` 1,611 pass (the new `tests/vectors-light.test.js` corrected and run again by itself); lint and types clean but the 2 old warnings; browser `portrait`, `hero-portrait`, `portraits`, `startup`, `loading`, `appearance-inspector`: 60 pass, desktop and phone.
 - Not run: the whole browser suite, the slow tests (nothing here reaches a rule, a battle or a save), a real phone.
+
+## P17-32 · Offline play and a clean release (9.28.0)
+
+- The site: 244 files, 4.0 MB of game and 19.0 MB of faces, before compression.
+- Edges, each a browser test on both screens: a file missing on the first visit; an update cut off; two tabs open; an update found while playing; reload, new game, fight and Continue without a connection. A full disk is handled in the worker (what the try took is given back) but not tested. Opened from a file, there is no worker.
+- Checks: `npm test` 1,618 pass; lint and types clean but the 2 old warnings; the whole browser suite, desktop and phone, in two runs (the first was stopped at 20 minutes, the second ran what was left): no failure, 1 skipped in the second. Not run: the slow tests (nothing here reaches a rule, a battle or a save), a real phone, the workflow on GitHub.
 
 ## M11 · People in the first hour (P17-16)
 
@@ -486,7 +492,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-29 | | | | |
 | P17-30 | | | | |
 | P17-31 | 9.27.0 | `npm test`, lint, 60 browser specs on both screens, `portrait-load.js`, `portrait-compare.js` | A first hour asks for 7.3 to 8.7 MB of faces (19.7 to 20.7 before), 2.2 to 2.6 MB as sent; below | No real phone; the owner's look at the faces |
-| P17-32 | | | | |
+| P17-32 | 9.28.0 | `npm test`, lint, the whole browser suite on both screens | The site is 244 files; it opens, fights and saves without a connection after one visit; below | No real phone; a full disk; the workflow on GitHub |
 | P17-33 | | | | |
 | P17-34 | | | | |
 | P17-35 | | | | |

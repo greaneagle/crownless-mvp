@@ -202,7 +202,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-29 A real ending | M–L | none | Ready |
 | P17-30 Ambitions and epilogues | L | P17-29 | After question 7 |
 | P17-31 Lighter portraits | M | none | ✅ 9.27.0 |
-| P17-32 Offline play and a clean release | S–M | none | Ready |
+| P17-32 Offline play and a clean release | S–M | none | ✅ 9.28.0 |
 | P17-33 Credits and art records | S–M | none | Facts ready; the rest after question 8 |
 | P17-34 Saves and feedback for testers | M | P17-32 | After question 9 |
 | P17-35 Other browsers and devices | M | P17-16 | Specified; devices need the owner |
@@ -1366,7 +1366,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ---
 
-### P17-32 · Offline play and a clean release (S–M) — Needs none
+### P17-32 · Offline play and a clean release (S–M) — ✅ Done in 9.28.0
 
 **Problem.** The game installs to a home screen but does not open without a connection (PT-26). The published site contains the whole repository: plans, notes and tools (`path: .` in `.github/workflows/deploy.yml`). A shared link has no description or picture. And `npm run lint` fails in the main folder when an agent's worktree lies inside `.claude/worktrees`.
 
@@ -1389,7 +1389,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** Safe beside any other task. Do not push: the workflow is only proved when the owner publishes, so say so in the report.
 
-**Done (version at merge).**
+**Done (9.28.0).**
 - **The site** (step 1, `scripts/make-site.js`, new): the page, its styles, scripts, data, faces, letters, icons and manifest, and nothing else: 244 files, 4.0 MB and 19.0 MB of faces. `tests/site-files.test.js` fails when the page, a style, the manifest, a script or the face index names a file that is not in it.
 - **Offline** (step 2, `scripts/site/sw.js` and `js/offline.js`, new): after one visit the game opens, fights and saves without a connection. Faces are kept as they are met; one not met yet shows the basic face. Settings says whether it is ready.
 - **Never two versions mixed:** every file is kept under its content's hash, and a version answers only with the files it was made of. A download that is cut off, or a site that changes half way, leaves the version there was; the next visit goes on from what it had. The one exception: a face that has changed on the site since is shown, not kept.

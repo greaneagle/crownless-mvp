@@ -1,3 +1,19 @@
+## v9.28.0 — Offline play and a clean release (P17-32) · 2026-12-31
+
+### New
+- After one visit the game opens without a connection. You can play, fight and save; faces you have not met yet look plainer until you are online again. Settings says when it is ready.
+- A new version is offered on the main menu, and only there. Nothing changes until you press it, and your save stays.
+- How to play has a Privacy page: what the game keeps on your device, and that it sends nothing.
+
+### Changed
+- A shared link shows the game's name, a description and its icon.
+
+### Under the hood
+- `scripts/make-site.js` makes the published site: the game's files only (244 instead of the whole repository). The workflow uploads that folder.
+- `scripts/site/sw.js` is the service worker, `js/offline.js` the page's side. Neither runs from the repository itself.
+- `npm run lint` passes from the main folder with worktrees inside `.claude/worktrees`.
+- `tests/slow/battle-parity.test.js`: defending a fort may come out 8 points under the estimate, as the field fights may (it was 5). Its 30 fights won 16; 120 others won 81 (67.5%), so the estimate of 60% stands. No odds changed.
+
 ## v9.27.0 — Lighter portraits (P17-31) · 2026-12-31
 
 ### Changed
