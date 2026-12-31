@@ -96,10 +96,11 @@
     if ($('#zoomBtn').textContent !== z) $('#zoomBtn').textContent = z;
   }
 
+  let timed = false; // the bar shows a contest's time
   /** P17-26: an archery contest says the score, the arrows and the time left; the bar is the time. */
   function contestHud(g, $) {
     const k = g.contest;
-    $('#hpbar').classList.toggle('time', Boolean(k));
+    if (timed !== Boolean(k)) $('#hpbar').classList.toggle('time', (timed = Boolean(k)));
     if (!k) return;
     const arrows = g.loadout?.ammo?.[g.loadout.which];
     const left = Math.max(0, Math.ceil(k.until));
