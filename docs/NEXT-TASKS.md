@@ -7563,7 +7563,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A map of powers, one list of what needs you, family trees and a small table of diplomacy, before the long lists. **Done:** not started.
 
 ### P17-29 · A real ending (M–L)
-**Brief.** Full-screen endings with what became of the people you met and your company's roll; the opening's people return on the way. **Done:** not started.
+**Brief.** Full-screen endings with what became of the people you met and your company's roll; the opening's people return on the way. **Done** (version at merge): four pictures an ending, what became of everyone, your company by name, a count to copy, and the end again in the Journal; the three of the opening meet you once each on the road; see the plan’s P17-29.
 
 ### P17-30 · Ambitions and epilogues (L)
 **Brief.** One ambition at a time, with steps, an epilogue and a hall of past captains; a look at what levels 10 to 30 open. **Done:** not started.

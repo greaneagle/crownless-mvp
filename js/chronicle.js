@@ -16,6 +16,7 @@
  *   business   your mill bought, sold or seized, and by whom (P7-10)
  *   holding    a holding you were granted, lost or claimed changed hands (P8-02)
  *   allegiance a contract or an oath ended, and how (P8-04)
+ *   ending     the story's end, with its facts (P17-29, js/ending.js): the newest is never folded away
  *
  * P12-22: milestones. The campaign's turning points (its start, a quest done or failed, a holding gained,
  * lost or changed, an oath ended, the mill bought, sold or seized, a tournament won) are kept for the
@@ -30,6 +31,7 @@
  * they came from, how long they served and their record, and how they left (fell, deserted, retired).
  * It keeps the newest HONOUR_MAX in full; older ones are only counted (`earlier`), so a long campaign
  * can't swell the save. A fallen soldier's last battle is counted in their record.
+ * Beside it, `tally` counts the whole campaign's battles, victories and soldiers who joined (P17-29).
  *
  * Both are filled by listening to domain events (js/events.js), like the service records:
  *   SoldierRecruited, SoldierPromoted, BattleResolved, SoldierKilled, SoldierDeserted, SoldierRetired;
@@ -45,16 +47,16 @@
   const MILESTONES_MAX = 5; // P12-20: lines about the company's people on a result screen
   const MILESTONES_KEEP = 40; // P12-22: the campaign's milestones kept in the chronicle (of CHRONICLE_MAX)
   const REMARKS_KEEP = 15; // P13-14: remarks kept in the chronicle (of CHRONICLE_MAX)
-  const KINDS = ['founded', 'begun', 'recruited', 'promoted', 'battle', 'deserted', 'retired', 'quest', 'happening', 'tourney', 'practice', 'business', 'holding', 'allegiance', 'remark'];
+  const KINDS = ['founded', 'begun', 'recruited', 'promoted', 'battle', 'deserted', 'retired', 'quest', 'happening', 'tourney', 'practice', 'business', 'holding', 'allegiance', 'remark', 'ending'];
   const HOW = ['fell', 'deserted', 'retired'];
 
   /** @returns {HonourRoll} */
-  const blankHonour = () => ({ list: [], earlier: { fell: 0, deserted: 0, retired: 0 } });
+  const blankHonour = () => ({ list: [], earlier: { fell: 0, deserted: 0, retired: 0 }, tally: { battles: 0, won: 0, joined: 0 } });
   /** A new campaign's chronicle. @returns {ChronicleEntry[]} */
   const blank = () => [{ day: 0, kind: 'founded' }];
 
   /** P12-22: is this entry one of the campaign's milestones (kept), or a routine line (folds first)? @param {ChronicleEntry} e */
-  const isMilestone = (e) => ['founded', 'begun', 'quest', 'holding', 'allegiance', 'business'].includes(e.kind) || (e.kind === 'tourney' && e.result === 'champion');
+  const isMilestone = (e) => ['founded', 'begun', 'quest', 'holding', 'allegiance', 'business', 'ending'].includes(e.kind) || (e.kind === 'tourney' && e.result === 'champion');
 
   /**
    * Add an entry. Once the chronicle is full, the oldest routine line goes; past MILESTONES_KEEP
@@ -69,7 +71,7 @@
   /** Bring a chronicle within its bounds (P12-22): routine lines fold before milestones; old remarks go (P13-14). @param {ChronicleEntry[]} list */
   function trim(list) {
     while (list.filter((x) => x.kind === 'remark').length > REMARKS_KEEP) list.splice(list.findIndex((x) => x.kind === 'remark'), 1);
-    const oldest = (milestone) => list.findIndex((x, i) => i > 0 && isMilestone(x) === milestone);
+    const oldest = (milestone) => list.findIndex((x, i) => i > 0 && x.kind !== 'ending' && isMilestone(x) === milestone); // P17-29: the end is kept
     while (list.filter((x, i) => i > 0 && isMilestone(x)).length > MILESTONES_KEEP) list.splice(oldest(true), 1);
     while (list.length > CHRONICLE_MAX) {
       const i = oldest(false);
@@ -120,9 +122,17 @@
 
   // ---- Listening ----
 
+  /** P17-29: count something for the whole campaign. @param {Campaign} c @param {'battles' | 'won' | 'joined'} k */
+  function count1(c, k) {
+    if (!c.honour) c.honour = blankHonour();
+    c.honour.tally ||= blankHonour().tally;
+    c.honour.tally[k]++;
+  }
+
   const nameOf = (c, id) => c.roster.find((s) => s.id === id)?.name || null;
 
   CL.events.on('SoldierRecruited', (e, c) => {
+    count1(c, 'joined');
     const name = nameOf(c, /** @type {number} */ (e.soldierId));
     if (!name) return;
     const at = /** @type {string | null} */ (e.settlement ?? null);
@@ -148,6 +158,8 @@
   });
 
   CL.events.on('BattleResolved', (e, c) => {
+    count1(c, 'battles');
+    if (e.win) count1(c, 'won');
     const killed = /** @type {number[]} */ (e.killed || []);
     const kills = Number(e.kills) || 0;
     if (e.win && !killed.length && kills < NOTABLE_KILLS) return; // an ordinary win
@@ -224,6 +236,8 @@
         return CL.tourney.chronicleText(e);
       case 'remark': // P13-07: a companion's or soldier's word
         return `${e.name}: “${e.text}”`;
+      case 'ending': // P17-29
+        return `The story ended: ${e.tale.title}.`;
       case 'business':
         return CL.business.chronicleText(e);
       case 'holding':
@@ -362,6 +376,11 @@
         if (!settlements[e.place] || !Object.hasOwn(CL.content.table('practice').names, e.event)) continue;
         Object.assign(out, { event: e.event, place: e.place, win: Boolean(e.win) });
       }
+      if (e.kind === 'ending') {
+        const end = CL.ending?.sanitize(e);
+        if (!end) continue;
+        Object.assign(out, end);
+      }
       if (e.kind === 'remark') {
         if (!str(e.text, 300) || !str(e.name, 40)) continue;
         Object.assign(out, { who: str(e.who, 40) || 'soldier', name: str(e.name, 40), text: str(e.text, 300) });
@@ -398,6 +417,7 @@
     s.honour = blankHonour();
     const h = d?.honour;
     for (const k of HOW) s.honour.earlier[k] = count(h?.earlier?.[k]);
+    for (const k of /** @type {const} */ (['battles', 'won', 'joined'])) s.honour.tally[k] = count(h?.tally?.[k]);
     for (const e of Array.isArray(h?.list) ? h.list.slice(-HONOUR_MAX) : []) {
       if (!e || !troops[e.troop] || !HOW.includes(e.how) || !isNum(e.left)) continue;
       s.honour.list.push({

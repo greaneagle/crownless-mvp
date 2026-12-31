@@ -144,6 +144,7 @@
         },
         {
           id: 'q2_choose',
+          meet: [{ who: 'road_driver' }], // P17-29: the three of the opening come back, once each
           journal: 'The packet holds two sealed copies of the {cast:fort.place} charter, naming different heirs. Show it to {cast:crown_agent} in {cast:home} ({cast:crown}), {cast:rival_agent} in {cast:rival_town} ({cast:rival}), or tell {cast:caravan.short} you are keeping it.'
         }
       ],
@@ -221,6 +222,7 @@
       stages: [
         {
           id: 'q4_declare',
+          meet: [{ who: 'road_witness', if: { not: { soldier: 'witness', is: 'fell' } } }],
           journal: 'Both armies march on {cast:fort.place}. Declare for {cast:crown.banner} ({cast:crown_agent}, {cast:home}), for {cast:rival.banner} ({cast:rival_agent}, {cast:rival_town}), or for the road and neither crown ({cast:elder}, {cast:home}).'
         },
         {
@@ -241,7 +243,7 @@
           band: { template: 'bandits', name: 'Hired Blades', tag: 'q4_host', near: '@fort', map: 'greywall_courtyard', troops: { mercenary: 5, reaver: 4, looter: 4 }, camp: true, text: 'Sell-swords and Reavers, paid by hard men on both sides, are spreading out to fire the first volley. Break them, and the envoys will have to talk.' },
           on: [{ event: 'battle', match: { win: true, tag: 'q4_host' }, do: [{ stage: 'q4_terms' }, { note: 'The hired blades are broken. Neither army fired a shot. The envoys wait in the parley tent.' }, { message: 'The field is quiet. Go to the parley at {cast:fort}.' }] }]
         },
-        { id: 'q4_terms', journal: 'Go to the parley at {cast:fort} and set the terms.' }
+        { id: 'q4_terms', meet: [{ who: 'road_giver' }], journal: 'Go to the parley at {cast:fort} and set the terms.' }
       ],
       rewards: { gold: 200, renown: 15, xp: 150 },
       endings: {
@@ -249,37 +251,73 @@
         crown: {
           relations: { between: ['@crown', '@rival'], to: 'war' },
           title: '{Cast:crown.banner} Holds {cast:fort.place}',
-          text: [
-            'The {cast:crown.colour} banner flies over {cast:fort.place}, and {cast:crown.banner}’s lawyers call the {cast:rival} charter a forgery. {Cast:crown} remembers who rode for it.',
-            { if: { flag: 'q2_choice', is: 'crown' }, text: 'The packet you gave {cast:crown_agent} is read aloud in {cast:crown.court}.' },
-            { if: { flag: 'mara_saved' }, text: 'Mara rides at your side still, and the roads between the forts have never been better scouted.' },
-            { if: { flag: 'mara_gone', is: 'fell' }, text: 'Some nights, at the fire, you still leave a place for Mara.' },
-            '{Cast:rival.banner} licks its wounds beyond {cast:rival_fort.place}. The roads are quieter — for now. The world goes on, and so do you.'
+          pages: [
+            { scene: 'tent', text: ['The envoys sign as the light goes. {Cast:crown.banner}’s lawyers call the {cast:rival} charter a forgery, and nobody in the tent says otherwise.', { if: { flag: 'q2_choice', is: 'crown' }, text: 'The packet you gave {cast:crown_agent.short} is read aloud in {cast:crown.court}.' }] },
+            { scene: 'fort', text: ['The {cast:crown.colour} banner flies over {cast:fort.place}. {Cast:crown} remembers who rode for it.', '{Cast:rival.banner} licks its wounds beyond {cast:rival_fort.place}.'] },
+            { scene: 'home', text: ['In {cast:start} they leave the lamps lit late. The road is quiet, for now, and a cart can go to market and come home.'] },
+            { scene: 'fire', text: [{ if: { flag: 'mara_saved' }, text: 'Mara rides at your side still, and the roads between the forts have never been better scouted.' }, { if: { flag: 'mara_gone', is: 'fell' }, text: 'Some nights, at the fire, you still leave a place for Mara.' }, 'The world goes on, and so do you.'] }
           ]
         },
         rival: {
           relations: { between: ['@crown', '@rival'], to: 'war' },
           title: '{Cast:rival.banner} Takes {cast:fort.place}',
-          text: [
-            'The {cast:rival.colour} banner rises over {cast:fort.place} for the first time in thirty years. The charter has its fort back, and {cast:rival.banner} remembers who won it.',
-            { if: { flag: 'q2_choice', is: 'rival' }, text: '{Cast:rival_agent} enters the packet you gave {cast:rival_agent.him} into the court archive as proof of the {cast:rival} claim.' },
-            { if: { flag: 'mara_saved' }, text: 'Mara rides at your side still, and the roads between the forts have never been better scouted.' },
-            { if: { flag: 'mara_gone', is: 'fell' }, text: 'Some nights, at the fire, you still leave a place for Mara.' },
-            '{Cast:crown.banner} swears it will return. The world goes on, and so do you.'
+          pages: [
+            { scene: 'tent', text: ['The envoys sign as the light goes. {Cast:crown_agent.short} leaves the tent without a word.', { if: { flag: 'q2_choice', is: 'rival' }, text: '{Cast:rival_agent.short} holds up the packet you gave {cast:rival_agent.him}, and smiles.' }] },
+            { scene: 'fort', text: ['The {cast:rival.colour} banner rises over {cast:fort.place} for the first time in thirty years. {Cast:rival.banner} remembers who won it.', '{Cast:crown.banner} swears it will return.'] },
+            { scene: 'home', text: ['In {cast:start} they watch you ride in, and nobody knows what to say. Then someone brings you bread, as they did the first time.'] },
+            { scene: 'fire', text: [{ if: { flag: 'mara_saved' }, text: 'Mara rides at your side still, and the roads between the forts have never been better scouted.' }, { if: { flag: 'mara_gone', is: 'fell' }, text: 'Some nights, at the fire, you still leave a place for Mara.' }, 'The world goes on, and so do you.'] }
           ]
         },
         compromise: {
           relations: { between: ['@crown', '@rival'], to: 'peace' },
           title: 'The Road Peace',
-          text: [
-            'You lay both charters on the parley table — two eagles, two heirs, both forged. With the proof in front of them and no battle to hide behind, the envoys sign a road peace.',
-            '{Cast:fort.place} keeps its garrison, but its gates stay open to both crowns, and the roads between the forts are guarded in common.',
-            { if: { flag: 'mara_saved' }, text: 'Mara rides at your side still, and the roads between the forts have never been better scouted.' },
-            { if: { flag: 'mara_gone', is: 'fell' }, text: 'Some nights, at the fire, you still leave a place for Mara.' },
-            'Carters and drovers call you the Warden of the Road. The world goes on, and so do you.'
+          pages: [
+            { scene: 'tent', text: ['You lay both charters on the parley table: two eagles, two heirs, both forged. With the proof in front of them and no battle to hide behind, the envoys sign a road peace.'] },
+            { scene: 'fort', text: ['{Cast:fort.place} keeps its garrison, but its gates stay open to both crowns.'] },
+            { scene: 'road', text: ['The roads between the forts are guarded in common. Carters and drovers call you the Warden of the Road.'] },
+            { scene: 'fire', text: [{ if: { flag: 'mara_saved' }, text: 'Mara rides at your side still, and the roads between the forts have never been better scouted.' }, { if: { flag: 'mara_gone', is: 'fell' }, text: 'Some nights, at the fire, you still leave a place for Mara.' }, 'The world goes on, and so do you.'] }
           ]
         }
-      }
+      },
+      // P17-29: what became of the people you met; the words you gave them on the road count (js/ending.js).
+      became: [
+        {
+          who: 'giver',
+          text: [
+            { if: { flag: 'giver_word', is: 'promised' }, text: 'You spoke for {cast:start}, as you promised. {Cast:giver.short} had it written down, and reads it to anyone who will listen.' },
+            { if: { flag: 'giver_word', is: 'honest' }, text: '{Cast:giver.short} never held your answer against you. An honest captain, {cast:giver.he} says, is rarer than a kind one.' },
+            { if: { not: { flag: 'giver_word' } }, text: '{Cast:giver.short} still walks the green in {cast:start}, and still asks every rider for news of you.' }
+          ]
+        },
+        {
+          who: 'witness',
+          text: [
+            { if: [{ soldier: 'witness', is: 'serving' }, { flag: 'witness_word', is: 'stay' }], text: '{Cast:witness.short} stayed, as you asked, and rides near the front now. New soldiers are told to watch what {cast:witness.he} watches.' },
+            { if: [{ soldier: 'witness', is: 'serving' }, { flag: 'witness_word', is: 'home' }], text: '{Cast:witness.short} has your leave to go home, and has not used it yet.' },
+            { if: [{ soldier: 'witness', is: 'serving' }, { not: { any: [{ flag: 'witness_word', is: 'stay' }, { flag: 'witness_word', is: 'home' }] } }], text: '{Cast:witness.short} still rides with you, and still sees trouble first.' },
+            { if: { soldier: 'witness', is: 'fell' }, text: '{Cast:witness.short} did not come home. {Cast:witness.his} name is carved by the well in {cast:start}.' },
+            { if: { soldier: 'witness', is: 'left' }, text: '{Cast:witness.short} is home in {cast:start}. {Cast:witness.he} tells the story better every winter.' },
+            { if: { soldier: 'witness', is: 'home' }, text: '{Cast:witness.short} still watches the road from {cast:start}. Nothing passes without {cast:witness.his} knowing.' }
+          ]
+        },
+        {
+          who: 'driver',
+          text: [
+            { if: { flag: 'driver_word', is: 'axle' }, text: '{Cast:driver.short} drives to {cast:home} and back every week. The axle you paid for has not broken.' },
+            { if: { flag: 'driver_word', is: 'road' }, text: '{Cast:driver.short} keeps to the main road, as you said, and nobody has stopped {cast:driver.his} cart since.' },
+            { if: { flag: 'driver_word', is: 'home' }, text: '{Cast:driver.short} stayed at home until it was over, then bought a second horse.' },
+            { if: { not: { flag: 'driver_word' } }, text: '{Cast:driver.short} is back on the road, and now asks what is in a letter before carrying it.' }
+          ]
+        },
+        {
+          who: 'lord',
+          text: [
+            { if: { flag: 'ending', is: 'crown' }, text: '{lord} holds {cast:fort.place} for {cast:crown.banner}, and knows whose sword kept it.' },
+            { if: { flag: 'ending', is: 'rival' }, text: '{lord} holds {cast:fort.place} for {cast:rival.banner}, and sleeps lightly.' },
+            { if: { flag: 'ending', is: 'compromise' }, text: '{lord} keeps the keys of {cast:fort.place}, and leaves the gate open by day.' }
+          ]
+        }
+      ]
     },
     // ---- V2-Q: errands (owner decision: no new main story; small, optional quests that show the
     // new systems). Each is side: true, offered by someone you already know, and can be ignored.

@@ -451,6 +451,9 @@ declare global {
     auto?: boolean;
     quest?: string;
     status?: string;
+    /** P17-29 'ending': which ending of `quest`, and its facts (js/ending.js). */
+    ending?: string;
+    tale?: any;
     /** P7-08 'happening': the world event's kind, its result and the courier's destination. */
     event?: ContentId;
     result?: string;
@@ -543,6 +546,8 @@ declare global {
     list: HonourEntry[];
     /** Older entries, only counted: fell, deserted, retired. */
     earlier: Record<string, number>;
+    /** P17-29: the whole campaign's battles, victories and soldiers who joined. */
+    tally: { battles: number; won: number; joined: number };
   }
 
   /** A troop on the troop tree as the player knows it (js/troops.js). */

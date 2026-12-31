@@ -7,6 +7,7 @@
  *   skills                    bonuses to the hero's skills while she is fit (not wounded)
  *   gearSlots                 what she can be given from the pack
  *   startGear                 what she arrives with (not taken from the player)
+ *   after                     P17-29: what became of them, at the story's end: still `with` you, `gone`, or `fell` (js/ending.js)
  *   woundDays                 how long she is out after going down in battle or a capture */
 (function (root) {
   root.CROWNLESS_CONTENT = root.CROWNLESS_CONTENT || {};
@@ -15,6 +16,7 @@
     mara: {
       id: 'mara',
       name: 'Mara',
+      after: { with: 'Mara has stopped counting the days. The next hill, she says, always needs looking over.', gone: 'Mara went her own way. Now and then a scratched arrow on a milestone points out a good road.', fell: 'Mara lies by the road where help came too late. Riders who knew her leave a ribbon on the post.' },
       title: 'former imperial scout',
       look: { female: true, skin: '#e2b48c', hair: '#3b2a20', hairStyle: 'tied', tunic: '#6b6a4a', armour: 'leather', cloak: '#5a5a3c', helmet: 'hood', hoodColor: '#5a5a3c', weapon: 'sword' }, // P10-G1: the scout's hood and cloak
       hp: 80,
@@ -38,6 +40,7 @@
     sigrun: {
       id: 'sigrun',
       name: 'Sigrun Ashfoot',
+      after: { with: 'Sigrun Ashfoot still looks for smoke on every horizon. She sleeps better than she did.', gone: 'Sigrun Ashfoot left you, and hunts raiders alone in the north.' },
       title: 'huntress of the Hrothmark clans',
       retinue: true,
       home: 'hrothgard',
@@ -59,6 +62,7 @@
     iacopo: {
       id: 'iacopo',
       name: 'Iacopo Lanza',
+      after: { with: 'Iacopo Lanza has paid half his debts. The larger half, he wants you to know.', gone: 'Iacopo Lanza left you, and sells his sword to whoever pays on time.' },
       title: 'disgraced crossbow captain of the League',
       retinue: true,
       home: 'vessara',
@@ -80,6 +84,7 @@
     livia: {
       id: 'livia',
       name: 'Livia Corvo',
+      after: { with: 'Livia Corvo teaches anyone in the company who will listen how to clean a wound.', gone: 'Livia Corvo left you, and keeps a small sickroom by a road. She asks nobody which side they were on.' },
       title: 'legion medic turned deserter',
       retinue: true,
       home: 'tessaro',

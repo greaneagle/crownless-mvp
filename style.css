@@ -331,6 +331,39 @@
 .firstStepsList li.done{opacity:.7}
 .firstStepsList .stepWhere{background:none;border:0;box-shadow:none;padding:0 6px 0 0;margin:0;color:inherit;font:inherit;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;min-height:calc(30px * var(--ui-grow));cursor:pointer}
 #stage.lookingOn #mapZoom{display:none}
+/* P17-29: the story's end, full screen: a picture with its words below, then the lists over the last picture. */
+#endingScreen{position:absolute;inset:0;z-index:60;background:#0e1420;display:flex;flex-direction:column;justify-content:flex-end;font-size:var(--text-7);line-height:var(--lh-text)}
+#endingPicture{position:absolute;inset:0;width:100%;height:100%}
+#endingWords{position:relative;width:min(100%,calc(820px * var(--ui-scale)));margin:0 auto;padding:0 calc(20px * var(--ui-scale));text-align:center;overflow:auto;touch-action:pan-y;pointer-events:none;text-shadow:0 1px 3px #000}
+#endingWords p{margin:0 0 calc(8px * var(--ui-scale));text-wrap:pretty}
+#endingWords h2{margin:0 0 calc(6px * var(--ui-scale));font-size:calc(26px * var(--ui-scale));line-height:var(--lh-title);color:var(--gold-hi)}
+#endingWords h3{margin:calc(10px * var(--ui-scale)) 0 4px;font-size:var(--text-8);color:var(--gold-hi)}
+#endingScreen>h2{position:absolute;z-index:1;top:calc(12px * var(--ui-scale));left:0;right:0;margin:0;text-align:center;font-size:calc(28px * var(--ui-scale));line-height:var(--lh-title);color:var(--gold-hi);text-shadow:0 2px 4px #000;pointer-events:none}
+/* Over a picture: Back and Next at the two sides, the words between them, so the picture keeps its height. */
+#endingScreen[data-page="picture"] #endingWords{padding:0 0 calc(12px * var(--ui-scale));width:calc(100% - 28px - 2 * 92px * var(--ui-grow) - 28px);max-width:820px;min-height:calc(64px * var(--ui-grow))}
+#endingScreen[data-page="picture"] #endingWords p{margin:0}
+#endingScreen[data-page="picture"] #endingBar{position:absolute;left:0;right:0;bottom:0;justify-content:space-between;pointer-events:none}
+#endingScreen[data-page="picture"] #endingBar button{pointer-events:auto}
+#endingScreen[data-page="picture"] #endingAt{position:absolute;right:14px;bottom:calc(12px * var(--ui-scale) + 48px * var(--ui-grow));min-width:calc(92px * var(--ui-grow))}
+.endingNames{font-size:var(--text-5)}
+#endingBar{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:calc(4px * var(--ui-scale)) 14px calc(12px * var(--ui-scale))}
+#endingBar button{min-height:calc(44px * var(--ui-grow));min-width:calc(92px * var(--ui-grow))}
+#endingAt{min-width:calc(56px * var(--ui-scale));text-align:center;font-size:var(--text-4)}
+#endingScreen:not([data-page="picture"]) #endingPicture{filter:brightness(.34)}
+#endingScreen:not([data-page="picture"]) #endingWords{flex:1;min-height:0;padding-top:calc(16px * var(--ui-scale));text-align:left;pointer-events:auto}
+#endingScreen:not([data-page="picture"]) h2{text-align:center}
+.endingPeople{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:calc(10px * var(--ui-scale)) calc(20px * var(--ui-scale));font-size:var(--text-5)}
+.endingPeople li{display:flex;gap:10px;align-items:flex-start}
+.endingPeople .portrait{flex:none;width:calc(56px * var(--ui-scale));height:calc(56px * var(--ui-scale))}
+#endingWords .endingPeople p{margin:0}
+.endingPeople b{color:var(--gold-hi)}
+.endingFell{margin:0;padding:0 0 0 1.1em;columns:2;font-size:var(--text-5)}
+.endingWho{font-size:var(--text-9);text-align:center}
+.endingCount{margin:calc(10px * var(--ui-scale)) auto;max-width:calc(380px * var(--ui-scale))}
+.endingCount div{display:flex;justify-content:space-between;padding:calc(5px * var(--ui-scale)) 0;border-bottom:1px solid #c9a97744}
+.endingCount dd{margin:0;font-weight:700}
+#endingText{width:100%;height:9em;font:inherit;font-size:var(--text-4)}
+
 /* P17-06: a story moment above its words. */
 #talkMoment{display:block;clear:both;width:min(100%,calc(420px * var(--ui-scale)));height:auto;margin:6px auto;border:1px solid var(--gold-lo);border-radius:4px}
 @media(max-height:430px){#openingDialog .firstStepsList{columns:2}#openingDialog .firstStepsList li{break-inside:avoid}#talkMoment[data-moment="lands"]{height:88px}#talkMoment{width:auto;height:66px;clear:none;margin:3px auto}}
