@@ -134,7 +134,7 @@
   // On the world map, labels are queued while icons are drawn and placed last, most important first,
   // so names don't pile on top of each other (see placeLabels). Null outside the world map.
   let mapLabels = null;
-  const LABEL_PRIORITY = { quest: 0, settlement: 1, site: 2, hostile: 3, party: 4 };
+  const LABEL_PRIORITY = { quest: 0, settlement: 1, company: 1.5, site: 2, hostile: 3, party: 4 };
 
   /** Draw a label now, or (on the world map) queue it with its icon's position and priority. */
   function label(text, x, y, color = '#f8ecd0', place = null) {
@@ -335,12 +335,11 @@
     queue.sort((a, b) => a.prio - b.prio);
     for (const l of queue) {
       const w = ctx.measureText(l.text).width + 6;
-      const spots = [
-        [l.x, l.y],
-        [l.x, l.iy - 20 * k],
-        [l.x + w / 2 + 14, l.iy + 5],
-        [l.x - w / 2 - 14, l.iy + 5],
-      ].map(([cx, cy]) => ({ cx, cy, box: { x: cx - w / 2, y: cy - 13 * k, w, h: 17 * k } }));
+      const above = [l.x, l.iy - 20 * k];
+      const right = [l.x + w / 2 + 14, l.iy + 5];
+      const left = [l.x - w / 2 - 14, l.iy + 5];
+      // P17-26: your company's name makes way for a place's: to its left first (the company stands left of a place).
+      const spots = (l.aside ? [[l.x, l.y], [left[0], (l.iy + l.y) / 2], above, [l.x, l.y + 17 * k], right] : [[l.x, l.y], above, right, left]).map(([cx, cy]) => ({ cx, cy, box: { x: cx - w / 2, y: cy - 13 * k, w, h: 17 * k } }));
       // P17-03: the goal's own name keeps out from under the HUD's panels too, where it can.
       const hidden = (b) => (l.goal ? CL.mapView.covered(b) : false);
       const inside = spots.filter((s) => !hidden(s.box) && s.box.x >= 0 && s.box.x + s.box.w <= W && s.box.y >= 0 && s.box.y + s.box.h <= H);
@@ -641,7 +640,7 @@
     const cm = mini('company');
     const { x: mx, y: my } = CL.world.companyDrawPos(); // beside the settlement's miniature, as it scales (P12-04)
     const box = CL.gfx.worldmap.company(ctx, mx, my, Boolean(g.travel), g.travel ? g.travelFace : 'down', backing, performance.now() / 1000, cm);
-    label(`Your company · ${CL.campaign.roster.length}`, mx, my + below(14, cm), '#f9d991', { prio: 0, iy: my - box.h });
+    label(`Your company · ${CL.campaign.roster.length}`, mx, my + below(14, cm), '#f9d991', { prio: LABEL_PRIORITY.company, iy: my - box.h, aside: true });
     P.begin('map.labels');
     placeLabels([box, ...storyMarks.map(markBox)]);
     for (const k of storyMarks) drawStoryMark(k); // P17-03: over the names

@@ -332,6 +332,9 @@
     return { x: x + 20 * m, y: y - 14 * m, crowded: true };
   }
 
+  /** P17-26: half the width of a place's miniature, at scale 1 (js/art/map-landscape.js `settlement`). */
+  const BESIDE = { town: 36, fort: 25, village: 25 };
+
   /**
    * P12-04: where your company is drawn: on its spot, or beside the settlement it is at (a world offset
    * that scales with the settlement's miniature). A tap there is a tap on that settlement, at any zoom.
@@ -345,11 +348,12 @@
     // A stopped company outside a gate may have no location, but should not stand inside a roof.
     // This is a draw offset only; the campaign coordinate and the original tap meaning stay intact.
     const z = CL.mapView?.state.zoom || 1;
-    const place = s || (z > 2.4 && !CL.game?.travel && settlements().find((t) => mapDist(w.x, w.y, t.mapX, t.mapY) < ARRIVE_EPSILON));
+    const place = s || (!CL.game?.travel && settlements().find((t) => mapDist(w.x, w.y, t.mapX, t.mapY) < ARRIVE_EPSILON));
     if (!place) return { x, y, at: null, body };
     const m = scale(place.type);
-    if (z > 2.4) return { x: x - 40 * m - 10 * scale('company'), y: y + 9 * m, at: s, body };
-    return { x: x - 26 * m, y: y + 6 * m, at: s, body };
+    // P17-26: clear of the houses at every zoom: half the place's width, then half your own.
+    const half = BESIDE[place.type] ?? BESIDE.village;
+    return { x: x - half * m - 10 * scale('company'), y: y + 8 * m, at: s, body };
   }
 
   /**
