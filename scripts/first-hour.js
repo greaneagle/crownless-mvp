@@ -164,6 +164,11 @@ function pageProbe({ CLEAR, drawAll }) {
     const [kx, ky] = [c.width / CL.view.w, c.height / CL.H];
     return { x: c.x + x * kx, y: c.y + y * ky, w: w * kx, h: h * ky };
   };
+  /** The same of the street, through its view (P17-23). */
+  const inStreet = (x, y, w, h) => {
+    const v = CL.town.view();
+    return onPage(x * v.k, (y - v.y) * v.k, w * v.k, h * v.k);
+  };
   const nameOf = (e) => e.dataset?.cast ? `@${e.dataset.cast}` : e.id ? `#${e.id}` : (e.textContent || e.className || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
   /** Can the middle of an element be pressed, or is something else on top (or is it off the screen)? */
   const topAt = (p) => document.elementFromPoint(p.x, p.y);
@@ -271,9 +276,9 @@ function pageProbe({ CLEAR, drawAll }) {
   function spot() {
     const at = CL.game.mode === 'town' ? CL.town.pointAt(CL.story.guide(CL.campaign)?.point) : null;
     if (!at) return null;
-    const p = onPage(at.x, at.y - (at.npc ? 16 : 0), 0, 0);
+    const p = inStreet(at.x, at.y - (at.npc ? 16 : 0), 0, 0);
     const c = card();
-    return { name: at.npc?.name || 'the gate', at: { x: Math.round(p.x), y: Math.round(p.y) }, underCard: Boolean(c) && hit(rectOf(c), onPage(at.x - 18, at.y - 50, 36, 60)), tappable: topAt(p)?.id === 'game' };
+    return { name: at.npc?.name || 'the gate', at: { x: Math.round(p.x), y: Math.round(p.y) }, underCard: Boolean(c) && hit(rectOf(c), inStreet(at.x - 18, at.y - 50, 36, 60)), tappable: topAt(p)?.id === 'game' };
   }
 
   function look() {
@@ -293,7 +298,7 @@ function pageProbe({ CLEAR, drawAll }) {
       if (n?.el && seen(n.el) && hit(cr, rectOf(n.el))) covers.push(`target ${n.what}`);
       if (go?.underCard) covers.push('goal');
       if (sp?.underCard) covers.push(`target ${sp.name}`);
-      if (g.mode === 'town' && hit(cr, onPage(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60))) covers.push('hero');
+      if (g.mode === 'town' && hit(cr, inStreet(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60))) covers.push('hero');
       if (hit(cr, hero)) covers.push('hero');
       if (hit(cr, foe)) covers.push('foe');
       for (const b of buttons()) if (b !== n?.el && hit(cr, rectOf(b))) covers.push(`control ${nameOf(b)}`);

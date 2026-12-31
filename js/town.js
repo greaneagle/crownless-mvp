@@ -286,7 +286,7 @@
   function view() {
     const k = CL.view.w / CL.W;
     const y = g().town?.hero?.y ?? CL.H / 2;
-    return { k, y: Math.max(0, Math.min(CL.H - CL.H / k, y - CL.H / k / 2)) };
+    return { k, y: Math.max(0, Math.min(CL.H - CL.H / k, y - (CL.H / k) * 0.64)) }; // the hero below the middle: the panel is at the top
   }
 
   /** Tap/click in the scene: walk to that spot, or up to that person and talk. */

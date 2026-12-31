@@ -6232,6 +6232,12 @@
     return Boolean(t) && (t === e || e.contains(t));
   }
 
+  /** P17-23: someone in the streets, as drawn there (a wide phone's street is larger, and follows the hero). */
+  const inStreet = (who) => {
+    const v = CL.town.view();
+    return fromCanvas((who.x - 18) * v.k, (who.y - 50 - v.y) * v.k, 36 * v.k, 60 * v.k);
+  };
+
   /** P17-02: what a story guide's point is on this screen: { el }, or { rect } on the canvas, or null when it is not here. */
   function pointed(point) {
     if (!point) return null;
@@ -6243,10 +6249,7 @@
       return { rect: fromCanvas(x - 19, y - 21, 38, 38) };
     }
     const n = g.mode === 'town' ? CL.town.pointAt(point)?.npc : null;
-    if (n) {
-      const v = CL.town.view(); // P17-23: the streets as drawn
-      return { rect: fromCanvas((n.x - 18) * v.k, (n.y - 50 - v.y) * v.k, 36 * v.k, 60 * v.k) };
-    }
+    if (n) return { rect: inStreet(n) };
     if (point[0] === '@' && g.mode === 'town') return null;
     const el = guideWay(point);
     return el ? { el, rect: boxOf(el) } : null;
@@ -6314,7 +6317,7 @@
       }
       const [x, y] = CL.mapView.toScreen(CL.campaign.world.x, CL.campaign.world.y);
       keep.push(fromCanvas(x - 45, y - 44, 90, 76)); // and its name, above or below
-    } else if (g.mode === 'town' && g.town) hard.push(fromCanvas(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60));
+    } else if (g.mode === 'town' && g.town) hard.push(inStreet(g.town.hero));
     else if (g.mode === 'battle') {
       hard.push(...fighters(g));
       if (CL.tactics.active?.(g)) {
