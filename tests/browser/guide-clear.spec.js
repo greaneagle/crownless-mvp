@@ -19,7 +19,7 @@ const covered = (page) => page.evaluate(() => {
     if (e.getBoundingClientRect().width && hit(e.getBoundingClientRect())) out.push(e.id || e.textContent.trim());
   }
   const g = document.querySelector('#game').getBoundingClientRect();
-  const k = g.width / CL.W;
+  const k = g.width / CL.view.w;
   const spot = (x, y, w, h) => ({ left: g.x + x * k, top: g.y + y * k, right: g.x + (x + w) * k, bottom: g.y + (y + h) * k });
   if (CL.game.mode === 'map') {
     for (const m of [...CL.story.marks(CL.campaign), CL.campaign.world]) {
@@ -159,7 +159,7 @@ test('P17-02: a hint in any battle is one line, clear of every fighter, and move
     CL.game.paused = true;
     const b = document.querySelector('#tipCard').getBoundingClientRect();
     const c = document.querySelector('#game').getBoundingClientRect();
-    const at = CL.camera.toWorld ? CL.camera.toWorld(CL.game, ((b.x + b.width / 2 - c.x) * CL.W) / c.width, ((b.y + b.height - c.y) * CL.H) / c.height) : null;
+    const at = CL.camera.toWorld ? CL.camera.toWorld(CL.game, ((b.x + b.width / 2 - c.x) * CL.view.w) / c.width, ((b.y + b.height - c.y) * CL.H) / c.height) : null;
     if (at) Object.assign(CL.game.enemies[0], { x: at.x, y: at.y });
   });
   await clear(page, 'a foe has come under it');

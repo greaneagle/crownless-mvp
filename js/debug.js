@@ -185,7 +185,7 @@
     CL.mapView.startTest((r) => {
       Object.assign(g, was);
       const run = (x) => `${x.zoom}×: ${x.fps} fps, drawing ${x.drawMs} ms, slowest frame ${x.worstFrameMs} ms`;
-      const canvas = `${Math.round(960 * r.canvas)}×${Math.round(540 * r.canvas)}`;
+      const canvas = `${Math.round(CL.view.w * r.canvas)}×${Math.round(540 * r.canvas)}`;
       g.mapTestResult = r;
       log('map drawing test', r);
       CL.ui.message(`Map test: ${r.runs.map(run).join(' · ')} (canvas ${canvas}, text ${r.textSize})`);
@@ -309,7 +309,7 @@
     const ok = rows.filter((r) => r.fps >= BENCH.target);
     const best = ok.length ? ok[ok.length - 1].cap : null;
     const line = (r) => `${bench?.scenes || r.scenario !== 'mixed' ? `${r.scenario} ` : ''}${r.cap}: ${r.fps} fps, slowest ${r.worstFrameMs} ms, sim ${r.simMs} + draw ${r.drawMs} ms, p50/p95/p99 ${r.frameP50}/${r.frameP95}/${r.frameP99} ms, over 16.7/33 ${r.over16}/${r.over33}, cache ${r.cacheEntries ?? '–'} (${r.cacheHitRate == null ? '–' : `${Math.round(r.cacheHitRate * 100)}%`}), looks ${r.looks ?? '–'}, heap ${r.heapMB ?? '–'} MB`;
-    const summary = `Battle benchmark: ${rows.map(line).join(' · ')} · best at ${BENCH.target} fps: ${best ?? 'none'} (canvas ${Math.round(960 * rows[0].canvas)}×${Math.round(540 * rows[0].canvas)}, ${rows[0].sharpness}, text ${rows[0].textSize})`;
+    const summary = `Battle benchmark: ${rows.map(line).join(' · ')} · best at ${BENCH.target} fps: ${best ?? 'none'} (canvas ${Math.round(CL.view.w * rows[0].canvas)}×${Math.round(540 * rows[0].canvas)}, ${rows[0].sharpness}, text ${rows[0].textSize})`;
     CL.diag.log('info', summary, { rows, best });
     const g = CL.game;
     g.result = {

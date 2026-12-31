@@ -1177,7 +1177,7 @@
     if (!a) return;
     const ang = Math.atan2(a.y - a.fy, a.x - a.fx);
     const depth = Math.min(a.half, 4 + a.half * 0.25);
-    const z = g.camera?.zoom || 1;
+    const z = CL.camera.drawnZoom(g);
     ctx.save();
     ctx.translate(a.x, a.y + 5);
     ctx.rotate(ang);

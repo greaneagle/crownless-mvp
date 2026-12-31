@@ -162,7 +162,7 @@ test('a tap on the minimap still looks there when zoomed', async ({ page }) => {
   await press(page, '#zoomBtn');
   const r = await game(page, (CL) => CL.tactics.minimapRect(CL.game));
   const b = await page.locator('#game').boundingBox();
-  const k = b.width / 960;
+  const k = b.width / (await game(page, (CL) => CL.view.w));
   const p = { x: b.x + (r.x + r.w * 0.8) * k, y: b.y + (r.y + r.h * 0.5) * k };
   if (isTouch(page)) await page.touchscreen.tap(p.x, p.y);
   else await page.mouse.click(p.x, p.y);

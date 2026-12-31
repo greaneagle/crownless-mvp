@@ -161,8 +161,13 @@ function pageProbe({ CLEAR, drawAll }) {
   /** A rectangle of the 960×540 canvas, on the page. */
   const onPage = (x, y, w, h) => {
     const c = $('#game').getBoundingClientRect();
-    const [kx, ky] = [c.width / CL.W, c.height / CL.H];
+    const [kx, ky] = [c.width / CL.view.w, c.height / CL.H];
     return { x: c.x + x * kx, y: c.y + y * ky, w: w * kx, h: h * ky };
+  };
+  /** The same of the street, through its view (P17-23). */
+  const inStreet = (x, y, w, h) => {
+    const v = CL.town.view();
+    return onPage(x * v.k, (y - v.y) * v.k, w * v.k, h * v.k);
   };
   const nameOf = (e) => e.dataset?.cast ? `@${e.dataset.cast}` : e.id ? `#${e.id}` : (e.textContent || e.className || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
   /** Can the middle of an element be pressed, or is something else on top (or is it off the screen)? */
@@ -192,7 +197,7 @@ function pageProbe({ CLEAR, drawAll }) {
     const [x, y] = CL.mapView.toScreen(m.x, m.y);
     const p = onPage(x, y - 2, 0, 0);
     const ring = onPage(x - 19, y - 21, 38, 38);
-    const stage = onPage(0, 0, CL.W, CL.H);
+    const stage = onPage(0, 0, CL.view.w, CL.H);
     const near = panels().map((e) => ({ by: nameOf(e), gap: gap(ring, rectOf(e)), over: contains(rectOf(e), p) }));
     near.sort((a, b) => a.gap - b.gap);
     const c = card();
@@ -271,9 +276,9 @@ function pageProbe({ CLEAR, drawAll }) {
   function spot() {
     const at = CL.game.mode === 'town' ? CL.town.pointAt(CL.story.guide(CL.campaign)?.point) : null;
     if (!at) return null;
-    const p = onPage(at.x, at.y - (at.npc ? 16 : 0), 0, 0);
+    const p = inStreet(at.x, at.y - (at.npc ? 16 : 0), 0, 0);
     const c = card();
-    return { name: at.npc?.name || 'the gate', at: { x: Math.round(p.x), y: Math.round(p.y) }, underCard: Boolean(c) && hit(rectOf(c), onPage(at.x - 18, at.y - 50, 36, 60)), tappable: topAt(p)?.id === 'game' };
+    return { name: at.npc?.name || 'the gate', at: { x: Math.round(p.x), y: Math.round(p.y) }, underCard: Boolean(c) && hit(rectOf(c), inStreet(at.x - 18, at.y - 50, 36, 60)), tappable: topAt(p)?.id === 'game' };
   }
 
   function look() {
@@ -293,7 +298,7 @@ function pageProbe({ CLEAR, drawAll }) {
       if (n?.el && seen(n.el) && hit(cr, rectOf(n.el))) covers.push(`target ${n.what}`);
       if (go?.underCard) covers.push('goal');
       if (sp?.underCard) covers.push(`target ${sp.name}`);
-      if (g.mode === 'town' && hit(cr, onPage(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60))) covers.push('hero');
+      if (g.mode === 'town' && hit(cr, inStreet(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60))) covers.push('hero');
       if (hit(cr, hero)) covers.push('hero');
       if (hit(cr, foe)) covers.push('foe');
       for (const b of buttons()) if (b !== n?.el && hit(cr, rectOf(b))) covers.push(`control ${nameOf(b)}`);
@@ -665,7 +670,7 @@ async function oneOrder(p) {
     const CL = window.Crownless;
     const r = CL.tactics.overviewRect(CL.game);
     const b = document.querySelector('#game').getBoundingClientRect();
-    return { x: b.x + ((r.x + r.w * 0.5) * b.width) / CL.W, y: b.y + ((r.y + r.h * 0.62) * b.height) / CL.H };
+    return { x: b.x + ((r.x + r.w * 0.5) * b.width) / CL.view.w, y: b.y + ((r.y + r.h * 0.62) * b.height) / CL.H };
   });
   await p.at(at.x, at.y);
   p.note('send them there');

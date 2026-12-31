@@ -2,7 +2,8 @@
 (function (root) {
   'use strict';
   const CL = root.Crownless;
-  const { W, H } = CL;
+  const { H } = CL;
+  let { W } = CL; // P17-23: as wide as the screen shows (CL.view), set by fit
   // W-01: every canvas font comes from the player's text size (CL.settings.font); `fixed` is only for
   // letters that are part of an icon's art (the emblem on a flag or a party marker).
   const font = (px, opts) => CL.settings?.font(px, opts) ?? `bold ${px}px serif`;
@@ -32,9 +33,12 @@
    */
   function fit() {
     if (!ctx) return backing;
+    W = CL.wide.fitStage();
     const cap = CL.settings?.SHARPNESS?.[CL.settings.get('sharpness')] ?? 2;
     const css = ctx.canvas.getBoundingClientRect?.().width || W;
-    const k = cap ? Math.max(1, Math.round(((css * Math.min(root.devicePixelRatio || 1, cap)) / W) * 100) / 100) : 1;
+    // P17-23: a wider picture keeps the pixels of a one-screen one, so it is no slower to draw; Sharp gives them all.
+    const same = cap < 3 ? Math.sqrt(CL.W / W) : 1;
+    const k = cap ? Math.max(1, Math.round(((css * Math.min(root.devicePixelRatio || 1, cap) * same) / W) * 100) / 100) : 1;
     ctx.canvas.style.imageRendering = cap ? 'auto' : 'pixelated';
     if (k !== backing || ctx.canvas.width !== Math.round(W * k)) setBackingScale(k);
     return backing;
@@ -123,11 +127,16 @@
   function drawTown() {
     const g = CL.game;
     ctx.imageSmoothingEnabled = true;
-    CL.gfx.town.draw(ctx, g.town, { font, verbs: TALK_VERB, k: backing, canBlock: CL.character?.heroCombat?.(CL.campaign, CL.campaign?.equipment)?.canBlock ?? true });
+    const v = CL.town.view(); // P17-23: the street fills a wide phone, and follows the hero up and down
+    ctx.save();
+    ctx.scale(v.k, v.k);
+    ctx.translate(0, -Math.round(v.y * v.k * backing) / (v.k * backing));
+    CL.gfx.town.draw(ctx, g.town, { font, verbs: TALK_VERB, k: backing * v.k, canBlock: CL.character?.heroCombat?.(CL.campaign, CL.campaign?.equipment)?.canBlock ?? true });
     ctx.imageSmoothingEnabled = false;
     // P13-01: the story guide's person in the streets: a gold ring at their feet (P17-05: or at the gate, the way to its place).
     const at = CL.town.pointAt(CL.ui.lookedFor?.() || CL.story.guide(CL.campaign)?.point);
     if (at) guideRing(at.x, at.y + 2, at.npc ? 18 : 26);
+    ctx.restore();
     updateMapHud();
   }
 
@@ -730,12 +739,11 @@
   function drawField(g, r, dot) {
     const T = CL.tactics;
     ctx.drawImage(terrainImage(g.battleMap), r.x, r.y, r.w, r.h);
-    const cam = g.camera || { x: 0, y: 0 };
+    const cam = CL.camera.view(g); // the view box is what is drawn (W-03, P17-23)
     const v = T.toScreen(r, cam.x, cam.y);
-    const vz = CL.camera.zoomOf(g); // the view box is the zoomed view (W-03)
     ctx.strokeStyle = '#f8ecd0cc';
     ctx.lineWidth = 1;
-    ctx.strokeRect(v.x, v.y, (W / vz) * r.scale, (H / vz) * r.scale);
+    ctx.strokeRect(v.x, v.y, cam.w * r.scale, cam.h * r.scale);
     const S = CL.gfx.sides; // P17-24: whose it is, by shape and by colour
     const C = S.colours();
     const pip = (who, x, y, color, size, hollow) => {
@@ -898,7 +906,7 @@
 
   /** Enemies off screen but in sight in a large arena: a red marker on the screen edge, pointing their way. */
   function drawEdgeThreats(g) {
-    const cam = g.camera || { x: 0, y: 0 };
+    const cam = CL.camera.view(g);
     const [cx, cy] = [W / 2, H / 2];
     ctx.save();
     ctx.fillStyle = CL.gfx.sides.colours().edge.foe;
@@ -907,7 +915,7 @@
     for (const e of g.enemies) {
       // Only enemies the company can see right now (V2-06: nothing unseen is given away).
       if (!e.alive || !e.seen || CL.camera.visible(g, e.x, e.y, 0)) continue;
-      const z = CL.camera.zoomOf(g);
+      const z = CL.camera.drawnZoom(g);
       const [dx, dy] = [(e.x - cam.x) * z - cx, (e.y - cam.y) * z - cy];
       const k = Math.min((cx - 18) / Math.abs(dx || 1e-6), (cy - 18) / Math.abs(dy || 1e-6));
       const [x, y] = [cx + dx * k, cy + dy * k];
@@ -964,7 +972,16 @@
   /** P16-09: the main menu's picture, behind the loading screen. */
   function cover() {
     ctx.setTransform(backing, 0, 0, backing, 0, 0);
-    CL.gfx.menu.draw(ctx, backing, performance.now() / 1000, Boolean(CL.settings?.get('reducedEffects')));
+    drawMenu();
+  }
+  /** P17-23: the menu's picture is one screen wide; on a wide phone it fills the width, and a little sky and ground go. */
+  function drawMenu() {
+    const k = W / CL.W;
+    ctx.save();
+    ctx.translate(0, (H - H * k) / 2);
+    ctx.scale(k, k);
+    CL.gfx.menu.draw(ctx, backing * k, performance.now() / 1000, Boolean(CL.settings?.get('reducedEffects')));
+    ctx.restore();
   }
   function draw() {
     const g = CL.game;
@@ -972,7 +989,7 @@
     ctx.clearRect(0, 0, W, H);
     if (CL.ui.front(g)) {
       // P16-08: the main menu has a picture of its own; no map, town or HUD behind it.
-      CL.gfx.menu.draw(ctx, backing, performance.now() / 1000, Boolean(CL.settings?.get('reducedEffects')));
+      drawMenu();
       if (performance.now() > g.messageUntil) CL.ui.$('#message').textContent = '';
       return;
     }
@@ -992,13 +1009,13 @@
     }
     // The battlefield is drawn in world pixels through the camera (PROTO-A; a one-screen map keeps it at 0,0),
     // in the art kit (P10-G2, js/art/battle.js): the ground, obstacles, units, the fallen, arrows, effects.
-    const cam = g.camera || { x: 0, y: 0 };
-    const zoom = CL.camera.zoomOf(g); // W-03: 0.75×–1.5× on a large field
+    const cam = CL.camera.view(g);
+    const zoom = CL.camera.drawnZoom(g); // W-03: 0.75×–1.5× on a large field
     ctx.save();
     ctx.imageSmoothingEnabled = true; // the baked frames are drawn smooth
     ctx.scale(zoom, zoom);
     ctx.translate(-Math.round(cam.x * zoom) / zoom, -Math.round(cam.y * zoom) / zoom);
-    CL.gfx.battle.draw(ctx, g, CL.camera.view(g), backing * zoom);
+    CL.gfx.battle.draw(ctx, g, cam, backing * zoom);
     ctx.imageSmoothingEnabled = false;
     ctx.restore();
     const P = CL.perf; // P16-00: the minimap and overlays, and the HUD, apart

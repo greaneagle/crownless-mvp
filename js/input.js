@@ -385,7 +385,7 @@
       if (g.mode === 'town') {
         // Tap a spot to walk there, or a person to walk up and talk.
         const r = canvas.getBoundingClientRect();
-        CL.town.tap(((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height);
+        CL.town.tap(((e.clientX - r.left) * CL.view.w) / r.width, ((e.clientY - r.top) * CL.view.h) / r.height);
         return;
       }
       if (g.mode === 'map') {
@@ -396,7 +396,7 @@
       if (g.mode === 'prepare' && g.prep) {
         // Battle preparation (V2-07): pick up a group's flag to drag it.
         const r = canvas.getBoundingClientRect();
-        const [sx, sy] = [((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height];
+        const [sx, sy] = [((e.clientX - r.left) * CL.view.w) / r.width, ((e.clientY - r.top) * CL.view.h) / r.height];
         const groups = CL.divisions.preview(CL.campaign).map((d) => d.div).filter((d) => g.prep.plan.anchors[d]); // every division's flag (P9-B4)
         g.prep.drag = CL.prep.flagAt(g.prep.plan, g.prep.map, groups, sx, sy);
         if (g.prep.drag) canvas.setPointerCapture?.(e.pointerId);
@@ -411,7 +411,7 @@
       if (g.mode === 'battle') {
         // The minimap (tap to look) and the tactical overview (tap to send a group), V2-06.
         const r = canvas.getBoundingClientRect();
-        if (CL.tactics.tap(g, ((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height)) return;
+        if (CL.tactics.tap(g, ((e.clientX - r.left) * CL.view.w) / r.width, ((e.clientY - r.top) * CL.view.h) / r.height)) return;
       }
       if (e.pointerType !== 'mouse') return;
       if (e.button === 0 && !pressAttack()) {
@@ -431,7 +431,7 @@
       // P11-07: manual aim: the mouse pointer on the field, or (a setting) one finger dragged on it.
       if (g.mode === 'battle' && (e.pointerType === 'mouse' || (battleGestures.count === 1 && CL.settings.get('aimTouch')))) {
         const r = canvas.getBoundingClientRect();
-        const w = CL.camera.toWorld(g, ((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height);
+        const w = CL.camera.toWorld(g, ((e.clientX - r.left) * CL.view.w) / r.width, ((e.clientY - r.top) * CL.view.h) / r.height);
         g.aimPoint = { x: w.x, y: w.y, touch: e.pointerType !== 'mouse' };
       }
       if (battleGestures.count) {
@@ -445,11 +445,11 @@
       }
       if (g.mode === 'map' && e.pointerType === 'mouse') {
         const r = canvas.getBoundingClientRect();
-        g.mapHover = [((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height]; // P17-03: over the goal, the way there shows
+        g.mapHover = [((e.clientX - r.left) * CL.view.w) / r.width, ((e.clientY - r.top) * CL.view.h) / r.height]; // P17-03: over the goal, the way there shows
       }
       if (g.mode !== 'prepare' || !g.prep?.drag) return;
       const r = canvas.getBoundingClientRect();
-      CL.prep.moveFlag(g.prep.plan, g.prep.map, g.prep.drag, ((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height);
+      CL.prep.moveFlag(g.prep.plan, g.prep.map, g.prep.drag, ((e.clientX - r.left) * CL.view.w) / r.width, ((e.clientY - r.top) * CL.view.h) / r.height);
     });
     canvas.addEventListener('pointerup', (e) => {
       if (e.pointerType !== 'mouse' && g.aimPoint?.touch) g.aimPoint = null; // the aiming finger lifted
@@ -510,9 +510,9 @@
     const rect = () => canvas.getBoundingClientRect();
     const toCanvas = (x, y) => {
       const r = rect();
-      return [((x - r.left) * CL.W) / r.width, ((y - r.top) * CL.H) / r.height];
+      return [((x - r.left) * CL.view.w) / r.width, ((y - r.top) * CL.view.h) / r.height];
     };
-    const scale = () => CL.W / (rect().width || CL.W);
+    const scale = () => CL.view.w / (rect().width || CL.view.w);
     let wheelTimer = null;
     mapGestures = CL.gestures.recognizer({
       onTap: (x, y) => {
@@ -556,7 +556,7 @@
       onTap: (x, y) => {
         if (g.mode !== 'battle') return;
         const r = CL.ui.$('#game').getBoundingClientRect();
-        CL.tactics.tap(g, ((x - r.left) * CL.W) / r.width, ((y - r.top) * CL.H) / r.height);
+        CL.tactics.tap(g, ((x - r.left) * CL.view.w) / r.width, ((y - r.top) * CL.view.h) / r.height);
       },
       onPinch: (f) => {
         if (startZoom == null) startZoom = C().zoomOf(g);

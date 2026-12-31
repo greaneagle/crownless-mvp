@@ -229,7 +229,7 @@
     if (!g.overview && CL.tactics?.active(g)) {
       const c = $('#game').getBoundingClientRect();
       const r = CL.tactics.minimapRect(g);
-      top = Math.max(top, c.top - stage.top + ((r.y + r.h) * c.height) / CL.H + 6);
+      top = Math.max(top, c.top - stage.top + ((r.y + r.h) * c.height) / CL.view.h + 6);
     }
     const orders = box('#ordersPanel');
     if (orders && orders.t < top + 40 && orders.l < stage.width * 0.6 && orders.l - hud.l > 118) {
@@ -260,7 +260,7 @@
     stage.dataset.mode = 'map'; // for the measuring only: nothing is painted before it is put back
     dock.classList.remove('hidden');
     const c = $('#game').getBoundingClientRect();
-    const k = CL.W / (c.width || CL.W);
+    const k = CL.view.w / (c.width || CL.view.w);
     const list = ['#topLeft', '#topRight', '#campaignDock', '#mapZoom'].map((s) => $(s).getBoundingClientRect()).filter((b) => b.width && b.height)
       .map((b) => ({ x: Math.round((b.left - c.left) * k), y: Math.round((b.top - c.top) * k), w: Math.round(b.width * k), h: Math.round(b.height * k) }));
     stage.dataset.mode = was[0];
@@ -337,6 +337,9 @@
     $('#leavePracticeBtn').textContent = enc?.drill ? 'I know this' : 'Leave yard';
   }
 
+  /** P17-23: the pages with a title, *Back* and something to read between: on a phone the first two share one slim line. */
+  const SHEETS = ['hero', 'character', 'company', 'roster', 'trade', 'contracts', 'accounts', 'detachments', 'journal', 'realm', 'saves'];
+
   function changeMode(mode) {
     const g = CL.game;
     const previous = g.mode;
@@ -351,6 +354,8 @@
     if (mode !== 'ending') $('#endingScreen')?.remove(); // P17-29
     if (mode !== 'title') g.confirmNew = false; // the question is asked anew each time
     $('#stage').dataset.mode = mode;
+    $('#stage').dataset.sheet = SHEETS.includes(mode) ? '1' : ''; // P17-23
+    CL.wide.fold(false);
     $('#stage').dataset.front = front() ? '1' : '';
     delete $('#stage').dataset.loading;
     leaveButton();
@@ -3753,6 +3758,7 @@
       changeMode('detachments');
     } }); // P7-05 (Back returns here)
     const tabs = el('div', {}, el('div', { className: 'viewTabs' }, tab('soldiers', 'Soldiers'), tab('types', 'By type'), tab('tree', 'Troop tree'), tab('honour', 'Roll of honour')), el('div', { className: 'row' }, detach));
+    CL.wide.tabMenu(tabs.firstChild, 'Show'); // P17-23
     if (view === 'honour') {
       $('#sheetTroops').replaceChildren(tabs, ...honourRoll());
       return;
@@ -5436,6 +5442,7 @@
       };
       tabs.append(b);
     }
+    CL.wide.tabMenu(tabs, 'Realm page'); // P17-23
     const cards = [];
     if (tab === 'fief') {
       $('#realmScreen').replaceChildren(tabs, ...fiefCards(c));
@@ -6207,7 +6214,7 @@
   /** P17-02: a rectangle of the 960×540 canvas, on the page. */
   function fromCanvas(x, y, w, h) {
     const c = $('#game').getBoundingClientRect();
-    const [kx, ky] = [c.width / CL.W, c.height / CL.H];
+    const [kx, ky] = [c.width / CL.view.w, c.height / CL.view.h];
     return { x: c.x + x * kx, y: c.y + y * ky, w: w * kx, h: h * ky };
   }
   const boxOf = (e) => {
@@ -6225,6 +6232,12 @@
     return Boolean(t) && (t === e || e.contains(t));
   }
 
+  /** P17-23: someone in the streets, as drawn there (a wide phone's street is larger, and follows the hero). */
+  const inStreet = (who) => {
+    const v = CL.town.view();
+    return fromCanvas((who.x - 18) * v.k, (who.y - 50 - v.y) * v.k, 36 * v.k, 60 * v.k);
+  };
+
   /** P17-02: what a story guide's point is on this screen: { el }, or { rect } on the canvas, or null when it is not here. */
   function pointed(point) {
     if (!point) return null;
@@ -6236,7 +6249,7 @@
       return { rect: fromCanvas(x - 19, y - 21, 38, 38) };
     }
     const n = g.mode === 'town' ? CL.town.pointAt(point)?.npc : null;
-    if (n) return { rect: fromCanvas(n.x - 18, n.y - 50, 36, 60) };
+    if (n) return { rect: inStreet(n) };
     if (point[0] === '@' && g.mode === 'town') return null;
     const el = guideWay(point);
     return el ? { el, rect: boxOf(el) } : null;
@@ -6268,7 +6281,7 @@
 
   /** The living fighters as drawn: about 28 px wide, head to feet. */
   function fighters(g) {
-    const z = CL.camera.zoomOf(g);
+    const z = CL.camera.drawnZoom(g);
     return [g.hero, ...g.allies, ...g.enemies].filter((u) => u?.alive).map((u) => {
       const s = CL.camera.toScreen(g, u.x, u.y);
       return fromCanvas(s.x - 14 * z, s.y - 44 * z, 28 * z, 50 * z);
@@ -6304,7 +6317,7 @@
       }
       const [x, y] = CL.mapView.toScreen(CL.campaign.world.x, CL.campaign.world.y);
       keep.push(fromCanvas(x - 45, y - 44, 90, 76)); // and its name, above or below
-    } else if (g.mode === 'town' && g.town) hard.push(fromCanvas(g.town.hero.x - 18, g.town.hero.y - 50, 36, 60));
+    } else if (g.mode === 'town' && g.town) hard.push(inStreet(g.town.hero));
     else if (g.mode === 'battle') {
       hard.push(...fighters(g));
       if (CL.tactics.active?.(g)) {

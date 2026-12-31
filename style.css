@@ -1550,3 +1550,83 @@ button,
 #stage[data-wide="town"] #contractsScreen { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(300px * var(--ui-scale)), 1fr)); gap: 8px; align-items: start; font-size: var(--text-4); }
 #stage[data-wide="town"] #contractsScreen > :not(.contractCard) { grid-column: 1 / -1; }
 #stage[data-wide="town"] .contractCard { margin: 0; }
+
+/* P17-23: a phone held sideways. The stage is as wide as the screen (js/wide.js fitStage). */
+/* Until the scripts have measured it: as wide already, so the loading screen and the menu are in one place. */
+@media (max-height: 503px) and (min-aspect-ratio: 182/100) {
+  #stage:not([data-view]) { width: min(100%, 233.33vh); height: 100%; }
+}
+/* The battle's buttons keep to the right-hand side, two rows, so the middle of the field is clear. */
+#stage[data-view="wide"][data-mode="battle"]:not([data-input="keys"]) #rightControls {
+  display: grid;
+  grid-template-areas: "leave leave ." "zoom map ." "orders block attack";
+  align-items: end;
+  justify-items: center;
+}
+#stage[data-view="wide"] #zoomBtn { grid-area: zoom; }
+#stage[data-view="wide"] #mapBtn { grid-area: map; }
+#stage[data-view="wide"] #leavePracticeBtn { grid-area: leave; }
+#stage[data-view="wide"] #ordersBtn { grid-area: orders; }
+/* The orders of the tactical map lie over the upper rows: MAP, which closes it, stays below them. */
+#stage[data-view="wide"][data-mode="battle"]:not([data-input="keys"]):has(#ordersPanel.onMap:not(.hidden)) #rightControls { display: flex; }
+#stage[data-view="wide"] #blockBtn { grid-area: block; }
+#stage[data-view="wide"] #attackWrap { grid-area: attack; }
+
+/* A page on a phone: its title and Back in one slim line, the whole width, and rows that read from the left. */
+#stage[data-layout="phone"][data-sheet="1"] #overlay > .modal {
+  width: 97%;
+  height: 97%;
+  max-height: 97%;
+  text-align: left;
+  padding-top: 0;
+}
+#stage[data-layout="phone"][data-sheet="1"] #overlayTitle {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin: 0 calc(-15px * var(--ui-scale)) 4px;
+  padding: 0 40% 0 calc(15px * var(--ui-scale));
+  font-size: calc(19px * var(--ui-scale));
+  line-height: 1.05;
+  letter-spacing: 1px;
+  background: var(--ui-header);
+  border-bottom: 1px solid var(--ui-edge);
+}
+#stage[data-layout="phone"][data-sheet="1"] #overlayActions { /* placed by the overlay, not by the page that scrolls */
+  position: absolute;
+  top: calc(1.5% + 3px);
+  right: calc(1.5% + 14px);
+  bottom: auto;
+  z-index: 4;
+  margin: 0;
+  padding: 0;
+  flex-wrap: nowrap;
+  background: none;
+  border: 0;
+}
+#stage[data-layout="phone"][data-sheet="1"] #overlayActions button { min-height: 44px !important; padding-block: 2px; }
+#stage[data-layout="phone"][data-sheet="1"] .row { justify-content: flex-start; }
+#stage[data-layout="phone"][data-sheet="1"] #campaignDock button { min-height: 44px !important; padding-block: 0; }
+#stage[data-layout="phone"][data-sheet="1"] #hud:has(#campaignDock:not(.hidden)) #overlay { bottom: 56px; }
+#stage[data-layout="phone"][data-sheet="1"] #hud:has(#campaignDock:not(.hidden)) #overlay::after { height: 56px; }
+
+/* Folded away while the page is scrolled down. */
+#stage[data-folded="1"] #hud #campaignDock, #stage[data-folded="1"] #overlayActions { visibility: hidden; pointer-events: none; }
+#stage[data-folded="1"][data-layout="phone"][data-sheet="1"] #hud:has(#campaignDock) #overlay { bottom: 0; }
+#stage[data-folded="1"][data-layout="phone"][data-sheet="1"] #overlayTitle { position: static; }
+
+/* With Larger text a row of tabs is a menu. */
+.tabMenu { display: none; font-family: var(--ui-reading); }
+#stage[data-layout="phone"][data-text-size="larger"] .hasMenu > .tabMenu { display: block; min-height: 44px !important; max-width: 60vw; font-size: var(--text-4); }
+#stage[data-layout="phone"][data-text-size="larger"] .hasMenu > button { display: none; }
+#stage[data-layout="phone"] #sheetTroops > div:first-child:has(.viewTabs) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+#stage[data-layout="phone"] #sheetTroops > div:first-child:has(.viewTabs) > * { margin: 0; }
+/* These two scroll inside the page, not with it. */
+#stage[data-layout="phone"]:is([data-mode="journal"], [data-mode="realm"]) #overlay > .modal { display: flex; flex-direction: column; overflow: hidden; }
+#stage[data-layout="phone"]:is([data-mode="journal"], [data-mode="realm"]) #overlay > .modal > :is(#journalScreen, #realmScreen) { flex: 1; min-height: 0; max-height: none; margin-top: 0; }
+#stage[data-layout="phone"]:is([data-mode="journal"], [data-mode="realm"]) #overlay > .modal > :not(#journalScreen, #realmScreen) { flex: none; }
+#stage[data-layout="phone"][data-sheet="1"] :is(#heroScreen, #companyScreen) > * { justify-content: flex-start; }
+#stage[data-layout="phone"][data-text-size="larger"] #tradeGoods { grid-template-columns: 1fr 1fr; }

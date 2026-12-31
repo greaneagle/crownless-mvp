@@ -282,10 +282,19 @@
     return w.still > GIVE_UP;
   }
 
+  /** P17-23: how the streets are drawn: `k` times their size, from `y` down. On a wide phone they fill it and follow you up and down. */
+  function view() {
+    const k = CL.view.w / CL.W;
+    const y = g().town?.hero?.y ?? CL.H / 2;
+    return { k, y: Math.max(0, Math.min(CL.H - CL.H / k, y - (CL.H / k) * 0.64)) }; // the hero below the middle: the panel is at the top
+  }
+
   /** Tap/click in the scene: walk to that spot, or up to that person and talk. */
-  function tap(px, py) {
+  function tap(sx, sy) {
     const t = g().town;
     if (!t || g().mode !== 'town') return;
+    const v = view();
+    const [px, py] = [sx / v.k, sy / v.k + v.y];
     const n = npcAt(px, py);
     t.walkTo = n ? { x: n.x, y: n.y + 24, npc: n.id } : { x: px, y: py, npc: null };
   }
@@ -463,5 +472,5 @@
     else CL.ui.changeMode('settlement');
   }
 
-  CL.town = { TALK_RANGE, ROLES, hubFor, streetsOf, refresh, pointAt, peopleOf, waiting, cast, enter, enterPlace, streetPeople, tap, npcAt, update, interact, open, leave, backToPlace };
+  CL.town = { TALK_RANGE, ROLES, hubFor, streetsOf, refresh, pointAt, peopleOf, waiting, cast, enter, enterPlace, streetPeople, view, tap, npcAt, update, interact, open, leave, backToPlace };
 })(typeof window !== 'undefined' ? window : globalThis);
