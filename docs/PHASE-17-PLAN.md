@@ -1305,6 +1305,16 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `endings` in `data/quests.js` 217, `changeMode('ending')` in `js/ui.js` 110 and 4394, `js/chronicle.js`, `js/art/story.js`.
 
+**Done** (version at merge). The rules, the choices and what each ending changes in the world are as before.
+- **The pictures** (step 1): five painted scenes in `js/art/ending.js` (the tent, the fort, your village, the shared road, the fire at night), four to an ending, one to three sentences each. They show your own hero, your soldiers, the two crowns' colours, your companions at the fire, and an empty place if Mara fell. Only flames, smoke and banners move; nothing moves with Reduced effects. Back and Next, or the arrow keys; Escape goes to the last page.
+- **What became of them** (step 2): lines in `data/quests.js` (`became`) and `data/companions.js` (`after`), with a face each. The witness is known by number (`witness_id`), so a renamed one is still found: serving, fallen, gone home, or never joined.
+- **Your company and the count** (steps 3 and 4): names of those who serve and who fell, with day and foe; days, battles, places, who joined and who fell; one line about who you were. *Copy as text*, with the text itself to select where there is no clipboard.
+- **After** (step 5): *Ride on* or *Main menu*.
+- **On the way** (step 6): a stage's `meet` in `data/quests.js`. The carter (after Mara's packet is found), the witness (before the armies march; not if fallen) and the giver (before the parley) each meet you once as you come out on the road. Their answers are only words given: the ending remembers them. The axle costs 10 crowns.
+- **Again** (step 7): a button in the Journal, also after a reload.
+- **Save:** one chronicle entry, `ending`, never folded away; and `honour.tally`, which counts battles, victories and soldiers who joined from now on. A campaign already under way shows at least what its longest-serving soldiers have seen.
+- **For the owner:** read all three endings (`docs/changes/P17-29.md`).
+
 ---
 
 ### P17-30 · Ambitions and epilogues (L) — Needs P17-29 and question 7

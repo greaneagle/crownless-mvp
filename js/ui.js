@@ -111,9 +111,6 @@
       const x = CL.lords.offerDue(CL.campaign);
       return { title: 'A RANSOM OFFER', text: x ? CL.lords.offerText(CL.campaign, x) : 'The messenger has gone.', button: null };
     }
-    if (mode === 'ending') {
-      return { title: g.ending.title.toUpperCase(), text: g.ending.text, button: 'Back to the road' };
-    }
     if (mode === 'saves') {
       return { title: CL.game.savesReturn === 'title' ? 'LOAD GAME' : 'SAVE & EXPORT', text: '', button: 'Back' };
     }
@@ -296,7 +293,15 @@
   function changeMode(mode) {
     const g = CL.game;
     const previous = g.mode;
+    // P17-29: someone from the opening meets you as you come out on the road, once.
+    const who = mode === 'map' && ['result', 'settlement', 'town'].includes(previous) && CL.campaign?.character && !CL.campaign.world.location ? CL.story.meeting(CL.campaign) : null;
+    if (who) {
+      CL.story.met(CL.campaign, who);
+      g.travel = null;
+      return talkTo(who);
+    }
     g.mode = mode;
+    if (mode !== 'ending') $('#endingScreen')?.remove(); // P17-29
     if (mode !== 'title') g.confirmNew = false; // the question is asked anew each time
     $('#stage').dataset.mode = mode;
     $('#stage').dataset.front = front() ? '1' : '';
@@ -331,6 +336,10 @@
       if (mode === 'map' || mode === 'town') sayHeld();
       else if (g.held?.seen) g.held = null;
       return;
+    }
+    if (mode === 'ending') {
+      $('#overlay').classList.add('hidden');
+      return renderEnding();
     }
     $('#overlay').classList.remove('hidden');
     const modal = $('#overlay .modal');
@@ -4753,15 +4762,178 @@
 
   // ---- Conversations from a settlement menu, and the Quest Journal (GDD screen 10) ----
 
-  /** The story's ending panel; afterwards the sandbox carries on (GDD §10). */
-  function showEnding(view) {
-    CL.game.ending = view;
+  /** The story's end, full screen (P17-29); afterwards the sandbox carries on (GDD §10). */
+  function showEnding() {
+    const e = CL.ending.of(CL.campaign);
+    if (!e) return;
+    CL.game.ending = { e, at: 0, again: false };
     CL.save.write();
     changeMode('ending');
   }
 
+  /** P17-29: the end, read again from the Journal. */
+  function readEnding() {
+    const e = CL.ending.of(CL.campaign);
+    if (!e) return;
+    CL.game.ending = { e, at: 0, again: true };
+    changeMode('ending');
+  }
+
+  /** The faces beside what became of them: the people of the opening, a companion, a lord. */
+  function endingFace(b) {
+    const c = CL.campaign;
+    if (b.who === 'lord') return b.pid && c.people?.[b.pid] ? { L: CL.gfx.ui.lordLook(c, b.pid), role: 'local' } : null;
+    if (CL.content.table('companions')[b.who]) return { L: CL.gfx.fig.companionLook(b.who), role: 'local' };
+    const { look, role } = talkAppearance({ id: `opening_${b.who}` });
+    return look ? { L: look, role } : null;
+  }
+
+  /** P17-29: the end's pages: its pictures, what became of them, your company, your tale. Next and Back, by hand or by the arrow keys. */
+  function renderEnding() {
+    const c = CL.campaign;
+    const g = CL.game.ending;
+    const t = g.e.tale;
+    const A = CL.gfx.ending;
+    const pages = [...t.pages.map((p) => ({ ...p, kind: 'picture' })), { kind: 'became' }, { kind: 'company' }, { kind: 'tale' }];
+    const last = pages.length - 1;
+    const behind = t.pages.at(-1).scene; // the lists stand over the last picture
+    const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+    $('#endingScreen')?.remove();
+    const box = Object.assign(make('section'), { id: 'endingScreen' });
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'endingTitle');
+    const cv = Object.assign(document.createElement('canvas'), { id: 'endingPicture' });
+    cv.setAttribute('role', 'img');
+    const words = Object.assign(make('div'), { id: 'endingWords' });
+    const bar = Object.assign(make('div'), { id: 'endingBar' });
+    box.append(cv, words, bar);
+    $('#stage').append(box);
+    const who = A.cast(c, g.e.ending, t.scene);
+    const k = Math.min(3, Math.max(1, (box.clientWidth / A.W) * (window.devicePixelRatio || 1)));
+    [cv.width, cv.height] = [Math.round(A.W * k), Math.round(A.H * k)];
+    const x = cv.getContext('2d');
+    const kept = {};
+    const still = CL.settings.get('reducedEffects');
+    let shown = null;
+    let turn = 0;
+    const frame = () => {
+      if (!box.isConnected || CL.game.mode !== 'ending') return;
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.drawImage(kept[shown], 0, 0);
+      x.setTransform(k, 0, 0, k, 0, 0);
+      A.life(x, shown, who, still ? 0 : performance.now() / 1000);
+    };
+    const run = (n) => {
+      if (n !== turn || !box.isConnected) return;
+      frame();
+      if (!still) requestAnimationFrame(() => run(n));
+    };
+    const picture = (scene) => {
+      kept[scene] ||= A.paint(scene, who, k);
+      if (shown === scene) return;
+      shown = scene;
+      cv.dataset.scene = scene;
+      cv.setAttribute('aria-label', CL.story.format(A.WORDS[scene], c));
+      run(++turn);
+    };
+    const button = (id, label, fn) => {
+      const b = Object.assign(make('button', '', label), { type: 'button', id });
+      b.onclick = fn;
+      return b;
+    };
+    const go = (to) => {
+      const at = Math.max(0, Math.min(last, to));
+      if (at === g.at && words.firstChild) return;
+      g.at = at;
+      page();
+    };
+    const copy = async () => {
+      const text = CL.ending.text(t);
+      const b = $('#endingCopy');
+      const say = (ok) => {
+        b.textContent = ok ? 'Copied' : 'Select the text to copy it';
+      };
+      try {
+        await navigator.clipboard.writeText(text);
+        say(true);
+      } catch {
+        // No clipboard here: the text itself, selected.
+        const area = Object.assign(make('textarea'), { id: 'endingText', value: text, readOnly: true });
+        $('#endingText')?.remove();
+        words.append(area);
+        area.focus();
+        area.select();
+        say(false);
+      }
+    };
+    function page() {
+      const p = pages[g.at];
+      box.dataset.page = p.kind;
+      picture(p.scene || behind);
+      const title = Object.assign(make('h2', '', { picture: t.title, became: 'What became of them', company: 'Your company', tale: t.hero }[p.kind]), { id: 'endingTitle' });
+      words.scrollTop = 0;
+      if (p.kind === 'picture') words.replaceChildren(make('p', '', p.text));
+      if (p.kind === 'became') {
+        const list = make('ul', 'endingPeople');
+        for (const b of t.became) {
+          const li = make('li');
+          li.dataset.who = b.who;
+          const f = endingFace(b);
+          const img = Object.assign(document.createElement('img'), { className: 'portrait', alt: '' });
+          if (f) faceImg(img, f.L, FACE.speaker[0], { role: f.role, ...FACE.speaker[1] });
+          const say = make('div');
+          say.append(make('b', '', b.name), make('p', '', b.text));
+          li.append(...(f ? [img] : []), say);
+          list.append(li);
+        }
+        words.replaceChildren(title, list);
+      }
+      if (p.kind === 'company') {
+        const served = make('p', 'endingNames', t.served.length ? `${t.served.join(', ')}${t.more ? ` and ${t.more} more` : ''}.` : 'Nobody rides with you now.');
+        const fell = make('ul', 'endingFell');
+        fell.append(...t.fell.map((f) => make('li', '', CL.ending.fellLine(f))));
+        const before = t.lost - t.fell.length;
+        words.replaceChildren(title, make('h3', '', `Served to the end (${t.served.length + t.more})`), served,
+          make('h3', '', `Fell on the way (${t.lost})`), ...(t.fell.length ? [fell] : [make('p', '', 'Nobody. You brought them all through.')]),
+          ...(before > 0 ? [make('p', '', `And ${before} before them.`)] : []));
+      }
+      if (p.kind === 'tale') {
+        const list = make('dl', 'endingCount');
+        for (const [name, value] of CL.ending.rows(t)) {
+          const row = make('div');
+          row.append(make('dt', '', name), make('dd', '', value));
+          list.append(row);
+        }
+        words.replaceChildren(title, make('p', 'endingWho', t.who), list);
+      }
+      box.querySelector(':scope > h2')?.remove(); // the first picture's title stands above it
+      if (p.kind === 'picture' && !g.at) box.prepend(title);
+      if (p.kind === 'picture' && g.at) box.setAttribute('aria-label', t.title);
+      const dots = Object.assign(make('span', '', `${g.at + 1} of ${pages.length}`), { id: 'endingAt' });
+      const back = button('endingBack', 'Back', () => go(g.at - 1));
+      back.disabled = g.at === 0;
+      const next = button('endingNext', 'Next', () => go(g.at + 1));
+      const out = g.again ? [button('endingRide', 'Back to the Journal', closeEnding)] : [button('endingMenu', 'Main menu', () => { closeEnding(); toMainMenu(); }), button('endingRide', 'Ride on', closeEnding)];
+      bar.replaceChildren(back, dots, ...(g.at < last ? [next] : [button('endingCopy', 'Copy as text', copy), ...out]));
+      (g.at < last ? next : out.at(-1)).focus({ preventScroll: true });
+    }
+    box.addEventListener('keydown', (e) => {
+      if (['F3', 'Tab'].includes(e.code)) return;
+      e.stopPropagation();
+      if (e.target.closest('textarea')) return;
+      if (e.code === 'ArrowRight') go(g.at + 1);
+      else if (e.code === 'ArrowLeft') go(g.at - 1);
+      else if (e.code === 'Escape') g.again ? closeEnding() : go(last);
+    });
+    cv.onclick = () => go(g.at + 1);
+    page();
+  }
+
   function closeEnding() {
+    const again = CL.game.ending?.again;
     CL.game.ending = null;
+    if (again) return changeMode('journal');
     if (CL.campaign.world.location) CL.town.backToPlace();
     else changeMode('map');
   }
@@ -5293,6 +5465,9 @@
     realmBtn.id = 'journalRealmBtn';
     realmBtn.onclick = openRealm;
     if (!CL.game.menuBattle) realmRow.append(realmBtn);
+    const end = CL.ending.of(CL.campaign); // P17-29
+    if (end && !CL.game.menuBattle) realmRow.append(el('button', '', `Read the end again: ${end.tale.title}`));
+    if (end && !CL.game.menuBattle) Object.assign(realmRow.lastChild, { type: 'button', id: 'journalEndingBtn', onclick: readEnding });
     // P13-11: the Lore page, where the world has any.
     const lore = CL.journal.lore(CL.campaign);
     if (lore.known.length + lore.unseen.length) {

@@ -4,6 +4,7 @@
  *   standing  on their feet, the ropes on the grass, a hand held out
  *   letter    the sealed letter handed over
  *   lands     (P17-09) the two crowns' lands, the fort they both want and the towns of the letter's story
+ *   cart, camp, bread   (P17-29) the driver, the witness and the giver, met again on the road
  * Drawing only: it reads the campaign and changes nothing. */
 (function (root) {
   'use strict';
@@ -19,6 +20,9 @@
     bound: '{Cast:driver.short} on {cast:driver.his} knees, tied to a post, and you beside {cast:driver.him}.',
     standing: '{Cast:driver.short} on {cast:driver.his} feet again, thanking you.',
     letter: '{Cast:driver.short} holds out a sealed letter to you.',
+    cart: '{Cast:driver.short} beside a new cart, on the road.',
+    camp: '{Cast:witness.short} beside your fire, in camp.',
+    bread: '{Cast:giver.short} with bread and linen, come a long way to find you.',
     lands: 'A small map: the lands of {cast:crown} and of {cast:rival}, and {cast:fort.place}, which both want.',
   };
 
@@ -106,6 +110,36 @@
       };
     }
     return looks;
+  }
+
+  // ---- P17-29: met again on the road ----
+
+  const AGAIN = { cart: 'opening_driver', camp: 'opening_witness', bread: 'opening_giver' };
+  let again = { key: null, L: null };
+  function someone(c, kind) {
+    if (again.key !== kind || again.of !== c) {
+      const id = AGAIN[kind];
+      const as = CL.story.lookOf(CL.content.get('dialogue', id), c);
+      again = { key: kind, of: c, L: G.town.personLook({ id, role: as.role, gender: as.gender, figure: as.figure }, c.startRealm) };
+    }
+    return again.L;
+  }
+  function met(ctx, kind, t, c, art) {
+    const near = ease(Math.min(1, t / 0.9));
+    const walking = near > 0 && near < 1 ? 1 : 0;
+    if (kind === 'cart') G.wagon(ctx, 326, GROUND + 6, 1.7, -1, near * 2);
+    if (kind === 'camp') fire(ctx, 236, GROUND + 6, t);
+    if (kind === 'bread') {
+      G.crate(ctx, 312, GROUND + 5, 1.1);
+      G.barrel(ctx, 336, GROUND + 7, 1.1);
+      for (const [x, y] of [[306, -17], [316, -18]]) {
+        G.ellipse(ctx, x, GROUND + y, 7, 4);
+        G.fillLine(ctx, '#c98f4a', 1);
+      }
+    }
+    const [from, to] = kind === 'camp' ? [176, 182] : [150, 196];
+    G.fig.figure(ctx, from + (to - from) * near, GROUND + 6, people(c).hero, { face: 'right', walk: t * 8, move: walking, t, scale: 1.75, art, role: 'hero' });
+    G.fig.figure(ctx, kind === 'camp' ? 290 : 256, GROUND + 6, someone(c, kind), { face: 'left', walk: 0, move: 0, t, scale: 1.75, art, role: 'local' });
   }
 
   // ---- P17-09: the two crowns' lands ----
@@ -252,6 +286,10 @@
       return ctx.restore();
     }
     ground(ctx);
+    if (AGAIN[kind]) {
+      met(ctx, kind, t, c, G.art.style().figures === 'painted' ? 'v02' : null);
+      return ctx.restore();
+    }
     fire(ctx, 76, GROUND + 4, t);
     post(ctx);
     const { hero, driver } = people(c);

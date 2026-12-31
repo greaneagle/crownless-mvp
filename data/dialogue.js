@@ -399,6 +399,71 @@
         }
       }
     },
+    // P17-29: the three of the opening, met once more on the road (a stage's `meet`, data/quests.js). What you
+    // answer is only a word given: the ending remembers it (`became`).
+    road_driver: {
+      id: 'road_driver',
+      speaker: '{cast:driver}',
+      cast: 'driver',
+      tag: 'Carter',
+      start: 'meet',
+      nodes: {
+        meet: {
+          services: false,
+          moment: 'cart',
+          text: ['There you are! A new cart, and the same old horse. I hear that letter has grown: two charters now, and two heirs. I only carried it for the fee.', 'Is it safe out here for a carter, do you think?'],
+          options: [
+            { text: 'Keep to the main road, {cast:driver.short}.', do: [{ set: 'driver_word', to: 'road' }] },
+            { text: 'Here. Buy a stronger axle. (10 crowns)', if: { gold: 10 }, do: [{ gold: -10 }, { set: 'driver_word', to: 'axle' }] },
+            { text: 'Stay at home until this is over.', do: [{ set: 'driver_word', to: 'home' }] }
+          ]
+        }
+      }
+    },
+    road_witness: {
+      id: 'road_witness',
+      speaker: '{cast:witness}',
+      cast: 'witness',
+      start: [{ if: { soldier: 'witness', is: 'serving' }, node: 'serving' }, 'home'],
+      nodes: {
+        serving: {
+          services: false,
+          moment: 'camp',
+          text: ['I stood by an empty cart and told you what I saw. It was the bravest thing I had ever done. Look at us now.', 'They say both armies march next. I will be there. But what about after?'],
+          options: [
+            { text: 'Your place is with us, {cast:witness.short}.', do: [{ set: 'witness_word', to: 'stay' }] },
+            { text: 'When it is over, go home with my thanks.', do: [{ set: 'witness_word', to: 'home' }] }
+          ]
+        },
+        home: {
+          services: false,
+          moment: 'camp',
+          text: ['I saw your banner from the road. In {cast:start} they ask every rider about you. They say both armies march next.', 'What shall I tell them at home?'],
+          options: [{ text: 'That I am well, and that I remember.', do: [{ set: 'witness_word', to: 'told' }] }, { text: 'To keep their doors shut this month.', do: [{ set: 'witness_word', to: 'told' }] }]
+        }
+      }
+    },
+    road_giver: {
+      id: 'road_giver',
+      speaker: '{cast:giver}',
+      cast: 'giver',
+      start: 'meet',
+      nodes: {
+        meet: {
+          services: false,
+          moment: 'bread',
+          text: [
+            'I walked two days to find you. We brought bread, and linen for the wounded.',
+            { if: { soldier: 'witness', is: 'fell' }, text: 'We heard about {cast:witness.short}. We will carve the name by the well.' },
+            'They will sign something in that tent, and not think of {cast:start} while they do it. Will you?'
+          ],
+          options: [
+            { text: 'I will speak for {cast:start}.', do: [{ set: 'giver_word', to: 'promised' }] },
+            { text: 'I can only speak for my own soldiers.', do: [{ set: 'giver_word', to: 'honest' }] }
+          ]
+        }
+      }
+    },
     // GDD §4 Q4: "a short negotiation scene" at the contested fort after the deciding battle.
     story_parley: {
       id: 'story_parley',

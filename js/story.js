@@ -18,6 +18,7 @@
  *    P13-07: { companion: 'sigrun' } also for the retinue's companions ('fit': with you and not hurt)
  *    { lastBattle: 'won' | 'lost' }  { visited: 'stonebridge' | '@home' }  { loyalty: { id: 'sigrun', min: 60 } }
  *    { together: { id: 'sigrun', days: 8 } } (P13-09: a companion with you, and for that long since they joined)
+ *    { soldier: 'witness', is: 'serving' | 'fell' | 'left' | 'home' } (P17-29: a cast person who joined you, or never did)
  *    { motive: 'glory' } (the lord spoken of: see {lord})  { region: 'id' } (where the company is)
  *
  *  Effects (`do`): a list, applied in order.
@@ -58,7 +59,10 @@
  *
  * P13-04: a stage's `scene` (a dialogue id) opens that conversation on the map while the stage is
  * current (the driver, freed at the hideout); a quest's `skip` effects give what playing it would,
- * for the plain start (`skipQuest`). { recruit, name: '@witness' } names the recruit after the person.
+ * for the plain start (`skipQuest`). P17-29: a stage's `meet` ([{ who: dialogue id, if? }]) is a short scene on the road:
+ * the next time you come out on the map while the stage is current, once in a campaign (js/ui.js); no script waits for it.
+ * A quest's `endings` have `pages` ([{ scene, text }]) and its `became` lines (js/ending.js).
+ * { recruit, name: '@witness' } names the recruit after the person.
  *
  * P17-06: a dialogue node's `moment` is the painted scene above its words (js/art/moment.js); an option's `note`
  * a small line under it. { drill: 'start' | 'skip' } begins or passes the drill of a stage with `drill: true` (js/drill.js,
@@ -146,7 +150,7 @@
   const OPEN_GROUND = ['road', 'grass', 'forest', 'hills', 'ford', 'bridge'];
   // P13-01: the buttons a stage's guide may point at (the settlement menu's and the HUD's).
   const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#primaryBtn', '#secondaryBtn', '#waitBtn'];
-  const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'together', 'motive', 'region'];
+  const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'together', 'motive', 'region', 'soldier'];
   // P13-07: what a remark may answer: the retinue's events (js/retinue.js EVENTS) and the chronicle's moments.
   // P13-08: toll_refused, Reavers wanting a toll sent off (js/parties.js, intimidate).
   const REMARK_EVENTS = ['bandits_beaten', 'kingdom_attacked', 'toll_paid', 'toll_refused', 'caravan_saved', 'paid', 'unpaid', 'battle_won', 'battle_lost', 'soldier_fell', 'place_reached', 'tourney', 'sold_gain', 'sold_loss', 'road_quiet'];
@@ -468,12 +472,21 @@
       const since = s.flags[`${id}_since`];
       return companionWith(c, id) && typeof since === 'number' && c.day - since >= days;
     }
+    if ('soldier' in cond) return soldierState(cond.soldier, c) === cond.is;
     if ('motive' in cond) {
       const pid = lordOf(c);
       return pid != null && pid !== CL.realm?.PLAYER && Boolean(CL.nobles?.motives(c, pid).includes(cond.motive));
     }
     if ('region' in cond) return CL.world?.regionAt(c.world.x, c.world.y, c)?.id === cond.region;
     return false;
+  }
+
+  /** P17-29: the witness as a soldier of yours: 'serving', 'fell', 'left' (deserted, retired), or 'home' (never joined). */
+  function soldierState(role, c = camp()) {
+    const id = state(c).flags[`${role}_id`];
+    if (typeof id !== 'number') return 'home';
+    if (c.roster.some((s) => s.id === id) || (CL.detachments?.active(c) || []).some((d) => d.soldiers.some((s) => s.id === id))) return 'serving';
+    return c.honour?.list.find((h) => h.id === id)?.how === 'fell' ? 'fell' : 'left';
   }
 
   /** P13-07: is a companion with you (Mara, or one of the retinue), and with `fit` also unhurt and not away? */
@@ -570,6 +583,7 @@
       const troop = isRole(e.recruit) ? F(resolve(e.recruit, c))?.recruits?.[0] : e.recruit;
       for (let i = 0; troop && i < (e.n || 1) && CL.party.headcount(c) < CL.party.partyCap(c); i++) {
         const s = CL.save.addSoldier(c, troop);
+        if (e.name === '@witness') state(c).flags.witness_id = s.id; // P17-29: known however they are called later
         if (e.name) s.name = (e.name === NEIGHBOURS ? neighbours(c)[0] : person(roleOf(e.name), c)?.name) || s.name; // P13-04: a cast person joins (the witness); P17-06: or a neighbour
         CL.events.emit(c, 'SoldierRecruited', { soldierId: s.id, troop, settlement: c.world?.location ?? null, via: 'story' });
       }
@@ -622,7 +636,8 @@
   function endingView(c, questId, key) {
     const e = quest(questId)?.endings?.[key];
     if (!e) return null;
-    return { key, title: format(e.title, c), text: nodeText({ text: e.text }, c) };
+    const text = e.pages ? e.pages.map((p) => nodeText({ text: p.text }, c)).filter(Boolean).join(' ') : nodeText({ text: e.text }, c);
+    return { key, title: format(e.title, c), text };
   }
 
   function showEnding(c, questId, key) {
@@ -633,6 +648,7 @@
     // W-07 (D-W5): the ending sets the kingdoms' relation it names; the usual rules take over after.
     const rel = quest(questId).endings[key].relations;
     if (rel) CL.realm.setRelation(c, resolve(rel.between[0], c), resolve(rel.between[1], c), rel.to, `ending ${key}`);
+    CL.ending?.record(c, questId, key); // P17-29: its facts, in the chronicle
     CL.ui.showEnding?.(v);
   }
 
@@ -1271,6 +1287,13 @@
     return currentStages(c).find(({ st }) => st.scene)?.st.scene || null;
   }
 
+  /** P17-29: who meets you on the road now (a current stage's `meet`, not met yet): a dialogue id, or null. */
+  const meeting = (c = camp()) => currentStages(c).flatMap(({ st }) => st.meet || []).find((m) => !state(c).flags[`met_${m.who}`] && test(m.if, c))?.who || null;
+  /** They have met you: never again. */
+  function met(c, who) {
+    state(c).flags[`met_${who}`] = true;
+  }
+
   /** A mark's words, the same in the Journal and Where you stand. */
   const markWords = (m) => `Marked on the map: ${m.name}.`;
 
@@ -1406,6 +1429,12 @@
     return roleOf(v) ? [...PLACE_ROLES, 'camp'].includes(roleOf(v)) : Boolean(C.settlements?.[v] || map?.sites?.[v]);
   };
 
+  function checkLines(text, C, where, err) {
+    const lines = Array.isArray(text) ? text : [text];
+    if (!lines.length || lines.some((x) => typeof x !== 'string' && typeof x?.text !== 'string')) return err(`${where}: needs text`);
+    for (const x of lines) if (typeof x === 'object') checkCond(x.if, C, where, err);
+    checkText(lines, where, err);
+  }
   function checkCond(cond, C, where, err) {
     if (cond == null) return;
     if (Array.isArray(cond)) {
@@ -1442,6 +1471,7 @@
     if (k === 'origin' && !C.origins?.[cond.origin]) err(`${where}: unknown origin ${cond.origin}`);
     if (k === 'skill' && !C.skills?.[cond.skill]) err(`${where}: unknown skill ${cond.skill}`);
     if (k === 'companion' && !C.companions?.[cond.companion]) err(`${where}: unknown companion ${cond.companion}`);
+    if (k === 'soldier' && !(cond.soldier === 'witness' && ['serving', 'fell', 'left', 'home'].includes(cond.is))) err(`${where}: soldier is the witness: serving, fell, left or home`);
     if (k === 'veteran' && !(Number.isInteger(cond.veteran) && cond.veteran >= 0)) err(`${where}: veteran needs a number of battles`);
     if (k === 'follower' && !['quartermaster', 'merchant'].includes(cond.follower)) err(`${where}: unknown follower ${cond.follower}`);
     if (k === 'lastBattle' && !['won', 'lost'].includes(cond.lastBattle)) err(`${where}: lastBattle is won or lost`);
@@ -1713,6 +1743,10 @@
         }
         checkGuidance(st, C, `${w}.${st.id}`, err);
         if (st.scene != null && !C.dialogue?.[st.scene]) err(`${w}.${st.id}: scene needs a dialogue, not ${st.scene}`);
+        for (const m of st.meet || []) {
+          if (!C.dialogue?.[m.who]) err(`${w}.${st.id}: meet needs a dialogue, not ${m.who}`);
+          checkCond(m.if, C, `${w}.${st.id} meet`, err);
+        }
         for (const t of st.on || []) {
           if (!EVENTS.includes(t.event)) err(`${w}.${st.id}: unknown event ${t.event}`);
           checkCond(t.if, C, `${w}.${st.id}`, err);
@@ -1721,13 +1755,20 @@
       }
       for (const f of Object.keys(q.rewards?.rep || {})) if (!realmKnown(f, C)) err(`${w}: unknown faction ${f} in rewards`);
       for (const [key, e] of Object.entries(q.endings || {})) {
-        if (!e.title || !e.text) err(`${w}: ending ${key} needs a title and text`);
+        if (!e.title || !(e.text || e.pages?.length)) err(`${w}: ending ${key} needs a title, and text or pages`);
         if (e.relations) {
           const r = e.relations;
           const ok = Array.isArray(r.between) && r.between.length === 2 && r.between[0] !== r.between[1] && r.between.every((f) => realmKnown(f, C)) && ['peace', 'tension', 'war'].includes(r.to);
           if (!ok) err(`${w}: ending ${key} relations need two kingdoms and peace, tension or war`);
         }
-        for (const x of Array.isArray(e.text) ? e.text : [e.text]) if (typeof x === 'object') checkCond(x.if, C, `${w}: ending ${key}`, err);
+        for (const p of e.pages || [{ scene: 'fort', text: e.text }]) {
+          if (!['tent', 'fort', 'home', 'road', 'fire'].includes(p.scene)) err(`${w}: ending ${key} has no scene ${p.scene}`);
+          checkLines(p.text, C, `${w}: ending ${key}`, err);
+        }
+      }
+      for (const b of q.became || []) {
+        if (!['giver', 'witness', 'driver', 'lord'].includes(b.who)) err(`${w}: became needs a person, not ${b.who}`);
+        checkLines(b.text, C, `${w}: became ${b.who}`, err);
       }
     }
   }
@@ -1862,6 +1903,9 @@
     enlist,
     route,
     scene,
+    meeting,
+    met,
+    soldierState,
     onTheWay,
     leash,
     GUIDE_BUTTONS,
