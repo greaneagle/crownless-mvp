@@ -126,7 +126,7 @@
         else CL.town.backToPlace();
       } else if (game.mode === 'trade' || game.mode === 'contracts' || game.mode === 'accounts') CL.town.backToPlace();
       else if (game.mode === 'detachments') {
-        if (game.returnMode === 'roster') ui.changeMode('roster');
+        if (game.returnMode === 'roster' || game.returnMode === 'company') ui.changeMode(game.returnMode);
         else if (game.returnMode === 'map') ui.changeMode('map');
         else CL.town.backToPlace();
       }

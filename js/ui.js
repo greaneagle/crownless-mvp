@@ -290,6 +290,7 @@
   /** P17-22: the screens drawn another way when there is room, and whether `mode` is such a screen now. */
   const ARRANGED = ['hero', 'character', 'company', 'roster', 'settlement', 'trade', 'contracts'];
   const wideHero = (mode = CL.game.mode) => CL.wide.isWide() && (mode === 'character' || (mode === 'hero' && !CL.game.menuBattle));
+  const wideCompany = (mode = CL.game.mode) => CL.wide.isWide() && (mode === 'roster' || (mode === 'company' && !CL.game.menuBattle));
   /** Measure the stage again (a window or text of another size); an open screen follows. */
   function arrange() {
     if (CL.wide.measure(CL.settings?.textScale?.() ?? 1) && ARRANGED.includes(CL.game?.mode)) changeMode(CL.game.mode);
@@ -392,10 +393,10 @@
     $('#prep').classList.toggle('hidden', mode !== 'settlement');
     $('#result').classList.toggle('hidden', mode !== 'result');
     $('#create').classList.toggle('hidden', mode !== 'create');
-    $('#sheet').classList.toggle('hidden', mode !== 'character' && mode !== 'roster' && !wideHero(mode));
-    $('#stage').dataset.wide = wideHero(mode) ? 'hero' : ''; // P17-22
+    $('#sheet').classList.toggle('hidden', mode !== 'character' && mode !== 'roster' && !wideHero(mode) && !wideCompany(mode));
+    $('#stage').dataset.wide = wideHero(mode) ? 'hero' : wideCompany(mode) ? 'company' : ''; // P17-22
     $('#wideBar').classList.toggle('hidden', !$('#stage').dataset.wide);
-    $('#companyScreen').classList.toggle('hidden', mode !== 'company');
+    $('#companyScreen').classList.toggle('hidden', mode !== 'company' || wideCompany(mode));
     $('#heroScreen').classList.toggle('hidden', mode !== 'hero' || wideHero(mode));
     $('#tradeScreen').classList.toggle('hidden', mode !== 'trade');
     $('#encounterOptions').classList.toggle('hidden', mode !== 'encounter');
@@ -454,8 +455,9 @@
       renderTownPage();
     }
     if (wideHero(mode)) renderSheet();
+    else if (wideCompany(mode)) renderTroops();
     else if (mode === 'company' || mode === 'hero') renderOverview(mode);
-    if (mode === 'roster') renderTroops();
+    if (mode === 'roster' && !wideCompany(mode)) renderTroops();
     if (mode === 'create') renderCreator();
     if (mode === 'character' && !wideHero(mode)) renderSheet();
     if (mode === 'trade') renderTrade();
@@ -3667,6 +3669,13 @@
    * older view grouped by troop type. Which one shows is remembered for the session.
    */
   function renderTroops() {
+    if (wideCompany()) CL.wide.keep($('#overlay .modal'), () => {
+      companyBar();
+      drawTroops();
+    });
+    else drawTroops();
+  }
+  function drawTroops() {
     const g = CL.game;
     const c = CL.campaign;
     const view = ['types', 'tree', 'honour'].includes(g.troopView) ? g.troopView : 'soldiers';
@@ -3683,7 +3692,7 @@
         },
       });
     const detach = el('button', { type: 'button', textContent: `Detachments${CL.detachments.active(c).length ? ` (${CL.detachments.active(c).length} out)` : ''}`, onclick: () => {
-      if (g.mode === 'roster') g.returnMode = 'roster';
+      if (g.mode === 'roster' || g.mode === 'company') g.returnMode = g.mode;
       changeMode('detachments');
     } }); // P7-05 (Back returns here)
     const tabs = el('div', {}, el('div', { className: 'viewTabs' }, tab('soldiers', 'Soldiers'), tab('types', 'By type'), tab('tree', 'Troop tree'), tab('honour', 'Roll of honour')), el('div', { className: 'row' }, detach));
@@ -3702,6 +3711,10 @@
     }
     if (view === 'types') {
       $('#sheetTroops').replaceChildren(tabs, upgradeAllBlock(), ...troopTypeRows());
+      return;
+    }
+    if (wideCompany()) {
+      $('#sheetTroops').replaceChildren(tabs, ...companyWide(c));
       return;
     }
     const profile = g.soldierProfile != null && c.roster.find((s) => s.id === g.soldierProfile);
@@ -3750,6 +3763,85 @@
       el('label', { className: 'soldierFilter' }, 'Show ', select),
       ...(rows.length ? (shown.length > GROUP_FROM ? soldierGroups(shown, rows) : rows) : [el('p', { textContent: 'Nobody matches.' })]),
     );
+  }
+
+  // ---- P17-22: the company on a wide screen: everyone in a grid, the chosen soldier's card beside it ----
+
+  /** The company's numbers, on the bar at the top. */
+  function companyBar() {
+    const c = CL.campaign;
+    const word = (label, value, warn) => el('span', { className: warn ? 'warn' : '' }, `${label} `, el('b', { textContent: value }));
+    const food = CL.upkeep.foodDays(c);
+    const wages = CL.upkeep.weeklyWages(c);
+    const rest = c.world.location && (CL.party.canRest() || CL.party.currentSettlement()?.services.includes('trade'));
+    $('#wideBar').replaceChildren(
+      word('Soldiers', `${CL.party.headcount(c)}/${CL.party.partyCap(c)}`),
+      word('Ready', String(CL.party.healthySoldiers().length)),
+      word('Food', `${food.toFixed(1)} days`, food < 1),
+      word('Morale', String(Math.round(c.morale)), c.morale < CL.upkeep.MORALE.desertBelow),
+      wages ? word('Wages', `${CL.count(wages, 'crown')}, day ${CL.party.dayNumber(c.nextWagesDay)}`, wages > c.gold + CL.accounts.balance(c, 'chest')) : '',
+      word('Purse', String(c.gold)),
+      ...(rest ? [el('button', { type: 'button', textContent: 'Food & rest', onclick: () => {
+        CL.menuNav.go('town');
+        openTownPage('provisions', 'home');
+      } })] : []),
+    );
+  }
+
+  /** What to know of a soldier at a glance: wounded, ready to rise, or how far along. */
+  function soldierState(s, c) {
+    if (s.woundedUntil !== null) return ['hurt', `Wounded until day ${CL.party.dayNumber(s.woundedUntil)}`];
+    if (CL.party.soldierUpgrades(s, c).some((o) => o.can)) return ['ready', '▲ Ready to upgrade'];
+    return ['', xpText(s)];
+  }
+
+  function companyWide(c) {
+    const g = CL.game;
+    const filter = CL.soldiers.FILTERS.includes(g.soldierFilter) ? g.soldierFilter : 'all';
+    const filters = el('div', { className: 'filterChips', role: 'group', ariaLabel: 'Show soldiers' }, ...CL.soldiers.FILTERS.map((f) => {
+      const n = CL.soldiers.list(c, f).length;
+      const b = el('button', { type: 'button', textContent: `${FILTER_LABELS[f]} ${n}`, ariaPressed: String(f === filter), className: f === filter ? 'active' : '', disabled: !n && f !== filter, onclick: () => {
+        g.soldierFilter = f;
+        renderTroops();
+      } });
+      b.dataset.filter = f;
+      b.dataset.focus = `filter-${f}`;
+      return b;
+    }));
+    const shown = CL.soldiers.list(c, filter);
+    // The one whose card is open, else the first in the list (without choosing them for the player).
+    const chosen = c.roster.find((s) => s.id === g.soldierProfile) || shown[0];
+    const card = el('div', { className: 'companyCard' }, chosen ? soldierCard(chosen) : null);
+    card.dataset.scroll = 'card';
+    const list = el('div', { className: 'companyList' });
+    list.dataset.scroll = 'list';
+    const pick = (s) => {
+      if (g.soldierProfile === s.id && card.dataset.soldier === String(s.id)) return;
+      g.soldierProfile = s.id;
+      card.dataset.soldier = String(s.id);
+      card.replaceChildren(soldierCard(s));
+      card.scrollTop = 0;
+      for (const b of list.querySelectorAll('.soldierRow')) b.setAttribute('aria-pressed', String(b.dataset.soldier === String(s.id)));
+    };
+    card.dataset.soldier = String(chosen?.id ?? '');
+    const rows = shown.map((s) => {
+      const t = CL.content.troop(s.troop);
+      const need = CL.party.UPGRADE_XP[t.tier];
+      const rises = need && CL.party.upgradeOptions(s.troop).length;
+      const [kind, words] = soldierState(s, c);
+      const b = el('button', { type: 'button', className: `soldierRow${CL.soldiers.isVeteran(s) ? ' veteran' : ''}`, ariaPressed: String(s === chosen), onclick: () => pick(s), onfocus: () => pick(s) },
+        portraitImg(s, 'portrait small'),
+        el('b', { textContent: s.name }),
+        el('span', { className: 'soldierKind', textContent: `${t.name} · ${t.tier} ${t.role}` }),
+        el('span', { className: 'xpBar', ariaHidden: 'true' }, Object.assign(el('i'), { style: `width:${rises ? Math.min(100, Math.round((s.xp / need) * 100)) : 100}%` })),
+        el('span', { className: `soldierState ${kind}`, textContent: words }),
+        CL.soldiers.isVeteran(s) ? el('span', { className: 'veteranMark', textContent: `★ ${CL.soldiers.veteranText(s)}` }) : null);
+      b.dataset.soldier = String(s.id);
+      b.dataset.focus = `soldier-${s.id}`;
+      return b;
+    });
+    list.append(...[officersBlock(c)].filter(Boolean), ...(rows.length ? (shown.length > GROUP_FROM ? soldierGroups(shown, rows) : [el('div', { className: 'soldierGrid' }, ...rows)]) : [el('p', { textContent: 'Nobody matches.' })]));
+    return [el('div', { className: 'companyTools' }, filters, upgradeAllBlock()), el('div', { className: 'companyBody' }, list, card)];
   }
 
   /**
@@ -3910,7 +4002,7 @@
     return el(
       'div',
       { className: 'soldierCard' },
-      back,
+      wideCompany() ? null : back,
       el('div', { className: 'soldierHead' }, portrait, el('div', {}, nameRow, el('p', { textContent: `${t.name} · ${t.tier} ${t.role} · ${xpText(s)}` }), el('p', { textContent: `${status} · ${culture} · ${joined}` }), CL.styles?.card(t.id) ? el('p', { className: 'soldierStyle muted', textContent: CL.styles.card(t.id) }) : null)), // P11-10, P11-11: its weapon, armour and style
       el(
         'p',

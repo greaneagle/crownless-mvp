@@ -1445,3 +1445,41 @@ button,
 .pickPair > div > * { display: block; }
 .pickPair small { color: var(--ink-dim); }
 .pickPair .itemIco { width: 1.7em; height: 1.7em; vertical-align: middle; margin-right: 5px; display: inline-block; }
+
+/* Company: the whole company in a grid, the chosen soldier's card beside it. */
+#stage[data-wide="company"] #sheet, #stage[data-wide="company"] #sheetTroops { display: flex; flex-direction: column; min-height: 0; }
+#stage[data-wide="company"] #sheet > :not(#sheetTroops) { display: none; }
+#stage[data-wide="company"] #sheetTroops { flex: 1; gap: 8px; overflow: auto; }
+#stage[data-wide="company"] #sheetTroops > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; flex: none; }
+#stage[data-wide="company"] #sheetTroops > div:first-child > * { margin: 0; }
+#stage[data-wide="company"] .companyTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; flex: none; }
+.filterChips { display: flex; flex-wrap: wrap; gap: 5px; }
+.filterChips button.active { background: var(--ui-hover); border-color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
+#stage[data-wide="company"] .companyBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, calc(330px * var(--ui-scale))); gap: 10px; }
+#stage[data-wide="company"] :is(.companyList, .companyCard) { min-height: 0; overflow: auto; }
+#stage[data-wide="company"] .companyCard { background: var(--navy); border: 1px solid var(--ui-edge); padding: 10px 12px; font-size: var(--text-4); }
+#stage[data-wide="company"] .companyCard p { font-size: var(--text-3); }
+#stage[data-wide="company"] .companyCard .soldierHead { margin-top: 0; }
+#stage[data-wide="company"] .soldierPics { flex: none; }
+.companyList .soldierGrid, #stage[data-wide="company"] .soldierGroup[open] { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(196px * var(--ui-scale)), 1fr)); gap: 6px; }
+#stage[data-wide="company"] .soldierGroup > summary { grid-column: 1 / -1; min-height: calc(36px * var(--ui-grow)); }
+#stage[data-wide="company"] .soldierGroup::details-content { display: contents; }
+#stage[data-wide="company"] .soldierRow {
+  display: grid;
+  grid-template-columns: calc(52px * var(--ui-scale)) minmax(0, 1fr);
+  grid-auto-rows: min-content;
+  align-content: center;
+  align-items: center;
+  gap: 1px 8px;
+  margin: 0;
+  padding: 6px;
+  min-height: calc(78px * var(--ui-scale));
+  line-height: 1.25;
+}
+#stage[data-wide="company"] .soldierRow > * { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stage[data-wide="company"] .soldierRow > .portrait { grid-column: 1; grid-row: 1 / span 5; width: 100%; height: auto; aspect-ratio: 1; margin: 0; }
+#stage[data-wide="company"] .soldierRow > .xpBar { height: 6px; margin: 3px 0; }
+.soldierRow .xpBar i { display: block; height: 100%; background: var(--gold); }
+#stage[data-wide="company"] .soldierRow[aria-pressed="true"] { background: var(--ui-hover); border-color: var(--gold); }
+.soldierState.hurt { color: var(--ink-bad) !important; font-weight: bold; }
+.soldierState.ready { color: var(--ink-good) !important; font-weight: bold; }
