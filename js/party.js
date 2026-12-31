@@ -742,7 +742,7 @@
     const html = [
       `<strong>${stats.fps} fps average over ${stats.seconds} s</strong>`,
       `Up to ${stats.peak} units on the field (battle size ${stats.cap})`,
-      `Per frame: simulation ${stats.simMs} ms · drawing ${stats.drawMs} ms (canvas ${Math.round(960 * stats.canvas)}×${Math.round(540 * stats.canvas)}, ${stats.sharpness}, text ${stats.textSize})`,
+      `Per frame: simulation ${stats.simMs} ms · drawing ${stats.drawMs} ms (canvas ${Math.round(CL.view.w * stats.canvas)}×${Math.round(540 * stats.canvas)}, ${stats.sharpness}, text ${stats.textSize})`,
       `Slowest frame: ${stats.worstFrameMs} ms · frames p50 ${stats.frameP50}, p95 ${stats.frameP95}, p99 ${stats.frameP99} ms · ${stats.over16} over 16.7 ms, ${stats.over33} over 33 ms (of ${stats.sampled})`,
       `p95: simulation ${stats.simP95} ms, drawing ${stats.drawP95} ms · bake cache ${stats.cacheEntries ?? '–'} pictures, ${stats.cacheHitRate == null ? '–' : `${Math.round(stats.cacheHitRate * 100)}%`} hits · looks ${stats.looks ?? '–'} · heap ${stats.heapMB == null ? 'not reported' : `${stats.heapMB} MB`}`,
       ...(big ? [`Arena ${stats.arena}: first contact after ${stats.contactS ?? '–'} s, first fall after ${stats.firstDownS ?? '–'} s, battle ${stats.battleS} s of play`] : []),

@@ -44,6 +44,7 @@
 
     CL.ui.$('#stage').dataset.dev = CL.dev ? 'on' : 'off';
     root.addEventListener('resize', () => {
+      CL.render.fit(); // P17-23: the view first, then what is measured on it
       CL.ui.arrange(); // P17-22
       CL.ui.fitHud();
     });
@@ -63,6 +64,7 @@
       for (const id of ['#topLeft', '#topRight']) hud.observe(CL.ui.$(id));
       new root.ResizeObserver(() => CL.ui.placeMessage()).observe(CL.ui.$('#ordersPanel')); // P17-26: opened, shut or resized
     }
+    CL.ui.$('#overlay').addEventListener('scroll', CL.wide.onScroll, { capture: true, passive: true }); // P17-23
     const canvas = CL.ui.$('#game');
     CL.render.init(canvas);
     CL.input.bind(canvas);

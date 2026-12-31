@@ -15,6 +15,81 @@
     return fits(WIDE) ? 'wide' : fits(MIDDLE) ? 'middle' : 'phone';
   }
 
+  // P17-23: a phone held sideways is wider than 16:9. Its picture is as wide as it is, up to 21:9.
+  const PHONE = { height: 500, most: 1260 };
+
+  /** How many game pixels wide a screen of this many CSS pixels shows: 960, or more on a wide phone. */
+  function viewFor(width, height) {
+    if (!(height > 0) || height >= PHONE.height) return CL.W;
+    const w = Math.min(PHONE.most, Math.round((CL.H * width) / height));
+    return w > CL.W * 1.02 ? w : CL.W; // a hair wider is not worth another scale
+  }
+
+  /** Size the stage to the screen, inside its notches and rounded corners; returns the view's width. */
+  function fitStage() {
+    const shell = $('#shell');
+    const stage = $('#stage');
+    if (!shell || !stage || !root.getComputedStyle) return CL.view.w;
+    const s = root.getComputedStyle(shell);
+    const px = (v) => Number.parseFloat(v) || 0;
+    const edge = px(root.getComputedStyle(stage).borderTopWidth) * 2;
+    const w = shell.clientWidth - px(s.paddingLeft) - px(s.paddingRight) - edge;
+    const h = shell.clientHeight - px(s.paddingTop) - px(s.paddingBottom) - edge;
+    CL.view.w = viewFor(w, h);
+    const filled = CL.view.w > CL.W;
+    const k = Math.min(w / CL.view.w, h / CL.H);
+    stage.dataset.view = filled ? 'wide' : '';
+    stage.style.width = filled ? `${Math.round(CL.view.w * k) + edge}px` : '';
+    stage.style.height = filled ? `${Math.round(CL.H * k) + edge}px` : '';
+    return CL.view.w;
+  }
+
+  // P17-23: on a phone the bars of a page fold away as you scroll down it, and come back as you scroll a little up.
+  const FOLD = { down: 24, up: 16, room: 90, rest: 250 };
+  const scrolled = new WeakMap(); // the scrolling box: { top, turn: where it last turned, down }
+  let restless = 0; // folding changes the page's height, which scrolls it: not the player's doing
+
+  function fold(on) {
+    const stage = $('#stage');
+    if ((stage.dataset.folded === '1') === on) return;
+    if (on) stage.dataset.folded = '1';
+    else delete stage.dataset.folded;
+    restless = performance.now() + FOLD.rest;
+  }
+
+  /** @param {any} e a scroll inside the menus */
+  function onScroll(e) {
+    const stage = $('#stage');
+    const box = e.target;
+    if (stage.dataset.sheet !== '1' || stage.dataset.layout !== 'phone' || !box.closest) return;
+    const top = box.scrollTop;
+    const was = scrolled.get(box) || { top: 0, turn: 0, down: true };
+    scrolled.set(box, was);
+    const down = top > was.top;
+    if (down !== was.down || performance.now() < restless) Object.assign(was, { down, turn: performance.now() < restless ? top : was.top });
+    was.top = top;
+    if (performance.now() < restless) return;
+    if (top <= 0) fold(false);
+    else if (down && top - was.turn > FOLD.down && box.scrollHeight - box.clientHeight > FOLD.room && $('#tipCard')?.classList.contains('hidden') !== false) fold(true);
+    else if (!down && was.turn - top > FOLD.up) fold(false);
+  }
+
+  /** A row of tabs as a menu too: style.css shows one or the other. @param {HTMLElement} row @param {string} label */
+  function tabMenu(row, label) {
+    const menu = document.createElement('select');
+    menu.className = 'tabMenu';
+    menu.setAttribute('aria-label', label);
+    const tabs = [...row.querySelectorAll('button')];
+    tabs.forEach((b, i) => {
+      const o = new Option(b.textContent || '', String(i), false, b.classList.contains('active') || b.classList.contains('on'));
+      o.disabled = b.disabled;
+      menu.add(o);
+    });
+    menu.onchange = () => tabs[Number(menu.value)].click();
+    row.prepend(menu);
+    row.classList.add('hasMenu');
+  }
+
   const isWide = () => $('#stage')?.dataset.layout === 'wide';
 
   /** Measure the stage and mark it; returns whether the arrangement changed. */
@@ -87,5 +162,5 @@
     return true;
   }
 
-  CL.wide = { layoutFor, isWide, measure, keep, nearest, arrow };
+  CL.wide = { fold, onScroll, tabMenu, viewFor, fitStage, layoutFor, isWide, measure, keep, nearest, arrow };
 })(typeof window !== 'undefined' ? window : globalThis);

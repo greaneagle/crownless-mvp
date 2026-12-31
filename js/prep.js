@@ -258,7 +258,7 @@
 
   // ---- The preview on the preparation screen (left part of the canvas; the panel sits on the right) ----
 
-  const PREVIEW = { x: 16, y: 16, w: Math.round(CL.W * 0.6) - 24, h: CL.H - 32 };
+  const preview = () => ({ x: 16, y: 16, w: Math.round(CL.view.w * 0.6) - 24, h: CL.view.h - 32 }); // P17-23: as wide as the screen
   const FLAG_REACH = 28; // screen pixels: how close a tap must be to pick up a flag
 
   /**
@@ -269,6 +269,7 @@
    */
   function previewRect(map, ambush = false) {
     const { w, h } = CL.camera.worldSize(map);
+    const PREVIEW = preview();
     const z = zone(map, ambush);
     const aspect = PREVIEW.w / PREVIEW.h;
     let vw = Math.max((z.x1 - z.x0) * 1.8, 900);

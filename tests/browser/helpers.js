@@ -101,12 +101,24 @@ const isTouch = (page) => Boolean(page.crownlessTouch);
 /** Press a control the way this project's player would: a touch tap on the phone, a click on desktop. */
 async function press(page, locator) {
   const l = typeof locator === 'string' ? page.locator(locator) : locator;
+  if (locator === '#primaryBtn') await unfold(page);
   if (isTouch(page)) await l.tap();
   else await l.click();
 }
 
+/** P17-23: on a phone the bars fold away down a page; a little up brings them back. */
+async function unfold(page) {
+  if (!(await page.locator('#stage[data-folded="1"]').count())) return;
+  await page.waitForTimeout(300); // a finger's pause
+  await page.evaluate(() => {
+    for (const e of document.querySelectorAll('#overlay .modal, #journalScreen, #realmScreen')) e.scrollTop -= 40;
+  });
+  await expect(page.locator('#stage[data-folded="1"]')).toHaveCount(0);
+}
+
 /** P17-15: one of the bar's screens: town, road, company, hero, journal (or battle, on a pause). */
 async function dock(page, tab) {
+  await unfold(page);
   const streets = tab === 'town' && (await game(page, (CL) => CL.game.mode === 'town')); // there Town stands alone, at the top
   await press(page, streets ? '#townMenuBtn' : `#campaignDock [data-dock="${tab}"]`);
 }
@@ -516,6 +528,7 @@ module.exports = {
   closeSheet,
   dock,
   openSheet,
+  unfold,
   openSoldiers,
   sheetPart,
   tradePart,

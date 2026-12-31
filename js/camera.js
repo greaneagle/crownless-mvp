@@ -108,19 +108,33 @@
     return g.camera;
   }
 
-  /** The world rectangle on screen, for drawing only what's visible. @param {any} g */
+  /** The zoom as drawn (P17-23): a view wider than the field comes closer, until the field fills it. @param {any} g */
+  const drawnZoom = (g) => (CL.view.w > CL.W ? Math.max(zoomOf(g), CL.view.w / worldSize(g.battleMap).w) : zoomOf(g));
+
+  /**
+   * The world rectangle on screen, for drawing only what's visible. P17-23: as wide as the screen, round the
+   * camera's own centre (which stays the rules'), inside the field; a one-screen field that is drawn closer
+   * follows the hero up and down. @param {any} g
+   */
   function view(g) {
     const cam = g.camera || { x: 0, y: 0 };
     const z = zoomOf(g);
-    return { x: cam.x, y: cam.y, w: CL.W / z, h: CL.H / z };
+    if (CL.view.w <= CL.W) return { x: cam.x, y: cam.y, w: CL.W / z, h: CL.H / z };
+    const { w, h } = worldSize(g.battleMap);
+    const dz = drawnZoom(g);
+    const [vw, vh] = [CL.view.w / dz, CL.view.h / dz];
+    const cx = cam.x + CL.W / z / 2;
+    const cy = scrolls(g) || !g.hero ? cam.y + CL.H / z / 2 : g.hero.y;
+    return { x: Math.max(0, Math.min(w - vw, cx - vw / 2)), y: Math.max(0, Math.min(h - vh, cy - vh / 2)), w: vw, h: vh };
   }
 
   /**
    * The 1× view around the same centre (inside the field): what the company "sees" on screen for the
-   * rules (V2-06), whatever the zoom. At 1× it is the view itself. @param {any} g
+   * rules (V2-06), whatever the zoom or the screen's width (P17-23). At 1× it is the camera itself. @param {any} g
    */
   function sightView(g) {
-    const v = view(g);
+    const cam = g.camera || { x: 0, y: 0 };
+    const v = { x: cam.x, y: cam.y, w: CL.W / zoomOf(g), h: CL.H / zoomOf(g) };
     const { w, h } = worldSize(g.battleMap);
     const x = Math.max(0, Math.min(w - CL.W, v.x + v.w / 2 - CL.W / 2));
     const y = Math.max(0, Math.min(h - CL.H, v.y + v.h / 2 - CL.H / 2));
@@ -140,9 +154,15 @@
   }
 
   /** @param {any} g @param {number} x @param {number} y */
-  const toScreen = (g, x, y) => ({ x: (x - (g.camera?.x || 0)) * zoomOf(g), y: (y - (g.camera?.y || 0)) * zoomOf(g) });
+  const toScreen = (g, x, y) => {
+    const v = view(g);
+    return { x: (x - v.x) * drawnZoom(g), y: (y - v.y) * drawnZoom(g) };
+  };
   /** @param {any} g @param {number} x @param {number} y */
-  const toWorld = (g, x, y) => ({ x: x / zoomOf(g) + (g.camera?.x || 0), y: y / zoomOf(g) + (g.camera?.y || 0) });
+  const toWorld = (g, x, y) => {
+    const v = view(g);
+    return { x: x / drawnZoom(g) + v.x, y: y / drawnZoom(g) + v.y };
+  };
 
   /** Does this battle need a moving camera at all? @param {any} g */
   const scrolls = (g) => {
@@ -150,5 +170,5 @@
     return w > CL.W || h > CL.H;
   };
 
-  CL.camera = { FOLLOW, LEAD, ZOOM, ZOOM_OUT, zoomOf, zoomRange, clampZoom, worldSize, target, snap, setZoom, remember, toggleZoom, follow, view, sightView, inSightView, visible, toScreen, toWorld, scrolls };
+  CL.camera = { FOLLOW, LEAD, ZOOM, ZOOM_OUT, zoomOf, drawnZoom, zoomRange, clampZoom, worldSize, target, snap, setZoom, remember, toggleZoom, follow, view, sightView, inSightView, visible, toScreen, toWorld, scrolls };
 })(typeof window !== 'undefined' ? window : globalThis);

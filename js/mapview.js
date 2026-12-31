@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   const CL = root.Crownless;
-  const { W, H } = CL;
+  const screen = CL.view; // P17-23: the canvas in game pixels, wider on a phone held sideways
 
   const MAX_ZOOM = 7;
   const STEPS = [1, 1.6, 2.4, 4.2, 7]; // the + and − buttons step through "fit" and these
@@ -60,7 +60,7 @@
   }
   const round4 = (n) => Math.round(n * 1e4) / 1e4;
   /** The zoom at which the whole map fits the canvas (1 for today's map). */
-  const fitZoom = () => Math.min(MAX_ZOOM, round4(Math.min(W / extent().w, H / extent().h)));
+  const fitZoom = () => Math.min(MAX_ZOOM, round4(Math.min(screen.w / extent().w, screen.h / extent().h)));
   const minZoom = () => fitZoom();
   const maxZoom = () => Math.max(MAX_ZOOM, fitZoom());
   /** "Fit" and the fixed steps above it: what + and − step through. */
@@ -74,19 +74,19 @@
   function toScreen(mx, my) {
     const [px, py] = toWorld(mx, my);
     const [ox, oy] = toWorld(state.cx, state.cy);
-    return [(px - ox) * state.zoom + W / 2, (py - oy) * state.zoom + H / 2];
+    return [(px - ox) * state.zoom + screen.w / 2, (py - oy) * state.zoom + screen.h / 2];
   }
 
   /** Canvas pixels → map units: the exact inverse of toScreen. */
   function toMap(sx, sy) {
     const [ox, oy] = toWorld(state.cx, state.cy);
-    return fromWorld((sx - W / 2) / state.zoom + ox, (sy - H / 2) / state.zoom + oy);
+    return fromWorld((sx - screen.w / 2) / state.zoom + ox, (sy - screen.h / 2) / state.zoom + oy);
   }
 
   /** The map area in view, in map units: { x0, y0, x1, y1 }. */
   function visibleRect() {
     const [x0, y0] = toMap(0, 0);
-    const [x1, y1] = toMap(W, H);
+    const [x1, y1] = toMap(screen.w, screen.h);
     return { x0, y0, x1, y1 };
   }
 
@@ -97,7 +97,7 @@
   /** The nearest view centre to (ox, oy), in world pixels, that keeps the view on the map at `zoom`. */
   function clamped(ox, oy, zoom) {
     const e = extent();
-    const half = { w: W / 2 / zoom, h: H / 2 / zoom };
+    const half = { w: screen.w / 2 / zoom, h: screen.h / 2 / zoom };
     return [
       2 * half.w >= e.w ? e.w / 2 : Math.max(half.w, Math.min(e.w - half.w, ox)),
       2 * half.h >= e.h ? e.h / 2 : Math.max(half.h, Math.min(e.h - half.h, oy)),
@@ -115,21 +115,21 @@
   const covered = (b) => panels().list.some((q) => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h);
 
   let freeOf = null; // the panels `freeIs` was worked out for
-  let freeIs = { x: 0, y: 0, w: W, h: H };
+  let freeIs = { x: 0, y: 0, w: screen.w, h: screen.h };
   /** The largest rectangle of the canvas with no panel in it. */
   function free() {
     const p = panels();
     if (p === freeOf) return freeIs;
     freeOf = p;
     const cut = (v, max) => Math.max(0, Math.min(max, v));
-    const xs = [...new Set([0, W, ...p.list.flatMap((b) => [cut(b.x, W), cut(b.x + b.w, W)])])].sort((a, b) => a - b);
-    const ys = [...new Set([0, H, ...p.list.flatMap((b) => [cut(b.y, H), cut(b.y + b.h, H)])])].sort((a, b) => a - b);
+    const xs = [...new Set([0, screen.w, ...p.list.flatMap((b) => [cut(b.x, screen.w), cut(b.x + b.w, screen.w)])])].sort((a, b) => a - b);
+    const ys = [...new Set([0, screen.h, ...p.list.flatMap((b) => [cut(b.y, screen.h), cut(b.y + b.h, screen.h)])])].sort((a, b) => a - b);
     let best = { x: 0, y: 0, w: 0, h: 0 };
     for (const x of xs) for (const x1 of xs) for (const y of ys) for (const y1 of ys) {
       if (x1 <= x || y1 <= y || (x1 - x) * (y1 - y) <= best.w * best.h) continue;
       if (!p.list.some((b) => b.x < x1 && b.x + b.w > x && b.y < y1 && b.y + b.h > y)) best = { x, y, w: x1 - x, h: y1 - y };
     }
-    freeIs = best.w ? best : { x: 0, y: 0, w: W, h: H };
+    freeIs = best.w ? best : { x: 0, y: 0, w: screen.w, h: screen.h };
     return freeIs;
   }
   const freeMiddle = () => {
@@ -169,7 +169,7 @@
   function clearAt(sx, sy, /** @type {number[]} */ [l, u, r, d], p) {
     const b = { x: sx - l, y: sy - u, w: l + r, h: u + d };
     const edge = (CLEAR / 2) * p.k;
-    if (b.x < edge || b.y < edge || b.x + b.w > W - edge || b.y + b.h > H - edge) return false;
+    if (b.x < edge || b.y < edge || b.x + b.w > screen.w - edge || b.y + b.h > screen.h - edge) return false;
     return p.list.every((q) => gap(b, q) >= CLEAR * p.k);
   }
   const isClear = (pt) => {
@@ -194,12 +194,12 @@
       const mean = (i) => (Math.min(...pts.map((q) => q.at[i])) + Math.max(...pts.map((q) => q.at[i]))) / 2;
       const [mx, my] = [mean(0), mean(1)];
       let best = null;
-      for (let ty = 0; ty <= H; ty += STEP) {
-        for (let tx = 0; tx <= W; tx += STEP) {
+      for (let ty = 0; ty <= screen.h; ty += STEP) {
+        for (let tx = 0; tx <= screen.w; tx += STEP) {
           const d = Math.hypot(tx - nx, ty - ny);
           if (best && d >= best.d) continue;
-          const [ox, oy] = clamped(mx - (tx - W / 2) / zoom, my - (ty - H / 2) / zoom, zoom);
-          if (pts.every((q) => clearAt((q.at[0] - ox) * zoom + W / 2, (q.at[1] - oy) * zoom + H / 2, q.room, p))) best = { d, ox, oy };
+          const [ox, oy] = clamped(mx - (tx - screen.w / 2) / zoom, my - (ty - screen.h / 2) / zoom, zoom);
+          if (pts.every((q) => clearAt((q.at[0] - ox) * zoom + screen.w / 2, (q.at[1] - oy) * zoom + screen.h / 2, q.room, p))) best = { d, ox, oy };
         }
       }
       if (best && (!nearest || best.d < nearest.d)) nearest = { ...best, zoom };
@@ -233,12 +233,12 @@
   }
 
   /** Zoom by `factor` around canvas point (sx, sy), which stays still under the fingers or cursor. */
-  function zoomAt(factor, sx = W / 2, sy = H / 2) {
+  function zoomAt(factor, sx = screen.w / 2, sy = screen.h / 2) {
     Object.assign(state, { framed: null, lent: false }); // the player's own zoom from here
     const [mx, my] = toMap(sx, sy);
     state.zoom = clampZoom(state.zoom * factor);
     const [px, py] = toWorld(mx, my);
-    [state.cx, state.cy] = fromWorld(px - (sx - W / 2) / state.zoom, py - (sy - H / 2) / state.zoom);
+    [state.cx, state.cy] = fromWorld(px - (sx - screen.w / 2) / state.zoom, py - (sy - screen.h / 2) / state.zoom);
     clamp();
   }
 
@@ -274,10 +274,10 @@
     if (state.lent) restore();
     Object.assign(state, { following: true, framed: null });
     const [fx, fy] = freeMiddle();
-    if (fx === W / 2 && fy === H / 2) [state.cx, state.cy] = [party().x, party().y];
+    if (fx === screen.w / 2 && fy === screen.h / 2) [state.cx, state.cy] = [party().x, party().y];
     else {
       const [px, py] = toWorld(party().x, party().y);
-      [state.cx, state.cy] = fromWorld(px - (fx - W / 2) / state.zoom, py - (fy - H / 2) / state.zoom);
+      [state.cx, state.cy] = fromWorld(px - (fx - screen.w / 2) / state.zoom, py - (fy - screen.h / 2) / state.zoom);
     }
     clamp();
     // At the map's edge the view stops, and the middle may lie under a panel: then beside it.
@@ -304,8 +304,8 @@
     const f = free();
     const [mx, my] = freeMiddle();
     const [sx, sy] = toScreen(p.x, p.y);
-    const bx = Math.min(W * FOLLOW_BOX, f.w * 0.35);
-    const by = Math.min(H * FOLLOW_BOX, f.h * 0.35);
+    const bx = Math.min(screen.w * FOLLOW_BOX, f.w * 0.35);
+    const by = Math.min(screen.h * FOLLOW_BOX, f.h * 0.35);
     const over = (v, c, b) => (v > c + b ? v - (c + b) : v < c - b ? v - (c - b) : 0);
     const dx = over(sx, mx, bx);
     const dy = over(sy, my, by);
@@ -316,7 +316,7 @@
       const me = companyPoint(state.zoom);
       const [px, py] = toWorld(p.x, p.y);
       const [tx, ty] = clamped(ox + dx / state.zoom, oy + dy / state.zoom, state.zoom);
-      const [ax, ay] = [(px - tx) * state.zoom + W / 2, (py - ty) * state.zoom + H / 2];
+      const [ax, ay] = [(px - tx) * state.zoom + screen.w / 2, (py - ty) * state.zoom + screen.h / 2];
       const at = clearAt(ax, ay, me.room, panels()) ? null : place((z) => [companyPoint(z)], [state.zoom], Math.round(ax), Math.round(ay));
       if (at) {
         const [gx, gy] = toWorld(at.cx, at.cy);
@@ -341,7 +341,7 @@
    */
   function edgeMarker(mx, my) {
     const [sx, sy] = toScreen(mx, my);
-    if (sx >= 0 && sx <= W && sy >= 0 && sy <= H && !panels().list.some((b) => sx > b.x && sx < b.x + b.w && sy > b.y && sy < b.y + b.h)) return null;
+    if (sx >= 0 && sx <= screen.w && sy >= 0 && sy <= screen.h && !panels().list.some((b) => sx > b.x && sx < b.x + b.w && sy > b.y && sy < b.y + b.h)) return null;
     const f = free();
     const [fx, fy] = freeMiddle();
     const [dx, dy] = [sx - fx, sy - fy];
@@ -352,7 +352,7 @@
   /** Whether a map point (within `margin` canvas px) is in view: the renderer's culling test. */
   function inView(mx, my, margin = 40) {
     const [sx, sy] = toScreen(mx, my);
-    return sx >= -margin && sx <= W + margin && sy >= -margin && sy <= H + margin;
+    return sx >= -margin && sx <= screen.w + margin && sy >= -margin && sy <= screen.h + margin;
   }
 
   /** Names of minor places fade out when zoomed far out (towns and capitals keep theirs). */

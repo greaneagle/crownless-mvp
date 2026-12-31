@@ -27,8 +27,10 @@
     return /^(localhost|127.0.0.1|[::1])$/.test(loc.hostname);
   })();
   CL.SAVEKEY = 'crownless_v03_party';
-  CL.W = 960;
+  CL.W = 960; // one screen, as the rules measure it: arenas, sight, spawns
   CL.H = 540;
+  /** P17-23: what the screen shows, in the same units: as wide as a phone held sideways, never less than one screen. Drawing and taps only; no rule reads it. */
+  CL.view = { w: CL.W, h: CL.H };
 
   CL.util = {
     rand: (a, b) => a + Math.random() * (b - a),

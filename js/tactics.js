@@ -44,11 +44,11 @@
   function minimapRect(g) {
     const { w, h } = CL.camera.worldSize(g.battleMap);
     const mh = Math.round((MINIMAP.w * h) / w);
-    return fit(g.battleMap, { x: Math.round((CL.W - MINIMAP.w) / 2), y: MINIMAP.top, w: MINIMAP.w, h: mh });
+    return fit(g.battleMap, { x: Math.round((CL.view.w - MINIMAP.w) / 2), y: MINIMAP.top, w: MINIMAP.w, h: mh });
   }
 
   /** Where the overview draws the field (the whole screen, less a margin and the bottom bar). @param {any} g */
-  const overviewRect = (g) => fit(g.battleMap, { x: OVERVIEW_MARGIN, y: OVERVIEW_MARGIN + 10, w: CL.W - 2 * OVERVIEW_MARGIN, h: CL.H - 2 * OVERVIEW_MARGIN - 50 });
+  const overviewRect = (g) => fit(g.battleMap, { x: OVERVIEW_MARGIN, y: OVERVIEW_MARGIN + 10, w: CL.view.w - 2 * OVERVIEW_MARGIN, h: CL.view.h - 2 * OVERVIEW_MARGIN - 50 });
 
   /** @param {{ x: number, y: number, scale: number }} r */
   const toScreen = (r, wx, wy) => ({ x: r.x + wx * r.scale, y: r.y + wy * r.scale });
