@@ -160,6 +160,8 @@
 
   /** An action's first key, by name. */
   const of = (id) => label(keysOf(id).find(Boolean)) || NONE;
+  /** Before a word on a button: "F ", or nothing where no key is left. */
+  const mark = (id) => (of(id) === NONE ? '' : `${of(id)} `);
   /** Both of them: "E / Space". */
   const both = (id) => [...new Set(keysOf(id).filter(Boolean).map(label))].join(' / ') || NONE;
 
@@ -216,8 +218,8 @@
     if (!d?.querySelectorAll) return;
     for (const b of d.querySelectorAll('[data-does]')) b.dataset.key = of(b.dataset.does);
     for (const b of d.querySelectorAll('[data-hint-title]')) b.title = fill(b.dataset.hintTitle);
-    for (const b of d.querySelectorAll('[data-hint-text]')) b.textContent = fill(b.dataset.hintText);
+    for (const b of d.querySelectorAll('[data-hint-text]')) b.textContent = fill(b.dataset.hintText).replace(`${NONE} `, '');
   }
 
-  CL.keys = { ACTIONS, WALK, NONE, allowed, keysOf, sanitize, assign, reset, actionFor, canon, label, longLabel, of, both, learn, bind, fill, refresh };
+  CL.keys = { ACTIONS, WALK, NONE, allowed, keysOf, sanitize, assign, reset, actionFor, canon, label, longLabel, of, mark, both, learn, bind, fill, refresh };
 })(typeof window !== 'undefined' ? window : globalThis);
