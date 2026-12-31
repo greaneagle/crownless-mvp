@@ -58,6 +58,7 @@
         });
       });
       for (const id of ['#topLeft', '#topRight']) hud.observe(CL.ui.$(id));
+      new root.ResizeObserver(() => CL.ui.placeMessage()).observe(CL.ui.$('#ordersPanel')); // P17-26: opened, shut or resized
     }
     const canvas = CL.ui.$('#game');
     CL.render.init(canvas);

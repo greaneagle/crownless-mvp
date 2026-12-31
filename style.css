@@ -1341,3 +1341,6 @@ button,
 .keyRow.none span { color: #f0b48a; font-weight: 700; }
 #keysSaid { position: sticky; bottom: calc(-12px * var(--ui-scale)); margin: 0; padding: 8px 0; min-height: 2.8em; background: #18212d; border-top: 1px solid var(--gold-lo); }
 #blockBtn[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--gold-hi); }
+
+/* P17-26: what is said in a battle, beside an Orders panel that fills the middle of a phone. */
+#message.beside:not(:empty) { transform: none; text-align: left; }
