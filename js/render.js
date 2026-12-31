@@ -100,7 +100,10 @@
   /** P17-26: an archery contest says the score, the arrows and the time left; the bar is the time. */
   function contestHud(g, $) {
     const k = g.contest;
-    if (timed !== Boolean(k)) $('#hpbar').classList.toggle('time', (timed = Boolean(k)));
+    if (timed !== Boolean(k)) {
+      timed = Boolean(k);
+      $('#hpbar').classList.toggle('time', timed);
+    }
     if (!k) return;
     const arrows = g.loadout?.ammo?.[g.loadout.which];
     const left = Math.max(0, Math.ceil(k.until));
