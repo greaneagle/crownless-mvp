@@ -304,7 +304,8 @@
   }
 
   /**
-   * One line comparing a weapon with another (the sheet and the shops): damage, reach, speed, hands.
+   * One line comparing a weapon with another (the sheet and the shops): damage, reach, speed, hands;
+   * P17-24: an arrow up for what is better, down for what is worse.
    * @param {any} c @param {string} id @param {string | null} against
    */
   function compare(c, id, against) {
@@ -314,14 +315,14 @@
     const b = against ? P(against) : null;
     if (b) {
       const d = a.damage - b.damage;
-      parts.push(Math.abs(d) < 0.05 ? 'the same damage' : d > 0 ? 'more damage' : 'less damage');
+      parts.push(Math.abs(d) < 0.05 ? 'the same damage' : d > 0 ? '▲ more damage' : '▼ less damage');
       if (a.ranged && b.ranged) {
         const range = a.ranged.range - b.ranged.range;
-        parts.push(range === 0 ? 'the same shot range' : range > 0 ? 'longer shot range' : 'shorter shot range');
+        parts.push(range === 0 ? 'the same shot range' : range > 0 ? '▲ longer shot range' : '▼ shorter shot range');
         const ready = a.ranged.draw - b.ranged.draw;
-        parts.push(Math.abs(ready) < 0.01 ? 'the same time to ready' : ready > 0 ? 'slower to ready' : 'quicker to ready');
+        parts.push(Math.abs(ready) < 0.01 ? 'the same time to ready' : ready > 0 ? '▼ slower to ready' : '▲ quicker to ready');
       } else if (!a.ranged && !b.ranged) {
-        parts.push(a.reach === b.reach ? 'the same reach' : a.reach > b.reach ? 'longer reach' : 'shorter reach');
+        parts.push(a.reach === b.reach ? 'the same reach' : a.reach > b.reach ? '▲ longer reach' : '▼ shorter reach');
       }
     }
     parts.push(a.ranged ? (a.ranged.crossbow ? 'reloads while standing still' : 'slows you while drawing') : speedWord(a));

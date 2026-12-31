@@ -30,7 +30,6 @@
   const WALK_FRAMES = 6;
   const BAKE_MAX = 3000;
   const ACT_FRAMES = 3; // in a big battle, a swing's phase, a draw and a guard are baked too, in this many steps
-  const TEAM = { ally: 'rgba(76,130,196,0.78)', enemy: 'rgba(186,72,58,0.78)', hero: 'rgba(216,178,90,0.95)' };
 
   // ---- Per battle ----
 
@@ -197,14 +196,10 @@
     else G.fig.figure(ctx, 0, 0, L, P);
   }
 
-  /** The team ring under the feet: blue for yours, red for theirs, gold for the hero. */
+  /** The ring under the feet: round for yours, a diamond for theirs, a square for those who help, two for the hero (P17-24, js/art/sides.js). */
   function ring(ctx, u) {
-    const hero = u.role === 'hero';
     const cav = mounted(u);
-    ctx.lineWidth = hero ? 2.2 : 1.6;
-    ctx.strokeStyle = hero ? TEAM.hero : TEAM[u.team] || TEAM.enemy;
-    ellipse(ctx, 0, 0, cav ? 17 : 11, cav ? 6 : 4.2);
-    ctx.stroke();
+    G.sides.ring(ctx, u, cav ? 17 : 11, cav ? 6 : 4.2);
   }
 
   // The box a unit is baked in, from its feet, in figure units: [left, up, right, down].
@@ -269,7 +264,7 @@
     const kq = Math.round(k * 10) / 10;
     const q = (v) => Math.min(ACT_FRAMES - 1, Math.floor(v * ACT_FRAMES));
     const pose = act ? `${P.atk ? `${P.atk.phase}${q(P.atk.k)}` : ''}${P.guard ? 'g' : ''}${P.draw > 0.05 ? `d${q(P.draw)}` : ''}${P.shot > 0 ? 's' : ''}${P.broken ? 'b' : ''}` : '';
-    const key = `u:${battle.art || 'o'}|${L.key}|${face}|${step}|${u.team}|${pose}|${kq}`; // P14-03: the style first
+    const key = `u:${battle.art || 'o'}|${L.key}|${face}|${step}|${G.sides.of(u)}${G.sides.set()}|${pose}|${kq}`; // P14-03: the style first
     const Qa = act ? { atk: P.atk ? { phase: P.atk.phase, k: (q(P.atk.k) + 0.5) / ACT_FRAMES } : null, guard: P.guard, draw: P.draw > 0.05 ? (q(P.draw) + 0.5) / ACT_FRAMES : 0, shot: P.shot > 0 ? 0.6 : 0, broken: P.broken, press: 0, stagger: 0 } : {};
     const posed = () => ({ ...P, ...Qa, hit: 0, reduced: true, t: 0, move: step >= 0 ? 1 : 0, walk: step >= 0 ? ((step + 0.5) * Math.PI * 2) / WALK_FRAMES : 0, scale: FIG });
     const box = cav ? BOX.horse : BOX.foot;
@@ -439,7 +434,7 @@
       ctx.fillStyle = 'rgba(39,25,26,0.75)';
       G.rrect(ctx, u.x - 11, top - 4, 22, 3.6, 1.8);
       ctx.fill();
-      ctx.fillStyle = u.team === 'ally' ? '#8bc3a9' : '#d07468';
+      ctx.fillStyle = G.sides.colours().bar[u.team === 'ally' ? 'friend' : 'foe'];
       G.rrect(ctx, u.x - 11, top - 4, (22 * Math.max(0, u.hp)) / u.maxhp, 3.6, 1.8);
       ctx.fill();
     }
@@ -1400,5 +1395,5 @@
     return img;
   }
 
-  G.battle = { flag, flags, poseOf: (u) => poseOf(u, battle?.track.get(u), 0, false), FIG, TEAM, water, draw, unit, fallen, ground, obstacle, arrows, effects, miniature, lookOf: (u) => lookOf(state(CL.game), u), lookCount: () => (battle && battle.g === CL.game ? battle.lookCount || 0 : 0), sides, baseOf, lookName };
+  G.battle = { flag, flags, poseOf: (u) => poseOf(u, battle?.track.get(u), 0, false), FIG, water, draw, unit, fallen, ground, obstacle, arrows, effects, miniature, lookOf: (u) => lookOf(state(CL.game), u), lookCount: () => (battle && battle.g === CL.game ? battle.lookCount || 0 : 0), sides, baseOf, lookName };
 })(typeof window !== 'undefined' ? window : globalThis);

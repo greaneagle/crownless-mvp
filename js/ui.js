@@ -320,7 +320,8 @@
     setTimeout(() => CL.tips?.check(), 400);
     if (mode === 'result' && (g.result?.win || !g.result?.training)) CL.audio?.play(g.result?.win ? 'win' : 'capture');
     $('#attackBtn .btnLabel').textContent = mode === 'town' ? 'TALK' : 'ATTACK';
-    $('#attackBtn').dataset.key = mode === 'town' ? 'E' : 'Space'; // P17-15
+    $('#attackBtn').dataset.does = mode === 'town' ? 'talk' : 'attack'; // P17-15
+    CL.keys?.refresh();
     if (mode === 'town') {
       $('#attackBtn').setAttribute('aria-label', 'Talk');
     }
@@ -3328,7 +3329,7 @@
   /** P17-09: armour or a shield against what you wear in its place, in words. */
   function verdictLine(c, id) {
     const v = CL.gear.verdict(c, id);
-    return v ? [el('small', { className: `compare verdict ${v.word.toLowerCase()}`, textContent: v.text })] : [];
+    return v ? [el('small', { className: `compare verdict ${v.word.toLowerCase()}`, textContent: `${{ Better: '▲ ', Worse: '▼ ' }[v.word] || '= '}${v.text}` })] : [];
   }
 
   /** P11-09: a battle button's icon (one of the kit's, or none), named in its label. */
@@ -3370,7 +3371,7 @@
       const other = L.which === 'primary' ? L.kit?.weapon2 : L.kit?.weapon;
       sw.disabled = Boolean(L.switching);
       setBtnIcon(sw, weaponIcon(other)?.name || 'fist');
-      sw.setAttribute('aria-label', `Switch to ${other ? CL.content.item(other).name : 'fists'} (Q)`);
+      sw.setAttribute('aria-label', `Switch to ${other ? CL.content.item(other).name : 'fists'} (${CL.keys.of('switch')})`);
     }
   }
 
@@ -5534,6 +5535,11 @@
     $('#setTips').value = s.tips;
     $('#setKeyStrip').checked = s.keyStrip; // P17-15
     $('#setMapSpeed').value = s.mapSpeed;
+    $('#setBlockPress').checked = s.blockPress; // P17-24
+    $('#setDrawPress').checked = s.drawPress;
+    $('#setBattleSpeed').value = s.battleSpeed;
+    $('#setColours').value = s.colours;
+    renderKeys();
     $('#packResult').textContent = '';
     $('#mainMenuRow').classList.toggle('hidden', !canLeave()); // P16-08
     renderPacks();
@@ -5545,7 +5551,81 @@
     $('#settingsPanel').classList.remove('hidden');
   }
 
+  // ---- P17-24: the player's own keys ----
+
+  let asking = null; // { id, slot, button }: waiting for the key to give an action
+
+  function renderKeys(said = '') {
+    stopAsking();
+    const el = (tag, props, ...kids) => {
+      const e = Object.assign(document.createElement(tag), props);
+      e.append(...kids);
+      return e;
+    };
+    const K = CL.keys;
+    const rows = [];
+    let group = null;
+    for (const [id, a] of Object.entries(K.ACTIONS)) {
+      if (a.group !== group) rows.push(el('h4', { className: 'keysGroup', textContent: a.group }));
+      group = a.group;
+      const pair = K.keysOf(id);
+      const buttons = [0, 1].map((slot) => {
+        const b = el('button', { type: 'button', textContent: K.longLabel(pair[slot]) || '–', onclick: () => ask(id, slot, b) });
+        b.setAttribute('aria-label', `${a.name}: ${pair[slot] ? K.longLabel(pair[slot]) : 'no key'}${slot ? ', second key' : ''}`);
+        b.dataset.slot = `${id}.${slot}`;
+        return b;
+      });
+      const none = !pair.some(Boolean);
+      rows.push(el('div', { className: `keyRow${none ? ' none' : ''}` }, el('span', { textContent: none ? `${a.name} (no key)` : a.name }), ...buttons));
+    }
+    $('#keysList').replaceChildren(...rows);
+    $('#keysSaid').textContent = said;
+  }
+
+  /** Wait for a key for this place; the same button again leaves it empty. */
+  function ask(id, slot, button) {
+    if (asking?.button === button) return give(null);
+    stopAsking();
+    asking = { id, slot, button, was: button.textContent };
+    button.textContent = 'Press a key';
+    button.classList.add('asking');
+    $('#keysSaid').textContent = CL.tips.say('Press the key you want. Esc keeps the old one; tap the button again to leave it empty.');
+    root.addEventListener('keydown', onAsked, true);
+  }
+
+  function stopAsking() {
+    root.removeEventListener('keydown', onAsked, true);
+    if (!asking) return;
+    asking.button.textContent = asking.was;
+    asking.button.classList.remove('asking');
+    asking = null;
+  }
+
+  function onAsked(e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    CL.keys.learn(e);
+    if (e.code === 'Escape') return renderKeys();
+    give(e.code);
+  }
+
+  /** Give the key; say which action lost it, and where. */
+  function give(code) {
+    const K = CL.keys;
+    const { id, slot } = asking;
+    const lost = K.assign(id, slot, code);
+    if (!lost) {
+      $('#keysSaid').textContent = 'That key cannot be used here. Press another, or Esc.';
+      return;
+    }
+    const name = (x) => `“${K.ACTIONS[x].name}”`;
+    renderKeys(!code ? `${name(id)}: left empty.` : `${name(id)} is ${K.longLabel(code)} now.${lost.map((x) => ` It was the key for ${name(x)}, which has ${K.of(x) === K.NONE ? 'none now' : `${K.of(x)} still`}.`).join('')}`);
+    $(`#keysList [data-slot="${id}.${slot}"]`)?.focus();
+  }
+
   function closeSettings() {
+    stopAsking();
     $('#settingsPanel').classList.add('hidden');
     if (settingsPaused) setPaused(false, 'settings');
     settingsPaused = false;
@@ -5616,6 +5696,20 @@
     $('#setSwitch').onchange = () => {
       CL.settings.set('switchControl', $('#setSwitch').value);
       if (CL.game.mode === 'battle') gearButtons();
+    };
+    $('#setBlockPress').onchange = () => {
+      CL.settings.set('blockPress', $('#setBlockPress').checked); // P17-24
+      CL.input.releaseHeld();
+    };
+    $('#setDrawPress').onchange = () => {
+      CL.settings.set('drawPress', $('#setDrawPress').checked);
+      CL.input.releaseHeld();
+    };
+    $('#setBattleSpeed').onchange = () => CL.settings.set('battleSpeed', $('#setBattleSpeed').value);
+    $('#setColours').onchange = () => CL.settings.set('colours', $('#setColours').value);
+    $('#keysReset').onclick = () => {
+      CL.keys.reset();
+      renderKeys('The keys are as they were to begin with.');
     };
     $('#setAimTouch').onchange = () => CL.settings.set('aimTouch', $('#setAimTouch').checked);
     // P9-07: content packs (js/packs.js), kept in this browser.
@@ -6272,7 +6366,7 @@
           table.append(head);
           for (const row of h.controls) {
             const tr = el('tr');
-            for (const c of row) tr.append(el('td', '', c));
+            for (const c of row) tr.append(el('td', '', CL.keys.fill(c)));
             table.append(tr);
           }
           d.append(table);

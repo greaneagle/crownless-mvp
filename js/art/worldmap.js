@@ -924,7 +924,7 @@
   }
 
   /**
-   * A party at (x, y) on screen: a ring by stance (blue friendly, cream neutral, red hostile), its
+   * A party at (x, y) on screen: a ring by stance (P17-24: round for a friend, broken for neither, a diamond for a foe), its
    * figures and banner, an army's bigger banner. `info`: { kind, realm, template, hostile, friendly, army }.
    */
   function party(ctx, x0, y0, p, info, k0, t) {
@@ -934,9 +934,12 @@
   }
   function partyAt(ctx, x, y, f, step, info, k) {
     ctx.lineWidth = 1.8;
-    ctx.strokeStyle = info.hostile ? 'rgba(186,72,58,0.9)' : info.friendly ? 'rgba(76,130,196,0.85)' : 'rgba(240,226,191,0.9)';
-    ellipse(ctx, x, y + 4, 15, 5.5);
+    const stance = info.hostile ? 'foe' : info.friendly ? 'friend' : 'neither';
+    ctx.strokeStyle = G.sides.colours().party[stance];
+    if (stance === 'neither') ctx.setLineDash([6, 3.5]);
+    G.sides.path(ctx, stance, x, y + 4, 15, 5.5);
     ctx.stroke();
+    if (stance === 'neither') ctx.setLineDash([]);
     const kind = info.army ? 'army' : info.kind;
     partyBody(ctx, x, y + 4, kind, info.realm, figuresOf(info.template, info.realm), f.face, step, k, info.arms || null);
   }

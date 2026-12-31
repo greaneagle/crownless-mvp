@@ -1187,6 +1187,15 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `js/input.js` (keys near 253), `js/settings.js`, dots in `js/art/battle.js` 441 and `js/render.js` 871.
 
+**Done** (version at merge).
+- **Keys** (step 1, `js/keys.js`, new; Settings → Keys): 37 actions, two keys each. A key does one thing on a screen: giving it away says which action lost it, and one left with none is marked. `js/input.js` turns a key into its action, and a held one into the key the rules have always read, so no rule changed. Keys go by their place; their names are those printed on the board where the browser says (Chromium), or learned as they are typed. Esc, Enter and F3 are fixed, and Ctrl, Alt and the F keys cannot be given.
+- **Words:** hints, How to play, buttons and their notes name the player's own keys, by tokens such as `{k:charge}` (listed at the top of `js/keys.js`). A new text must use them.
+- **Shapes** (step 2, `js/art/sides.js`, new): yours round, a foe a diamond, one who helps you a square, you a star on a small map and two rings under the feet; a band that is neither has a broken ring on the road. Always on. *Colours* chooses blue and orange; banners and the divisions' flags keep theirs.
+- **A press for a hold** (step 3): two switches, Block and a bow. A press of Attack lowers a guard raised by a press, or it could not strike. A pause, a screen or a weapon switch lets go of both, as of a hold.
+- **Slower fights** (step 4): the battle gets three quarters of each frame's time. Never in a practice battle or a performance test, which measure.
+- **Gear** (step 5): ▲ and ▼ before what is better and worse.
+- **For P17-25:** a gamepad can use the same table: `CL.keys.ACTIONS`, and `ACTS` and `holdKey` in `js/input.js`.
+
 ---
 
 ### P17-25 · Gamepad (M–L) — Needs P17-24

@@ -120,7 +120,7 @@
     if (g.overview) CL.input?.releaseHeld?.(); // P11-09: the battle is held, and so is nothing else
     CL.ui?.showOverview?.(g.overview);
     CL.tips?.steps(g); // P17-10: the lesson goes on while the battle is held
-    if (g.overview && !CL.tips?.commanding(g)) CL.ui?.message?.(CL.tips.say(`Tactical overview, battle held: pick a group in Orders, then tap where it should go. ${CL.tips.touchy() ? 'MAP' : 'M or Esc'} closes it.`));
+    if (g.overview && !CL.tips?.commanding(g)) CL.ui?.message?.(CL.tips.say(`Tactical overview, battle held: pick a group in Orders, then tap where it should go. ${CL.tips.touchy() ? 'MAP' : '{k:overview} or Esc'} closes it.`));
     CL.diag.log('info', g.overview ? 'Tactical overview opened' : 'Tactical overview closed');
     return g.overview;
   }

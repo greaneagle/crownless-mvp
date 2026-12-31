@@ -1930,7 +1930,7 @@
       }
       // A shaken group takes the order but can't carry it out yet (V2-08b; design §8.5).
       const mood = CL.morale.word(g, 'ally', role);
-      if (mood === 'routing') CL.ui.message(`${named} are routing: Rally them first (R)`);
+      if (mood === 'routing') CL.ui.message(`${named} are routing: Rally them first (${CL.keys.of('rally')})`);
       else if (mood === 'falling back') CL.ui.message(`${named} are falling back: they obey once steadied`);
       else CL.ui.message(`${div === role ? div.toUpperCase() : named.toUpperCase()} — ${cmd.toUpperCase()}`);
       CL.diag.log('info', 'Command issued', { group: div, cmd });

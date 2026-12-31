@@ -311,7 +311,7 @@
     if (g.hero.alive && g.allies.some((a) => a.alive)) {
       wait(g);
       g.waiting = { since: g.t };
-      CL.ui.message(CL.tips.say(CL.tips.touchy() ? 'More of them! Your men wait for your order: ORDERS, then Charge.' : 'More of them! Your men wait for your order: C to charge.'));
+      CL.ui.message(CL.tips.say(CL.tips.touchy() ? 'More of them! Your men wait for your order: ORDERS, then Charge.' : 'More of them! Your men wait for your order: {k:charge} to charge.'));
     } else CL.ui.message('More of them!');
     return true;
   }
