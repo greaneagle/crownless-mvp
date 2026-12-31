@@ -231,7 +231,7 @@ test('P12-04: a tap on your company beside a settlement is a tap on that settlem
     Object.assign(V.state, { zoom: z, cx: s.mapX, cy: s.mapY, following: false });
     const me = CL.world.companyDrawPos();
     const m = CL.gfx.worldmap.scaleOf(s.type, z);
-    const offset = z > 2.4 ? 40 * m + 10 * CL.gfx.worldmap.scaleOf('company', z) : 26 * m;
+    const offset = 36 * m + 10 * CL.gfx.worldmap.scaleOf('company', z); // P17-26: clear of a town's houses
     assert.ok(Math.abs(V.toScreen(s.mapX, s.mapY)[0] - me.x - offset) < 1e-9, `beside it at ${z}×`);
     assert.equal(CL.world.targetAt(me.x, me.y - me.body).id, s.id, `the company at ${z}×`);
   }

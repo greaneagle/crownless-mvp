@@ -19,6 +19,8 @@
     { imul, floor } = Math;
   /** Debug → Performance's switches (session-only): tiles painted ahead, and smaller tiles far in. */
   const options = { ahead: true, small: true, index: true, soft: true };
+  const EDGE = 62; // P17-26: how far a forest's drawn edge may wander from the map's, in land px
+  const EDGE_STEP = 7;
   const CAP = 26e6; // the tiles kept, in pixels
   /**
    * P16-07 (D-P16j): what the map's pictures may do in this frame. `on`: the zoom is changing, or something
@@ -564,6 +566,37 @@
       1,
     );
   }
+  /** P17-26: the ground a village stands on: a worn path between the houses, two plots, a hedge, a well and hay. */
+  function villageYard(c) {
+    ellipse(c, 1, 9, 36, 17, '#8f8a5a38');
+    c.save();
+    c.lineCap = 'round';
+    for (const [w, col] of [[5.5, '#b79d6c40'], [3, '#b79d6ca8']]) {
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(-34, 14);
+      c.bezierCurveTo(-20, 28, -4, 27, 8, 19);
+      c.bezierCurveTo(15, 14, 26, 15, 33, 7);
+      c.moveTo(8, 19);
+      c.quadraticCurveTo(10, 27, 5, 34);
+      c.stroke();
+    }
+    c.restore();
+    for (const [x, y, col, line] of [[-43, 2, '#a99a55', '#8b7c3f'], [28, 25, '#7f8f4c', '#66763b']]) {
+      poly(c, [[x - 10, y + 1], [x + 4, y - 6], [x + 14, y - 1], [x, y + 7]], col, '#5d5633', 0.8);
+      for (let i = 0; i < 4; i++) stroke(c, [[x - 7 + i * 3.2, y + 2.2 + i * 1.3], [x + 6 + i * 2.6, y - 4.4 + i * 1.3]], line, 0.8);
+    }
+    for (const [x, y, r] of [[-31, -14, 4.6], [-25, -18, 3.8], [31, -9, 4.4], [36, -4, 3.5]]) {
+      ellipse(c, x + 1, y + r * 0.8, r * 1.1, r * 0.5, '#25352e45');
+      ellipse(c, x, y, r, r * 0.95, '#48683a');
+      ellipse(c, x - r * 0.25, y - r * 0.3, r * 0.6, r * 0.5, '#64874a');
+    }
+    ellipse(c, -21, 31, 5, 2.2, '#25352e45'); // hay
+    poly(c, [[-25, 31], [-24, 26], [-21, 23.5], [-18, 26], [-17, 31]], '#cdb061', '#7d6632', 0.8);
+    ellipse(c, 13, 27, 3.4, 2.4, '#8d8777'); // the well
+    ellipse(c, 13, 26.2, 2.2, 1.2, '#38464a');
+  }
   function settlement(c, t, high, now, details = true) {
     const s = t.type === 'town' ? 1.25 : t.type === 'fort' ? 0.95 : 0.85;
     c.save();
@@ -571,6 +604,7 @@
     c.scale(s, s);
     const col = realmColor(t.faction);
     if (t.type === 'village') {
+      if (high) villageYard(c);
       for (const [a, b, k] of [
         [-19, -7, 0.76],
         [8, -13, 0.68],
@@ -784,6 +818,56 @@
       const b = boxes.get(p);
       return x >= b.x - 1 && x <= b.r + 1 && y >= b.y - 1 && y <= b.b + 1 && inside(x, y, p);
     }
+    /**
+     * P17-26: how far inside a forest a point is, by an edge that wanders in and out of the map's straight one
+     * (looks only: the forest that hides and slows you is the map's). Below 0 it is open land; -99 far from any.
+     */
+    const woods = [];
+    for (const p of forests) {
+      const b = boxes.get(p),
+        [x0, y0] = [b.x - EDGE, b.y - EDGE],
+        w = Math.ceil((b.r + EDGE - x0) / EDGE_STEP) + 2,
+        h = Math.ceil((b.b + EDGE - y0) / EDGE_STEP) + 2,
+        at = new Float32Array(w * h);
+      for (let j = 0; j < h; j++) {
+        if (!(j & 3)) yield;
+        for (let i = 0; i < w; i++) at[j * w + i] = edgeOf(p, x0 + i * EDGE_STEP, y0 + j * EDGE_STEP);
+      }
+      woods.push({ x0, y0, r: b.r + EDGE, b: b.b + EDGE, w, at });
+    }
+    // Between the grid's points: worked out once a grid, not once a pixel (the land builds as fast as before).
+    function wood(x, y) {
+      let best = -99;
+      for (const { x0, y0, r, b, w, at } of woods) {
+        if (x < x0 || x > r || y < y0 || y > b) continue;
+        const u = (x - x0) / EDGE_STEP,
+          v = (y - y0) / EDGE_STEP,
+          i = floor(u),
+          k = floor(v) * w + i,
+          top = lerp(at[k], at[k + 1], u - i);
+        best = Math.max(best, lerp(top, lerp(at[k + w], at[k + w + 1], u - i), v - floor(v)));
+      }
+      return best;
+    }
+    function edgeOf(p, x, y) {
+      let near = Infinity; // squared, and in plain steps: this runs for every point of the grid
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const ax = p[j][0],
+          ay = p[j][1],
+          dx = p[i][0] - ax,
+          dy = p[i][1] - ay;
+        let t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1);
+        if (t < 0) t = 0;
+        else if (t > 1) t = 1;
+        const u = x - ax - dx * t,
+          v = y - ay - dy * t,
+          s = u * u + v * v;
+        if (s < near) near = s;
+      }
+      const d = within(x, y, p) ? Math.sqrt(near) : -Math.sqrt(near);
+      if (d > EDGE + 24 || d < -EDGE - 24) return d;
+      return d + (noise(x / 74 + 7, y / 74) - 0.5) * 104 + (noise(x / 17, y / 17 + 5) - 0.5) * 22;
+    }
     function nearRoad(x, y, limit) {
       for (const p of roads) if (nearLine(x, y, p, limit)) return true;
       return false;
@@ -843,13 +927,13 @@
           r = lerp(r, 156 + n * 33, dry);
           g = lerp(g, 148 + n * 27, dry);
           b = lerp(b, 92 + n * 34, dry);
-          for (const f of forests)
-            if (within(x, y, f)) {
-              r = lerp(r, 57 + n * 38, 0.68);
-              g = lerp(g, 88 + n * 36, 0.68);
-              b = lerp(b, 53 + n * 25, 0.68);
-              break;
-            }
+          const inWood = wood(x, y);
+          if (inWood > -14) {
+            const deep = 0.68 * Math.min(1, (inWood + 14) / 34);
+            r = lerp(r, 57 + n * 38, deep);
+            g = lerp(g, 88 + n * 36, deep);
+            b = lerp(b, 53 + n * 25, deep);
+          }
           for (const a of areas)
             if (within(x, y, a.poly)) {
               const mountain = a.kind === 'mountain',
@@ -1164,7 +1248,32 @@
       q.bounds = bb(q.p);
       insertIndex(q, q.bounds, 'path');
     }
+    // P17-26: the forests' edges: trees thin out and stop at the wandering edge, and stand beyond the straight one.
+    const strayRand = rng(5521),
+      grown = [];
+    for (const f of forests) {
+      const b = boxes.get(f),
+        count = ((b.r - b.x + 2 * EDGE) * (b.b - b.y + 2 * EDGE)) / 30;
+      for (let i = 0; i < count; i++) {
+        if (!(i & 127)) yield;
+        const x = lerp(b.x - EDGE, b.r + EDGE, strayRand()),
+          y = lerp(b.y - EDGE, b.b + EDGE, strayRand()),
+          r = strayRand();
+        if (!(wood(x, y) > r * 24) || within(x, y, f)) continue;
+        if (land(x, y) && !nearRoad(x, y, 12) && !wet(x, y) && !towns.some((t) => dist(t, { x, y }) < 60)) grown.push([x, y]);
+      }
+    }
     let left = 0;
+    for (let i = 0; i < treeList.length; i++) {
+      if (!(i & 511)) yield;
+      const t = treeList[i],
+        deep = wood(t.x, t.y);
+      if (deep > -99 && deep < 24 * hash(t.x * 7, t.y * 7) && (deep > -EDGE || wooded(t.x, t.y))) continue;
+      treeList[left++] = t;
+    }
+    treeList.length = left;
+    for (const [x, y] of grown) addTree(x, y, strayRand);
+    left = 0;
     for (let i = 0; i < treeList.length; i++) {
       if (!(i & 511)) yield;
       const t = treeList[i],
@@ -2259,6 +2368,11 @@
     c.save();
     c.scale(k, k);
     flag(c, s.type === 'village' ? 27 : 40, s.type === 'village' ? -15 : -34, holder || s.ownerFaction, t);
+    if (high && s.type === 'village')
+      for (let i = 0; i < 2; i++) {
+        const a = (t * 3 + i * 7 + 3) % 14; // P17-26: one hearth's smoke
+        ellipse(c, 14 + a * 0.35, -9 - a, 1.6 + a * 0.13, 1.6 + a * 0.1, `rgba(226,224,202,${0.26 - a * 0.018})`);
+      }
     if (high && s.type === 'town')
       for (let i = 0; i < 3; i++) {
         const a = (t * 4 + i * 7) % 21;

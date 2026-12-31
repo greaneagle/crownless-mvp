@@ -293,7 +293,7 @@
           { x: 450, y: 180, w: 380, h: 56 }
         ]
       },
-      decor: [['fence', 200, 300, 52, 37], ['fence', 252, 300, 52, 37], ['fence', 520, 250, 52, 37], ['turf', 30, 180, 58, 36], ['turf', 860, 370, 58, 36]],
+      decor: [['fence', 200, 300, 52, 37], ['fence', 252, 300, 52, 37], ['fence', 520, 250, 52, 37], ['ferns', 30, 180, 58, 36], ['ferns', 860, 370, 58, 36]],
       obstacles: [
         building('barracks', 600, 40, 300, 130, "Jarl's Hall", NORTH, { form: 'long', beams: true, door: 'center', sign: null, shields: true, banner: true, chimney: -0.5 }),
         building('tavern', 180, 180, 220, 110, 'The Horn and Hearth', NORTH),

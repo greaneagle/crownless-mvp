@@ -200,8 +200,43 @@
     if (!stage || !left || !right) return;
     const room = (right.width ? right.left : stage.right - stage.width * 0.02) - left.getBoundingClientRect().left - 8;
     left.style.maxWidth = `${Math.max(150, Math.floor(room))}px`;
-    $('#message').style.top = `${Math.ceil(left.getBoundingClientRect().bottom - stage.top + 6)}px`;
+    placeMessage();
     panelsStale = true;
+  }
+
+  /**
+   * P17-26: the line for what is said. In a battle it keeps clear of the small map (just under it), of the
+   * overview's division buttons (up between the top panels), and of an Orders panel that fills the middle of a
+   * phone (at its left, under the hero's panel).
+   */
+  function placeMessage() {
+    const m = $('#message');
+    const g = CL.game;
+    const stage = $('#stage').getBoundingClientRect();
+    const box = (s) => {
+      const r = $(s).getBoundingClientRect();
+      return r.width ? { l: r.left - stage.left, r: r.right - stage.left, t: r.top - stage.top, b: r.bottom - stage.top } : null;
+    };
+    const hud = box('#topLeft');
+    const at = (top, left = null, width = null) =>
+      Object.assign(m.style, { top: `${Math.ceil(top)}px`, left: left == null ? '' : `${Math.round(left)}px`, maxWidth: width == null ? '' : `${Math.floor(width)}px` });
+    m.classList.remove('beside');
+    if (!hud) return at(6);
+    if (g?.mode !== 'battle' || !g.battleMap) return at(hud.b + 6);
+    const buttons = box('#topRight');
+    if (g.overview && buttons && buttons.l - hud.r > 180) return at(hud.t, (hud.r + buttons.l) / 2, buttons.l - hud.r - 16);
+    let top = hud.b + 6;
+    if (!g.overview && CL.tactics?.active(g)) {
+      const c = $('#game').getBoundingClientRect();
+      const r = CL.tactics.minimapRect(g);
+      top = Math.max(top, c.top - stage.top + ((r.y + r.h) * c.height) / CL.H + 6);
+    }
+    const orders = box('#ordersPanel');
+    if (orders && orders.t < top + 40 && orders.l < stage.width * 0.6 && orders.l - hud.l > 118) {
+      m.classList.add('beside');
+      return at(hud.b + 6, hud.l, orders.l - hud.l - 8);
+    }
+    at(top);
   }
 
   /** P17-05: the map's HUD with its own words and width before the camera opens on them. */
@@ -4588,6 +4623,7 @@
     $('#mapBtn')?.classList.toggle('active', on);
     $('#ordersPanel').classList.toggle('hidden', !on);
     if (on) showSelectedGroup(CL.game.group);
+    placeMessage();
   }
 
   /**
@@ -4611,7 +4647,7 @@
     const wait = g.mode === 'battle' ? Math.ceil(CL.morale?.rallyIn(g) || 0) : 0;
     const rb = $('#rallyBtn');
     if (rb) {
-      rb.textContent = wait ? `Rally in ${wait} s` : 'R Rally';
+      rb.textContent = wait ? `Rally in ${wait} s` : `${CL.keys ? CL.keys.mark('rally') : 'R '}Rally`;
       rb.disabled = Boolean(wait) || !g.hero?.alive;
     }
     // The divisions: the three of the roles always (one without soldiers shown unavailable, GDD §7), and the others the battle has.
@@ -4629,7 +4665,7 @@
       );
     }
     for (const b of row ? row.querySelectorAll('[data-group]') : []) {
-      b.textContent = `${D.SLOTS.indexOf(b.dataset.group) + 1} ${D.name(c, b.dataset.group)}`;
+      b.textContent = `${CL.keys ? CL.keys.mark(b.dataset.group) : `${D.SLOTS.indexOf(b.dataset.group) + 1} `}${D.name(c, b.dataset.group)}`;
       b.disabled = !g.allies?.some((a) => a.alive && (a.div || a.role) === b.dataset.group && !a.companion && !a.outside) && D.roleOf(b.dataset.group) !== 'infantry';
       b.classList.toggle('active', b.dataset.group === group);
     }
@@ -6456,6 +6492,7 @@
     closeHelp,
     bindHelp,
     fitHud,
+    placeMessage,
     readyMapHud,
     applyTextScale,
     font: (px, opts) => CL.settings.font(px, opts),

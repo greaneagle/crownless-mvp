@@ -1239,6 +1239,17 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** One fault, one commit. If the forest edge costs speed, keep today's and write it down.
 
+**Done** (version at merge). Looks and layout only.
+- **Messages** (`placeMessage` in `js/ui.js`): under the small map; between the top panels in the overview; at the left, beside Orders, where that panel fills the middle of a phone.
+- **Orders:** a division's name on two lines where one is too narrow. The buttons also name the player's own keys, which P17-24 had missed.
+- **The map:** your company stands half the place's width and half its own to the left, at every zoom (`companyDrawPos`); a tap on it still means the place. Places are named first; "Your company" makes way.
+- **Forests:** the drawn edge wanders up to 62 land px either side of the map's, and thins out. The forest that hides and slows you is the map's own, unchanged, so near an edge the two may differ a little.
+- **Hrothgard:** ferns where the two squares of turf were.
+- **Villages:** two plots, a hedge, hay, a well, a worn path, and smoke from one hearth (none with reduced effects).
+- **The archery contest:** your score, the score to beat, arrows, the time left; the bar is the time.
+- **Text:** near-twin tints became names: `--ink`, `--ink-dim`, `--gold-hi`, `--gold`, `--ink-good`, `--ink-bad`, `--ink-warn`. New text must use them (`tests/ui-look.test.js`).
+- **The land's reference** (`tests/fixtures/p16/map-land.json`) was recorded again on purpose: only the trees and the ground's tint differ; every other record is the same.
+
 ---
 
 ## 9. Part D — The long game
