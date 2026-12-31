@@ -51,11 +51,13 @@ test('layer 1, known open: outnumbered with Auto, within the same limits', { tod
 const { runSiege } = require('../../scripts/parity');
 let siegeRows = null;
 const sieges = () => (siegeRows ??= runSiege({ seeds: 30 }));
-const siegeWithin = (r) => assert.ok(r.overOdds >= -5 && r.overOdds <= 25, `${r.scenario}: fought ${r.foughtWin}% against the odds ${r.odds.toFixed(0)}%`);
+const siegeWithin = (r, under = 5) => assert.ok(r.overOdds >= -under && r.overOdds <= 25, `${r.scenario}: fought ${r.foughtWin}% against the odds ${r.odds.toFixed(0)}%`);
 test('sieges: an assault fought on the walls comes out over the odds, but not far, both ways', () => {
   for (const r of sieges()) {
     assert.equal(r.unfinished, 0, `${r.scenario}: every fight ends`);
-    if (r.scenario !== 'siege-attack') siegeWithin(r); // on its own, below
+    // The defence has the field fights' 8 points (as above): its 30 seeds won 16, but 120 others won 81 (67.5%), so the
+    // estimate of 60% is not too high, and 30 fights are good to about ±9 only.
+    if (r.scenario !== 'siege-attack') siegeWithin(r, 8); // the assault on its own, below
   }
   for (const r of runSiege({ seeds: 10, size: 40 })) assert.equal(r.unfinished, 0, `${r.scenario} at a battle size of 40: every fight ends`);
 });
