@@ -7572,7 +7572,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** At most about 10 MB of portraits in the first hour, with the same faces. **Done:** 9.27.0; a first hour asks for 7 to 9 MB of faces instead of 20, 2.5 MB as sent instead of 6.8; see the plan's P17-31.
 
 ### P17-32 · Offline play and a clean release (S–M)
-**Brief.** A deploy folder with only the game, offline play after one visit, a description for shared links, and lint that passes from the main folder. **Done:** not started.
+**Brief.** A deploy folder with only the game, offline play after one visit, a description for shared links, and lint that passes from the main folder. **Done:** (version at merge); the game opens, fights and saves without a connection after one visit, and a new version is offered on the main menu; proved here, not yet on GitHub; see the plan's P17-32.
 
 ### P17-33 · Credits and art records (S–M)
 **Brief.** A complete record of every shipped part's source, true credits, and the owner's words on AI-made sources. **Done:** not started.

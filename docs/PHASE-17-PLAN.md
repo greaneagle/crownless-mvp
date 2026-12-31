@@ -1389,6 +1389,18 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** Safe beside any other task. Do not push: the workflow is only proved when the owner publishes, so say so in the report.
 
+**Done (version at merge).**
+- **The site** (step 1, `scripts/make-site.js`, new): the page, its styles, scripts, data, faces, letters, icons and manifest, and nothing else: 244 files, 4.0 MB and 19.0 MB of faces. `tests/site-files.test.js` fails when the page, a style, the manifest, a script or the face index names a file that is not in it.
+- **Offline** (step 2, `scripts/site/sw.js` and `js/offline.js`, new): after one visit the game opens, fights and saves without a connection. Faces are kept as they are met; one not met yet shows the basic face. Settings says whether it is ready.
+- **Never two versions mixed:** every file is kept under its content's hash, and a version answers only with the files it was made of. A download that is cut off, or a site that changes half way, leaves the version there was; the next visit goes on from what it had. The one exception: a face that has changed on the site since is shown, not kept.
+- **A new version** is offered on the main menu only (*A new version is ready: update now*). A second tab goes on as it is and is offered it on its own main menu. An update fetches only the files that changed.
+- **Saves** are out of the worker's reach (localStorage); a test compares the save before and after an update.
+- **Shared links** (step 3): a title and a description. The picture is the home-screen icon that ships already, so no new raster (D-P10k); a picture of its own would be the owner's choice.
+- **Lint** (step 4) leaves out `.claude/worktrees` and `_site`, and passes from the main folder.
+- **Privacy** (step 5): a page in *How to play*. Checked against the code: the only requests are for the game's own files.
+- **From the repository itself** there is no worker, so a local server always shows the files as they are.
+- **Not proved:** the workflow on GitHub, until the owner publishes. While Pages also publishes the branch by itself, the plain copy is up first and the made site replaces it when the checks pass; if a check fails, a browser with the worker stays on the version it has.
+
 ---
 
 ### P17-33 · Credits and art records (S–M) — Facts need nothing; the rest question 8

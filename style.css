@@ -1183,7 +1183,7 @@ button,
   #titleExtras button { padding: 8px 14px; }
   #titleExtras #titleSave { margin: -2px 0 0; }
   #titleExtras #secondaryBtn.hidden ~ #titleHelpBtn { grid-column: 1 / -1; }
-  #titleExtras #primaryBtn, #titleExtras #titleSave { grid-column: 1 / -1; }
+  #titleExtras #primaryBtn, #titleExtras #titleSave, #titleExtras #titleUpdateBtn { grid-column: 1 / -1; }
 }
 #mainMenuRow { align-items: center; margin: 4px 0 8px; }
 #mainMenuRow .setNote { margin: 0; }
