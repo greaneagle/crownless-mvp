@@ -162,7 +162,8 @@ test('P12-04: at "fit", 1× and 2.4× the miniatures scale, and a tap lands on a
   // Relaxed map time: at the tests' Fast speed a busy machine let the company reach Oakford before the journey was checked.
   await game(page, (CL) => CL.settings.set('mapSpeed', 'relaxed'));
   const box = await page.locator('#game').boundingBox();
-  const tap = (x, y) => pressAt(page, box.x + (x * box.width) / 960, box.y + (y * box.height) / 540);
+  const wide = await game(page, (CL) => CL.view.w);
+  const tap = (x, y) => pressAt(page, box.x + (x * box.width) / wide, box.y + (y * box.height) / 540);
   /** The view between Stonebridge and Oakford at a zoom, a frame drawn, and where things are on the canvas now. */
   const look = async (z) => {
     await game(page, (CL, z) => {

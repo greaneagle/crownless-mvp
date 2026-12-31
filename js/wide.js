@@ -74,6 +74,12 @@
     else if (!down && was.turn - top > FOLD.up) fold(false);
   }
 
+  /** Folded, with nothing left to scroll (the page was drawn again, shorter): the bars come back by themselves. */
+  function settle() {
+    if ($('#stage').dataset.folded !== '1' || performance.now() < restless) return;
+    if (['#overlay > .modal', '#journalScreen', '#realmScreen'].every((s) => ($(s)?.scrollTop || 0) <= 0)) fold(false);
+  }
+
   /** A row of tabs as a menu too: style.css shows one or the other. @param {HTMLElement} row @param {string} label */
   function tabMenu(row, label) {
     const menu = document.createElement('select');
@@ -162,5 +168,5 @@
     return true;
   }
 
-  CL.wide = { fold, onScroll, tabMenu, viewFor, fitStage, layoutFor, isWide, measure, keep, nearest, arrow };
+  CL.wide = { fold, settle, onScroll, tabMenu, viewFor, fitStage, layoutFor, isWide, measure, keep, nearest, arrow };
 })(typeof window !== 'undefined' ? window : globalThis);

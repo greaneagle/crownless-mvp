@@ -45,7 +45,7 @@ test('a tap on a band opens the encounter with its choices', async ({ page }) =>
     return { id: p.id, x: d.x, y: d.y };
   });
   const box = await page.locator('#game').boundingBox();
-  await pressAt(page, box.x + (target.x * box.width) / 960, box.y + (target.y * box.height) / 540);
+  await pressAt(page, box.x + (target.x * box.width) / (await game(page, (CL) => CL.view.w)), box.y + (target.y * box.height) / 540);
   await waitMode(page, 'encounter', 20_000);
   await expect(page.locator('#encounterOptions button', { hasText: 'Attack' }).first()).toBeVisible();
   await expect(page.locator('#encounterOptions button', { hasText: 'Auto-resolve' })).toBeVisible();

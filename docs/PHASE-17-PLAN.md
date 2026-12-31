@@ -1174,6 +1174,16 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** Everything that assumes 960×540: `js/core.js`, `js/camera.js`, `js/mapview.js`, `js/fullscreen.js`, `style.css` `#stage`. Search for `W` and `H` first and write the list in the change note.
 
+**Done** (version at merge).
+- **The view** (`CL.view`, set by `fitStage` in `js/wide.js`): under 500 CSS pixels high, as wide as the screen up to 21:9, inside the safe areas, never stretched. Tablets and computers keep 960×540. `CL.W` and `CL.H` stay the rules' one screen: arenas, spawns, and `sightView`, which no longer reads the drawn view.
+- **What it shows:** more of the map and of a large field at the sides. A one-screen fight, the streets and the main menu are drawn closer (about 1.2 times at 812×375) and follow the hero up and down.
+- **Battle buttons** stand in two rows at the right-hand side, and the joystick at the left edge. On a large field that is the added space. In a one-screen fight the field fills the phone, so they still lie over its lower corners.
+- **Menus:** title and *Back* share one slim line; that line and the bottom bar fold away as you scroll down and return on a small scroll back. The page uses the whole width.
+- **Larger text:** the tabs of Soldiers and the Realms are a menu. At least two thirds of the height is content at 667×375, 812×375 and 915×412.
+- **Speed:** the wider picture keeps the pixel count of a one-screen one on Balanced, the default, so it is about a tenth less fine; *Sharp* keeps every pixel, about a fifth more of them than before (its speed was not measured).
+- **Reach:** the main battle buttons are within 300 CSS pixels of a lower corner (checked). *Back* is now at the top right.
+- **Tests:** `tests/phone-view.test.js` (the same battle, blow for blow, at three widths on two fields; taps against drawing); `tests/browser/phone-screen.spec.js`.
+
 ---
 
 ### P17-24 · Keys, colours and holding (M) — ✅ Done in 9.30.0

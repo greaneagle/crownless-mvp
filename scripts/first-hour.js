@@ -161,7 +161,7 @@ function pageProbe({ CLEAR, drawAll }) {
   /** A rectangle of the 960×540 canvas, on the page. */
   const onPage = (x, y, w, h) => {
     const c = $('#game').getBoundingClientRect();
-    const [kx, ky] = [c.width / CL.W, c.height / CL.H];
+    const [kx, ky] = [c.width / CL.view.w, c.height / CL.H];
     return { x: c.x + x * kx, y: c.y + y * ky, w: w * kx, h: h * ky };
   };
   const nameOf = (e) => e.dataset?.cast ? `@${e.dataset.cast}` : e.id ? `#${e.id}` : (e.textContent || e.className || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -192,7 +192,7 @@ function pageProbe({ CLEAR, drawAll }) {
     const [x, y] = CL.mapView.toScreen(m.x, m.y);
     const p = onPage(x, y - 2, 0, 0);
     const ring = onPage(x - 19, y - 21, 38, 38);
-    const stage = onPage(0, 0, CL.W, CL.H);
+    const stage = onPage(0, 0, CL.view.w, CL.H);
     const near = panels().map((e) => ({ by: nameOf(e), gap: gap(ring, rectOf(e)), over: contains(rectOf(e), p) }));
     near.sort((a, b) => a.gap - b.gap);
     const c = card();
@@ -665,7 +665,7 @@ async function oneOrder(p) {
     const CL = window.Crownless;
     const r = CL.tactics.overviewRect(CL.game);
     const b = document.querySelector('#game').getBoundingClientRect();
-    return { x: b.x + ((r.x + r.w * 0.5) * b.width) / CL.W, y: b.y + ((r.y + r.h * 0.62) * b.height) / CL.H };
+    return { x: b.x + ((r.x + r.w * 0.5) * b.width) / CL.view.w, y: b.y + ((r.y + r.h * 0.62) * b.height) / CL.H };
   });
   await p.at(at.x, at.y);
   p.note('send them there');

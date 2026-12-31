@@ -148,3 +148,14 @@ test('with Larger text a row of tabs is a menu', async ({ page }) => {
   await page.locator('#realmScreen .tabMenu').selectOption({ label: 'Lords' });
   await expect(page.locator('#realmScreen .lordPics img').first()).toBeVisible();
 });
+
+test('a folded page drawn again too short to scroll brings its bars back', async ({ page }) => {
+  await open(page);
+  await newGame(page);
+  await company(page);
+  await game(page, (CL) => CL.ui.changeMode('roster'));
+  await page.locator('#overlay .modal').evaluate((m) => (m.scrollTop = 200));
+  await expect(page.locator('#stage')).toHaveAttribute('data-folded', '1');
+  await page.locator('#sheetTroops').evaluate((e) => e.replaceChildren()); // test setup: the short page
+  await expect(page.locator('#campaignDock')).toBeVisible();
+});

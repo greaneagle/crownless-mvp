@@ -1552,16 +1552,23 @@ button,
 #stage[data-wide="town"] .contractCard { margin: 0; }
 
 /* P17-23: a phone held sideways. The stage is as wide as the screen (js/wide.js fitStage). */
+/* Until the scripts have measured it: as wide already, so the loading screen and the menu are in one place. */
+@media (max-height: 503px) and (min-aspect-ratio: 182/100) {
+  #stage:not([data-view]) { width: min(100%, 233.33vh); height: 100%; }
+}
 /* The battle's buttons keep to the right-hand side, two rows, so the middle of the field is clear. */
 #stage[data-view="wide"][data-mode="battle"]:not([data-input="keys"]) #rightControls {
   display: grid;
-  grid-template-areas: "zoom map ." "orders block attack";
+  grid-template-areas: "leave leave ." "zoom map ." "orders block attack";
   align-items: end;
   justify-items: center;
 }
 #stage[data-view="wide"] #zoomBtn { grid-area: zoom; }
 #stage[data-view="wide"] #mapBtn { grid-area: map; }
-#stage[data-view="wide"] :is(#ordersBtn, #leavePracticeBtn) { grid-area: orders; }
+#stage[data-view="wide"] #leavePracticeBtn { grid-area: leave; }
+#stage[data-view="wide"] #ordersBtn { grid-area: orders; }
+/* The orders of the tactical map lie over the upper rows: MAP, which closes it, stays below them. */
+#stage[data-view="wide"][data-mode="battle"]:not([data-input="keys"]):has(#ordersPanel.onMap:not(.hidden)) #rightControls { display: flex; }
 #stage[data-view="wide"] #blockBtn { grid-area: block; }
 #stage[data-view="wide"] #attackWrap { grid-area: attack; }
 

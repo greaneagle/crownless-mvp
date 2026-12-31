@@ -5,30 +5,31 @@ const { test, expect, open, waitMode, game, press, pressAt, isTouch, newGame, to
 
 const storage = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
 
-/** The canvas width Sharpness should give here: CSS width × pixels per CSS pixel (capped), never under 960. */
-function expected(css, dpr, sharpness) {
+/** The canvas width Sharpness should give here: CSS width × pixels per CSS pixel (capped), never under the view's own. */
+function expected(css, dpr, sharpness, view = 960) {
   const cap = { sharp: 3, balanced: 2, fast: 0 }[sharpness];
-  if (!cap) return 960;
-  return Math.round(960 * Math.max(1, Math.round(((css * Math.min(dpr, cap)) / 960) * 100) / 100));
+  if (!cap) return view;
+  const same = cap < 3 ? Math.sqrt(960 / view) : 1; // P17-23: a wider picture keeps the pixel count, unless Sharp
+  return Math.round(view * Math.max(1, Math.round(((css * Math.min(dpr, cap) * same) / view) * 100) / 100));
 }
 
 test('Sharpness sets the canvas to the screen’s pixels, and is kept on the device', async ({ page }) => {
   await open(page, { settings: { sharpness: undefined } }); // the device's own default, as a new player has
   await press(page, '#titleSettingsBtn');
   await expect(page.locator('#settingsPanel')).toBeVisible();
-  const info = await page.evaluate(() => ({ css: document.querySelector('#game').getBoundingClientRect().width, dpr: devicePixelRatio }));
+  const info = await page.evaluate(() => ({ css: document.querySelector('#game').getBoundingClientRect().width, dpr: devicePixelRatio, view: window.Crownless.view.w }));
   const width = () => page.evaluate(() => document.querySelector('#game').width);
   expect(await page.locator('#setSharpness').inputValue()).toBe('balanced');
-  expect(await width()).toBe(expected(info.css, info.dpr, 'balanced'));
+  expect(await width()).toBe(expected(info.css, info.dpr, 'balanced', info.view));
   for (const s of ['sharp', 'fast', 'balanced', 'sharp']) {
     await page.locator('#setSharpness').selectOption(s);
-    expect(await width()).toBe(expected(info.css, info.dpr, s));
+    expect(await width()).toBe(expected(info.css, info.dpr, s, info.view));
     expect(await page.evaluate(() => document.querySelector('#game').style.imageRendering)).toBe(s === 'fast' ? 'pixelated' : 'auto');
   }
   await page.reload();
   await waitMode(page, 'title');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('crownless_settings')).sharpness)).toBe('sharp');
-  expect(await width()).toBe(expected(info.css, info.dpr, 'sharp'));
+  expect(await width()).toBe(expected(info.css, info.dpr, 'sharp', info.view));
 });
 
 test('the map and a battle still draw at the new sharpness', async ({ page }) => {
@@ -36,8 +37,8 @@ test('the map and a battle still draw at the new sharpness', async ({ page }) =>
   await newGame(page);
   await toMap(page);
   const k = await game(page, (CL) => CL.render.backingScale());
-  const info = await page.evaluate(() => ({ css: document.querySelector('#game').getBoundingClientRect().width, dpr: devicePixelRatio }));
-  expect(Math.round(960 * k)).toBe(expected(info.css, info.dpr, 'balanced'));
+  const info = await page.evaluate(() => ({ css: document.querySelector('#game').getBoundingClientRect().width, dpr: devicePixelRatio, view: window.Crownless.view.w }));
+  expect(Math.round(info.view * k)).toBe(expected(info.css, info.dpr, 'balanced', info.view));
   await debug(page, '[data-cheat="camera"][data-n="30"]');
   await waitMode(page, 'battle');
   await page.waitForTimeout(500);

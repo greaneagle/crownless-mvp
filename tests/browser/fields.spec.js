@@ -98,10 +98,10 @@ test('a band across a river: the river runs between the armies, slows the wading
   await game(page, (CL, mid) => Object.assign(CL.game.hero, { x: mid[0] - 260, y: mid[1] }), r.mid);
   await page.waitForTimeout(300);
   const at = await game(page, (CL, mid) => CL.camera.toScreen(CL.game, mid[0], mid[1]), r.mid);
-  if (at.x > 0 && at.x < 960 && at.y > 0 && at.y < 540) {
+  if (at.x > 0 && at.x < (await game(page, (CL) => CL.view.w)) && at.y > 0 && at.y < 540) {
     await page.waitForFunction(({ x, y }) => {
       const c = document.querySelector('#game');
-      const k = c.width / 960;
+      const k = c.width / window.Crownless.view.w;
       const [red, , blue] = c.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data;
       return blue > red && blue > 100;
     }, at);

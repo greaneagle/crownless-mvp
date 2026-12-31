@@ -101,7 +101,7 @@ const isTouch = (page) => Boolean(page.crownlessTouch);
 /** Press a control the way this project's player would: a touch tap on the phone, a click on desktop. */
 async function press(page, locator) {
   const l = typeof locator === 'string' ? page.locator(locator) : locator;
-  if (locator === '#primaryBtn') await unfold(page);
+  if ((await page.locator('#stage[data-folded="1"]').count()) && (await l.evaluate((e) => Boolean(e.closest('#campaignDock, #overlayActions'))))) await unfold(page);
   if (isTouch(page)) await l.tap();
   else await l.click();
 }
@@ -255,10 +255,14 @@ async function hold(page, locator, during) {
   }
 }
 
-/** Page coordinates of a canvas pixel (the 960×540 backing store is stretched to the screen). */
+/** Page coordinates of a point as drawn (CL.view; in the streets a point of the street, through its view). P17-23. */
 async function canvasToPage(page, cx, cy) {
   const box = await page.locator('#game').boundingBox();
-  return { x: box.x + (cx * box.width) / 960, y: box.y + (cy * box.height) / 540 };
+  const v = await page.evaluate(() => {
+    const CL = window.Crownless;
+    return { ...CL.view, street: CL.game.mode === 'town' ? CL.town.view() : { k: 1, y: 0 } };
+  });
+  return { x: box.x + (cx * v.street.k * box.width) / v.w, y: box.y + ((cy - v.street.y) * v.street.k * box.height) / v.h };
 }
 
 /**
@@ -418,6 +422,8 @@ async function drag(page, from, to, steps = 8) {
 async function expectLayoutSound(page, selectors, { info = [], scrolled = false, minTouch = 44, touch = isTouch(page) } = {}) {
   const vp = page.viewportSize();
   const boxes = [];
+  if (scrolled && selectors.includes('#primaryBtn')) selectors = ['#primaryBtn', ...selectors.filter((s) => s !== '#primaryBtn')]; // P17-23: before the bars fold
+  await unfold(page);
   for (const sel of [...selectors, ...info]) {
     if (sel === '#joystick' && !isTouch(page)) { // P17-15: a PC has none
       await expect(page.locator(sel), 'no stick on a PC').toBeHidden();

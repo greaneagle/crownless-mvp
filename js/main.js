@@ -109,6 +109,7 @@
         P.begin('draw');
         CL.render.draw();
         CL.menuNav.update();
+        CL.wide.settle(); // P17-23
         CL.tips.tick(ts); // situation tips (low food, points to spend, wounded)
         if (CL.gfx.worldmap.variantOf() === 'weathered') CL.gfx.mapLandscape.idle(CL.game.mode, performance.now() - t0, CL.render.backingScale(), dt * 1000); // P16-06: map tiles before they are needed
         CL.loading.idle(CL.game.mode); // P16-09: the faces still to paint

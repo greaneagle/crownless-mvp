@@ -31,7 +31,7 @@ const seen = (page) => page.evaluate(() => {
   const CL = window.Crownless;
   const V = CL.mapView;
   const c = document.querySelector('#game').getBoundingClientRect();
-  const k = c.width / CL.W;
+  const k = c.width / CL.view.w;
   const box = (x, y, l, u, r, d) => ({ left: c.x + (x - l) * k, top: c.y + (y - u) * k, right: c.x + (x + r) * k, bottom: c.y + (y + d) * k });
   const least = (b) => {
     if (b.left < c.left || b.top < c.top || b.right > c.right || b.bottom > c.bottom) return -1;
@@ -83,7 +83,7 @@ test('P17-05: a panel that grows toward the company as the map opens moves the v
   const room = await game(page, (CL) => {
     const V = CL.mapView;
     const c = document.querySelector('#game').getBoundingClientRect();
-    const k = c.width / CL.W;
+    const k = c.width / CL.view.w;
     const me = CL.world.companyDrawPos();
     const m = CL.gfx.worldmap.scaleOf('company', V.state.zoom);
     const panel = document.querySelector('#topLeft');
@@ -140,7 +140,7 @@ test('P17-03: a tap a finger’s width from the goal rides to it, not to the gro
   await newGame(page);
   await start(page, 'hrothmark');
   const at = await page.evaluate(() => {
-    const { mapView: V, W } = window.Crownless;
+    const { mapView: V, view: { w: W } } = window.Crownless;
     const c = document.querySelector('#game').getBoundingClientRect();
     const g = V.goal();
     const [x, y] = V.toScreen(g.x, g.y);

@@ -93,7 +93,7 @@ test('a marked place: the gold ring on the map, and the same words in the Journa
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           const cv = document.querySelector('#game');
-          const k = cv.width / 960;
+          const k = cv.width / CL.view.w;
           const [x, y] = CL.mapView.toScreen(h.x, h.y);
           const img = cv.getContext('2d').getImageData(Math.round((x - 26) * k), Math.round((y - 28) * k), Math.round(52 * k), Math.round(52 * k));
           let n = 0;

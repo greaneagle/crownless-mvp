@@ -40,12 +40,12 @@ test('the ford battle: the river between the armies, wading at half speed, and a
     const g = CL.game;
     const r = g.battleMap.slow[0];
     const s = CL.camera.toScreen(g, r.x + r.w / 2, g.hero.y);
-    return { inView: s.x > 0 && s.x < CL.W, x: s.x, y: s.y };
+    return { inView: s.x > 0 && s.x < CL.view.w, x: s.x, y: s.y };
   });
   if (water.inView) {
     await page.waitForFunction(({ x, y }) => {
       const c = document.querySelector('#game');
-      const k = c.width / 960;
+      const k = c.width / window.Crownless.view.w;
       const [r, , b] = c.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data;
       return b > r && b > 100; // blue water, not grass
     }, water);

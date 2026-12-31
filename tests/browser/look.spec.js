@@ -13,7 +13,7 @@ async function brightness(page, dx, { fog }) {
     const [hx, hy] = V.toScreen(c.world.x, c.world.y);
     const rx = V.toScreen(c.world.x + r, c.world.y)[0] - hx;
     const canvas = document.querySelector('#game');
-    const k = canvas.width / CL.W;
+    const k = canvas.width / CL.view.w;
     const x = Math.round((hx + dx * rx) * k);
     const y = Math.round((hy + 30) * k); // below the hero's own sprite
     const d = canvas.getContext('2d').getImageData(x - 2, y - 2, 5, 5).data;
