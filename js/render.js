@@ -87,12 +87,25 @@
       ? `${allies} v ${enemies} · Wave ${g.wave}/${g.totalWaves}${reserves ? ` · Res ${reserves[0]}/${reserves[1]}` : ''}`
       : `Allies ${allies} · Enemies ${enemies} · Wave ${g.wave}/${g.totalWaves}${reserves ? ` · Reserves ${reserves[0]}/${reserves[1]}` : ''}`;
     if (g.drill) $('#summaryText').textContent = `The drill · ${Math.min(g.drill.i + 1, g.drill.tasks.length)} of ${g.drill.tasks.length}`; // P17-08
+    contestHud(g, $);
     // P7-11: the escort's wagon, while there is one.
     if (g.wagon) $('#summaryText').textContent += g.wagon.alive ? ` · Wagon ${Math.round((100 * g.wagon.hp) / g.wagon.maxhp)}%` : ' · Wagon lost';
     if (g.siege) $('#summaryText').textContent += CL.assault.status(g); // P17-18: the gate, or the courtyard
     // W-03: the zoom button shows the current zoom.
     const z = `${Math.round(CL.camera.zoomOf(g) * 100) / 100}×`;
     if ($('#zoomBtn').textContent !== z) $('#zoomBtn').textContent = z;
+  }
+
+  /** P17-26: an archery contest says the score, the arrows and the time left; the bar is the time. */
+  function contestHud(g, $) {
+    const k = g.contest;
+    $('#hpbar').classList.toggle('time', Boolean(k));
+    if (!k) return;
+    const arrows = g.loadout?.ammo?.[g.loadout.which];
+    const left = Math.max(0, Math.ceil(k.until));
+    $('#hptext').textContent = `Your score: ${k.score} · to beat: ${k.against}`;
+    $('#hpfill').style.width = `${Math.max(0, Math.min(1, k.until / (g.encounterDef?.contest?.seconds || k.until || 1))) * 100}%`;
+    $('#summaryText').textContent = `${arrows != null ? `${g.hero.ranged?.crossbow ? 'Bolts' : 'Arrows'} ${arrows} · ` : ''}${left} s left`;
   }
 
   // ---- Walkable towns (P10-03: every capital and free city) ----

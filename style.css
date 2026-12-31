@@ -1347,3 +1347,6 @@ button,
 
 /* P17-26: a division's whole name in Orders, on two lines where one is too narrow. */
 #ordersPanel #groupRow button { white-space: normal; overflow-wrap: break-word; line-height: 1.1; padding-inline: calc(4px * var(--ui-scale)); }
+
+/* P17-26: the archery contest's bar is the time left, not health. */
+#hpbar.time #hpfill { background: linear-gradient(var(--gold), var(--gold-lo)); }

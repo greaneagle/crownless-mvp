@@ -129,6 +129,9 @@ test('P11-19: the archery contest: no bow, no entry and no fee; with one, shoot 
   await pressTown(page, '#tourneyFight');
   await waitMode(page, 'battle');
   await expect(page.locator('#message')).toContainText("points. Shoot from behind the mark.");
+  // P17-26: the panel says the score, the arrows and the time, not health and a wave.
+  await expect(page.locator('#hptext')).toHaveText(/^Your score: 0 · to beat: \d+$/);
+  await expect(page.locator('#summaryText')).toHaveText(/^Arrows \d+ · \d+ s left$/);
   // Hold ATTACK to draw and let go (P11-07), a few times; the targets are scored, never felled.
   for (let i = 0; i < 4; i++) {
     await hold(page, '#attackBtn', () => page.waitForTimeout(700));
