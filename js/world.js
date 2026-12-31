@@ -333,7 +333,7 @@
   }
 
   /** P17-26: half the width of a place's miniature, at scale 1 (js/art/map-landscape.js `settlement`). */
-  const BESIDE = { town: 36, fort: 25, village: 25 };
+  const BESIDE = { town: 36, fort: 25, village: 27 };
 
   /**
    * P12-04: where your company is drawn: on its spot, or beside the settlement it is at (a world offset

@@ -566,6 +566,37 @@
       1,
     );
   }
+  /** P17-26: the ground a village stands on: a worn path between the houses, two plots, a hedge, a well and hay. */
+  function villageYard(c) {
+    ellipse(c, 1, 9, 36, 17, '#8f8a5a38');
+    c.save();
+    c.lineCap = 'round';
+    for (const [w, col] of [[5.5, '#b79d6c40'], [3, '#b79d6ca8']]) {
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(-34, 14);
+      c.bezierCurveTo(-20, 28, -4, 27, 8, 19);
+      c.bezierCurveTo(15, 14, 26, 15, 33, 7);
+      c.moveTo(8, 19);
+      c.quadraticCurveTo(10, 27, 5, 34);
+      c.stroke();
+    }
+    c.restore();
+    for (const [x, y, col, line] of [[-43, 2, '#a99a55', '#8b7c3f'], [28, 25, '#7f8f4c', '#66763b']]) {
+      poly(c, [[x - 10, y + 1], [x + 4, y - 6], [x + 14, y - 1], [x, y + 7]], col, '#5d5633', 0.8);
+      for (let i = 0; i < 4; i++) stroke(c, [[x - 7 + i * 3.2, y + 2.2 + i * 1.3], [x + 6 + i * 2.6, y - 4.4 + i * 1.3]], line, 0.8);
+    }
+    for (const [x, y, r] of [[-31, -14, 4.6], [-25, -18, 3.8], [31, -9, 4.4], [36, -4, 3.5]]) {
+      ellipse(c, x + 1, y + r * 0.8, r * 1.1, r * 0.5, '#25352e45');
+      ellipse(c, x, y, r, r * 0.95, '#48683a');
+      ellipse(c, x - r * 0.25, y - r * 0.3, r * 0.6, r * 0.5, '#64874a');
+    }
+    ellipse(c, -21, 31, 5, 2.2, '#25352e45'); // hay
+    poly(c, [[-25, 31], [-24, 26], [-21, 23.5], [-18, 26], [-17, 31]], '#cdb061', '#7d6632', 0.8);
+    ellipse(c, 13, 27, 3.4, 2.4, '#8d8777'); // the well
+    ellipse(c, 13, 26.2, 2.2, 1.2, '#38464a');
+  }
   function settlement(c, t, high, now, details = true) {
     const s = t.type === 'town' ? 1.25 : t.type === 'fort' ? 0.95 : 0.85;
     c.save();
@@ -573,6 +604,7 @@
     c.scale(s, s);
     const col = realmColor(t.faction);
     if (t.type === 'village') {
+      if (high) villageYard(c);
       for (const [a, b, k] of [
         [-19, -7, 0.76],
         [8, -13, 0.68],
@@ -2336,6 +2368,11 @@
     c.save();
     c.scale(k, k);
     flag(c, s.type === 'village' ? 27 : 40, s.type === 'village' ? -15 : -34, holder || s.ownerFaction, t);
+    if (high && s.type === 'village')
+      for (let i = 0; i < 2; i++) {
+        const a = (t * 3 + i * 7 + 3) % 14; // P17-26: one hearth's smoke
+        ellipse(c, 14 + a * 0.35, -9 - a, 1.6 + a * 0.13, 1.6 + a * 0.1, `rgba(226,224,202,${0.26 - a * 0.018})`);
+      }
     if (high && s.type === 'town')
       for (let i = 0; i < 3; i++) {
         const a = (t * 4 + i * 7) % 21;
