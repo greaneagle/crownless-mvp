@@ -7458,7 +7458,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-19 | M–L | P17-07, P17-18 | ✅ 9.26.0 |
 | P17-20 | M | P17-19 | Not built (D-P17p) |
 | P17-21 | L | none | After question 3 |
-| P17-22 | L | P17-14, P17-15 | Specified |
+| P17-22 | L | P17-14, P17-15 | ✅ 9.32.0 |
 | P17-23 | M | P17-15 | Specified |
 | P17-24 | M | P17-15 | ✅ 9.30.0 |
 | P17-25 | M–L | P17-24 | Specified |
@@ -7542,7 +7542,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Hits, blocks, falls, crowds, places and music, with a licence for each recording if the owner allows them. **Done:** not started.
 
 ### P17-22 · The desktop layout (L)
-**Brief.** Hero, Company, town and trade use a wide screen: everything to compare in view, a company of 20 on one page. **Done:** not started.
+**Brief.** Hero, Company, town and trade use a wide screen: everything to compare in view, a company of 20 on one page. **Done** (9.32.0): Hero B, Company A and Town A, the owner’s picks; see the plan’s P17-22.
 
 ### P17-23 · The phone's whole screen (M)
 **Brief.** The whole width of a phone, controls off the field, and large text that leaves two thirds of the height for content. **Done:** not started.

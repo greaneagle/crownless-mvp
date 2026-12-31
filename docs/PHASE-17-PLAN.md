@@ -192,7 +192,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-19 Honest odds | M–L | P17-07, P17-18 | ✅ 9.26.0 |
 | P17-20 Difficulty | M | P17-19 | Not built (D-P17p) |
 | P17-21 Sound | L | none | After question 3 |
-| P17-22 The desktop layout | L | P17-14, P17-15 | Specified |
+| P17-22 The desktop layout | L | P17-14, P17-15 | ✅ 9.32.0 |
 | P17-23 The phone's whole screen | M | P17-15 | Specified |
 | P17-24 Keys, colours and holding | M | P17-15 | ✅ 9.30.0 |
 | P17-25 Gamepad | M–L | P17-24 | Specified |
@@ -1118,7 +1118,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ## 8. Part C — Screens and controls
 
-### P17-22 · The desktop layout (L) — Needs P17-14, P17-15
+### P17-22 · The desktop layout (L) — ✅ Done in 9.32.0
 
 **Problem.** On a 1280-pixel screen *Hero* and *Company* are one 540-pixel column with about 1,690 pixels of scrolling. Town, village and recruit screens are mostly empty (PT-15).
 
@@ -1140,7 +1140,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** One screen a commit, *Hero* first. `style.css`, the render functions in `js/ui.js`. Existing ids stay, since many specs use them.
 
-**Done** (version at merge). The owner chose Hero B, Company A and Town A from the mock-ups.
+**Done** (9.32.0). The owner chose Hero B, Company A and Town A from the mock-ups.
 - **The layout** (`js/wide.js`) goes by the stage's size and the text's: phone (today's screens), middle (today's, with room for two columns), wide (from about 1100×600; larger text needs more). An open screen follows a resize. A paused battle keeps the short Hero and Company pages.
 - **Hero:** *Hero* opens the sheet at once, without *Character & gear*. Body and points on the left, the worn gear round the figure in the middle, the pack as cells and the comparison on the right. Pointing at a piece compares it; a click or a key chooses it. *What skills do*, *Realms and company*, *Companions* and *Appearance* are tabs. What your worn gear means stands along the bottom.
 - **Company:** the soldiers in a grid with face, kind, trait, experience and state, filters on top, the chosen one's card beside. Over 20 they are grouped by troop, as before.

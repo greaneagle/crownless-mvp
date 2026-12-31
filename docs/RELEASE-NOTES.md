@@ -1,3 +1,16 @@
+## v9.32.0 — The desktop layout (P17-22) · 2026-12-31
+
+### New
+- **Hero, Company and Town use the whole screen on a computer.** Your gear, your pack and the comparison stand side by side; twenty soldiers fit on one screen with the chosen one's card beside; and in a town the people and services stay on the left while you hire, eat, trade or take work on the right.
+- **Point at a piece to compare it,** or reach it with the arrow keys. Click to choose it, then Equip.
+- **The market has tabs:** goods, weapons and armour, horses, and selling your gear.
+- **Arrow keys** move about these three screens, and Escape goes back.
+### Changed
+- On a wide screen Hero opens your gear at once, and Company your soldiers.
+- Phones keep their screens as they were.
+### Under the hood
+- `js/wide.js` chooses the layout from the room there is and the text size; the content is the same in all.
+
 ## v9.31.0 — Visual polish (P17-26) · 2026-12-31
 
 ### Changed

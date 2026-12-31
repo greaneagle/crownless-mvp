@@ -482,6 +482,13 @@ Seen on the way, not this task's:
 - At the merge: `npm test` 1,638 pass, lint clean but the 2 old warnings, the whole browser suite again: desktop 348 and phone 353 passed, none failed.
 - Not run: the slow tests, a real phone.
 
+## P17-22 · The desktop layout (9.32.0)
+
+- Checks run on the branch: `npm test` 1,641 passed; `npm run lint` no errors; the full browser suite, desktop 354 passed and phone 353 passed. The two desktop failures (`loading.spec.js:43` and `:102`) looked for the old pages' portraits; corrected, and that file then passed on both sizes.
+- `lords.spec.js:6` and `scout.spec.js:5` failed once in an earlier part run and passed alone and in the full run.
+- At the merge: `npm test` 1,641 pass, lint clean but the 2 old warnings, the whole browser suite again: desktop 356 and phone 353 passed, none failed.
+- Not run: `tests/slow/gate-d-campaigns.test.js` (41 minutes, needs the owner's yes; this task changes no rule).
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -518,7 +525,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-19 | 9.26.0 | `npm test`, lint, browser specs of the changed screens, 11 slow bot files, `odds-lab.js`, `siege-lab.js`, `parity.js` | Cells more than 10 points off: 35 of 120 (68 before; luck alone about 29); below | The 10-point aim is not met everywhere; misses listed below; field cells not measured at size 150; not played by hand |
 | P17-20 | not built | | The owner said no (D-P17p) | |
 | P17-21 | | | | |
-| P17-22 | | | | |
+| P17-22 | 9.32.0 | `npm test`, lint, the whole browser suite on both screens | Four window sizes at four text sizes, nothing cut off; Hero and a company of 20 without scrolling at 1280×720; phones as before; below | A real phone and PC; the owner’s eye on the new screens |
 | P17-23 | | | | |
 | P17-24 | 9.30.0 | `npm test`, lint, the whole browser suite on both screens | All 37 actions work from another key; four shapes told apart in grey; the seeded battle unchanged with the options off; below | A real phone; a frame-time benchmark; the colours by someone who needs them |
 | P17-25 | | | | |
