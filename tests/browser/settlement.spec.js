@@ -1,6 +1,6 @@
 // Flows 5 and 6: the settlement menu's buttons, and walking Stonebridge's streets to talk to someone by
 // tapping them, by mouse on desktop and by touch on the phone (W-00).
-const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, pressTown, dock } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, canvasToPage, newGame, pressTown, dock, isWide } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
   await open(page);
@@ -177,14 +177,17 @@ test('P12-03: the streets look like day at night; the legacy switch shades them'
 
 test('town overview reaches the live streets, local contacts and the active priority', async ({ page }) => {
   test.setTimeout(90_000);
-  const walk = page.locator('#townIntroduction #secondaryBtn');
+  const walk = page.locator('#secondaryBtn');
   const contact = page.locator('#townContactsSection [data-npc="innkeeper"]');
   await expect(walk).toBeInViewport();
-  await expect(contact).toBeInViewport();
-  const leave = page.locator('#townExit #primaryBtn');
+  const wide = await isWide(page);
+  if (!wide) await expect(contact).toBeInViewport();
+  const leave = page.locator('#primaryBtn');
   await expect(leave).toHaveText('Leave town');
   await expect(leave).toBeInViewport({ ratio: 1 });
-  await press(page, contact);
+  // P17-22: on a wide screen the innkeeper is met at the food and rest.
+  if (wide) await press(page, '#townServices [data-town-open="provisions"]');
+  await press(page, wide ? page.locator('#townKeeper button') : contact);
   await waitMode(page, 'talk');
   await expect(page.locator('#overlayTitle')).toContainText('Hilde');
   await press(page, page.locator('#talkOptions button', { hasText: 'Goodbye' }));
@@ -212,7 +215,7 @@ test('town overview reaches the live streets, local contacts and the active prio
   await expect(page.locator('#buyFoodA')).toBeFocused();
   await press(page, '#campaignDock [data-dock="company"]');
   await waitMode(page, 'company');
-  await expect(page.locator('#companyScreen .overviewPortrait')).toBeVisible();
+  await expect(page.locator((await isWide(page)) ? '#sheetTroops' : '#companyScreen .overviewPortrait')).toBeVisible();
   await press(page, '#primaryBtn');
   await waitMode(page, 'settlement');
   await expect(page.locator('[data-town-panel=provisions]')).toBeVisible();
@@ -238,5 +241,5 @@ test('town overview reaches the live streets, local contacts and the active prio
   });
   await expect(page.locator('#overlayTitle')).toHaveText(menuOnly);
   await expect(walk).toBeHidden();
-  await expect(page.locator('#townExit #primaryBtn')).toBeVisible();
+  await expect(page.locator('#primaryBtn')).toBeVisible();
 });

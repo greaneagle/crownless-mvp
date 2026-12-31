@@ -1,6 +1,6 @@
 // P9-B4: command in layers by real input, at desktop and phone size: dividing the company, a captain and
 // a formation on the Prepare screen; a timed order on the tactical map; a soldier's division on their card.
-const { test, expect, open, waitMode, game, press, pressAt, newGame, toMap, canvasToPage, openSheet } = require('./helpers');
+const { test, expect, open, waitMode, game, press, pressAt, newGame, toMap, canvasToPage, openSoldiers } = require('./helpers');
 
 /** Test setup: a company of 40 foot, 12 archers, 6 riders and a veteran guard, and a band of 50 beside it. */
 async function toPrepare(page) {
@@ -93,8 +93,7 @@ test('a soldier’s division, chosen on their card on the Party screen', async (
     CL.ui.refreshRoster();
   });
   await toMap(page);
-  await openSheet(page);
-  await waitMode(page, 'character');
+  await openSoldiers(page);
   const row = page.locator('#sheetTroops .soldierRow').first();
   await row.scrollIntoViewIfNeeded();
   await press(page, row);

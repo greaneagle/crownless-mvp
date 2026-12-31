@@ -1363,12 +1363,12 @@ button,
 #stage[data-layout="middle"] #sheetTroops > .soldierRow { margin: 0; }
 
 #wideBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; text-align: left; }
-#stage[data-layout="wide"] .modal button { min-height: calc(32px * var(--ui-grow)); min-width: 0; padding: calc(4px * var(--ui-scale)) calc(10px * var(--ui-scale)); font-size: var(--text-3); }
+#stage:is([data-wide="hero"], [data-wide="company"], [data-wide="town"]) .modal button { min-height: calc(32px * var(--ui-grow)); min-width: 0; padding: calc(4px * var(--ui-scale)) calc(10px * var(--ui-scale)); font-size: var(--text-3); }
 #stage:is([data-wide="hero"], [data-wide="company"]) #overlay > .modal {
   display: grid;
   grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto;
-  width: min(98%, calc(1480px * var(--ui-scale)));
-  height: min(98%, calc(880px * var(--ui-scale)));
+  width: min(98%, max(80%, calc(1480px * var(--ui-scale))));
+  height: min(98%, max(80%, calc(880px * var(--ui-scale))));
   max-height: none;
   padding: 0;
   overflow: hidden;
@@ -1387,7 +1387,9 @@ button,
 #stage[data-wide="hero"] :is(.sheetCore, .statHelp, .sheetRealms, #sheetLook, #sheetCompanion) { background: var(--navy); border: 1px solid var(--ui-edge); padding: 10px 12px; margin: 0; }
 #stage[data-wide="hero"] .sheetCore { grid-column: 1; grid-row: 1; min-height: 0; overflow: auto; line-height: 1.35; }
 #stage[data-wide="hero"] :is(.statHelp, .sheetRealms) { grid-column: 2; grid-row: 1; min-height: 0; overflow: auto; }
-#stage[data-wide="hero"] #sheet > :is(.sheetH, #sheetTroops, #sheetFindings) { display: none; }
+#stage[data-wide="hero"] #sheet > :is(.sheetH, #sheetTroops) { display: none; }
+#stage[data-wide="hero"] #sheet:not([data-tab="gear"]) > #sheetFindings, #stage[data-wide="hero"] #sheetFindings:empty { display: none; }
+#stage[data-wide="hero"] #sheetFindings { grid-column: 1 / -1; grid-row: 2; margin: 0; max-height: 5.5em; overflow: auto; }
 #stage[data-wide="hero"] #sheet:not([data-tab="gear"]) .sheetCols,
 #stage[data-wide="hero"] #sheet:not([data-tab="skills"]) .statHelp,
 #stage[data-wide="hero"] #sheet:not([data-tab="realms"]) .sheetRealms,
@@ -1458,12 +1460,12 @@ button,
 #stage[data-wide="company"] .companyBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, calc(330px * var(--ui-scale))); gap: 10px; }
 #stage[data-wide="company"] :is(.companyList, .companyCard) { min-height: 0; overflow: auto; }
 #stage[data-wide="company"] .companyCard { background: var(--navy); border: 1px solid var(--ui-edge); padding: 10px 12px; font-size: var(--text-4); }
-#stage[data-wide="company"] .companyCard p { font-size: var(--text-3); }
+#stage[data-wide="company"] .companyCard p { font-size: var(--text-3); margin: 3px 0; }
 #stage[data-wide="company"] .companyCard .soldierHead { margin-top: 0; }
 #stage[data-wide="company"] .soldierPics { flex: none; }
 .companyList .soldierGrid, #stage[data-wide="company"] .soldierGroup[open] { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(196px * var(--ui-scale)), 1fr)); gap: 6px; }
 #stage[data-wide="company"] .soldierGroup > summary { grid-column: 1 / -1; min-height: calc(36px * var(--ui-grow)); }
-#stage[data-wide="company"] .soldierGroup::details-content { display: contents; }
+#stage[data-wide="company"] .soldierGroup[open]::details-content { display: contents; }
 #stage[data-wide="company"] .soldierRow {
   display: grid;
   grid-template-columns: calc(52px * var(--ui-scale)) minmax(0, 1fr);
@@ -1476,10 +1478,75 @@ button,
   min-height: calc(78px * var(--ui-scale));
   line-height: 1.25;
 }
-#stage[data-wide="company"] .soldierRow > * { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stage[data-wide="company"] .soldierRow > * { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
 #stage[data-wide="company"] .soldierRow > .portrait { grid-column: 1; grid-row: 1 / span 5; width: 100%; height: auto; aspect-ratio: 1; margin: 0; }
 #stage[data-wide="company"] .soldierRow > .xpBar { height: 6px; margin: 3px 0; }
 .soldierRow .xpBar i { display: block; height: 100%; background: var(--gold); }
 #stage[data-wide="company"] .soldierRow[aria-pressed="true"] { background: var(--ui-hover); border-color: var(--gold); }
 .soldierState.hurt { color: var(--ink-bad) !important; font-weight: bold; }
 .soldierState.ready { color: var(--ink-good) !important; font-weight: bold; }
+
+/* A place: its people and services on the left, the chosen service on the right. */
+#stage[data-wide="town"] #overlay > .modal { width: min(98%, max(80%, calc(1480px * var(--ui-scale)))); height: min(98%, max(80%, calc(880px * var(--ui-scale)))); max-height: none; padding: 0; overflow: hidden; display: flex; text-align: left; }
+#stage[data-wide="town"] .modal > :not(#prep) { display: none; }
+#stage[data-wide="town"] #prep {
+  display: grid;
+  width: 100%;
+  min-height: 0;
+  grid-template: auto minmax(0, 1fr) / minmax(230px, calc(290px * var(--ui-scale))) minmax(0, 1fr);
+  gap: 0 10px;
+  padding: 0 10px 10px 0;
+}
+#townBar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+#stage[data-wide="town"] #townBar { grid-column: 1 / 3; margin-right: -10px; padding: 6px 14px; background: var(--ui-header); border-bottom: 1px solid var(--ui-edge); }
+#stage[data-wide="town"] #townBar h1 { margin: 0; padding: 0; border: 0; font-size: calc(26px * var(--ui-scale)); }
+#stage[data-wide="town"] #townStatus { flex: 1; margin: 0; gap: 2px 16px; font-size: var(--text-4); }
+#stage[data-wide="town"] .townGrid { display: contents; }
+#stage[data-wide="town"] #townContactsSection { grid-area: 2 / 1; align-self: stretch; overflow: auto; min-height: 0; border-width: 0 1px 0 0; box-shadow: none; padding: 8px 10px; }
+#stage[data-wide="town"] #townContactHeader { display: block; }
+#stage[data-wide="town"] :is(#townContactsTitle, #townServicesTitle) { margin: 0 0 4px; font-size: var(--text-6); }
+#stage[data-wide="town"] #townServicesTitle { margin-top: 5px; }
+#stage[data-wide="town"][data-mode="settlement"] #townBar #primaryBtn { background: var(--navy-3); color: var(--ink); border-color: var(--ui-edge); }
+#townPageTitle:focus { outline: none; }
+#stage[data-wide="town"] .townContactList { grid-template-columns: 1fr; gap: 4px; }
+#stage[data-wide="town"] #townServices .townChoices { grid-template-columns: 1fr; gap: 4px; margin: 0; }
+#stage[data-wide="town"] :is(.townContactList, #townServices) button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: calc(38px * var(--ui-grow)); padding: 1px 8px; text-align: left; line-height: 1.12; font-size: var(--text-4); }
+#stage[data-wide="town"] #townServices small { display: block; color: var(--ink-dim); font-size: .86em; }
+#stage[data-wide="town"] #townContactsSection .contactPortrait { width: calc(34px * var(--ui-scale)); }
+#townServices button[aria-current] { background: var(--ui-hover); border-color: var(--gold); box-shadow: inset 3px 0 var(--gold); }
+#stage[data-wide="town"] :is(.townVisit, #townDetails) { grid-area: 2 / 2; min-height: 0; height: auto; max-height: none; margin-top: 10px; }
+#stage[data-wide="town"] .townVisit > #overlayText { margin: 0; padding: 4px 2px; font-size: var(--text-4); }
+#stage[data-wide="town"] .townVisit { grid-template-rows: minmax(0, 1fr) auto auto; }
+#stage[data-wide="town"] .townPageBar { position: relative; flex: none; align-items: flex-end; justify-content: space-between; min-height: clamp(84px, 13vh, 170px); padding: 8px 12px; border: 1px solid var(--ui-edge); overflow: hidden; }
+#stage[data-wide="town"] .townPageBar > :is(h2, button) { position: relative; z-index: 1; }
+#stage[data-wide="town"] .townPageBar h2 { order: -1; margin-right: auto; font-size: calc(26px * var(--ui-scale)); text-shadow: 1px 2px var(--ui-shadow); }
+#townKeeper { display: contents; }
+#townKeeper canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; mask-image: linear-gradient(90deg, #0003, #000 45%); }
+#townKeeper button { position: relative; z-index: 1; }
+#stage[data-wide="town"] #townPageBack { order: 3; }
+#stage[data-wide="town"] .townPageBody { overflow: auto; padding: 10px 2px 0; font-size: var(--text-4); }
+#stage[data-wide="town"] .townPageBody .townChoices { grid-template-columns: repeat(auto-fit, minmax(170px, 260px)); }
+#stage[data-wide="town"] .hireCards { grid-template-columns: repeat(auto-fit, minmax(calc(220px * var(--ui-scale)), 1fr)); }
+
+/* The market in parts: goods a line each, gear beside what it is against yours. */
+#stage[data-wide="town"] #tradeHeader { float: right; margin: 6px 0; }
+#stage[data-wide="town"] #tradeScreen > h3, #stage[data-wide="town"] #tradeScreen:not([data-tab="goods"]) #tradeGoods, #stage[data-wide="town"] #tradeScreen:not([data-tab="sell"]) #tradeGear, #stage[data-wide="town"] #tradeScreen:is([data-tab="goods"], [data-tab="sell"]) #tradeArmoury { display: none; }
+#stage[data-wide="town"] #tradeScreen .viewTabs { float: left; margin: 0 0 6px; }
+#stage[data-wide="town"] #tradeScreen > :not(.viewTabs, #tradeHeader) { clear: both; }
+#stage[data-wide="town"] #tradeGoods { grid-template-columns: 1fr; gap: 3px; }
+#stage[data-wide="town"] .tradeCard { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 3.2fr) auto; align-items: center; gap: 4px 14px; padding: 3px 8px; }
+#stage[data-wide="town"] .tradeInfo { margin: 0; font-size: var(--text-3); line-height: 1.2; }
+#stage[data-wide="town"] .tradeBtns { grid-template-columns: repeat(4, minmax(calc(58px * var(--ui-scale)), auto)); }
+#stage[data-wide="town"] .tradeBtns button { min-height: calc(30px * var(--ui-grow)); padding: 2px 6px; }
+#stage[data-wide="town"] #tradeScreen:is([data-tab="gear"], [data-tab="horses"]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, calc(300px * var(--ui-scale))); gap: 0 12px; align-items: start; }
+#stage[data-wide="town"] #tradeScreen:is([data-tab="gear"], [data-tab="horses"]) #tradeTalk { grid-column: 1 / -1; }
+#stage[data-wide="town"] #tradeArmoury { list-style: none; margin: 0; padding: 0; }
+#stage[data-wide="town"] #tradeArmoury li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 8px; margin-bottom: 3px; border: 1px solid var(--ui-rule); background: var(--navy); }
+#stage[data-wide="town"] #tradeArmoury li.shown { border-color: var(--gold); background: var(--ui-hover); }
+#stage[data-wide="town"] #tradeArmoury li > :is(.compare, .finding) { display: none; }
+#tradePick { position: sticky; top: 0; padding: 8px 12px; background: var(--navy); border: 1px solid var(--ui-frame); }
+#tradePick > * { display: flex; margin: 6px 0; }
+#tradePick h3 { align-items: center; gap: 6px; }
+#stage[data-wide="town"] #contractsScreen { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(300px * var(--ui-scale)), 1fr)); gap: 8px; align-items: start; font-size: var(--text-4); }
+#stage[data-wide="town"] #contractsScreen > :not(.contractCard) { grid-column: 1 / -1; }
+#stage[data-wide="town"] .contractCard { margin: 0; }

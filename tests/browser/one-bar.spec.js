@@ -1,6 +1,6 @@
 // P17-15: one bar with one name for each screen, by hand and by keys 1 to 5; the stick and round buttons
 // after a touch, the key strip after a key or a mouse; Logs and Debug under Report a problem.
-const { test, expect, open, newGame, game, press, dock, toMap, waitMode, expectLayoutSound } = require('./helpers');
+const { test, expect, open, newGame, game, press, dock, toMap, waitMode, expectLayoutSound, sheetOpen, isWide, openTownPanel } = require('./helpers');
 
 const shot = (page, name) => page.screenshot({ path: test.info().outputPath(`${name}.png`), scale: 'css' });
 const input = (page) => page.locator('#stage').getAttribute('data-input');
@@ -29,8 +29,7 @@ test('each screen has one way in, with one name: the menu, the streets, the road
   await open(page);
   await newGame(page);
   expect(await doubles(page)).toEqual({ twice: [], top: expect.any(Array) });
-  await press(page, '#townMoreBtn');
-  await press(page, '[data-town-open="business"]');
+  await openTownPanel(page, 'business');
   expect((await doubles(page)).twice).toEqual([]);
   for (const [tab, m] of [['company', 'company'], ['hero', 'hero'], ['journal', 'journal'], ['town', 'settlement']]) {
     await dock(page, tab);
@@ -73,9 +72,11 @@ test('by keyboard alone: 1 to 5 open the bar’s screens, and Tab with Enter doe
   await page.locator('#campaignDock [data-dock="hero"]').focus();
   await page.keyboard.press('Enter');
   await waitMode(page, 'hero');
-  await page.getByRole('button', { name: 'Character & gear', exact: true }).focus();
-  await page.keyboard.press('Enter');
-  await waitMode(page, 'character');
+  if (!(await isWide(page))) {
+    await page.getByRole('button', { name: 'Character & gear', exact: true }).focus();
+    await page.keyboard.press('Enter');
+  }
+  await sheetOpen(page);
   // Not from behind Settings.
   await page.locator('#campaignDock [data-dock="road"]').focus();
   await page.keyboard.press('Enter');

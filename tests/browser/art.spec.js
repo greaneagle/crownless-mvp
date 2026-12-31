@@ -507,7 +507,6 @@ test('P11-04: the hero is drawn in what they carry: the sheet, a battle and a to
   // Test setup: a known kit (the pieces need nothing of a new Farmhand).
   await game(page, (CL) => Object.assign(CL.campaign.equipment, { weapon: 'hand_axe', offhand: 'oak_shield', head: 'leather_cap', body: 'gambeson' }));
   await openSheet(page);
-  await waitMode(page, 'character');
   await expect(page.locator('#sheetStats .heroPortrait')).toHaveAttribute('data-sig', 'hand_axe|on|leather_cap|gambeson|none');
   // The sheet's gear rows have their icons, named in words.
   await expect(page.locator('#sheetEquip li', { hasText: 'Hand Axe' }).locator('.itemIco')).toHaveAttribute('aria-label', 'Axe');

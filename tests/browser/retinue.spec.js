@@ -1,7 +1,7 @@
 // P7-06: meeting a companion of the wider world in their town, taking on their errand, and seeing them
 // with their loyalty and motive on the Party sheet, by real input at desktop and phone size. (The rules
 // are checked in tests/retinue.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, pressTown, openSheet } = require('./helpers');
+const { isWide, test, expect, open, waitMode, game, press, newGame, pressTown, openSheet, sheetPart } = require('./helpers');
 
 test('Companions: talk to Iacopo in Vessara, settle his debt, and find him on the Party sheet', async ({ page }) => {
   await open(page);
@@ -27,10 +27,10 @@ test('Companions: talk to Iacopo in Vessara, settle his debt, and find him on th
   expect(await game(page, (CL) => ({ gold: CL.campaign.gold, with: CL.campaign.retinue.map((m) => m.id) }))).toEqual({ gold: 380, with: ['iacopo'] });
   await expect(page.locator('#townMainPeople button, #townOtherPeople button', { hasText: 'Iacopo' })).toHaveCount(0);
   await openSheet(page);
-  await waitMode(page, 'character');
+  await sheetPart(page, 'companions');
   const card = page.locator('#sheetCompanion .retinueCard[data-companion="iacopo"]');
   await card.scrollIntoViewIfNeeded();
-  await expect(page.locator('#companionHead')).toBeVisible();
+  if (!(await isWide(page))) await expect(page.locator('#companionHead')).toBeVisible(); // a tab's own name there
   await expect(card).toContainText(/Iacopo .*content \(\d+\) · fit to fight .*12 crowns a week/);
   await expect(card).toContainText('Cares about:');
   const box = await card.boundingBox();

@@ -1,7 +1,7 @@
 // P14-07: the hero's painted portrait (P14-08: the creator's too, tests/browser/look.spec.js). Party (the sheet), Appearance, a conversation and the Journal show
 // the painted face once its records are in (an empty frame until then, P16-09); the gear toggle is the same face with or
 // without headwear; back in the street the hero is unchanged. With Figures Original, the bust and no record.
-const { test, expect, open, waitMode, game, press, newGame, openSheet } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, openSheet, sheetPart, isWide } = require('./helpers');
 
 const RECORD = /\/art\/vectors\//;
 // The lab's seed 9728740: the braided crown, blond, a goatee.
@@ -44,13 +44,13 @@ test('the sheet, Appearance, a conversation and the Journal paint the hero; the 
 
   // Party: the sheet's portrait, an empty frame first, then the painted face once its records are in.
   await openSheet(page);
-  await waitMode(page, 'character');
   const sheetPic = page.locator('#sheetStats .heroPortrait');
   await painted(sheetPic);
   expect(records).toEqual(expect.arrayContaining(['faces/man.json', 'hair/braided-crown.json', 'beard/goatee.json']));
 
   // Appearance: the same face bare-headed and in the kit's helmet.
-  await page.locator('#sheetLook > summary').click();
+  if (await isWide(page)) await sheetPart(page, 'look');
+  else await page.locator('#sheetLook > summary').click();
   const face = page.locator('#sheetlookFace');
   await painted(face);
   const bare = await face.evaluate((cv) => cv.toDataURL());
@@ -114,9 +114,9 @@ test('Figures Original: the hero keeps the bust everywhere and no record is aske
   await newGame(page);
   await seedHero(page);
   await openSheet(page);
-  await waitMode(page, 'character');
   await expect(page.locator('#sheetStats .heroPortrait')).toHaveAttribute('data-portrait', 'bust');
-  await page.locator('#sheetLook > summary').click();
+  if (await isWide(page)) await sheetPart(page, 'look');
+  else await page.locator('#sheetLook > summary').click();
   await expect(page.locator('#sheetlookFace')).toHaveAttribute('data-portrait', 'bust');
   await game(page, (CL) => CL.ui.changeMode('settlement'));
   await game(page, (CL) => CL.ui.talkTo('story_elder'));
