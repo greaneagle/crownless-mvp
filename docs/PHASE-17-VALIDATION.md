@@ -472,6 +472,16 @@ Seen on the way, not this task's:
 Seen on the way, not this task's:
 - `settlement.spec.js:40` (the board) fails by chance, as noted in P17-29.
 
+## P17-26 · Visual polish (9.31.0)
+
+- `tests/browser/polish.spec.js` (2 tests, both screens, new): messages clear of the small map, Orders and the panels in three layouts; no name cut in Orders; the company clear of a town, a fort and a village at five zooms. `tourney.spec.js` reads the contest's panel; `ui-look.test.js` holds the text colours to one set and to 4.5:1.
+- `npm test`: 1,638 pass, the seeded battle and sight traces among them. Lint: no errors.
+- The whole browser suite: desktop 348 passed, 10 skipped; phone 353 passed, 5 skipped; none failed. One style-only line changed afterwards; the contest's spec and lint were run again.
+- Speed, headless with the phone's slowdown, main then branch: the whole map 21.3 and 21.2, then 22 and 20.7 fps; the map at 2.4 4.8 and 4.7, then 5.3 and 5; a battle of 40 (three more rounds, order swapped) 31.9 and 31.9 on average.
+- The land is built once, in spare moments: about 1.83 s before, 1.97 s now (Node), 7% longer; it has 23,233 trees in place of 29,417.
+- At the merge: `npm test` 1,638 pass, lint clean but the 2 old warnings, the whole browser suite again: desktop 348 and phone 353 passed, none failed.
+- Not run: the slow tests, a real phone.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -512,7 +522,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-23 | | | | |
 | P17-24 | 9.30.0 | `npm test`, lint, the whole browser suite on both screens | All 37 actions work from another key; four shapes told apart in grey; the seeded battle unchanged with the options off; below | A real phone; a frame-time benchmark; the colours by someone who needs them |
 | P17-25 | | | | |
-| P17-26 | | | | |
+| P17-26 | 9.31.0 | `npm test`, lint, the whole browser suite on both screens | Eight faults mended, with before and after pictures; map and battle frames as before; below | A real phone; the owner’s eye on the new looks |
 | P17-27 | | | | |
 | P17-28 | | | | |
 | P17-29 | 9.29.0 | `npm test`, lint, the whole browser suite on both screens | All three endings read whole from every kingdom, with 0 to 40 soldiers; the thirty recorded map days unchanged; below | The owner's reading; `gate-d-campaigns`; no real phone |

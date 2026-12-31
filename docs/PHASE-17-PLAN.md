@@ -196,7 +196,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-23 The phone's whole screen | M | P17-15 | Specified |
 | P17-24 Keys, colours and holding | M | P17-15 | ✅ 9.30.0 |
 | P17-25 Gamepad | M–L | P17-24 | Specified |
-| P17-26 Visual polish | M | P17-05 | Ready after P17-05 |
+| P17-26 Visual polish | M | P17-05 | ✅ 9.31.0 |
 | P17-27 Land worth owning | M | none | After question 6 |
 | P17-28 Realm screens you can read | L | P17-22 | Specified |
 | P17-29 A real ending | M–L | none | ✅ 9.29.0 |
@@ -1216,7 +1216,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ---
 
-### P17-26 · Visual polish (M) — Needs P17-05
+### P17-26 · Visual polish (M) — ✅ Done in 9.31.0
 
 **Problem.** Small visual faults (review §7).
 
@@ -1239,7 +1239,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** One fault, one commit. If the forest edge costs speed, keep today's and write it down.
 
-**Done** (version at merge). Looks and layout only.
+**Done** (9.31.0). Looks and layout only.
 - **Messages** (`placeMessage` in `js/ui.js`): under the small map; between the top panels in the overview; at the left, beside Orders, where that panel fills the middle of a phone.
 - **Orders:** a division's name on two lines where one is too narrow. The buttons also name the player's own keys, which P17-24 had missed.
 - **The map:** your company stands half the place's width and half its own to the left, at every zoom (`companyDrawPos`); a tap on it still means the place. Places are named first; "Your company" makes way.

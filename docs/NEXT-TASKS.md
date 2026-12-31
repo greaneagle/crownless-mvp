@@ -7462,7 +7462,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-23 | M | P17-15 | Specified |
 | P17-24 | M | P17-15 | ✅ 9.30.0 |
 | P17-25 | M–L | P17-24 | Specified |
-| P17-26 | M | P17-05 | Ready after P17-05 |
+| P17-26 | M | P17-05 | ✅ 9.31.0 |
 | P17-27 | M | none | After question 6 |
 | P17-28 | L | P17-22 | Specified |
 | P17-29 | M–L | none | ✅ 9.29.0 |
@@ -7554,7 +7554,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The whole game with a common gamepad, on P17-24's action table. **Done:** not started.
 
 ### P17-26 · Visual polish (M)
-**Brief.** Messages off the small map, cut labels, names under the hero, hard forest edges, stray turf, empty villages, the archery contest's own display. **Done** (version at merge): all eight faults, one commit each; see the plan's P17-26.
+**Brief.** Messages off the small map, cut labels, names under the hero, hard forest edges, stray turf, empty villages, the archery contest's own display. **Done** (9.31.0): all eight faults, one commit each; see the plan's P17-26.
 
 ### P17-27 · Land worth owning (M)
 **Brief.** A first village that changes how you play: recruits, a home, a voice, and fairer income. **Done:** not started.

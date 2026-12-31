@@ -1,3 +1,16 @@
+## v9.31.0 — Visual polish (P17-26) · 2026-12-31
+
+### Changed
+- Battle messages no longer cover the small map, the division buttons or Orders.
+- Division names are shown whole in Orders, and the Orders buttons show your own keys.
+- On the map your company stands beside a town or village, not on it, and its name no longer covers the place's name.
+- Forests have natural, uneven edges.
+- Villages have fields, a hedge, hay, a well, a path and a smoking chimney.
+- The archery contest shows your score, the score to beat, your arrows and the time left.
+- Text in the menus uses one set of colours.
+### Fixed
+- Two stray squares of turf in Hrothgard are gone.
+
 ## v9.30.0 — Keys, colours and holding (P17-24) · 2026-12-31
 
 ### New
