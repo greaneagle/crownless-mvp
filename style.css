@@ -1344,3 +1344,6 @@ button,
 
 /* P17-26: what is said in a battle, beside an Orders panel that fills the middle of a phone. */
 #message.beside:not(:empty) { transform: none; text-align: left; }
+
+/* P17-26: a division's whole name in Orders, on two lines where one is too narrow. */
+#ordersPanel #groupRow button { white-space: normal; overflow-wrap: break-word; line-height: 1.1; padding-inline: calc(4px * var(--ui-scale)); }

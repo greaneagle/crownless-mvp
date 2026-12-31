@@ -4647,7 +4647,7 @@
     const wait = g.mode === 'battle' ? Math.ceil(CL.morale?.rallyIn(g) || 0) : 0;
     const rb = $('#rallyBtn');
     if (rb) {
-      rb.textContent = wait ? `Rally in ${wait} s` : 'R Rally';
+      rb.textContent = wait ? `Rally in ${wait} s` : `${CL.keys ? CL.keys.of('rally') : 'R'} Rally`;
       rb.disabled = Boolean(wait) || !g.hero?.alive;
     }
     // The divisions: the three of the roles always (one without soldiers shown unavailable, GDD §7), and the others the battle has.
@@ -4665,7 +4665,7 @@
       );
     }
     for (const b of row ? row.querySelectorAll('[data-group]') : []) {
-      b.textContent = `${D.SLOTS.indexOf(b.dataset.group) + 1} ${D.name(c, b.dataset.group)}`;
+      b.textContent = `${CL.keys ? CL.keys.of(b.dataset.group) : D.SLOTS.indexOf(b.dataset.group) + 1} ${D.name(c, b.dataset.group)}`;
       b.disabled = !g.allies?.some((a) => a.alive && (a.div || a.role) === b.dataset.group && !a.companion && !a.outside) && D.roleOf(b.dataset.group) !== 'infantry';
       b.classList.toggle('active', b.dataset.group === group);
     }
