@@ -58,7 +58,7 @@ test('stored keys: what is broken, refused or claimed twice is dropped, and they
   assert.deepEqual(S({ charge: ['KeyG', 'KeyG'], follow: ['KeyG', null] }), { follow: ['KeyG', null], charge: [null, null] });
   assert.deepEqual(S({ charge: ['KeyF', null] }), { follow: [null, null], charge: ['KeyF', null] });
   CL.keys.assign('rally', 1, 'KeyT');
-  const kept = JSON.parse((storage?.data || CL.storage?.data || {}).crownless_settings || JSON.stringify(CL.settings.all()));
+  const kept = JSON.parse(storage.data[CL.settings.KEY]);
   assert.deepEqual(kept.keys, { rally: ['KeyR', 'KeyT'] });
 });
 
