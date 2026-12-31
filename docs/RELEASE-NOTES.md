@@ -1,3 +1,12 @@
+## v9.29.0 — A real ending (P17-29) · 2026-12-31
+
+### New
+- Each of the three endings is told in four full-screen pictures, with your own hero, your soldiers and your companions in them.
+- After them: what became of the people you met, the names of those who served and those who fell, and a count of your days, battles and places. You can copy it as text.
+- Then you choose: ride on, or the main menu. The Journal shows the end again whenever you like.
+- The carter, the witness and the elder from your first day meet you once more on the road. What you tell them is remembered at the end.
+- Battles are counted from this version on. A game already under way shows at least as many as its longest-serving soldier has fought.
+
 ## v9.28.0 — Offline play and a clean release (P17-32) · 2026-12-31
 
 ### New

@@ -7465,7 +7465,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-26 | M | P17-05 | Ready after P17-05 |
 | P17-27 | M | none | After question 6 |
 | P17-28 | L | P17-22 | Specified |
-| P17-29 | M–L | none | Ready |
+| P17-29 | M–L | none | ✅ 9.29.0 |
 | P17-30 | L | P17-29 | After question 7 |
 | P17-31 | M | none | ✅ 9.27.0 |
 | P17-32 | S–M | none | ✅ 9.28.0 |
@@ -7563,7 +7563,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A map of powers, one list of what needs you, family trees and a small table of diplomacy, before the long lists. **Done:** not started.
 
 ### P17-29 · A real ending (M–L)
-**Brief.** Full-screen endings with what became of the people you met and your company's roll; the opening's people return on the way. **Done** (version at merge): four pictures an ending, what became of everyone, your company by name, a count to copy, and the end again in the Journal; the three of the opening meet you once each on the road; see the plan’s P17-29.
+**Brief.** Full-screen endings with what became of the people you met and your company's roll; the opening's people return on the way. **Done** (9.29.0): four pictures an ending, what became of everyone, your company by name, a count to copy, and the end again in the Journal; the three of the opening meet you once each on the road; see the plan’s P17-29.
 
 ### P17-30 · Ambitions and epilogues (L)
 **Brief.** One ambition at a time, with steps, an epilogue and a hall of past captains; a look at what levels 10 to 30 open. **Done:** not started.

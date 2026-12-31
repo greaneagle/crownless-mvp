@@ -446,6 +446,19 @@ Three coarser settings were tried and left: 16.6, 12.4 and 10.4 MB in all, with 
 - Edges, each a browser test on both screens: a file missing on the first visit; an update cut off; two tabs open; an update found while playing; reload, new game, fight and Continue without a connection. A full disk is handled in the worker (what the try took is given back) but not tested. Opened from a file, there is no worker.
 - Checks: `npm test` 1,618 pass; lint and types clean but the 2 old warnings; the whole browser suite, desktop and phone, in two runs (the first was stopped at 20 minutes, the second ran what was left): no failure, 1 skipped in the second. Not run: the slow tests (nothing here reaches a rule, a battle or a save), a real phone, the workflow on GitHub.
 
+## P17-29 · A real ending (9.29.0)
+
+- `tests/ending.test.js`: all three endings from all six kingdoms, with 0, 3 and 40 soldiers, with and without companions, up to 70 fallen: no empty name, no open placeholder, nothing rolled.
+- `tests/browser/ending.spec.js`, desktop and phone: the words stay in the lower third and clear of the buttons; Ride on, Main menu, copy, the Journal after a reload, the three meetings.
+- `npm test`: every test passes, four of them after a fix (below) and run again in their own files. Lint and types: no errors.
+- The whole browser suite, desktop and phone, in two runs (the first was stopped near 20 minutes, the second ran what was left): one failure, not this task's (below).
+- `scripts/p16-map-trace.js` leaves the new saved count (`honour.tally`) out of its digest, as it does the guide's. With that, the thirty recorded days are the same to the byte; the recording is unchanged.
+- At the merge: `npm test` 1,629 pass, lint clean but the 2 old warnings, 17 browser spec files on both screens (196 pass, 6 skipped).
+- Not run: `gate-d-campaigns` and the other slow tests, a real phone.
+
+Seen on the way, not this task's:
+- `settlement.spec.js:40` (the board) fails by chance, 2 of 5 runs here: when other bands are near the hunt, the offer says *with other bands near enough to join it*, and the test does not allow for those words.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -489,7 +502,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-26 | | | | |
 | P17-27 | | | | |
 | P17-28 | | | | |
-| P17-29 | | | | |
+| P17-29 | 9.29.0 | `npm test`, lint, the whole browser suite on both screens | All three endings read whole from every kingdom, with 0 to 40 soldiers; the thirty recorded map days unchanged; below | The owner's reading; `gate-d-campaigns`; no real phone |
 | P17-30 | | | | |
 | P17-31 | 9.27.0 | `npm test`, lint, 60 browser specs on both screens, `portrait-load.js`, `portrait-compare.js` | A first hour asks for 7.3 to 8.7 MB of faces (19.7 to 20.7 before), 2.2 to 2.6 MB as sent; below | No real phone; the owner's look at the faces |
 | P17-32 | 9.28.0 | `npm test`, lint, the whole browser suite on both screens | The site is 244 files; it opens, fights and saves without a connection after one visit; below | No real phone; a full disk; the workflow on GitHub |
