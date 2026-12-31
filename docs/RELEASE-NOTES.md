@@ -1,3 +1,14 @@
+## v9.33.0 — The phone's whole screen (P17-23) · 2026-12-31
+
+### New
+- **The game fills a phone held sideways.** You see more of the map and the battlefield at the sides, and small fights and town streets are drawn closer. Battles go exactly as before.
+- **Menus on a phone show much more.** The title and Back share one line, and the bars fold away as you scroll down. Scroll a little up to bring them back.
+### Changed
+- In battle on a phone the buttons stand together at the right, clear of the middle.
+- With *Larger* text on a phone, the tabs of Soldiers and the Realms are a menu.
+### Under the hood
+- The rules keep their own one-screen view; only drawing and taps use the wider one.
+
 ## v9.32.0 — The desktop layout (P17-22) · 2026-12-31
 
 ### New

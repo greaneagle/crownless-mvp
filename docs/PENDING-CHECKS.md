@@ -74,6 +74,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-26 (build 9.31.0 or later) · The map at a few zooms, a village close up, Hrothgard's street, a battle with Orders open, an archery contest**, on your phone and PC | Do the forests and villages look right? Is any message or name still over something? |
 | **P17-22 (build 9.32.0 or later)** · On your PC, at your usual window size: Hero, Company (with 20 or more soldiers), and a town (hire, food, market, contracts); try the arrow keys and Escape; try *Larger* text | Nothing cut off or lost; the comparison is easy to read; you find what you look for on the left of a town |
 | **P17-22 (build 9.32.0 or later)** · On your phone: the same three screens | They look as before |
+| **P17-23 (build 9.33.0 or later) · On your phone, held sideways:** the map, a small and a big battle, a town's streets, and the Soldiers, Hero and Market pages; once with *Larger* text | Does it fill the screen, clear of the notch? Are the battle buttons easy to reach? Do the menu bars fold and return when you expect? Is the picture still sharp enough, and as smooth as before? |
 | P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
 | P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
 | P17-06, P17-07, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |

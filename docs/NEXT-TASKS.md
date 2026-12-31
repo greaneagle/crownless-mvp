@@ -7459,7 +7459,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-20 | M | P17-19 | Not built (D-P17p) |
 | P17-21 | L | none | After question 3 |
 | P17-22 | L | P17-14, P17-15 | ✅ 9.32.0 |
-| P17-23 | M | P17-15 | Specified |
+| P17-23 | M | P17-15 | ✅ 9.33.0 |
 | P17-24 | M | P17-15 | ✅ 9.30.0 |
 | P17-25 | M–L | P17-24 | Specified |
 | P17-26 | M | P17-05 | ✅ 9.31.0 |
@@ -7545,7 +7545,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Hero, Company, town and trade use a wide screen: everything to compare in view, a company of 20 on one page. **Done** (9.32.0): Hero B, Company A and Town A, the owner’s picks; see the plan’s P17-22.
 
 ### P17-23 · The phone's whole screen (M)
-**Brief.** The whole width of a phone, controls off the field, and large text that leaves two thirds of the height for content. **Done:** not started.
+**Brief.** The whole width of a phone, controls off the field, and large text that leaves two thirds of the height for content. **Done** (9.33.0): the picture as wide as the phone, bars that fold away, tabs as a menu with *Larger* text; see the plan’s P17-23.
 
 ### P17-24 · Keys, colours and holding (M)
 **Brief.** Rebinding, shapes as well as colours for friend and foe, hold or press for Block, and an option for slower fights. **Done** (9.30.0): keys of your own in Settings, named in every hint; diamonds, squares, circles and a star; blue and orange; a press for Block and for a bow; fights at 75%; see the plan's P17-24.

@@ -193,7 +193,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-20 Difficulty | M | P17-19 | Not built (D-P17p) |
 | P17-21 Sound | L | none | After question 3 |
 | P17-22 The desktop layout | L | P17-14, P17-15 | ✅ 9.32.0 |
-| P17-23 The phone's whole screen | M | P17-15 | Specified |
+| P17-23 The phone's whole screen | M | P17-15 | ✅ 9.33.0 |
 | P17-24 Keys, colours and holding | M | P17-15 | ✅ 9.30.0 |
 | P17-25 Gamepad | M–L | P17-24 | Specified |
 | P17-26 Visual polish | M | P17-05 | ✅ 9.31.0 |
@@ -1152,7 +1152,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ---
 
-### P17-23 · The phone's whole screen (M) — Needs P17-15
+### P17-23 · The phone's whole screen (M) — ✅ Done in 9.33.0
 
 **Problem.** At 812×375 the picture uses 662 of 812 pixels, and fighters are tiny. With *Larger* text less than half of the Company screen's height is left for content (PT-24).
 
@@ -1174,7 +1174,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** Everything that assumes 960×540: `js/core.js`, `js/camera.js`, `js/mapview.js`, `js/fullscreen.js`, `style.css` `#stage`. Search for `W` and `H` first and write the list in the change note.
 
-**Done** (version at merge).
+**Done** (9.33.0).
 - **The view** (`CL.view`, set by `fitStage` in `js/wide.js`): under 500 CSS pixels high, as wide as the screen up to 21:9, inside the safe areas, never stretched. Tablets and computers keep 960×540. `CL.W` and `CL.H` stay the rules' one screen: arenas, spawns, and `sightView`, which no longer reads the drawn view.
 - **What it shows:** more of the map and of a large field at the sides. A one-screen fight, the streets and the main menu are drawn closer (about 1.2 times at 812×375). The fight and the streets follow the hero up and down; in the streets the hero stands a little below the middle, so people are clear of the panel.
 - **Battle buttons** stand in two rows at the right-hand side, and the joystick at the left edge. On a large field that is the added space. In a one-screen fight the field fills the phone, so they still lie over its lower corners.

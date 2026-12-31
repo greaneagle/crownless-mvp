@@ -489,6 +489,17 @@ Seen on the way, not this task's:
 - At the merge: `npm test` 1,641 pass, lint clean but the 2 old warnings, the whole browser suite again: desktop 356 and phone 353 passed, none failed.
 - Not run: `tests/slow/gate-d-campaigns.test.js` (41 minutes, needs the owner's yes; this task changes no rule).
 
+## P17-23 · The phone's whole screen (9.33.0)
+
+- The same seeded battle at 960, 1176 and 1260 wide, on a large and a one-screen field: every place, health and sighting the same for 40 seconds.
+- Speed, headless phone slowed 4 times, main and branch by turns, Balanced: a battle of 30 to 40 (three runs each) 22.9 and 22.8 fps on average; the map at 2.4 (two each) 11.6 and 10.6, then 11.6 and 11.1; the streets 10.9 and 10.6, then 8.8 (a first, cold run) and 10.4. The battle canvas 3.9 MB in both.
+- Node tests 1,645 pass; lint 0 errors. Phone browser suite on the final code: 361 pass, 14 skipped. Desktop: 356 pass, 19 skipped, run before the last commit, which changes only the streets and hint cards on wide phones.
+- One phone failure in an earlier run, by chance: `battle-size.spec.js:62` (13 frames a second for 12); 4 of 4 alone, and in the last run.
+- The opening by `scripts/first-hour.js` (Valedorn, Farmhand, phone): the same taps and time to first contact as main (9 to the map, 14 to the fight, 25 to the town; 18 s), no card over what it names.
+- At the merge: `npm test` 1,645 pass, lint clean but the 2 old warnings, the whole browser suite again: desktop 356 and phone 361 passed, none failed.
+- What assumed 960×540: `js/render.js`, `js/mapview.js`, `js/input.js`, `js/tactics.js` (small map, overview), `js/prep.js` (preview), `js/ui.js` (panels, cards), `js/town.js` and the menu's picture now follow `CL.view`. Left at one screen because they are rules or pictures of their own: `js/arena.js`, `js/fields.js`, `js/drill.js`, `sightView` and the zoom range in `js/camera.js`, `js/art/town.js`, `js/art/menu.js`, `js/art/ending.js`.
+- `scripts/bench-browser.js --sizes` stops before it measures ("Leave" is not visible); it stopped on main before this task too; not fixed.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -526,7 +537,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-20 | not built | | The owner said no (D-P17p) | |
 | P17-21 | | | | |
 | P17-22 | 9.32.0 | `npm test`, lint, the whole browser suite on both screens | Four window sizes at four text sizes, nothing cut off; Hero and a company of 20 without scrolling at 1280×720; phones as before; below | A real phone and PC; the owner’s eye on the new screens |
-| P17-23 | | | | |
+| P17-23 | 9.33.0 | `npm test`, lint, the whole browser suite on both screens, the benchmark against main, `first-hour.js` | 667×375, 812×375 and 915×412 filled, a tablet as before; the seeded battle the same at three widths; battles as fast, same canvas memory; below | A real phone; the speed of *Sharp*; small-fight buttons still lie over the field’s lower corners |
 | P17-24 | 9.30.0 | `npm test`, lint, the whole browser suite on both screens | All 37 actions work from another key; four shapes told apart in grey; the seeded battle unchanged with the options off; below | A real phone; a frame-time benchmark; the colours by someone who needs them |
 | P17-25 | | | | |
 | P17-26 | 9.31.0 | `npm test`, lint, the whole browser suite on both screens | Eight faults mended, with before and after pictures; map and battle frames as before; below | A real phone; the owner’s eye on the new looks |
