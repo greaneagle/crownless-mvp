@@ -347,7 +347,6 @@
     const body = 16 * scale('company'); // the figures' middle, above their feet
     // A stopped company outside a gate may have no location, but should not stand inside a roof.
     // This is a draw offset only; the campaign coordinate and the original tap meaning stay intact.
-    const z = CL.mapView?.state.zoom || 1;
     const place = s || (!CL.game?.travel && settlements().find((t) => mapDist(w.x, w.y, t.mapX, t.mapY) < ARRIVE_EPSILON));
     if (!place) return { x, y, at: null, body };
     const m = scale(place.type);
