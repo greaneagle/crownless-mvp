@@ -19,6 +19,8 @@
     { imul, floor } = Math;
   /** Debug → Performance's switches (session-only): tiles painted ahead, and smaller tiles far in. */
   const options = { ahead: true, small: true, index: true, soft: true };
+  const EDGE = 62; // P17-26: how far a forest's drawn edge may wander from the map's, in land px
+  const EDGE_STEP = 7;
   const CAP = 26e6; // the tiles kept, in pixels
   /**
    * P16-07 (D-P16j): what the map's pictures may do in this frame. `on`: the zoom is changing, or something
@@ -784,6 +786,56 @@
       const b = boxes.get(p);
       return x >= b.x - 1 && x <= b.r + 1 && y >= b.y - 1 && y <= b.b + 1 && inside(x, y, p);
     }
+    /**
+     * P17-26: how far inside a forest a point is, by an edge that wanders in and out of the map's straight one
+     * (looks only: the forest that hides and slows you is the map's). Below 0 it is open land; -99 far from any.
+     */
+    const woods = [];
+    for (const p of forests) {
+      const b = boxes.get(p),
+        [x0, y0] = [b.x - EDGE, b.y - EDGE],
+        w = Math.ceil((b.r + EDGE - x0) / EDGE_STEP) + 2,
+        h = Math.ceil((b.b + EDGE - y0) / EDGE_STEP) + 2,
+        at = new Float32Array(w * h);
+      for (let j = 0; j < h; j++) {
+        if (!(j & 3)) yield;
+        for (let i = 0; i < w; i++) at[j * w + i] = edgeOf(p, x0 + i * EDGE_STEP, y0 + j * EDGE_STEP);
+      }
+      woods.push({ x0, y0, r: b.r + EDGE, b: b.b + EDGE, w, at });
+    }
+    // Between the grid's points: worked out once a grid, not once a pixel (the land builds as fast as before).
+    function wood(x, y) {
+      let best = -99;
+      for (const { x0, y0, r, b, w, at } of woods) {
+        if (x < x0 || x > r || y < y0 || y > b) continue;
+        const u = (x - x0) / EDGE_STEP,
+          v = (y - y0) / EDGE_STEP,
+          i = floor(u),
+          k = floor(v) * w + i,
+          top = lerp(at[k], at[k + 1], u - i);
+        best = Math.max(best, lerp(top, lerp(at[k + w], at[k + w + 1], u - i), v - floor(v)));
+      }
+      return best;
+    }
+    function edgeOf(p, x, y) {
+      let near = Infinity; // squared, and in plain steps: this runs for every point of the grid
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const ax = p[j][0],
+          ay = p[j][1],
+          dx = p[i][0] - ax,
+          dy = p[i][1] - ay;
+        let t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1);
+        if (t < 0) t = 0;
+        else if (t > 1) t = 1;
+        const u = x - ax - dx * t,
+          v = y - ay - dy * t,
+          s = u * u + v * v;
+        if (s < near) near = s;
+      }
+      const d = within(x, y, p) ? Math.sqrt(near) : -Math.sqrt(near);
+      if (d > EDGE + 24 || d < -EDGE - 24) return d;
+      return d + (noise(x / 74 + 7, y / 74) - 0.5) * 104 + (noise(x / 17, y / 17 + 5) - 0.5) * 22;
+    }
     function nearRoad(x, y, limit) {
       for (const p of roads) if (nearLine(x, y, p, limit)) return true;
       return false;
@@ -843,13 +895,13 @@
           r = lerp(r, 156 + n * 33, dry);
           g = lerp(g, 148 + n * 27, dry);
           b = lerp(b, 92 + n * 34, dry);
-          for (const f of forests)
-            if (within(x, y, f)) {
-              r = lerp(r, 57 + n * 38, 0.68);
-              g = lerp(g, 88 + n * 36, 0.68);
-              b = lerp(b, 53 + n * 25, 0.68);
-              break;
-            }
+          const inWood = wood(x, y);
+          if (inWood > -14) {
+            const deep = 0.68 * Math.min(1, (inWood + 14) / 34);
+            r = lerp(r, 57 + n * 38, deep);
+            g = lerp(g, 88 + n * 36, deep);
+            b = lerp(b, 53 + n * 25, deep);
+          }
           for (const a of areas)
             if (within(x, y, a.poly)) {
               const mountain = a.kind === 'mountain',
@@ -1164,7 +1216,32 @@
       q.bounds = bb(q.p);
       insertIndex(q, q.bounds, 'path');
     }
+    // P17-26: the forests' edges: trees thin out and stop at the wandering edge, and stand beyond the straight one.
+    const strayRand = rng(5521),
+      grown = [];
+    for (const f of forests) {
+      const b = boxes.get(f),
+        count = ((b.r - b.x + 2 * EDGE) * (b.b - b.y + 2 * EDGE)) / 30;
+      for (let i = 0; i < count; i++) {
+        if (!(i & 127)) yield;
+        const x = lerp(b.x - EDGE, b.r + EDGE, strayRand()),
+          y = lerp(b.y - EDGE, b.b + EDGE, strayRand()),
+          r = strayRand();
+        if (!(wood(x, y) > r * 24) || within(x, y, f)) continue;
+        if (land(x, y) && !nearRoad(x, y, 12) && !wet(x, y) && !towns.some((t) => dist(t, { x, y }) < 60)) grown.push([x, y]);
+      }
+    }
     let left = 0;
+    for (let i = 0; i < treeList.length; i++) {
+      if (!(i & 511)) yield;
+      const t = treeList[i],
+        deep = wood(t.x, t.y);
+      if (deep > -99 && deep < 24 * hash(t.x * 7, t.y * 7) && (deep > -EDGE || wooded(t.x, t.y))) continue;
+      treeList[left++] = t;
+    }
+    treeList.length = left;
+    for (const [x, y] of grown) addTree(x, y, strayRand);
+    left = 0;
     for (let i = 0; i < treeList.length; i++) {
       if (!(i & 511)) yield;
       const t = treeList[i],
