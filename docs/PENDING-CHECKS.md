@@ -69,6 +69,8 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-32 (build 9.28.0 or later) · After the push after that:** open the game | Is *A new version is ready* on the main menu? After pressing it, is the version in Settings the new one, and the save still there? |
 | **P17-29 (build 9.29.0 or later) · The owner reads all three endings**, on the phone, in your own finished story or a new one | Do the words and pictures suit what you did? Is anything too long to read on the phone? |
 | **P17-29 (build 9.29.0 or later) · `node --test tests/slow/gate-d-campaigns.test.js`** (long: only with the owner's yes) | Every campaign still reaches an ending, and the world goes on after it |
+| **P17-24 (build 9.30.0 or later) · On your phone and PC:** a fight with *Block with a press*, *Draw a bow with a press* and *Slower* on | Is it easier? Does the gold edge on BLOCK show well enough that the guard is up? |
+| **P17-24 (build 9.30.0 or later) · The small map and a big fight in both colour sets**, best by someone who mixes up red and green | Can friend and foe be told apart at a glance? |
 | P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
 | P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
 | P17-06, P17-07, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |

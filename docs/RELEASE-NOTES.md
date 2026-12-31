@@ -1,3 +1,15 @@
+## v9.30.0 — Keys, colours and holding (P17-24) · 2026-12-31
+
+### New
+- Settings → Keys: give any action the keys you like, two each. If a key was in use, you are told what lost it. Hints, buttons and How to play name your own keys, and the letters printed on your keyboard where the browser can say them.
+- Block with a press: one press raises your guard, the next lowers it. Attacking lowers it too.
+- Draw a bow with a press: one press draws, the next looses.
+- Slower fights: a fight at three quarters of its speed, for both sides.
+- Colours: blue and orange in place of red and green.
+### Changed
+- Friend and foe differ by shape as well as colour, on the small map, on the whole field, under the feet and on the road. Your men are round, foes are diamonds, those who help you are squares, and you are the star (two rings under your feet). Bands that are neither have a broken ring.
+- Gear you compare has ▲ for better and ▼ for worse.
+
 ## v9.29.0 — A real ending (P17-29) · 2026-12-31
 
 ### New

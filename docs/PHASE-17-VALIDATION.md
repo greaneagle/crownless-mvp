@@ -459,6 +459,19 @@ Three coarser settings were tried and left: 16.6, 12.4 and 10.4 MB in all, with 
 Seen on the way, not this task's:
 - `settlement.spec.js:40` (the board) fails by chance, 2 of 5 runs here: when other bands are near the hunt, the offer says *with other bands near enough to join it*, and the test does not allow for those words.
 
+## P17-24 · Keys, colours and holding (9.30.0)
+
+- `tests/keys.test.js` (8): no key does two things on one screen; every action moved and read as before; clashes, broken stored keys; the words; the four shapes; the battle's pace.
+- `tests/browser/keys.spec.js` (6 tests, desktop and phone; one is desktop only): keys changed in Settings, kept after a reload, reset; every action pressed from a new key; a press for Block and for a bow; three quarters of the time; grey-scale pictures of both colour sets, and the four shapes compared.
+- With the options off the seeded battle trace is identical (`tests/fixtures/p16/trace.json`, unchanged).
+- `npm test`: 1,637 tests; one failed, the list of default settings, corrected and passed again in its own file. Lint and types: no errors.
+- The whole browser suite. Desktop: 337 passed, 10 skipped, 9 failed; eight were a real fault of this task (a button mark, `data-action`, that the contracts already used), mended, and pass; the ninth is below. Phone, after the mend: 351 passed, 5 skipped.
+- At the merge: `npm test` all pass, lint clean but the 2 old warnings, the whole desktop browser suite again: 346 passed, 10 skipped, none failed.
+- Not run: the slow tests, a real phone, a frame-time benchmark (the small map draws a dark edge behind each dot now).
+
+Seen on the way, not this task's:
+- `settlement.spec.js:40` (the board) fails by chance, as noted in P17-29.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -497,7 +510,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-21 | | | | |
 | P17-22 | | | | |
 | P17-23 | | | | |
-| P17-24 | | | | |
+| P17-24 | 9.30.0 | `npm test`, lint, the whole browser suite on both screens | All 37 actions work from another key; four shapes told apart in grey; the seeded battle unchanged with the options off; below | A real phone; a frame-time benchmark; the colours by someone who needs them |
 | P17-25 | | | | |
 | P17-26 | | | | |
 | P17-27 | | | | |

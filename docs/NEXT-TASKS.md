@@ -7460,7 +7460,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-21 | L | none | After question 3 |
 | P17-22 | L | P17-14, P17-15 | Specified |
 | P17-23 | M | P17-15 | Specified |
-| P17-24 | M | P17-15 | Ready after P17-15 |
+| P17-24 | M | P17-15 | ✅ 9.30.0 |
 | P17-25 | M–L | P17-24 | Specified |
 | P17-26 | M | P17-05 | Ready after P17-05 |
 | P17-27 | M | none | After question 6 |
@@ -7548,7 +7548,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The whole width of a phone, controls off the field, and large text that leaves two thirds of the height for content. **Done:** not started.
 
 ### P17-24 · Keys, colours and holding (M)
-**Brief.** Rebinding, shapes as well as colours for friend and foe, hold or press for Block, and an option for slower fights. **Done** (version at merge): keys of your own in Settings, named in every hint; diamonds, squares, circles and a star; blue and orange; a press for Block and for a bow; fights at 75%; see the plan's P17-24.
+**Brief.** Rebinding, shapes as well as colours for friend and foe, hold or press for Block, and an option for slower fights. **Done** (9.30.0): keys of your own in Settings, named in every hint; diamonds, squares, circles and a star; blue and orange; a press for Block and for a bow; fights at 75%; see the plan's P17-24.
 
 ### P17-25 · Gamepad (M–L)
 **Brief.** The whole game with a common gamepad, on P17-24's action table. **Done:** not started.

@@ -194,7 +194,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-21 Sound | L | none | After question 3 |
 | P17-22 The desktop layout | L | P17-14, P17-15 | Specified |
 | P17-23 The phone's whole screen | M | P17-15 | Specified |
-| P17-24 Keys, colours and holding | M | P17-15 | Ready after P17-15 |
+| P17-24 Keys, colours and holding | M | P17-15 | ✅ 9.30.0 |
 | P17-25 Gamepad | M–L | P17-24 | Specified |
 | P17-26 Visual polish | M | P17-05 | Ready after P17-05 |
 | P17-27 Land worth owning | M | none | After question 6 |
@@ -1166,7 +1166,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ---
 
-### P17-24 · Keys, colours and holding (M) — Needs P17-15
+### P17-24 · Keys, colours and holding (M) — ✅ Done in 9.30.0
 
 **Problem.** Keys cannot be changed (PT-20). On the small map and in the overview your men are green and teal dots and the enemy red ones, the hardest pair for the commonest colour blindness. Block must be held.
 
@@ -1187,7 +1187,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `js/input.js` (keys near 253), `js/settings.js`, dots in `js/art/battle.js` 441 and `js/render.js` 871.
 
-**Done** (version at merge).
+**Done** (9.30.0).
 - **Keys** (step 1, `js/keys.js`, new; Settings → Keys): 37 actions, two keys each. A key does one thing on a screen: giving it away says which action lost it, and one left with none is marked. `js/input.js` turns a key into its action, and a held one into the key the rules have always read, so no rule changed. Keys go by their place; their names are those printed on the board where the browser says (Chromium), or learned as they are typed. Esc, Enter and F3 are fixed, and Ctrl, Alt and the F keys cannot be given.
 - **Words:** hints, How to play, buttons and their notes name the player's own keys, by tokens such as `{k:charge}` (listed at the top of `js/keys.js`). A new text must use them.
 - **Shapes** (step 2, `js/art/sides.js`, new): yours round, a foe a diamond, one who helps you a square, you a star on a small map and two rings under the feet; a band that is neither has a broken ring on the road. Always on. *Colours* chooses blue and orange; banners and the divisions' flags keep theirs.
