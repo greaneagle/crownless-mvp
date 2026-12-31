@@ -43,7 +43,10 @@
     CL.gfx.ui.installIcons(); // P10-G5: the stat and goods icons, drawn as vectors in one place
 
     CL.ui.$('#stage').dataset.dev = CL.dev ? 'on' : 'off';
-    root.addEventListener('resize', () => CL.ui.fitHud());
+    root.addEventListener('resize', () => {
+      CL.ui.arrange(); // P17-22
+      CL.ui.fitHud();
+    });
     // The HUD re-fits whenever its panels change size, not only on a window resize: a button's text
     // changing ("Wait" → "Stop waiting") or a new text size (W-01) would otherwise let the top-left
     // panel run under the buttons.

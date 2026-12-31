@@ -47,6 +47,9 @@
     returnMode: 'map', // where the character sheet goes back to
     troopView: 'soldiers', // character sheet: 'soldiers' (named, V2-03) or 'types' (grouped by troop)
     soldierFilter: 'all', // the soldiers list's filter (CL.soldiers.FILTERS)
+    sheetTab: 'gear', // P17-22: the hero's page on a wide screen: which part shows, and the piece compared
+    sheetPick: null,
+    tradeTab: 'goods', // the market's part on a wide screen
     soldierProfile: null, // soldier id whose profile card is open
     revealTree: false, // debug: show the whole troop tree (V2-03b); never saved
     confirmUpgradeAll: false, // Party: the Upgrade all ready confirmation is showing
