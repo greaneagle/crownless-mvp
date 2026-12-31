@@ -1176,7 +1176,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Done** (version at merge).
 - **The view** (`CL.view`, set by `fitStage` in `js/wide.js`): under 500 CSS pixels high, as wide as the screen up to 21:9, inside the safe areas, never stretched. Tablets and computers keep 960×540. `CL.W` and `CL.H` stay the rules' one screen: arenas, spawns, and `sightView`, which no longer reads the drawn view.
-- **What it shows:** more of the map and of a large field at the sides. A one-screen fight, the streets and the main menu are drawn closer (about 1.2 times at 812×375) and follow the hero up and down.
+- **What it shows:** more of the map and of a large field at the sides. A one-screen fight, the streets and the main menu are drawn closer (about 1.2 times at 812×375). The fight and the streets follow the hero up and down; in the streets the hero stands a little below the middle, so people are clear of the panel.
 - **Battle buttons** stand in two rows at the right-hand side, and the joystick at the left edge. On a large field that is the added space. In a one-screen fight the field fills the phone, so they still lie over its lower corners.
 - **Menus:** title and *Back* share one slim line; that line and the bottom bar fold away as you scroll down and return on a small scroll back. The page uses the whole width.
 - **Larger text:** the tabs of Soldiers and the Realms are a menu. At least two thirds of the height is content at 667×375, 812×375 and 915×412.
