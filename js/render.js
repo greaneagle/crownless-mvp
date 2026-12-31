@@ -36,7 +36,9 @@
     W = CL.wide.fitStage();
     const cap = CL.settings?.SHARPNESS?.[CL.settings.get('sharpness')] ?? 2;
     const css = ctx.canvas.getBoundingClientRect?.().width || W;
-    const k = cap ? Math.max(1, Math.round(((css * Math.min(root.devicePixelRatio || 1, cap)) / W) * 100) / 100) : 1;
+    // P17-23: a wider picture keeps the pixels of a one-screen one, so it is no slower to draw; Sharp gives them all.
+    const same = cap < 3 ? Math.sqrt(CL.W / W) : 1;
+    const k = cap ? Math.max(1, Math.round(((css * Math.min(root.devicePixelRatio || 1, cap) * same) / W) * 100) / 100) : 1;
     ctx.canvas.style.imageRendering = cap ? 'auto' : 'pixelated';
     if (k !== backing || ctx.canvas.width !== Math.round(W * k)) setBackingScale(k);
     return backing;

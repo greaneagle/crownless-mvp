@@ -48,7 +48,7 @@ for (const map of ['open_country', 'forest_clearing']) {
     const [one, ...wide] = WIDTHS.map((w) => fight(w, map, 40));
     assert.ok(one.trace.length > 1000);
     for (const f of wide) assert.equal(f.trace, one.trace);
-    assert.ok(map === 'open_country' ? wide[0].v.w > one.v.w : wide[0].v.w === one.v.w, 'a large field shows more; a small one is drawn closer');
+    assert.ok(map === 'open_country' ? wide[0].v.w > one.v.w + 1 : Math.abs(wide[0].v.w - one.v.w) < 1e-6, 'a large field shows more; a small one is drawn closer');
     assert.equal(one.v.w, 960);
   });
 }
