@@ -1,6 +1,6 @@
 {
   "files": {
-    "includes": ["**/*.js", "!!**/node_modules", "!!**/dist", "!!**/build", "!!**/playwright-report", "!!**/test-results", "!!**/blob-report", "!!art-reference"]
+    "includes": ["**/*.js", "!!**/node_modules", "!!**/dist", "!!**/build", "!!**/playwright-report", "!!**/test-results", "!!**/blob-report", "!!art-reference", "!!_site", "!!.claude/worktrees"]
   },
   "formatter": {
     "enabled": false

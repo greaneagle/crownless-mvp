@@ -3,6 +3,8 @@ node_modules/
 playwright-report/
 test-results/
 blob-report/
+# The published site, made by scripts/make-site.js (P17-32)
+_site/
 
 # The old local AI art workflow (retired in P10-G6, D-P10k: all art is drawn in code). Its folders
 # may still be on the owner's machine; they are never committed.

@@ -179,5 +179,8 @@
     if (clock) now = clock;
   }
 
-  G.vectors = { BASE, MAX_BYTES, MAX_RECORDS, RETRY_MS, has, get, compiled, request, prepare, status, reset };
+  /** The addresses of the records loaded now (js/offline.js keeps them for a visit without a connection). */
+  const urls = () => [...records].filter(([, e]) => e.state === 'ready').map(([key]) => `${BASE}${key}.json`);
+
+  G.vectors = { urls, BASE, MAX_BYTES, MAX_RECORDS, RETRY_MS, has, get, compiled, request, prepare, status, reset };
 })(typeof window !== 'undefined' ? window : globalThis);

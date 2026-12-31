@@ -144,13 +144,15 @@ js/               game runtime, attached to window.Crownless
   ui.js           overlays, roster, pause, diagnostics panel
   render.js       canvas drawing (battle and world map) and HUD
   input.js        keyboard, mouse, touch buttons, joystick
-  main.js         boot and main loop (loads last)
+  main.js         boot and main loop
+  offline.js      play without a connection, and the main menu's offer of a new version (published site only)
 data/             content definitions (window.CROWNLESS_CONTENT): troops, encounters, world map, items, backgrounds, name cultures…
 js/art/           the art kit: everything the game shows, drawn in code (docs/ART-STYLE.md)
 icons/            the home-screen icons, drawn from the art kit by scripts/make-icons.js
 tests/            node:test suite (no dependencies); tests/browser/ holds the Playwright browser specs
 playwright.config.js  browser tests: Chromium, a desktop and a landscape-phone project, the test server
 scripts/static-server.js  the dependency-free static server the browser tests start
+scripts/make-site.js  makes the published site: the game's files only, with the service worker (scripts/site/sw.js)
 types/            shared types for the type checker only (the page never loads them)
 tsconfig.json     type-checker settings: checks the js/ files marked // @ts-check, emits nothing
 ```
@@ -258,13 +260,13 @@ To add a spec, put a `*.spec.js` file in `tests/browser/` that uses `test` and t
 
 ## Deploy
 
-On every push to `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs three groups of jobs side by side, then publishes the repository root to GitHub Pages; any job failing stops that deploy:
+On every push to `main`, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs three groups of jobs side by side, then publishes the game to GitHub Pages; any job failing stops that deploy. What is published is the folder `node scripts/make-site.js` makes: the game's files, without the plans, tests and tools, and a service worker that lets the game open without a connection. A new kind of game file has to be added to that script's list (`tests/site-files.test.js` says so). To try it here: `node scripts/make-site.js`, then `node scripts/static-server.js 8123 _site`. The jobs:
 
 - `check`: the fast tests and lint.
 - `slow`: `tests/slow/` in three jobs, `battle-parity`, `gate-d-campaigns` and the rest. A test marked `todo` there is a known open problem in the game: it runs and prints, but does not fail the job.
 - `browser`: the browser tests, shared by six jobs (each uploads its own report, failure screenshots and traces).
 
-Pull requests run the checks only. A clean checkout is published, so `node_modules/` and test output never are. In the repository settings, under **Pages**, set the source to **GitHub Actions**: with "Deploy from a branch", GitHub publishes every push by itself, whatever the checks say. If the browser shows an old copy after a deploy, hard-refresh with Ctrl+Shift+R.
+Pull requests run the checks only. In the repository settings, under **Pages**, set the source to **GitHub Actions**: with "Deploy from a branch", GitHub publishes every push by itself, whatever the checks say, and as it is: without the service worker, and with every plan and tool. The made site replaces that copy when the checks pass. A browser that has the service worker keeps its version until a made site is there, then offers the new one on the main menu.
 
 ## Known limits
 

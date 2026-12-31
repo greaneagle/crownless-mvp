@@ -12,9 +12,9 @@ const ROOT = path.join(__dirname, '..');
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|avif|ico)$/i;
 const ICONS = ['icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 // Never shipped: dependencies, test output, and the owner's local, git-ignored art folders.
-const LOCAL = /^(node_modules|test-results|playwright-report|blob-report|art-reference|art-work|docs\/graphics-demo|\.git)(\/|$)/;
+const LOCAL = /^(node_modules|test-results|playwright-report|blob-report|_site|art-reference|art-work|docs\/graphics-demo|\.git)(\/|$)/;
 
-/** Every file the site would publish (the deploy uploads the checkout): git's list, or a walk without it. */
+/** Every file the site would publish (scripts/make-site.js picks from these): git's list, or a walk without it. */
 function shippedFiles() {
   try {
     return execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);

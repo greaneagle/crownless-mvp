@@ -322,6 +322,7 @@
       title: 'Saving and settings',
       body: [
         'The game saves itself in this browser after battles and in settlements. Browsers can clear that storage, so use Save & export now and then: the file (or text) also moves your game to another device.',
+        'After one visit the game also opens without a connection. A new version is offered on the main menu; nothing changes until you press it, and your save stays.',
         'Settings (⚙, or on the title screen) has text size, music and effects volume, battle size, health bars, reduced effects, and tips. Settings stay on this device and are not part of a save.',
         'Text size (Small, Normal, Large, Larger) makes the game’s text and buttons bigger at once, in menus, on the map and in battle. The page doesn’t pinch-zoom, because pinching belongs to the map and the battlefield, so this is the way to enlarge the text. It doesn’t enlarge the pictures, and it doesn’t follow your phone’s own font size. On a computer, the browser’s zoom (Ctrl + and Ctrl −) also works, up to 150%.'
       ]
@@ -335,6 +336,17 @@
         'Everything you see is drawn in code, made for this game: the soldiers, towns, battles, the map and the interface. Sound effects and music are synthesized live in your browser.',
         'The lettering is Alegreya and Alegreya Sans, by Juan Pablo del Peral of Huerta Tipográfica, under the SIL Open Font License 1.1.',
         'No other third-party art, music, fonts or libraries are used, and the game loads nothing from other sites.'
+      ]
+    },
+    privacy: {
+      id: 'privacy',
+      order: 10.5,
+      title: 'Privacy',
+      body: [
+        'The game sends nothing about you or your play to anyone. There are no accounts, no adverts and no counting of visitors.',
+        'It keeps on this device, in this browser: your saves, your settings, which hints you have seen, any packs you add, and a copy of the game’s own files so it opens without a connection.',
+        'Clearing this site’s data in your browser deletes all of it, your saves too. Save & export first if you want to keep a game.',
+        'The site that hosts the game sees your internet address when your browser fetches the files, as any website does. A save or a log leaves this device only when you copy or export it yourself.'
       ]
     },
     rule: {
