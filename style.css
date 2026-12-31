@@ -1327,3 +1327,17 @@ button,
 #stage[data-input="keys"] #switchBtn { order: -1; }
 #stage[data-input="keys"][data-strip="off"] #rightControls button:not(#leavePracticeBtn) { display: none; }
 #stage[data-input="keys"] #ordersPanel:not(.onMap) { bottom: calc(28px * var(--ui-scale) + 18px); }
+
+/* P17-24: the player's own keys; a guard raised by a press. */
+#keysBox { margin: 8px 0; }
+#keysBox summary { cursor: pointer; min-height: calc(44px * var(--ui-grow)); display: flex; align-items: center; font-weight: 700; color: #ecd6a4; }
+#keysBox summary::before { content: '▸'; margin-right: 8px; }
+#keysBox[open] summary::before { content: '▾'; }
+.keysGroup { margin: 10px 0 2px; color: #ecd6a4; font-size: var(--text-4); }
+.keyRow { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+.keyRow span { flex: 1 1 auto; min-width: 0; }
+.keyRow button { flex: none; width: calc(92px * var(--ui-scale)); min-height: calc(36px * var(--ui-grow)); padding: 2px 4px; font-size: var(--text-2); }
+.keyRow button.asking { outline: 2px solid var(--gold-hi); }
+.keyRow.none span { color: #f0b48a; font-weight: 700; }
+#keysSaid { position: sticky; bottom: calc(-12px * var(--ui-scale)); margin: 0; padding: 8px 0; min-height: 2.8em; background: #18212d; border-top: 1px solid var(--gold-lo); }
+#blockBtn[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--gold-hi); }

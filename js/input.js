@@ -42,17 +42,43 @@
   }
 
   const PREVENT_DEFAULT = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-  const KEY_ORDERS = {
-    Digit1: ['infantry', null],
-    Digit2: ['archer', null],
-    Digit3: ['cavalry', null],
-    Digit4: ['infantry2', null], // P9-B4: the second divisions
-    Digit5: ['archer2', null],
-    Digit6: ['cavalry2', null],
-    KeyF: [null, 'follow'],
-    KeyH: [null, 'hold'],
-    KeyC: [null, 'charge'],
-  };
+  // P17-24: keys by what they do (js/keys.js), not by their letters.
+  const DIVISIONS = new Set(['infantry', 'archer', 'cavalry', 'infantry2', 'archer2', 'cavalry2']); // P9-B4: the second divisions
+  const ORDERS = new Set(['follow', 'hold', 'charge']);
+  const BAR = new Set(['town', 'road', 'company', 'hero', 'journal']);
+  const HELD = new Set(['up', 'left', 'down', 'right', 'attack', 'block', 'panUp', 'panLeft', 'panDown', 'panRight']);
+  const down = new Map(); // the keys held: each one's place on the board → the key the game reads for it (g.hold)
+  let lookKey = null; // the key held to see the whole field
+
+  // ---- P17-24: a press in place of a hold (Settings), for Block and for drawing a bow ----
+
+  const blockPress = () => Boolean(CL.settings.get('blockPress'));
+  /** A bow or a crossbow in hand, drawn by one press and loosed by the next. */
+  const drawPress = () => Boolean(CL.settings.get('drawPress') && CL.game.hero?.ranged);
+
+  /** BLOCK shows that the guard was asked for: with a press nothing else says so. */
+  function showBlock() {
+    const b = CL.ui.$('#blockBtn');
+    if (!blockPress()) b.removeAttribute('aria-pressed');
+    else b.setAttribute('aria-pressed', String(Boolean(CL.game.blockHeld)));
+  }
+
+  /** Block pressed, by a key, a button or the mouse. Returns whether the press was all of it. */
+  function pressBlock() {
+    if (!blockPress()) return false;
+    CL.game.blockHeld = !CL.game.blockHeld;
+    showBlock();
+    return true;
+  }
+
+  /** Attack pressed. A raised guard comes down for it; a bow is drawn, or loosed. Returns whether the press was all of it. */
+  function pressAttack() {
+    const g = CL.game;
+    if (blockPress() && g.blockHeld) pressBlock();
+    if (!drawPress()) return false;
+    g.attackHeld = !g.attackHeld;
+    return true;
+  }
 
   function bindButtons($) {
     const { ui, combat, party, game } = CL;
@@ -270,6 +296,38 @@
     };
   }
 
+  /** What a key does once, when it is pressed. */
+  const ACTS = {
+    look: (_, g) => CL.tactics.overview(g, true), // V2-06
+    overview: (_, g) => CL.tactics.overview(g),
+    orders: ($, g) => !g.duel && $('#ordersBtn').click(), // P17-15
+    battleZoom: (_, g) => CL.camera.scrolls(g) && CL.camera.toggleZoom(g), // W-03
+    rally: (_, g) => CL.morale.rally(g), // V2-08b
+    switch: (_, g) => CL.gear.switchWeapon(g), // P11-02: the other weapon to hand
+    dismount: () => CL.combat.dismount(), // P11-08: off the horse (no remount)
+    talk: () => CL.town.interact(),
+    centre: () => CL.mapView.home(), // W-02
+    hide: () => CL.world.toggleHide(), // P7-04
+    wait: (_, g) => {
+      if (CL.tips.looking()) CL.ui.hideTip(true); // P17-06
+      else if (g.travel) CL.world.stop();
+      else if (!g.waitPlan) CL.ui.openWait(); // P10-01
+    },
+  };
+
+  /** A key that counts for as long as it is held; Block's and a bow's may be pressed instead. */
+  function holdKey(act, e) {
+    const g = CL.game;
+    const first = !e.repeat;
+    if (act === 'block' && blockPress()) return first && pressBlock();
+    if (act === 'attack' && first && pressAttack()) return;
+    if (act === 'attack' && drawPress()) return;
+    if (act === 'attack' && first) CL.combat.queueAttack();
+    const key = CL.keys.canon(act, e.code);
+    down.set(e.code, key);
+    g.hold[key] = true;
+  }
+
   function bindKeyboardAndMouse($, canvas) {
     const g = CL.game;
     root.addEventListener('keydown', (e) => {
@@ -277,16 +335,11 @@
       // Let form fields (character name, debug selects) receive keys normally.
       if (e.defaultPrevented || e.target.closest?.('input, select, textarea')) return;
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.closest?.('#campaignDock button, #overlay button, #overlay summary')) return;
+      CL.keys.learn(e);
       if (PREVENT_DEFAULT.includes(e.code)) e.preventDefault();
       if (e.code === 'F3') {
         e.preventDefault();
         CL.ui.toggleDebug();
-        return;
-      }
-      if (g.mode === 'battle' && (!g.paused || e.code !== 'Tab') && (e.code === 'Tab' || e.code === 'KeyM')) {
-        // Tactical overview (V2-06): hold Tab to look, or press M to toggle it.
-        e.preventDefault();
-        if (!e.repeat) CL.tactics.overview(g, e.code === 'Tab' ? true : undefined);
         return;
       }
       if (e.code === 'Escape') {
@@ -297,39 +350,32 @@
         else CL.ui.togglePause();
         return;
       }
-      if (/^Digit[1-5]$/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && CL.menuNav.key(e.code)) return; // P17-15
-      if (g.mode === 'battle' && e.code === 'KeyO' && !e.repeat && !g.duel) return $('#ordersBtn').click(); // P17-15
-      if (g.mode === 'map' && !e.ctrlKey && !e.metaKey && (e.code in MAP_KEYS || e.code === 'KeyC')) {
-        // W-02: + and − zoom the map, C centres it on the party.
-        e.preventDefault();
-        if (e.code === 'KeyC') CL.mapView.home();
-        else if (!e.repeat) CL.mapView.step(MAP_KEYS[e.code]);
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // the browser's own
+      const act = e.code === 'Enter' && g.mode === 'town' ? 'talk' : CL.keys.actionFor(e.code, g.mode);
+      if (!act) return;
+      if (act === 'look' && g.paused) return; // Tab goes from button to button there
+      if (g.mode === 'battle' || g.mode === 'map') e.preventDefault(); // a key of the player's may be one of the browser's
+      if (HELD.has(act)) return holdKey(act, e);
+      if (act === 'zoomIn' || act === 'zoomOut') {
+        if (!e.repeat) CL.mapView.step(act === 'zoomIn' ? 1 : -1); // W-02
         return;
       }
-      if (g.mode === 'map' && e.code === 'KeyH' && !e.repeat) CL.world.toggleHide(); // P7-04
-      if (g.mode === 'battle' && e.code === 'KeyZ' && !e.repeat && CL.camera.scrolls(g)) CL.camera.toggleZoom(g); // W-03
-      if (g.mode === 'battle' && e.code === 'KeyR' && !e.repeat) CL.morale.rally(g); // V2-08b
-      if (g.mode === 'battle' && e.code === 'KeyQ' && !e.repeat) CL.gear.switchWeapon(g); // P11-02: the other weapon to hand
-      if (g.mode === 'battle' && e.code === 'KeyX' && !e.repeat) CL.combat.dismount(); // P11-08: off the horse (no remount)
-      const o = KEY_ORDERS[e.code];
-      if (o) CL.combat.order(o[0], o[1]);
-      if (g.mode === 'town' && ['Space', 'Enter', 'KeyE'].includes(e.code) && !e.repeat) {
-        CL.town.interact();
-        return;
-      }
-      if (e.code === 'Space' && !e.repeat) {
-        if (g.mode === 'map') {
-          if (CL.tips.looking()) CL.ui.hideTip(true); // P17-06
-          else if (g.travel) CL.world.stop();
-          else if (!g.waitPlan) CL.ui.openWait(); // P10-01
-        }
-        else CL.combat.queueAttack();
-      }
-      g.hold[e.code] = true;
+      if (e.repeat) return;
+      if (BAR.has(act)) return CL.menuNav.key(act); // P17-15
+      if (DIVISIONS.has(act)) return CL.combat.order(act, null);
+      if (ORDERS.has(act)) return CL.combat.order(null, act);
+      if (act === 'look') lookKey = e.code;
+      ACTS[act]?.($, g);
     });
     root.addEventListener('keyup', (e) => {
-      g.hold[e.code] = false;
-      if (e.code === 'Tab' && g.overview) CL.tactics.overview(g, false); // Tab is held to look
+      const key = down.get(e.code);
+      if (key) {
+        down.delete(e.code);
+        g.hold[key] = [...down.values()].includes(key); // both of an action's keys were down
+      }
+      if (e.code !== lookKey) return;
+      lookKey = null;
+      if (g.overview) CL.tactics.overview(g, false); // held to look
     });
     root.addEventListener('blur', releaseAll);
     canvas.addEventListener('pointerdown', (e) => {
@@ -365,18 +411,18 @@
         if (CL.tactics.tap(g, ((e.clientX - r.left) * CL.W) / r.width, ((e.clientY - r.top) * CL.H) / r.height)) return;
       }
       if (e.pointerType !== 'mouse') return;
-      if (e.button === 0) {
+      if (e.button === 0 && !pressAttack()) {
         g.attackHeld = true;
         CL.combat.queueAttack();
       }
-      if (e.button === 2) g.blockHeld = true;
+      if (e.button === 2 && !pressBlock()) g.blockHeld = true;
     });
     root.addEventListener('pointerup', (e) => {
       // The mouse's hold on the field ends wherever it is let go. P11-09: only the mouse's, and not a
       // button's: a finger lifted from the joystick no longer lets go of ATTACK held by the other thumb.
       if (e.pointerType !== 'mouse' || [...holding.values()].some((s) => s.has(e.pointerId))) return;
-      g.attackHeld = false;
-      g.blockHeld = false;
+      if (!drawPress()) g.attackHeld = false; // P17-24: pressed, it stays until the next press
+      if (!blockPress()) g.blockHeld = false;
     });
     canvas.addEventListener('pointermove', (e) => {
       // P11-07: manual aim: the mouse pointer on the field, or (a setting) one finger dragged on it.
@@ -531,7 +577,7 @@
     });
   }
 
-  /** W-02: the map's +, − and Centre buttons, and + − C on the keyboard (arrow keys pan: js/mapview.js). */
+  /** W-02: the map's +, − and Centre buttons (its keys: ACTS). */
   function bindMapView($) {
     const V = () => CL.mapView;
     $('#zoomInBtn').onclick = () => V().step(1);
@@ -542,8 +588,6 @@
     };
     tapOnRelease($('#zoomBtn')); // P11-09: with a thumb on the joystick too
   }
-
-  const MAP_KEYS = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1 };
 
   /**
    * P11-09: a button that acts when a finger (or the mouse) lifts on it, as well as on a keyboard click;
@@ -672,7 +716,9 @@
     const g = CL.game;
     releaseAttack();
     g.hold = {};
+    down.clear();
     g.blockHeld = false;
+    showBlock();
     g.blockWasHeld = false;
     for (const s of holding.values()) s.clear();
     resetJoystick();
@@ -735,11 +781,12 @@
           return;
         }
         swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
+        if (pressAttack()) return;
         g.attackHeld = true;
         CL.combat.queueAttack();
       },
       () => {
-        g.attackHeld = false;
+        if (!drawPress()) g.attackHeld = false;
         swipe = null;
       },
       (e) => {
@@ -756,15 +803,15 @@
       $,
       '#blockBtn',
       () => {
-        g.blockHeld = true;
+        if (!pressBlock()) g.blockHeld = true;
       },
       () => {
-        g.blockHeld = false;
+        if (!blockPress()) g.blockHeld = false;
       },
     );
     bindJoystick($);
     bindLifecycle();
   }
 
-  CL.input = { lastUsed: () => used, bind, releaseAll, releaseHeld, releaseAttack, SWIPE };
+  CL.input = { showBlock, lastUsed: () => used, bind, releaseAll, releaseHeld, releaseAttack, SWIPE };
 })(typeof window !== 'undefined' ? window : globalThis);

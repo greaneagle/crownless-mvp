@@ -19,8 +19,8 @@ function setup(opts) {
 test('help documents every control the GDD lists, and every tip points at a real topic', () => {
   const { CL } = setup();
   assert.deepEqual(Array.from(CL.content.validate()), []);
-  const battle = CL.content.get('help_topics', 'battle').controls.map((r) => r[1]).join(' | ');
-  for (const k of ['WASD', 'Space', 'left click', 'Shift', 'right click', '1 / 2 / 3', 'F / H / C', 'Esc']) assert.match(battle, new RegExp(k.replace(/[/]/g, '\\/')), k);
+  const battle = CL.content.get('help_topics', 'battle').controls.map((r) => CL.keys.fill(r[1])).join(' | '); // P17-24: the player's own keys
+  for (const k of ['W A S D', 'Space', 'left click', 'Shift', 'right click', '1 / 2 / 3', 'F / H / C', 'Esc']) assert.match(battle, new RegExp(k.replace(/[/]/g, '\\/')), k);
   const map = CL.content.get('help_topics', 'map').controls.map((r) => r[1]).join(' | ');
   assert.match(map, /Click the map/);
   for (const t of Object.values(CL.content.table('tips'))) assert.ok(CL.content.get('help_topics', t.help));

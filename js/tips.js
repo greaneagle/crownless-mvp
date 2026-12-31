@@ -168,16 +168,15 @@
 
   const CLICK = { '': '', s: 's', ping: 'ing', ped: 'ed' };
   /** Written for a finger ("tap it"): a mouse clicks. P17-15: the one helper for hints, help, titles and buttons. */
-  const say = (text) => (touchy() ? text : text.replace(/\b([Tt])ap(s|ping|ped|)\b/g, (_, t, end) => (t === 'T' ? 'Click' : 'click') + CLICK[end]));
+  const say = (raw, text = CL.keys.fill(raw)) => (touchy() ? text : text.replace(/\b([Tt])ap(s|ping|ped|)\b/g, (_, t, end) => (t === 'T' ? 'Click' : 'click') + CLICK[end]));
 
   /** The text for this device: touch phones get the touch wording, keyboards the key wording. */
   function textFor(t) {
-    if (t.text) return t.text;
-    return touchy() ? t.textTouch : t.textKeys;
+    return CL.keys.fill(t.text || (touchy() ? t.textTouch : t.textKeys)); // P17-24: the player's own keys
   }
 
   /** P17-02: a battle tip's one line. */
-  const shortFor = (t) => t.short || (touchy() ? t.shortTouch : t.shortKeys) || textFor(t);
+  const shortFor = (t) => CL.keys.fill(t.short || (touchy() ? t.shortTouch : t.shortKeys)) || textFor(t);
 
   /**
    * Your stage, for How to Play (P10-07): a ruler of a realm, a lord holding land, a vassal sworn to a
@@ -243,7 +242,7 @@
   /** P17-05: a guide's words; on the green, the first of them say how to walk there. */
   function guideText(text, point) {
     const walk = CL.game.mode === 'town' && point === '@giver';
-    return walk ? `${say(text)} ${touchy() ? 'Tap a person and you walk to them.' : 'Click a person to walk to them, or use W A S D or the arrow keys.'}` : say(text);
+    return walk ? `${say(text)} ${touchy() ? 'Tap a person and you walk to them.' : `Click a person to walk to them, or use ${CL.keys.fill('{walk}')}.`}` : say(text);
   }
 
   /** What a guide's card adds when its step has waited a while: how its thing is marked. */
@@ -277,25 +276,25 @@
    * first time it shows the fight all but stops until you act on it (pace).
    */
   const STEP_TEXT = {
-    move: { textKeys: 'Walk toward them: W A S D or the arrow keys.', textTouch: 'Walk toward them with the stick on the left.', help2: 'Hold it until they are in reach.', control: '#joystick' },
-    attack: { textKeys: 'One is in reach: strike with Space or the left mouse button.', textTouch: 'One is in reach: tap ATTACK to strike.', help2: 'Face him, and stand close.', control: '#attackBtn' },
-    block: { textKeys: 'He winds up a blow: hold Shift or the right mouse button to block.', textTouch: 'He winds up a blow: hold BLOCK to raise your guard.', help2: 'Raise it before the blow lands.', control: '#blockBtn' },
-    hold: { textKeys: 'Hold them together: press H.', textTouch: 'Hold them together: ORDERS, then Hold.', help2: 'Your men stand where they are.', control: '#ordersBtn' },
-    charge: { textKeys: 'Now send them in: press C.', textTouch: 'Now send them in: ORDERS, then Charge.', help2: 'Your men go for the nearest foe.', control: '#ordersBtn' },
+    move: { textKeys: 'Walk toward them: {walk}.', textTouch: 'Walk toward them with the stick on the left.', help2: 'Hold it until they are in reach.', control: '#joystick' },
+    attack: { textKeys: 'One is in reach: strike with {k:attack} or the left mouse button.', textTouch: 'One is in reach: tap ATTACK to strike.', help2: 'Face him, and stand close.', control: '#attackBtn' },
+    block: { textKeys: 'He winds up a blow: {hold:block} {k:block} or the right mouse button to block.', textTouch: 'He winds up a blow: {hold:block} BLOCK to raise your guard.', help2: 'Raise it before the blow lands.', control: '#blockBtn' },
+    hold: { textKeys: 'Hold them together: press {k:hold}.', textTouch: 'Hold them together: ORDERS, then Hold.', help2: 'Your men stand where they are.', control: '#ordersBtn' },
+    charge: { textKeys: 'Now send them in: press {k:charge}.', textTouch: 'Now send them in: ORDERS, then Charge.', help2: 'Your men go for the nearest foe.', control: '#ordersBtn' },
     // P17-10: later, one order from the overview (js/first-week.js lesson).
-    overview: { textKeys: 'Look at the whole field: press M. The fight stops while you look.', textTouch: 'Look at the whole field: tap MAP. The fight stops while you look.', help2: 'You can give orders from there.', control: '#mapBtn' },
+    overview: { textKeys: 'Look at the whole field: press {k:overview}. The fight stops while you look.', textTouch: 'Look at the whole field: tap MAP. The fight stops while you look.', help2: 'You can give orders from there.', control: '#mapBtn' },
     send: { textKeys: 'Click where your men should go. The buttons choose which men.', textTouch: 'Tap where your men should go. The buttons choose which men.', help2: 'They go there and hold.', control: null },
-    back: { textKeys: 'Order given. Press M to go back to the fight.', textTouch: 'Order given. Tap MAP to go back to the fight.', help2: 'They set off as you do.', control: '#mapBtn' },
+    back: { textKeys: 'Order given. Press {k:overview} to go back to the fight.', textTouch: 'Order given. Tap MAP to go back to the fight.', help2: 'They set off as you do.', control: '#mapBtn' },
   };
   const COMMAND = ['overview', 'send', 'back'];
   // P17-08: the drill's tasks (js/drill.js), in the witness's words. An order is two of them.
   const DRILL_TEXT = {
-    walk: { textKeys: 'Walk to the post: W A S D or the arrow keys.', textTouch: 'Walk to the post with the stick on the left.', help2: 'It stands in the middle of the green.', control: '#joystick' },
-    strike: { textKeys: 'Hit it: Space or the left mouse button. Watch your swing: a miss costs time.', textTouch: 'Hit it: tap ATTACK. Watch your swing: a miss costs time.', help2: 'Face it, and stand close.', control: '#attackBtn' },
-    guard: { textKeys: 'I’ll swing slowly. Hold Shift or the right mouse button to raise your guard.', textTouch: 'I’ll swing slowly. Hold BLOCK to raise your guard.', help2: 'Face me, and keep it up.', control: '#blockBtn' },
+    walk: { textKeys: 'Walk to the post: {walk}.', textTouch: 'Walk to the post with the stick on the left.', help2: 'It stands in the middle of the green.', control: '#joystick' },
+    strike: { textKeys: 'Hit it: {k:attack} or the left mouse button. Watch your swing: a miss costs time.', textTouch: 'Hit it: tap ATTACK. Watch your swing: a miss costs time.', help2: 'Face it, and stand close.', control: '#attackBtn' },
+    guard: { textKeys: 'I’ll swing slowly. {Hold:block} {k:block} or the right mouse button to raise your guard.', textTouch: 'I’ll swing slowly. {Hold:block} BLOCK to raise your guard.', help2: 'Face me, and keep it up.', control: '#blockBtn' },
     parry: { textKeys: 'Now lower it, and raise it just as my blow comes.', textTouch: 'Now let BLOCK go, and press it just as my blow comes.', help2: 'Watch my blade: it glints before I strike.', control: '#blockBtn' },
-    call: { textKeys: 'Call your men to you: press F.', textTouch: 'Call your men to you: ORDERS, then Follow.', help2: 'They come and walk with you.', control: '#ordersBtn' },
-    send: { textKeys: 'Now send them in: press C.', textTouch: 'Now send them in: ORDERS, then Charge.', help2: 'They go for the nearest foe.', control: '#ordersBtn' },
+    call: { textKeys: 'Call your men to you: press {k:follow}.', textTouch: 'Call your men to you: ORDERS, then Follow.', help2: 'They come and walk with you.', control: '#ordersBtn' },
+    send: { textKeys: 'Now send them in: press {k:charge}.', textTouch: 'Now send them in: ORDERS, then Charge.', help2: 'They go for the nearest foe.', control: '#ordersBtn' },
   };
   const STEPS = ['move', 'attack', 'block', 'order'];
   const STEP_NEAR = 150; // px: your men are with you

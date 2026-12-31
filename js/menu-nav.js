@@ -90,11 +90,11 @@
   }
 
   /** P17-15: the bar by its keys, 1 to 5 (in a fight they pick a division). Returns whether one was there to press. */
-  function key(code) {
+  function key(tab) {
     const streets = CL.game.mode === 'town';
     if (CL.game.mode === 'battle' || (!streets && $('#campaignDock').classList.contains('hidden'))) return false;
     if (document.querySelector('dialog[open], #settingsPanel:not(.hidden), #helpPanel:not(.hidden)')) return false;
-    const button = $(`#campaignDock button[data-key="${code.slice(5)}"]${streets ? '' : ':not(.hidden):not(:disabled)'}`);
+    const button = $(`#campaignDock button[data-dock="${tab}"]${streets ? '' : ':not(.hidden):not(:disabled)'}`);
     if (button) go(button.dataset.dock);
     return Boolean(button);
   }

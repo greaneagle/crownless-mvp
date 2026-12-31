@@ -295,9 +295,9 @@
     const bx = x + Math.max(7, 11 * m);
     const by = y + 4 * m;
     ctx.save();
-    ctx.fillStyle = hostile ? '#7a1e16' : '#1b2a3a';
-    ctx.beginPath();
-    ctx.arc(bx, by, 7 * ts(), 0, Math.PI * 2);
+    const S = CL.gfx.sides; // P17-24: a foe's count on a diamond
+    ctx.fillStyle = S.colours().badge[hostile ? 'foe' : 'other'];
+    S.path(ctx, hostile ? 'foe' : 'friend', bx, by, 7 * ts());
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.font = font(9, { family: CL.settings.FACES.reading }); // a count is information: it grows with the text
@@ -700,7 +700,11 @@
 
   // ---- Minimap and tactical overview (V2-06; js/tactics.js) ----
 
-  const GROUP_COLOR = { infantry: '#8fb8ff', archer: '#9be07f', cavalry: '#ffd36b' };
+  /** A soldier's division's colour on the small maps (P17-24: a blue of its own, in blue and orange). */
+  const divisionColor = (u) => {
+    const all = CL.gfx.sides.colours().division || CL.divisions.COLORS;
+    return (u.div && all[u.div]) || all[u.role] || '#8fb8ff';
+  };
 
   /** The field's terrain at a small fixed scale, drawn once per map: ground, glades, trees, cover. */
   /** The field as a small painted map, for the minimap, the overview and Prepare (P10-G2: the art kit's). */
@@ -716,23 +720,23 @@
     ctx.strokeStyle = '#f8ecd0cc';
     ctx.lineWidth = 1;
     ctx.strokeRect(v.x, v.y, (W / vz) * r.scale, (H / vz) * r.scale);
-    const pip = (x, y, color, size, hollow) => {
+    const S = CL.gfx.sides; // P17-24: whose it is, by shape and by colour
+    const C = S.colours();
+    const pip = (who, x, y, color, size, hollow) => {
       const p = T.toScreen(r, x, y);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
-      if (hollow) {
-        ctx.strokeStyle = color;
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = color;
+      if (!hollow) {
+        ctx.fillStyle = '#1b1208'; // a dark edge: told from the trees without its colour
+        S.path(ctx, who, p.x, p.y, size + 1);
         ctx.fill();
       }
+      S.path(ctx, who, p.x, p.y, size);
+      ctx[hollow ? 'strokeStyle' : 'fillStyle'] = color;
+      ctx[hollow ? 'stroke' : 'fill']();
     };
-    for (const k of T.knownEnemies(g)) pip(k.x, k.y, k.live ? '#ff5a4a' : '#ff5a4a99', dot, !k.live);
-    for (const a of g.allies) if (a.alive) pip(a.x, a.y, (a.div && CL.divisions.COLORS[a.div]) || GROUP_COLOR[a.role] || '#8fb8ff', dot);
+    for (const k of T.knownEnemies(g)) pip('foe', k.x, k.y, k.live ? C.pip.foe : `${C.pip.foe}99`, dot, !k.live);
+    for (const a of g.allies) if (a.alive) pip(S.of(a), a.x, a.y, a.outside ? C.pip.ally : divisionColor(a), dot);
     if (g.hero?.alive) {
-      pip(g.hero.x, g.hero.y, '#1b1208', dot + 1.5);
-      pip(g.hero.x, g.hero.y, '#fff3c4', dot);
+      pip('hero', g.hero.x, g.hero.y, C.pip.hero, dot + 0.4);
     }
   }
 
@@ -757,9 +761,11 @@
     const z = CL.prep.zone(map, p.ambush);
     const z0 = T.toScreen(r, z.x0, z.y0);
     const z1 = T.toScreen(r, z.x1, z.y1);
-    ctx.fillStyle = p.ambush ? '#e0503c33' : '#9be07f2e';
+    const S = CL.gfx.sides;
+    const zoned = S.colours().zone[p.ambush ? 'danger' : 'safe'];
+    ctx.fillStyle = `${zoned}${p.ambush ? '33' : '2e'}`;
     ctx.fillRect(z0.x, z0.y, z1.x - z0.x, z1.y - z0.y);
-    ctx.strokeStyle = p.ambush ? '#e0503c' : '#9be07f';
+    ctx.strokeStyle = zoned;
     ctx.setLineDash([5, 4]);
     ctx.strokeRect(z0.x, z0.y, z1.x - z0.x, z1.y - z0.y);
     ctx.setLineDash([]);
@@ -767,7 +773,7 @@
     const eb = map.spawn.enemies;
     const raw = T.toScreen(r, (eb.x0 + eb.x1) / 2, (eb.y0 + eb.y1) / 2);
     const ec = { x: Math.min(raw.x, box.x + box.w - 44), y: raw.y }; // at the edge when off the preview
-    ctx.fillStyle = '#ff5a4a';
+    ctx.fillStyle = S.colours().pip.foe;
     ctx.font = font(15);
     ctx.textAlign = 'center';
     ctx.fillText('enemy', ec.x, ec.y - 12);
@@ -780,12 +786,10 @@
     // The hero's start.
     const h = T.toScreen(r, CL.prep.anchorOf(map).x, CL.prep.anchorOf(map).y);
     ctx.fillStyle = '#1b1208';
-    ctx.beginPath();
-    ctx.arc(h.x, h.y, 6, 0, Math.PI * 2);
+    S.path(ctx, 'hero', h.x, h.y, 6);
     ctx.fill();
-    ctx.fillStyle = '#fff3c4';
-    ctx.beginPath();
-    ctx.arc(h.x, h.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = S.colours().pip.hero;
+    S.path(ctx, 'hero', h.x, h.y, 4.5);
     ctx.fill();
     // One flag per division that has soldiers fit to fight (P9-B4: by division, in its colour).
     const fit = Object.fromEntries(CL.divisions.preview(CL.campaign).map((d) => [d.div, d.soldiers.length]));
@@ -820,7 +824,7 @@
     ctx.fillStyle = CL.gfx.ui.chrome().plate;
     ctx.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
     ctx.globalAlpha = 1;
-    drawField(g, r, 2);
+    drawField(g, r, 2.4);
     drawFlags(g, r, 0.5); // P11-13: each division's order state
     CL.gfx.ui.frame(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4);
     ctx.restore();
@@ -848,7 +852,7 @@
       const s = CL.formations.slotOf(g, u);
       if (!s) continue;
       const p = CL.tactics.toScreen(r, s.x, s.y);
-      ctx.strokeStyle = CL.divisions.color(u.div || u.role);
+      ctx.strokeStyle = divisionColor(u);
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
@@ -881,7 +885,7 @@
     const cam = g.camera || { x: 0, y: 0 };
     const [cx, cy] = [W / 2, H / 2];
     ctx.save();
-    ctx.fillStyle = '#e0503c';
+    ctx.fillStyle = CL.gfx.sides.colours().edge.foe;
     ctx.strokeStyle = '#1b1208';
     ctx.lineWidth = 2;
     for (const e of g.enemies) {
@@ -923,7 +927,7 @@
       const x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, cx + j.dir.x * (cx - w / 2 - 8)));
       const y = Math.max(124, Math.min(H - 130, cy + j.dir.y * (cy - 60))) + i * 34 * k; // below the minimap and the HUD
       ctx.fillStyle = C.banner;
-      ctx.strokeStyle = j.side === 'ally' ? '#4bc4dc' : '#e76860';
+      ctx.strokeStyle = CL.gfx.sides.colours().edge[j.side === 'ally' ? 'ally' : 'approach'];
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.rect(x - w / 2, y - 14 * k, w, 28 * k);

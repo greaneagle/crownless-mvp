@@ -262,7 +262,7 @@
   /** What changed this update, for the message line. */
   function announce(team, role, from, to) {
     if (team === 'ally') {
-      if (to === 'rout') CL.ui.message(`${LABEL[role]} are routing! Rally them (R)`);
+      if (to === 'rout') CL.ui.message(`${LABEL[role]} are routing! Rally them (${CL.keys.of('rally')})`);
       else if (to === 'fallback') CL.ui.message(`${LABEL[role]} are falling back`);
       else if (to === 'waver' && from === 'hold') CL.ui.message(`${LABEL[role]} are wavering`);
       else if (to === 'hold' && from !== 'hold') CL.ui.message(`${LABEL[role]} hold steady again`);

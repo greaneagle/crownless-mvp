@@ -86,12 +86,15 @@
   }
 
   const TIPS = ['all', 'few', 'off'];
+  const COLOURS = ['classic', 'blueorange']; // P17-24: red and green, or blue and orange (js/art/sides.js)
+  /** P17-24: a battle's time against the clock's: for those who need more of it. The rules never see it. */
+  const BATTLE_SPEEDS = { normal: 1, slow: 0.75 };
 
   /** Touch phones and desktops start at their own battle size (BATTLE_DEFAULT). */
   function defaults() {
     const touch = isTouch();
     // Full screen is on by default on phones, where the address bar costs the most room.
-    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, timedParry: true, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: 'all', keyStrip: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered' };
+    return { music: 50, sfx: 70, battleSize: touch ? BATTLE_DEFAULT.touch : BATTLE_DEFAULT.desktop, battleSizeChosen: false, slowOffered: false, battlefield: 'large', prepPreset: 'auto', prepSkip: false, prepCustom: null, prepPlans: [], reducedEffects: false, timedParry: true, aimAssist: true, aimMouse: true, aimTouch: false, glint: true, switchControl: 'edge', healthBars: true, tips: 'all', keyStrip: true, fullscreen: touch, textSize: 'normal', mapZoom: null, battleZoom: 1, mapSpeed: 'relaxed', mapSpeedChosen: false, sharpness: 'balanced', artFigures: 'painted', artSetting: 'weathered', keys: {}, blockPress: false, drawPress: false, colours: 'classic', battleSpeed: 'normal' };
   }
 
   let current = defaults();
@@ -130,6 +133,12 @@
       sharpness: Object.hasOwn(SHARPNESS, r.sharpness) ? r.sharpness : d.sharpness,
       artFigures: ART_FIGURES.includes(r.artFigures) ? r.artFigures : d.artFigures,
       artSetting: ART_SETTINGS.includes(r.artSetting) ? r.artSetting : d.artSetting,
+      // P17-24: the player's own keys (js/keys.js), a press in place of a hold, the sides' colours, slower fights.
+      keys: CL.keys?.sanitize(r.keys) ?? d.keys,
+      blockPress: typeof r.blockPress === 'boolean' ? r.blockPress : d.blockPress,
+      drawPress: typeof r.drawPress === 'boolean' ? r.drawPress : d.drawPress,
+      colours: COLOURS.includes(r.colours) ? r.colours : d.colours,
+      battleSpeed: Object.hasOwn(BATTLE_SPEEDS, r.battleSpeed) ? r.battleSpeed : d.battleSpeed,
     };
   }
 
@@ -202,6 +211,9 @@
   /** The text-size factor: 0.9, 1, 1.15 or 1.3. */
   const textScale = () => TEXT_SIZES[current.textSize] ?? 1;
 
+  /** P17-24: how much of a frame's time a battle gets. */
+  const battlePace = () => BATTLE_SPEEDS[current.battleSpeed] ?? 1;
+
   /** P17-14: the game's two faces for the canvas, as style.css sets them for the page (--ui-display, --ui-reading). */
   const FACES = { title: 'Alegreya,Georgia,serif', reading: '"Alegreya Sans",system-ui,sans-serif' };
 
@@ -229,5 +241,5 @@
     return true;
   }
 
-  CL.settings = { KEY, BATTLE_SIZES, BATTLE_DEFAULT, SLOW, slowerOffer, BATTLEFIELDS, PREP_PRESETS, TEXT_SIZES, MAP_ZOOM, BATTLE_ZOOM, MAP_SPEEDS, MAP_SPEED_ORDER, SHARPNESS, ART_FIGURES, ART_SETTINGS, FACES, defaults, sanitize, load, get, all, set, apply, textScale, font };
+  CL.settings = { KEY, BATTLE_SIZES, BATTLE_DEFAULT, SLOW, slowerOffer, BATTLEFIELDS, PREP_PRESETS, TEXT_SIZES, MAP_ZOOM, BATTLE_ZOOM, MAP_SPEEDS, MAP_SPEED_ORDER, SHARPNESS, ART_FIGURES, ART_SETTINGS, COLOURS, BATTLE_SPEEDS, battlePace, FACES, defaults, sanitize, load, get, all, set, apply, textScale, font };
 })(typeof window !== 'undefined' ? window : globalThis);
