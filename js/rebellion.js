@@ -283,7 +283,7 @@
     // You, sworn to the realm or in its pay, are summoned by both.
     if (c === CL.campaign && CL.allegiance?.serves(c) === f && R().rules(PLAYER, c) !== f) {
       state(c).summons = { id: x.id, day: Math.floor(c.day) };
-      CL.ui.message(`Civil war in ${short(f)}: ${titled(c, ruler)} and ${titled(c, claimant)} both summon you. Choose a side on the Realms screen, Allegiance tab.`);
+      CL.ui.message(`Civil war in ${short(f)}: ${titled(c, ruler)} and ${titled(c, claimant)} both summon you. Choose a side on the You page of the Realms.`);
     } else if (c === CL.campaign && R().rules(PLAYER, c) === f) CL.ui.message(`${text} It is war.`);
     return x;
   }
@@ -461,7 +461,7 @@
       x.stage = 'demands';
       x.demand = { kind: R().fiefsOf(x.claimant, c).length ? 'office' : 'land', until: Math.floor(c.day) + RULES.demandDays };
       CL.news?.record(c, 'faction_rumour', { faction: f, text: `${titled(c, x.claimant)} and ${CL.count(x.members.length - 1, 'lord')} put their demands to ${titled(c, ruler)}.` });
-      if (ruler === PLAYER && c === CL.campaign) CL.ui.message(`${titled(c, x.claimant)} and ${CL.count(x.members.length - 1, 'lord')} make demands of you: ${x.demand.kind === 'land' ? 'land for the claimant' : 'an office for the claimant'}. Meet them or refuse on the Your realm tab within ${RULES.demandDays} days.`);
+      if (ruler === PLAYER && c === CL.campaign) CL.ui.message(`${titled(c, x.claimant)} and ${CL.count(x.members.length - 1, 'lord')} make demands of you: ${x.demand.kind === 'land' ? 'land for the claimant' : 'an office for the claimant'}. Meet them or refuse on the You page, under Your realm within ${RULES.demandDays} days.`);
       if (ruler !== PLAYER) {
         const loyal = riders(c, f).filter((pid) => !x.members.includes(pid));
         if (strength(c, x.members) >= RULES.fear * strength(c, loyal)) return meet(c, x.id);

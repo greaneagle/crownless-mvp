@@ -314,7 +314,7 @@
     const add = (kind, text) => out.push({ kind, text });
     const men = h.kind === 'fort' ? 'the garrison' : 'the militia';
     const siege = CL.sieges?.at(c, sid);
-    if (siege && siege.by !== PLAYER) add('siege', 'besieged. Ask a lord to relieve it (the Lords tab), or ride to it.');
+    if (siege && siege.by !== PLAYER) add('siege', 'besieged. Ask a lord to relieve it (the People page), or ride to it.');
     if (h.deserting) add('deserting', `${men} is unpaid and deserting. Put crowns in at the ${h.kind}.`);
     else if (h.unpaid > 0) add('unpaid', `${men} is owed wages (warning ${h.unpaid} of ${RULES.warnings}). Put crowns in at the ${h.kind}.`);
     if (h.unrest > RULES.unrest.stop) add('revolt', `unrest ${h.unrest}: it pays and recruits nothing. A light tax calms it.`);

@@ -219,7 +219,7 @@ test('P12-21: recovery after losing land: defected, the fief is lost but the cla
   assert.equal(c.roster.length, men, 'the company is yours');
   assert.equal(c.gold, 500, 'and its money');
   const ways = CL.allegiance.paths(c);
-  assert.match(ways.find((p) => p.path === 'claims').text, /^Your claims: Westholt Castle\. Ask your liege to press them, buy them back, or serve for them \(the Fief tab\)\.$/);
+  assert.match(ways.find((p) => p.path === 'claims').text, /^Your claims: Westholt Castle\. Ask your liege to press them, buy them back, or serve for them \(the You page, under Fief\)\.$/);
   assert.ok(ways.some((p) => p.path === 'serve'), 'service elsewhere');
   const k = CL.claims.card(c, 'westholt_castle');
   assert.ok(k.lines.some((l) => /^Retake it by siege/.test(l)), 'and the claim card says how it could be pressed');

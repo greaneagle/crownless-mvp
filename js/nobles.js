@@ -265,12 +265,27 @@
 
   /** The most telling deed behind an opinion, in words: "you freed him on day 12". */
   function deedWords(c, from, to) {
-    const d = deeds(c, from, to).at(-1);
+    const d = deeds(c, from, to).at(-1) || (entry(c, from, to)?.log || []).at(-1); // else what was done to their kin
+    return d ? deedText(c, from, to, d) : '';
+  }
+
+  /** P17-28: what `from` remembers of `to`, the latest of each kind first: [{ text, good }]. */
+  function memories(c, from, to = PLAYER, most = 4) {
+    const seen = new Set();
+    return (entry(c, from, to)?.log || [])
+      .slice()
+      .reverse()
+      .filter((d) => !seen.has(`${d[0]}|${d[2] || 0}`) && seen.add(`${d[0]}|${d[2] || 0}`))
+      .slice(0, most)
+      .map((d) => ({ text: deedText(c, from, to, d), good: (DEEDS[d[0]] || 0) >= 0 }));
+  }
+
+  /** One deed in words. */
+  function deedText(c, from, to, d) {
     const you = to === PLAYER ? 'you' : R().titled(to, c);
-    if (!d) {
+    if (d[2]) {
       // Only what was done to their kin: said as such.
-      const k = (entry(c, from, to)?.log || []).at(-1);
-      if (!k) return '';
+      const k = d;
       const verb = { freed: 'freed', ransomed: 'ransomed', held: 'held', held_kin: 'held', beat: 'beat', took_fief: 'took the fief of', fought_beside: 'fought beside', helped: 'helped', ransomed_kin: 'ransomed' }[k[0]] || 'dealt with';
       return `${you} ${verb} ${his(c, from)} kin on day ${CL.party.dayNumber(k[1])}`;
     }
@@ -1070,7 +1085,7 @@
     if (!p || (kind && p.kind !== kind)) return null;
     const x = { id: n.nextPetition++, lord: pid, ...p, day: c.day, until: Math.floor(c.day) + RULES.petition.days, accepted: false };
     n.petitions.push(x);
-    CL.ui.message(`${R().titled(pid, c)} sends you a petition: ${petitionText(c, x)} (the Lords tab).`);
+    CL.ui.message(`${R().titled(pid, c)} sends you a petition: ${petitionText(c, x)} (the People page).`);
     return x;
   }
 
@@ -1365,6 +1380,7 @@
     tie,
     ties,
     deedWords,
+    memories,
     opinionLine,
     needs,
     topNeed,

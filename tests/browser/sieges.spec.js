@@ -2,7 +2,7 @@
 // and the siege that follows (Assault, Wait a day, Lift); your fort besieged is an urgent message with
 // Ride back and Leave it. (The map's ring round a besieged fort is checked by eye; the rules are in
 // tests/sieges.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap, revealTown, dock } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, revealTown, dock, realmPage } = require('./helpers');
 
 test('Sieges: at Castra Nova at war, the Besiege preview, then your siege’s choices; Lift ends it', async ({ page }) => {
   await open(page);
@@ -87,7 +87,7 @@ test('P9-05: summoned to an army, you ride to its banner from the Allegiance tab
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="allegiance"]');
+  await realmPage(page, 'allegiance');
   const card = page.locator('#realmScreen .armyCard');
   await expect(card.locator('h3')).toHaveText('Summoned to the army');
   await expect(card).toContainText(/The Valedorn Crown's army under .+: \d+ lords, \d+ soldiers, gathering at /);

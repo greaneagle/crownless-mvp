@@ -1,7 +1,7 @@
 // P8-05: a grant of land and your fief, by real input at desktop and phone size: the grant message with
 // Accept and Decline interrupts the map; the Realm screen's Fief tab shows the holding and changes a
 // policy in place; the conqueror's choice offers its four answers. (The rules are in tests/fiefs.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap, dock } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, dock, realmPage } = require('./helpers');
 
 async function onScreen(page, sel) {
   const l = page.locator(sel);
@@ -39,7 +39,7 @@ test('Fiefs: a grant of Fernley comes as a message; Accept makes it yours, and t
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="fief"]');
+  await realmPage(page, 'fief');
   const card = page.locator('#realmScreen .fiefCard[data-fief="fernley"]');
   await expect(card.locator('h3')).toHaveText('Fernley · the reeve');
   await expect(card).toContainText(/Militia 6 · prosperity 50 · unrest 20 · treasury \d+ crowns/);
@@ -53,8 +53,8 @@ test('Fiefs: a grant of Fernley comes as a message; Accept makes it yours, and t
   await onScreen(page, '#realmScreen .fiefCard[data-fief="fernley"] button:has-text("Tax:")');
   // P12-21: a payday: the week's essentials, all well, the accounts folded; then a real alert.
   const refresh = async () => {
-    await press(page, '#realmScreen [data-tab="lords"]');
-    await press(page, '#realmScreen [data-tab="fief"]');
+    await realmPage(page, 'lords');
+    await realmPage(page, 'fief');
   };
   await game(page, (CL) => {
     CL.campaign.holdings.fernley.policies.tax = 'normal';

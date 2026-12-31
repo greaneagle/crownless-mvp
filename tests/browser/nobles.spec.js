@@ -2,14 +2,14 @@
 // kin, their top need, where they are and what they think of you; Ask… a lord, a request and its
 // answer with the reasons; a negotiated price paid once; a lord's petition accepted. (The model, its
 // factors, changing realm and the saves are in tests/nobles.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap, dock } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, dock, realmPage } = require('./helpers');
 
 async function lordsTab(page) {
   await dock(page, 'journal');
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="lords"]');
+  await realmPage(page, 'lords');
 }
 
 test('Lords: each lord’s lines; Ask… Lord Tancred to ride with you: a price and its reasons, paid once', async ({ page }) => {
@@ -129,7 +129,7 @@ test('P9-04: a rising in your realm: summoned by both sides on the Allegiance ta
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="allegiance"]');
+  await realmPage(page, 'allegiance');
   const card = page.locator('#realmScreen .risingCard');
   await expect(card.locator('h3')).toHaveText('Civil war: both sides summon you');
   await expect(card).toContainText('Civil war:');

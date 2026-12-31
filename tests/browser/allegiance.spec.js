@@ -1,7 +1,7 @@
 // P8-04: allegiance by real input at desktop and phone size: Service on the capital's notice board, with
 // the preview of what changes and what stays before the button; then the Realm screen's Allegiance
 // tab, and leaving with its preview. (The rules are in tests/allegiance.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, pressTown, dock } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, pressTown, dock, realmPage } = require('./helpers');
 
 async function fits(page, locator) {
   await locator.scrollIntoViewIfNeeded();
@@ -35,7 +35,7 @@ test('Allegiance: take service at Stonebridge from its preview, then see it and 
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="allegiance"]');
+  await realmPage(page, 'allegiance');
   const me = page.locator('#realmScreen .realmCard[data-realm="you"]');
   await expect(me.locator('h3')).toHaveText('Mercenary');
   await expect(me).toContainText(/A mercenary of the Valedorn Crown since day \d+: 30 days left/);
@@ -60,7 +60,7 @@ test('Allegiance: a vassal’s defection preview names the fief lost, the claim 
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="allegiance"]');
+  await realmPage(page, 'allegiance');
   await expect(page.locator('#realmScreen .realmCard[data-realm="you"]')).toContainText('You hold Westholt Castle.');
   const defect = page.locator('#realmScreen .allegianceCard[data-action="defect"]');
   for (const line of ['You will lose Westholt Castle. You keep a claim to it.', "Valedorn's lords will hunt you for 10 days.", 'The Valedorn lords will remember it.', 'Your soldiers and money stay yours.']) await expect(defect).toContainText(line);

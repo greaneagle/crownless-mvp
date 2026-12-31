@@ -429,17 +429,17 @@
       const friends = n((x) => x >= 40);
       const well = n((x) => x >= 10 && x < 40);
       const ill = n((x) => x <= -10);
-      add('lords', `The lords: ${friends} ${friends === 1 ? 'is your friend' : 'are your friends'}, ${well} think well of you, ${ill} think ill. They remember every deed: ride with them, answer their petitions, free their kin. A lord who thinks well of you asks favours and grants your requests (the Lords tab).`);
+      add('lords', `The lords: ${friends} ${friends === 1 ? 'is your friend' : 'are your friends'}, ${well} think well of you, ${ill} think ill. They remember every deed: ride with them, answer their petitions, free their kin. A lord who thinks well of you asks favours and grants your requests (the People page).`);
       const x = CL.nobles.petition(c);
       if (x) add('petition', `${R().titled(x.lord, c)} asks you to ${CL.nobles.petitionText(c, x)}, by day ${CL.party.dayNumber(x.until)}.`);
     }
     if (CL.houses) {
       const sp = CL.houses.spouseOf(c);
       if (sp) add('marriage', `Married to ${R().titled(sp, c)}: your houses are allies, and answer each other's calls.`);
-      else add('marriage', CL.houses.mine(c) ? `Marriage: propose to a lord of another house (the Lords tab, Ask…). Allied houses answer each other's calls.` : 'Marriage: a house of your own comes with land; then you may propose to a lord of another house.');
+      else add('marriage', CL.houses.mine(c) ? `Marriage: propose to a lord of another house (the People page, Ask…). Allied houses answer each other's calls.` : 'Marriage: a house of your own comes with land; then you may propose to a lord of another house.');
     }
     const claims = CL.claims?.mine(c) || [];
-    if (claims.length) add('claims', `Your claims: ${claims.map((k) => placeName(k.sid)).join(', ')}. Ask your liege to press them, buy them back, or serve for them (the Fief tab).`);
+    if (claims.length) add('claims', `Your claims: ${claims.map((k) => placeName(k.sid)).join(', ')}. Ask your liege to press them, buy them back, or serve for them (the You page, under Fief).`);
     add('standing', `Standing: contracts done for a crown's people and bandits beaten in its lands raise it; attacking its people lowers it.`);
     return out;
   }

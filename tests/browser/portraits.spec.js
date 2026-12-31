@@ -3,7 +3,7 @@
 // are painted as they come into view, and a group of 20 soldiers shows 20 different faces. With Figures
 // Original, the busts, and no record is asked for. The time to open each screen is noted for the
 // validation file (P14-00's baseline: Party with 40 soldiers, 90 ms cold, 32 ms warm, on the desktop).
-const { test, expect, open, waitMode, game, press, newGame, dock, closeSheet, openSoldiers } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, dock, closeSheet, openSoldiers, realmPage } = require('./helpers');
 
 const RECORD = /\/art\/vectors\//;
 const painted = (locator) => expect(locator).toHaveAttribute('data-portrait', 'painted', { timeout: 20_000 });
@@ -83,7 +83,7 @@ test('the Realm screen paints the lords, and the lord you ask; a conversation pa
   const ms = await timed(page, () => press(page, '#journalRealmBtn'));
   await waitMode(page, 'realm');
   info.annotations.push({ type: 'open the Realm screen (ms)', description: String(ms) });
-  await press(page, '#realmScreen [data-tab="lords"]');
+  await realmPage(page, 'lords');
   const lords = page.locator('#realmScreen .lordPics img.portrait');
   await expect(lords.first()).toBeVisible();
   await painted(lords.first());
@@ -125,7 +125,7 @@ test('Figures Original: soldiers, lords and speakers keep their busts, and no re
   await waitMode(page, 'settlement');
   await game(page, (CL) => CL.ui.openRealm());
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="lords"]');
+  await realmPage(page, 'lords');
   await expect(page.locator('#realmScreen .lordPics img.portrait').first()).toHaveAttribute('data-portrait', 'bust');
   await press(page, '#primaryBtn');
   await game(page, (CL) => CL.ui.changeMode('settlement'));
