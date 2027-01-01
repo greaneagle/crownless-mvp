@@ -7599,7 +7599,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** No button or label can be selected or opens the phone’s menu; typing fields and the Logs still can. **Done** (version at merge); a real phone is in the pending checks; see the plan’s P17-38.
 
 ### P17-39 · A colour picker that stays open (S–M)
-**Brief.** Choosing your own colour no longer rebuilds the page under the picker, which closes it on an iPhone; the face follows the colour. **Done:** not started.
+**Brief.** Choosing your own colour no longer rebuilds the page under the picker, which closes it on an iPhone; the face follows the colour. **Done** (version at merge); a real iPhone is in the pending checks; see the plan’s P17-39.
 
 ### P17-40 · Women’s faces (L)
 **Brief.** Six faces and more hair of their own for women instead of one hard face; samples first, the owner picks; art only. **Done:** not started.
