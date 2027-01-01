@@ -2853,10 +2853,12 @@
         const at = list.findIndex((p) => p.color === v);
         for (const [i, b] of swatches.entries()) b.setAttribute('aria-checked', String(i === at));
         customWrap.classList.toggle('chosen', at < 0);
-        painting ||= setTimeout(() => {
-          painting = 0;
-          if (custom.isConnected) paint();
-        }, COLOUR.paint);
+        if (!painting) {
+          painting = setTimeout(() => {
+            painting = 0;
+            if (custom.isConnected) paint();
+          }, COLOUR.paint);
+        }
         clearTimeout(resting);
         resting = setTimeout(rest, COLOUR.rest);
         onChange(L0, { live: 'moving' });
