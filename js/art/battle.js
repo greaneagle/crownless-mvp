@@ -530,6 +530,7 @@
       }
     }
     for (const tr of gr.tracks || []) roadTrack(ctx, tr, v);
+    if (gr.snow || gr.pans) G.field?.yardGround(ctx, gr); // P17-17: snow, salt pans
     for (const p of gr.pools || []) {
       if (!seen(p.x, p.y, Math.max(p.rx, p.ry) + 10)) continue;
       ellipse(ctx, p.x, p.y, p.rx + 7, p.ry + 6);
@@ -1283,6 +1284,7 @@
       P.gauge('live', chars.reduce((m, u) => m + (u.alive ? 1 : 0), 0));
     }
     const townLook = Boolean(G.field?.ours(g.battleMap)); // P15-04: the field's pieces in the town look
+    if (g.roof) G.field?.roof(ctx, g, true); // P17-17
     for (const [, x] of scene) {
       if (x.drillTarget) drillTarget(ctx, x);
       else if (x.team) unit(ctx, x, t, k, reduced);
@@ -1292,6 +1294,7 @@
         P?.end('scenery');
       }
     }
+    if (g.roof) G.field?.roof(ctx, g, false);
     P?.begin('effects');
     aimRings(ctx, g);
     flags(ctx, g, seen); // P11-13: the divisions' flags: each order's state, frayed when broken

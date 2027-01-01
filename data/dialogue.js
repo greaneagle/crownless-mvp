@@ -232,19 +232,25 @@
       nodes: {
         ask: {
           services: false,
+          moment: 'first', // P17-17: each kingdom's own first picture
           text: [
-            { if: { origin: 'traveller' }, text: 'On foot, and bruised? You have met our robbers, then.' },
-            { if: { origin: 'noble' }, text: 'That axe has a crest on it. Good. We need someone who can use it.' },
-            { if: { origin: 'farmhand' }, text: 'There you are, and with a blade. Good.' },
-            { if: { origin: 'scout' }, text: 'You know the roads, by the look of you. Good.' },
-            { if: { origin: 'peddler' }, text: 'A peddler, with a blade. Good.' },
-            '{Cast:driver.short} drives our cart, and {cast:driver.he} never came home.'
+            { if: { origin: 'traveller' }, text: 'On foot? You met robbers.' },
+            { if: { origin: 'noble' }, text: 'A crested axe. Good.' },
+            { if: { origin: 'farmhand' }, text: 'There you are, and armed.' },
+            { if: { origin: 'scout' }, text: 'You know the roads.' },
+            { if: { origin: 'peddler' }, text: 'A peddler, with a blade.' },
+            '{opening:ask}'
           ],
           options: [{ text: 'What happened to {cast:driver.him}?', next: 'where' }]
         },
         where: {
           services: false,
-          text: ['Robbers have {cast:driver.him} at {cast:hideout}. {Cast:witness.short} saw it. Two of them, and nobody here can fight.'],
+          text: ['{opening:held}'],
+          options: [{ text: 'What can I do?', next: 'task' }, { text: 'Who would sell it?', if: { crown: 'saltreach' }, next: 'sold' }]
+        },
+        sold: {
+          services: false,
+          text: ['Tonio asked when the cart leaves. He asked twice. I accuse nobody. I only count.'],
           options: [{ text: 'What can I do?', next: 'task' }]
         },
         task: {
@@ -273,7 +279,7 @@
         why: {
           services: false,
           text: [
-            { if: { origin: 'traveller' }, text: 'They took your horse and our cart. We want the same two men.' },
+            { if: { origin: 'traveller' }, text: 'They took your horse and our driver. We want the same men.' },
             { if: { origin: 'noble' }, text: 'Your family was good to this village once. And nobody else here owns an axe like that.' },
             { if: { origin: 'farmhand' }, text: 'You grew up with {cast:driver.short}. And when you stand up, people here stand up with you.' },
             { if: { origin: 'scout' }, text: 'You read the ground. You will see them before they see you.' },
@@ -283,7 +289,7 @@
         },
         witness: {
           services: false,
-          text: ['{Cast:witness.short} is by the empty cart. Talk to {cast:witness.him}: {cast:witness.he} knows the way.'],
+          text: ['{Cast:witness.short} is by {opening:cart}. Talk to {cast:witness.him}: {cast:witness.he} knows the way.'],
           options: [{ text: 'I will.' }]
         },
         gather: {
@@ -363,14 +369,116 @@
       speaker: '{cast:driver}',
       cast: 'driver',
       tag: 'Carter',
-      start: [{ if: { flag: 'q0_gift' }, node: 'letter' }, 'free'],
+      // P17-17: each kingdom's own turn and small choice (`q0_choice`), which only the driver speaks of, once, on the road (road_driver).
+      start: [
+        { if: { flag: 'q0_gift' }, node: 'letter' },
+        { if: [{ flag: 'q0_choice' }, { any: [{ crown: 'hrothmark' }, { crown: 'vessaro' }, { crown: 'ostrand' }, { crown: 'saltreach' }] }], node: 'gift' },
+        { if: [{ not: { flag: 'q0_choice' } }, { crown: 'valedorn' }], node: 'yield' },
+        { if: { crown: 'hrothmark' }, node: 'hungry' },
+        { if: { crown: 'ostrand' }, node: 'roof' },
+        'free'
+      ],
       nodes: {
+        // Valedorn: the last robber gives up, and the witness wants his turn.
+        yield: {
+          services: false,
+          speaker: 'The last robber',
+          who: 'q0_robber',
+          moment: 'yield',
+          text: ['Enough! I yield. We wanted the cart, not the man.'],
+          options: [
+            { text: 'Stay down.', if: { soldier: 'witness', is: 'up' }, next: 'revenge' },
+            { text: 'You go to the King’s law.', if: { not: { soldier: 'witness', is: 'up' } }, do: [{ set: 'q0_choice', to: 'law' }], next: 'free' },
+            { text: 'Run. Do not come back.', if: { not: { soldier: 'witness', is: 'up' } }, do: [{ set: 'q0_choice', to: 'run' }], next: 'free' }
+          ]
+        },
+        revenge: {
+          services: false,
+          speaker: '{cast:witness}',
+          who: 'opening_witness',
+          moment: 'yield',
+          text: ['Hob is tied to a post in there. Leave this one to me.'],
+          options: [
+            { text: 'No. He goes to the King’s law.', do: [{ set: 'q0_choice', to: 'law' }], next: 'law' },
+            { text: 'Run. Do not come back.', do: [{ set: 'q0_choice', to: 'run' }], next: 'run' }
+          ]
+        },
+        law: { services: false, speaker: '{cast:witness}', who: 'opening_witness', text: ['Tied, then. Edda will like that better than I do.'], options: [{ text: 'Now for Hob.', next: 'free' }] },
+        run: { services: false, speaker: '{cast:witness}', who: 'opening_witness', text: ['He had better run fast.'], options: [{ text: 'Now for Hob.', next: 'free' }] },
+        // Hrothmark: they were starving.
+        hungry: {
+          services: false,
+          speaker: 'The last robber',
+          who: 'q0_robber',
+          moment: 'yield',
+          text: ['No more. We have not eaten since the frost. The meal was for us, not to sell.'],
+          options: [{ text: 'Where is Thora?', next: 'free' }]
+        },
+        // Ostrand: nobody had to free her.
+        roof: {
+          services: false,
+          moment: 'standing',
+          text: ['I had nearly won. Do not tell Sigrun. A shield is never thrown away, she says, and I threw four.'],
+          options: [
+            { text: 'Nail this one to your cart.', do: [{ set: 'q0_choice', to: 'cart' }], next: 'shield' },
+            { text: 'Put them back on the roof.', do: [{ set: 'q0_choice', to: 'roof' }], next: 'shields' }
+          ]
+        },
+        shield: { services: false, moment: 'standing', text: ['Ha! Let them try the cart now.'], options: [{ text: 'They would be fools to.', next: 'gift' }] },
+        shields: { services: false, moment: 'standing', text: ['All four. You are as bad as my grandmother.'], options: [{ text: 'I will hold the ladder.', next: 'gift' }] },
         free: {
           services: false,
           moment: 'bound',
-          text: ['You came for me! I had stopped hoping. Cut these ropes, and I am on my feet.'],
-          options: [{ text: 'Up you get, {cast:driver.short}.', next: 'gift' }]
+          text: [
+            { if: { crown: 'valedorn' }, text: 'You came for me! The horse went home? Good. She was always the clever one of us. Cut these ropes.' },
+            { if: [{ crown: 'aurelian' }, { not: { flag: 'q0_choice', is: 'back' } }], text: 'You came in by the front gate. Quite right. People have no manners now. The ropes, if you please.' },
+            { if: [{ crown: 'aurelian' }, { flag: 'q0_choice', is: 'back' }], text: 'You opened the old gate? Nobody opens that gate. There is a notice. The ropes, if you please.' },
+            { if: { crown: 'hrothmark' }, text: 'You came for me! Cut these ropes. And let me see that one. Is he the one I bit?' },
+            { if: { crown: 'vessaro' }, text: 'You came for me! Cut these ropes, and quickly. My feet are wet already.' },
+            { if: { crown: 'saltreach' }, text: 'You came for me! I had stopped hoping. Cut these ropes, and I am on my feet.' }
+          ],
+          options: [
+            { text: 'Up you get, {cast:driver.short}.', if: { any: [{ crown: 'valedorn' }, { crown: 'aurelian' }] }, next: 'gift' },
+            { text: 'Up you get, {cast:driver.short}.', if: { crown: 'hrothmark' }, next: 'meal' },
+            { text: 'Up you get, {cast:driver.short}.', if: { crown: 'vessaro' }, next: 'tide' },
+            { text: 'Up you get, {cast:driver.short}.', if: { crown: 'saltreach' }, next: 'route' }
+          ]
         },
+        meal: {
+          services: false,
+          moment: 'standing',
+          text: ['He is thin, I grant him that. It is our meal. It is also a long winter.'],
+          options: [
+            { text: 'Leave them one sack.', do: [{ set: 'q0_choice', to: 'sack' }], next: 'sack' },
+            { text: 'Every sack goes home.', do: [{ set: 'q0_choice', to: 'all' }], next: 'sacks' }
+          ]
+        },
+        sack: { services: false, moment: 'standing', text: ['One fire is warmer than two.', { if: { soldier: 'witness', is: 'up' }, text: '{Cast:witness.short}, give him the small one.' }, { if: { not: { soldier: 'witness', is: 'up' } }, text: 'Give him the small one.' }], options: [{ text: 'That is fair.', next: 'gift' }] },
+        sacks: { services: false, moment: 'standing', text: ['Then load it. And do not look at him while you do.'], options: [{ text: 'Load it.', next: 'gift' }] },
+        // Vessaro: the water is at the door.
+        tide: {
+          services: false,
+          moment: 'standing',
+          text: ['The water is at the door. We can carry one thing: the wages box, or the chapel’s lamp. My mother lit it for my father.'],
+          options: [
+            { text: 'The wages. People must eat.', note: 'The village’s, not yours', do: [{ set: 'q0_choice', to: 'wages' }], next: 'wages' },
+            { text: 'The lamp.', do: [{ set: 'q0_choice', to: 'lamp' }], next: 'lamp' }
+          ]
+        },
+        wages: { services: false, moment: 'standing', text: ['She would say the same. She would not mean it.'], options: [{ text: 'Out, before it floats.', next: 'gift' }] },
+        lamp: { services: false, moment: 'standing', text: ['Then I owe the village its wages, and you a cup of wine.'], options: [{ text: 'I will hold you to the wine.', next: 'gift' }] },
+        // Saltreach: nobody sold anything.
+        route: {
+          services: false,
+          moment: 'standing',
+          text: ['Nobody sold our route. I told it myself, at an inn, over two cups of wine. Must Bettina know?'],
+          options: [
+            { text: 'She must. She blames Tonio.', do: [{ set: 'q0_choice', to: 'truth' }], next: 'truth' },
+            { text: 'I will say only that it was no neighbour.', do: [{ set: 'q0_choice', to: 'kind' }], next: 'kind' }
+          ]
+        },
+        truth: { services: false, moment: 'standing', text: ['Tonio? Oh. Then yes. I will tell her myself. You can stand near the door.'], options: [{ text: 'I will be there.', next: 'gift' }] },
+        kind: { services: false, moment: 'standing', text: ['That is true, and it is kind. I will buy the next cup. At home.'], options: [{ text: 'At home, then.', next: 'gift' }] },
         gift: {
           services: false,
           moment: 'standing',
@@ -392,7 +500,7 @@
         post: {
           services: false,
           moment: 'letter',
-          text: ['The cart, and the post with it. Friends of theirs drove it off, to a camp on the {cast:rival_town} road.'],
+          text: ['The post bags, all of them. Friends of theirs took them to a camp on the {cast:rival_town} road.'],
           options: [
             { text: 'I’ll take the letter to {cast:home}.', do: [{ give: 'sealed_letter' }, { note: '{Cast:driver.short} gave you a sealed letter for {cast:recipient} in {cast:home}.', quest: 'q0' }, { origin: 'handoff' }, { set: 'origin_done' }, { complete: 'q0' }, { start: 'q1' }] }
           ]
@@ -406,12 +514,38 @@
       speaker: '{cast:driver}',
       cast: 'driver',
       tag: 'Carter',
-      start: 'meet',
+      start: [{ if: { flag: 'q0_choice' }, node: 'hail' }, 'meet'],
       nodes: {
+        // P17-17: what came of the small choice at the hideout.
+        hail: {
+          services: false,
+          moment: 'cart',
+          text: ['There you are! A mended cart, and the same old horse.'],
+          options: [{ text: 'What news from {cast:start}?', next: 'news' }]
+        },
+        news: {
+          services: false,
+          moment: 'cart',
+          text: [
+            { if: { flag: 'q0_choice', is: 'law' }, text: 'That robber mends the mill roof now, by order of the court. He is very bad at it.' },
+            { if: { flag: 'q0_choice', is: 'run' }, text: 'Someone left a sack of flour at my door. No name on it. I think of the one you let run.' },
+            { if: { flag: 'q0_choice', is: 'front' }, text: 'Livia filled in her line: ‘Returned, by the front gate, in good order.’ She read it to me twice.' },
+            { if: { flag: 'q0_choice', is: 'back' }, text: 'Livia filled in her line: ‘Returned, by a gate that does not open.’ A magistrate has asked to see it.' },
+            { if: { flag: 'q0_choice', is: 'sack' }, text: 'The one I bit came to Eldmoor in the thaw. He brought a hare to pay for the sack. I did not bite him.' },
+            { if: { flag: 'q0_choice', is: 'all' }, text: 'We ate well that winter. I thought about that hut, once or twice. Then I had some more bread.' },
+            { if: { flag: 'q0_choice', is: 'wages' }, text: 'Everyone was paid by supper. The lamp is under the sea. My mother bought another. It is not the same.' },
+            { if: { flag: 'q0_choice', is: 'lamp' }, text: 'The lamp burns in my mother’s window. Rosa paid the wages from her own jar, and has told everyone.' },
+            { if: { flag: 'q0_choice', is: 'cart' }, text: 'See the shield on my cart? It has stopped one arrow and started forty conversations.' },
+            { if: { flag: 'q0_choice', is: 'roof' }, text: 'The boathouse roof is whole again. Sigrun came and counted the shields herself. Twice.' },
+            { if: { flag: 'q0_choice', is: 'truth' }, text: 'Bettina fined me two cups of wine, and drank them both. Then she poured one for Tonio.' },
+            { if: { flag: 'q0_choice', is: 'kind' }, text: 'Bettina still asks who sold the route. No neighbour, I say. She has begun to count my cups.' }
+          ],
+          options: [{ text: 'It is good to see you, {cast:driver.short}.', next: 'meet' }]
+        },
         meet: {
           services: false,
           moment: 'cart',
-          text: ['There you are! A new cart, and the same old horse. I hear that letter has grown: two charters now, and two heirs. I only carried it for the fee.', 'Is it safe out here for a carter, do you think?'],
+          text: [{ if: { not: { flag: 'q0_choice' } }, text: 'There you are! A mended cart, and the same old horse.' }, 'I hear that letter has grown: two charters now, and two heirs. I only carried it for the fee.', 'Is it safe out here for a carter, do you think?'],
           options: [
             { text: 'Keep to the main road, {cast:driver.short}.', do: [{ set: 'driver_word', to: 'road' }] },
             { text: 'Here. Buy a stronger axle. (10 crowns)', if: { gold: 10 }, do: [{ gold: -10 }, { set: 'driver_word', to: 'axle' }] },

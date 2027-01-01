@@ -116,7 +116,7 @@
   }
 
   /** The way a formed division faces: the company's chosen facing (right by default), the enemy's left. */
-  const facingOf = (g, u) => (u.team === 'enemy' ? 'left' : g.facings?.[divOf(u)] || 'right');
+  const facingOf = (g, u) => (u.team === 'enemy' ? (g.battleMap?.spawn?.turned ? 'right' : 'left') : g.facings?.[divOf(u)] || 'right');
   const FACE = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] };
 
   /**

@@ -958,7 +958,7 @@ async function playOne(browser, { realm, origin, screen, seed, text, begin = 'fu
         if (!won) await p.until('map');
       }
       await p.until('talk');
-      for (let i = 0; i < 6 && (await p.mode()) === 'talk'; i++) {
+      for (let i = 0; i < 10 && (await p.mode()) === 'talk'; i++) {
         await p.wait(1200);
         await p.see(`the driver ${i + 1}`);
         await p.press('#talkOptions button', 'an answer');
@@ -1056,10 +1056,10 @@ function fightRow(f) {
 // ---- The weak pilot (headless, in Node) ----
 
 /** One first fight by a player who walks in, strikes slowly (every 1.5 s), never blocks and gives no order. */
-function weakFight(seed) {
+function weakFight(seed, where = null, way = null) {
   const { takeTask, meetWitness } = require('./play-opening');
   const { newCampaign } = require('./simulate-campaign');
-  const [realm, origin] = [REALMS[seed % REALMS.length], ALL_ORIGINS[seed % ALL_ORIGINS.length]];
+  const [realm, origin] = [where || REALMS[seed % REALMS.length], ALL_ORIGINS[seed % ALL_ORIGINS.length]];
   const { CL } = newCampaign(seed, origin, { realm, plain: false });
   const c = CL.campaign;
   const S = CL.story;
@@ -1070,6 +1070,7 @@ function weakFight(seed) {
   CL.world.leaveSettlement();
   Object.assign(c.world, { x: at.x, y: at.y, location: null });
   CL.parties.open(c.parties.find((x) => x.questTag === 'q0_robbers').id);
+  if (way) CL.drill.goBy(way, c); // P17-17: the front or the back
   CL.parties.attack();
   const g = CL.game;
   if (g.mode !== 'battle') throw new Error(`seed ${seed}: no battle (${g.mode})`);

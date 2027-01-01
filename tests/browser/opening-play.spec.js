@@ -84,7 +84,7 @@ test('P17-06: the first quest by real input, closed and opened again at every st
   // 1. Edda walks up and speaks. Closed there, she comes again.
   await waitMode(page, 'talk');
   await expect(page.locator('#overlayTitle')).toHaveText('Goodwife Edda');
-  await expect(page.locator('#overlayText')).toContainText('You know the roads, by the look of you.');
+  await expect(page.locator('#overlayText')).toContainText('You know the roads. That is Hob’s cart. The horse knows the way home. It came without him.');
   await reload(page, 'town');
   await waitMode(page, 'talk');
   await say(page, 'What happened to him?');
@@ -101,7 +101,7 @@ test('P17-06: the first quest by real input, closed and opened again at every st
   await expect(page.locator('#tipText')).toContainText('Tam saw the robbers.');
   await closeCard(page);
   await talkTo(page, 'opening_witness');
-  await expect(page.locator('#overlayText')).toContainText('They dragged Hob to the old mill.');
+  await expect(page.locator('#overlayText')).toContainText('They dragged Hob to the old mill, two of them');
   await say(page, 'Show me the way, Tam.');
   await waitMode(page, 'town');
   await expect(page.locator('#message')).toHaveText('Tam joins you. Your company: 1.');
@@ -167,8 +167,17 @@ test('P17-06: the first quest by real input, closed and opened again at every st
   await toBattle(page);
   await win(page);
   // 6. Hob, before the result: bound, then up, the gift, the letter. Closed after the gift, he is at the letter.
-  await expect(page.locator('#overlayTitle')).toHaveText('Hob Carter');
+  // P17-17: first the last robber gives up; Tam, or you alone if Tam is down, decide what becomes of him.
   const moment = page.locator('#talkMoment');
+  await expect(page.locator('#overlayTitle')).toHaveText('The last robber');
+  await expect(moment).toHaveAttribute('aria-label', /The last robber on his knees/);
+  if (await page.locator('#talkOptions button', { hasText: 'Stay down.' }).isVisible()) {
+    await say(page, 'Stay down.');
+    await expect(page.locator('#overlayTitle')).toHaveText('Tam the cowherd');
+    await say(page, 'No. He goes to the King’s law.');
+    await reload(page, 'talk'); // the choice is kept: Hob next
+  } else await say(page, 'You go to the King’s law.');
+  await expect(page.locator('#overlayTitle')).toHaveText('Hob Carter');
   await expect(moment).toHaveAttribute('aria-label', /Hob on his knees, tied to a post/);
   await say(page, 'Up you get, Hob.');
   await expect(moment).toHaveAttribute('aria-label', /Hob on his feet again/);

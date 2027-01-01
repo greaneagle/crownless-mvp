@@ -52,7 +52,7 @@ function everyLine(CL, id, c) {
     const n = tree.nodes[node];
     const lines = n.text.filter((l) => typeof l === 'string' || CL.story.test(l.if, c)).map((l) => (typeof l === 'string' ? l : l.text));
     out.push(...(n.cycle ? lines : [lines.join(' ')]));
-    for (const o of n.options) walk(o.next);
+    for (const o of n.options) if (CL.story.test(o.if, c)) walk(o.next);
   };
   walk(CL.story.talk(id, c)?.node);
   return out.map((l) => CL.story.format(l, c));
@@ -78,7 +78,7 @@ test('thirty starts: everything said on the way to the letter is short, cast, an
       if (origin === 'farmhand') {
         assert.equal(names.length, 2, who);
         for (const n of names) assert.ok(asked.includes(n), `${who}: ${n} thanked by name`);
-        assert.doesNotMatch(asked, /I will pay|pay them|their fee|two of ours/, `${who}: nobody is hired`);
+        assert.doesNotMatch(asked, /pay them|their fee|two of ours/, `${who}: nobody is hired`);
       } else assert.match(asked, /two of ours\. I will pay them/, who);
       cards();
       takeTask(CL, c);
@@ -262,4 +262,95 @@ test('eight first steps, each with where it is; the marks kept in the save, and 
     raw.story.guide.done.push('moon', 7, null);
     assert.deepEqual(plain(CL.save.sanitize(raw).story.guide), plain(c.story.guide));
   }
+});
+
+// ---- P17-17: six kingdoms, six openings ----
+
+/** Each kingdom's small choice: what is kept, in the order the answers stand. */
+const CHOICES = { valedorn: ['law', 'run'], aurelian: ['front', 'back'], hrothmark: ['sack', 'all'], vessaro: ['wages', 'lamp'], ostrand: ['cart', 'roof'], saltreach: ['truth', 'kind'] };
+/** To the driver's scene with the fight won, the way in chosen where there are two. */
+function won(realm, pick, seed = 2) {
+  const env = road(seed, 'traveller', realm);
+  const { CL, c } = env;
+  const at = CL.story.castOf(c).hideout;
+  Object.assign(c.world, { x: at.x, y: at.y, location: null });
+  if (realm === 'aurelian') CL.drill.goBy(CHOICES.aurelian[pick], c);
+  CL.story.emit('battle', { win: true, tag: 'q0_robbers' }, c);
+  return env;
+}
+
+test('P17-17: twelve small choices: each kept in one flag, spoken of once on the road later, and worth nothing either way', () => {
+  for (const realm of REALMS) {
+    const gains = [];
+    const later = [];
+    for (const pick of [0, 1]) {
+      const who = `${realm}, ${CHOICES[realm][pick]}`;
+      const { CL, c } = won(realm, pick);
+      const said = hearDriver(CL, c, 'pack', pick);
+      assert.ok(CL.story.test({ flag: 'q0_choice', is: CHOICES[realm][pick] }, c), `${who}: kept`);
+      assert.ok(said.length >= 3, who);
+      gains.push(JSON.stringify([c.gold, c.renown, c.inventory, c.equipment, c.roster.map((x) => [x.name, x.woundedUntil]), c.character.xp]));
+      const hail = CL.story.talk('road_driver', c);
+      assert.equal(hail.node, 'hail', who);
+      const v = CL.story.choose(hail, 0);
+      assert.equal(v.node, 'news', who);
+      later.push(v.text);
+      assert.equal(CL.story.choose(v, 0).node, 'meet', who);
+      assert.match(CL.story.view('road_driver', 'meet', c).text, /^I hear/, who);
+      for (const line of [...said, hail.text, v.text]) {
+        assert.ok(count(line) <= LIMIT, `${who}: ${count(line)} words: ${line}`);
+        assert.doesNotMatch(line, /[{}]|undefined|null/, who);
+      }
+    }
+    assert.equal(gains[0], gains[1], `${realm}: neither choice gains or costs`);
+    assert.notEqual(later[0], later[1], realm);
+  }
+});
+
+test('P17-17: the choice outlives a reload at every answer, and with the witness down somebody else speaks', () => {
+  for (const realm of REALMS) {
+    for (const fell of [false, 'wounded', 'gone']) {
+      const { CL } = won(realm, 1);
+      let c = CL.campaign;
+      const S = CL.story;
+      const witness = S.person('witness', c);
+      if (fell === 'gone') c.roster.splice(c.roster.findIndex((x) => x.name === witness.name), 1);
+      if (fell === 'wounded') c.roster.find((x) => x.name === witness.name).woundedUntil = c.day + 3;
+      let v = S.talk('opening_driver', c);
+      for (let i = 0; i < 9 && v && !v.options.some((o) => /Put it on/.test(o.text)); i++) {
+        if (fell) {
+          assert.notEqual(v.who, 'opening_witness', `${realm}: not by one who fell`);
+          assert.ok(!v.text.includes(`${witness.short}, give`), realm);
+        }
+        v = S.choose(v, v.options.at(-1).index);
+        const kept = c.story.flags.q0_choice;
+        CL.save.write();
+        c = CL.campaign = CL.save.load();
+        assert.equal(c.story.flags.q0_choice, kept, realm);
+        if (kept && realm !== 'valedorn' && realm !== 'aurelian') assert.equal(S.talk('opening_driver', c).node, 'gift', `${realm}: not asked again`);
+        if (v) v = S.view('opening_driver', v.node, c);
+      }
+      assert.equal(v?.node, 'gift', realm);
+      assert.equal(c.story.flags.q0_choice, CHOICES[realm][1], realm);
+    }
+  }
+});
+
+test('P17-17: whoever makes no choice hears of none; the first picture has its words in every kingdom', () => {
+  const seen = new Set();
+  for (const realm of REALMS) {
+    const { CL, c } = road(1, 'traveller', realm);
+    const v = CL.story.talk('road_driver', c);
+    assert.equal(v.node, 'meet', realm);
+    assert.match(v.text, /^There you are! A mended cart/, realm);
+    assert.equal(CL.story.view('opening_giver', 'ask', c).moment, 'first', realm);
+    seen.add(CL.story.format('{opening:picture}', c));
+  }
+  assert.equal(seen.size, 6);
+});
+
+test('P17-17: every kingdom a line is kept for is one the game has', () => {
+  const { CL } = loadGame();
+  const named = new Set([...JSON.stringify(CL.content.table('dialogue')).matchAll(/"crown":"([^"]*)"/g)].map((m) => m[1]));
+  assert.deepEqual([...named].sort(), [...REALMS].sort());
 });

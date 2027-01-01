@@ -974,6 +974,16 @@ It is not offered in the middle of a fight.
 
 **Brief.** Words first, all six, for approval. Then data. `data/factions.js`, `data/quests.js`, `data/dialogue.js`, `data/battle_maps.js`.
 
+**Done** (version at merge). The owner read the drafts (`docs/P17-17-OPENINGS.md`) and chose all six, with Carlo's own loose tongue in Saltreach and thin snow in Hrothmark.
+
+- **Words.** What a kingdom says is in `data/factions.js` `story.opening.words` (`ask`, `held`, `saw`, `outside`, `picture`, `cart`, `ways`). The branches are in `data/dialogue.js`, on a new condition `{ crown: 'vessaro' }` (the realm you began in). A node may name its own `speaker` and `who`: the robber and the witness speak in the driver's scene.
+- **Pictures.** `moment: 'first'` draws each kingdom's own (`js/art/moment.js` `FIRST`); `'yield'` is the last robber on his knees.
+- **The choice** is one flag, `q0_choice`. It gains and costs nothing. The driver speaks of it once, in `road_driver`. Whoever skips makes none and hears none.
+- **The yards.** Haystacks and a cart (Valedorn, as before); two ways in (Aurelian); deep snow (Hrothmark); water that creeps and stops short of the middle (Vessaro); the driver on the roof throwing four shields that hurt nobody (Ostrand); salt pans with dry paths (Saltreach). Slow ground slows both sides alike. By the back, `js/drill.js` turns the whole fight round after it is set up, so each distance is the same.
+- **The cart.** The robbers' friends took the post bags, not the cart; on the road later it is a mended cart.
+- **A wounded witness** is not there to speak: the choice is then yours alone. New condition `{ soldier: 'witness', is: 'up' }`.
+- **Small changes from the drafts:** the giver's line about who you are is five words at most, and a few lines are a little shorter, to stay within 25 words. Each freed driver in ropes asks to be cut loose. Ingrid's words from the roof are in the text before the fight.
+
 ---
 
 ## 7. Part B — Battles worth fighting

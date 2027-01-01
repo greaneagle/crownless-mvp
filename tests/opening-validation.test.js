@@ -97,7 +97,7 @@ test('P13-T: save and reload at every beat resume the same stage, with every gra
   const agi = c.character.attributes.agi;
   // The gift taken, the page closed: the scene opens again at the letter, and the gift is not given twice.
   let v = S.talk('opening_driver', c);
-  v = S.choose(v, opt(v, /Up you get/).index);
+  while (!v.options.some((o) => /Put it on/.test(o.text))) v = S.choose(v, v.options[0].index); // P17-17: by way of the kingdom's own turn
   S.choose(v, opt(v, /Put it on/).index);
   const gear = JSON.stringify([c.equipment, c.inventory]);
   c = reload(CL);

@@ -160,6 +160,7 @@
       for (const a of dry) ctx.rect(a.x, a.y, a.w, a.h);
       ctx.clip('evenodd');
     }
+    for (const [x, y, rx, ry] of W.snow || []) G.field.snow(ctx, { x, y, rx, ry }); // P17-17: late snow, thin, on high ground
     wearBands(ctx, gr, G.rng((W.seed || 1) + 7));
     const r = G.rng(W.seed || 1);
     stains(ctx, gr, r);

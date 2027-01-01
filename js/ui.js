@@ -62,7 +62,7 @@
       const where = e.hostile ? ` ${CL.arena.describe(e.def)}` : ''; // P15-05: where the fight would be
       return {
         title: e.name.toUpperCase(),
-        text: `${g.waitCut ? `${g.waitCut} ` : ''}${e.text}${them}${where} You have ${ready} soldier${ready === 1 ? '' : 's'} fit to fight.${e.hostile ? CL.reinforce.note(CL.campaign, e) : ''}`,
+        text: `${g.waitCut ? `${g.waitCut} ` : ''}${e.text}${e.tutorial ? ` ${CL.drill.ways()?.ask || ''}`.trimEnd() : ''}${them}${where} You have ${ready} soldier${ready === 1 ? '' : 's'} fit to fight.${e.hostile ? CL.reinforce.note(CL.campaign, e) : ''}`,
         button: null,
       };
     }
@@ -83,7 +83,7 @@
       // P10-08 (reference 05): the speaker's own name, and what they are beneath it.
       const cast = t.npc.dialogue && CL.content.table('dialogue')[t.npc.dialogue]?.cast;
       const own = cast && CL.story.person(cast)?.short === t.npc.tag; // P17-06: on the green the opening's people wear their names: not said twice
-      return { title: t.npc.name, sub: (!own && t.npc.tag) || null, text: t.conv && t.line.includes('“') ? t.line : `“${t.line}”`, button: null }; // P13-12: a line that is part telling marks its own speech
+      return { title: t.conv?.who ? t.conv.speaker : t.npc.name, sub: (!own && !t.conv?.who && t.npc.tag) || null, text: t.conv && t.line.includes('“') ? t.line : `“${t.line}”`, button: null }; // P13-12: a line that is part telling marks its own speech
     }
     if (mode === 'journal') {
       return { title: 'JOURNAL', text: '', button: 'Back' };
@@ -897,7 +897,7 @@
     const wayOut = conv?.options?.some((o) => !o.next && !o.do);
     if (conv?.dialogue !== CL.drill.DIALOGUE && !wayOut) opt('Goodbye', () => leaveTalk(CL.game.messageUntil));
     $('#talkOptions').replaceChildren(...opts);
-    talkPortrait(n);
+    talkPortrait(conv?.who ? { id: conv.who, name: conv.speaker, ...(conv.who === 'q0_robber' ? { role: 'townsman' } : {}) } : n); // P17-17: another speaks
     talkMoment(conv);
   }
 
@@ -1758,9 +1758,16 @@
     const buttons = [];
     if (e.tutorial) {
       // P13-03, P17-08: the opening's first fight: in you go, with no screen to prepare on; once beaten, your men can do it.
-      const go = choice('Go in', 'Your men follow your lead', () => P.attack(CL.prep.plan('balanced', CL.arena.forEncounter(e.def), {})));
-      go.classList.add('encounterPrimary');
-      box.replaceChildren(go, ...(P.choices(c, e).includes('leave_it') ? [choice('Leave it to your men', 'They drive the robbers off while you rest', () => P.leaveIt())] : []));
+      const enter = () => P.attack(CL.prep.plan('balanced', CL.arena.forEncounter(P.current().def), {}));
+      const way = CL.drill.ways(c); // P17-17: two ways in
+      const go = way
+        ? way.options.map(([id, label, note]) => choice(label, note, () => {
+          CL.drill.goBy(id, c);
+          enter();
+        }))
+        : [choice('Go in', 'Your men follow your lead', enter)];
+      for (const b of go) b.classList.add('encounterPrimary');
+      box.replaceChildren(...go, ...(P.choices(c, e).includes('leave_it') ? [choice('Leave it to your men', 'They drive the robbers off while you rest', () => P.leaveIt())] : []));
       return;
     }
     const assessed = P.autoEstimate(c, e); // nearby parties that would ride in count too (V2-09)

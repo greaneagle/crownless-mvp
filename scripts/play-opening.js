@@ -26,14 +26,15 @@ function meetWitness(CL, c = CL.campaign) {
   return [v.text];
 }
 
-/** The driver, freed: up, the gift (`gift`: 'wear' or 'pack'), and the letter taken; the words heard. */
-function hearDriver(CL, c = CL.campaign, gift = 'wear') {
+/** The driver, freed: the kingdom's own choice (`pick`: 0 or 1), up, the gift (`gift`: 'wear' or 'pack'), and the letter taken; the words heard. */
+function hearDriver(CL, c = CL.campaign, gift = 'wear', pick = 0) {
   const said = [];
   let v = CL.story.talk('opening_driver', c);
-  for (const re of [/Up you get/, gift === 'wear' ? /Put it on/ : /Keep it/, /take it to/]) {
-    if (!v.options.some((o) => re.test(o.text))) continue; // left and come back to: already past it
+  while (v) {
     said.push(v.text);
-    v = answer(CL, v, re);
+    // P17-17: each kingdom's own turn on the way; the first answer where it does not matter.
+    const o = [/take it to/, gift === 'wear' ? /Put it on/ : /Keep it/].map((re) => v.options.find((x) => re.test(x.text))).find(Boolean) || v.options[pick] || v.options[0];
+    v = CL.story.choose(v, o.index);
   }
   return said;
 }

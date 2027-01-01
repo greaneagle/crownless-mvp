@@ -238,7 +238,7 @@
     u.guard = false;
     u.swing = null;
     const b = bounds();
-    const dir = u.team === 'ally' ? -1 : 1;
+    const dir = (u.team === 'ally') !== Boolean(g.battleMap?.spawn?.turned) ? -1 : 1; // P17-17: the way they came
     const foes = u.team === 'ally' ? g.enemies : [g.hero, ...g.allies];
     let near = null;
     let nd = Number.POSITIVE_INFINITY;

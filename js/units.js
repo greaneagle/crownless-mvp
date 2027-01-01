@@ -526,6 +526,7 @@
     separate,
     makeUnit,
     inArc,
+    inZone,
     beyond,
     swingPhase,
     isCommitted,
