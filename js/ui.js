@@ -2844,11 +2844,14 @@
       };
       const pick = () => {
         const v = String(custom.value).toLowerCase();
-        if (!/^#[0-9a-f]{6}$/.test(v)) return message('That colour cannot be used.'); // the previous one is kept
+        if (!/^#[0-9a-f]{6}$/.test(v)) {
+          message('That colour cannot be used.'); // the previous one is kept
+          return;
+        }
         if (v === L0[field]) return;
         L0 = C.sanitizeLook({ ...L0, [field]: v }, gender);
         const at = list.findIndex((p) => p.color === v);
-        swatches.forEach((b, i) => b.setAttribute('aria-checked', String(i === at)));
+        for (const [i, b] of swatches.entries()) b.setAttribute('aria-checked', String(i === at));
         customWrap.classList.toggle('chosen', at < 0);
         painting ||= setTimeout(() => {
           painting = 0;
