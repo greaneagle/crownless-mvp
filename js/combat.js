@@ -498,7 +498,7 @@
     for (let tries = 0; tries < 30 && CL.units.blocked(x, y); tries++) [x, y] = [rand(box.x0, box.x1), rand(box.y0, box.y1)];
     const e = CL.units.afoot(makeUnit(x, y, 'enemy', troopId)); // P11-18: no horses on the walls
     CL.units.resolveObstacles(e);
-    e.face = 'left';
+    e.face = g.battleMap.spawn.turned ? 'right' : 'left'; // P17-17: a yard come at from behind
     const j = typeof spec === 'string' ? null : g.joining?.find((x) => x.id === spec.join);
     if (j) CL.reinforce.place(g, j, e);
     CL.objective.onEnemy(g, e, Boolean(j)); // every second one goes for an escort's wagon (P7-11)

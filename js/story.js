@@ -18,7 +18,7 @@
  *    P13-07: { companion: 'sigrun' } also for the retinue's companions ('fit': with you and not hurt)
  *    { lastBattle: 'won' | 'lost' }  { visited: 'stonebridge' | '@home' }  { loyalty: { id: 'sigrun', min: 60 } }
  *    { together: { id: 'sigrun', days: 8 } } (P13-09: a companion with you, and for that long since they joined)
- *    { soldier: 'witness', is: 'serving' | 'fell' | 'left' | 'home' } (P17-29: a cast person who joined you, or never did)
+ *    { soldier: 'witness', is: 'serving' | 'up' | 'fell' | 'left' | 'home' } (P17-29: a cast person who joined you, or never did; P17-17: `up`, with you and not wounded)
  *    { crown: 'valedorn' } (P17-17: the realm you began in)
  *    { motive: 'glory' } (the lord spoken of: see {lord})  { region: 'id' } (where the company is)
  *
@@ -475,7 +475,10 @@
       const since = s.flags[`${id}_since`];
       return companionWith(c, id) && typeof since === 'number' && c.day - since >= days;
     }
-    if ('soldier' in cond) return soldierState(cond.soldier, c) === cond.is;
+    if ('soldier' in cond) {
+      if (cond.is === 'up') return c.roster.some((s) => s.id === state(c).flags[`${cond.soldier}_id`] && s.woundedUntil === null);
+      return soldierState(cond.soldier, c) === cond.is;
+    }
     if ('motive' in cond) {
       const pid = lordOf(c);
       return pid != null && pid !== CL.realm?.PLAYER && Boolean(CL.nobles?.motives(c, pid).includes(cond.motive));
@@ -1475,7 +1478,7 @@
     if (k === 'crown' && !C.factions?.[cond.crown]?.story) err(`${where}: crown is a realm the story is told from, not ${cond.crown}`);
     if (k === 'skill' && !C.skills?.[cond.skill]) err(`${where}: unknown skill ${cond.skill}`);
     if (k === 'companion' && !C.companions?.[cond.companion]) err(`${where}: unknown companion ${cond.companion}`);
-    if (k === 'soldier' && !(cond.soldier === 'witness' && ['serving', 'fell', 'left', 'home'].includes(cond.is))) err(`${where}: soldier is the witness: serving, fell, left or home`);
+    if (k === 'soldier' && !(cond.soldier === 'witness' && ['serving', 'up', 'fell', 'left', 'home'].includes(cond.is))) err(`${where}: soldier is the witness: serving, up, fell, left or home`);
     if (k === 'veteran' && !(Number.isInteger(cond.veteran) && cond.veteran >= 0)) err(`${where}: veteran needs a number of battles`);
     if (k === 'follower' && !['quartermaster', 'merchant'].includes(cond.follower)) err(`${where}: unknown follower ${cond.follower}`);
     if (k === 'lastBattle' && !['won', 'lost'].includes(cond.lastBattle)) err(`${where}: lastBattle is won or lost`);

@@ -261,3 +261,76 @@ test('P17-11: the drill again, in any practice yard: with or without soldiers, a
     assert.equal(JSON.stringify({ ...c, story: { ...c.story, guide: null } }), before, 'the campaign is as it was');
   }
 });
+
+// ---- P17-17: one thing of its own in each yard ----
+
+test('the waystation by the back: the same fight the other way round, and its words', () => {
+  const at = {};
+  for (const way of ['front', 'back']) {
+    const { CL, c, g } = atYard('aurelian', 5);
+    assert.deepEqual(plain(CL.drill.ways(c).options.map((o) => o[0])), ['front', 'back']);
+    CL.drill.goBy(way, c);
+    CL.parties.attack(CL.prep.plan('balanced', CL.arena.forEncounter(CL.parties.current().def), {}));
+    at[way] = [g.hero, ...g.allies, ...g.enemies].map((u) => [u.x, u.y, u.holdX]);
+    at[`${way}Map`] = g.battleMap;
+    at[`${way}Face`] = [g.hero.face, ...g.allies.map((a) => a.face), ...g.enemies.map((e) => e.face)];
+    step(CL, 0.5);
+    for (const e of g.enemies) CL.combat.hit(e, 500, g.hero);
+    for (let i = 0; i < 300 && g.wave < 2; i++) step(CL, 0.02);
+    const { door } = g.battleMap.spawn;
+    for (const e of g.enemies.filter((x) => x.alive)) assert.ok(Math.abs(e.x - (door.x0 + door.x1) / 2) < 60, `${way}: out of the door`);
+  }
+  at.front.forEach(([x, y], i) => {
+    assert.ok(Math.abs(960 - x - at.back[i][0]) < 0.01, 'as far apart');
+    assert.equal(y, at.back[i][1]);
+  });
+  const turned = { left: 'right', right: 'left' };
+  assert.deepEqual(plain(at.backFace), plain(at.frontFace.map((f) => turned[f] || f)));
+  assert.equal(at.backMap.id, 'yard_aurelian_back');
+  const { CL } = atYard('aurelian');
+  const r = CL.arena.check(CL.content.table('battle_maps').yard_aurelian_back);
+  assert.ok(r.ok, String(r.problems));
+  for (const realm of REALMS.filter((x) => x !== 'aurelian')) assert.equal(atYard(realm).CL.drill.ways(), null, realm);
+});
+
+test('the chapel: the water creeps, never to the middle, and the next fight begins with it low', () => {
+  const { CL, g } = atYard('vessaro');
+  const own = CL.content.table('battle_maps').yard_vessaro;
+  const first = JSON.stringify([own.slow, own.ground.pools]);
+  CL.parties.attack();
+  const top = () => g.battleMap.slow[0].y - g.battleMap.slow[0].ry;
+  const before = top();
+  step(CL, 80, () => {
+    g.hero.hp = g.hero.maxhp;
+    for (const e of g.enemies) e.hp = e.maxhp;
+    for (const a of g.allies) a.hp = a.maxhp;
+  });
+  assert.ok(top() < before - 30, 'it rose');
+  assert.ok(top() > own.spawn.hero.y + 40, `never to the middle (${top()})`);
+  const [s, p] = [g.battleMap.slow[0], g.battleMap.ground.pools[0]];
+  assert.deepEqual([s.x, s.y, s.rx, s.ry], [p.x, p.y, p.rx, p.ry], 'what slows is what is drawn');
+  assert.equal(JSON.stringify([own.slow, own.ground.pools]), first);
+});
+
+test('deep snow and salt pans slow you and them alike, clear of where anyone starts; the roof’s four shields hurt nobody', () => {
+  for (const realm of ['hrothmark', 'saltreach', 'vessaro']) {
+    const { CL, g } = atYard(realm);
+    CL.parties.attack();
+    const { slow, spawn } = g.battleMap;
+    const starts = [g.hero, ...g.allies, ...g.enemies, { x: (spawn.door.x0 + spawn.door.x1) / 2, y: spawn.door.y0 }];
+    for (const z of slow) for (const u of starts) assert.ok(!CL.units.inZone(z, u.x, u.y), `${realm}: a clear start`);
+  }
+  const { CL, g } = atYard('ostrand');
+  CL.parties.attack();
+  const hp = g.enemies.map((e) => e.hp);
+  for (const e of g.enemies) Object.assign(e, { speed: 0, damage: 0 });
+  for (const a of g.allies) a.damage = 0;
+  const random = JSON.stringify(g.rng ?? null);
+  for (let t = 0; t < 30; t += 0.5) {
+    g.t = t;
+    CL.drill.tick(g);
+  }
+  assert.equal(g.roof.thrown.length, CL.drill.ROOF.shields);
+  assert.deepEqual(g.enemies.map((e) => e.hp), hp);
+  assert.equal(JSON.stringify(g.rng ?? null), random);
+});

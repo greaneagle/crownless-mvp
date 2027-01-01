@@ -367,7 +367,13 @@ async function lookAround(page) {
 
 /** P17-06: the driver, freed: up, the gift put on, the letter taken; then the fight's result. */
 async function hearDriver(page, home) {
-  for (const words of ['Up you get', 'Put it on.', `I’ll take it to ${home}.`]) await say(page, words);
+  // P17-17: each kingdom's own turn on the way, the first answer given; then the gift and the letter.
+  for (let i = 0; i < 9 && !(await page.locator('#talkOptions button', { hasText: 'Put it on.' }).isVisible()); i++) {
+    const said = await page.locator('#overlayText').textContent();
+    await press(page, page.locator('#talkOptions button').first());
+    await expect(page.locator('#overlayText')).not.toHaveText(said);
+  }
+  for (const words of ['Put it on.', `I’ll take it to ${home}.`]) await say(page, words);
   await waitMode(page, 'result');
 }
 

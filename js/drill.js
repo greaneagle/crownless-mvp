@@ -277,6 +277,57 @@
     return CL.realm.faction(story().castOf(c)?.crown, c)?.story?.opening?.yard || 'grass_field';
   }
 
+  /** P17-17: a yard with two ways in: what is asked before you go (the witness's words, if they are with you), or null. */
+  function ways(c = CL.campaign) {
+    const o = CL.realm.faction(story().castOf(c)?.crown, c)?.story?.opening;
+    if (!o || !CL.content.table('battle_maps')[`${o.yard}_back`]) return null;
+    const there = story().test({ soldier: 'witness', is: 'up' }, c);
+    const says = (line) => (there ? `${story().person('witness', c).short}: “${line}”` : '');
+    return {
+      ask: there ? o.words.ways : 'There is the front, and there is the old gate at the back.',
+      options: [['front', 'The front. Let him see us coming.', says('The front, then. Livia would approve.')], ['back', 'The back. Show me.', says('Mind the step. Mind the goat, too.')]]
+    };
+  }
+  /** The way chosen: remembered, as every kingdom's small choice is. */
+  function goBy(way, c = CL.campaign) {
+    story().apply([{ set: 'q0_choice', to: way }], c);
+  }
+
+  // ---- P17-17: what moves in a yard ----
+
+  /** The water that creeps, and who is on the roof. Nothing here draws from the game's chance, or hurts anyone. */
+  const ROOF = { first: 3, every: 4.5, flight: 0.9, shields: 4 };
+  function setYard(g) {
+    // By the back: the fight as it was set up, all of it the other way round, so neither way is easier.
+    const back = story().test({ flag: 'q0_choice', is: 'back' }) && CL.content.table('battle_maps')[`${g.battleMap.id}_back`];
+    if (back) {
+      for (const u of [g.hero, ...g.allies, ...g.enemies]) {
+        for (const k of ['x', 'holdX']) if (Number.isFinite(u[k])) u[k] = g.battleMap.width - u[k];
+        u.face = { left: 'right', right: 'left' }[u.face] || u.face;
+      }
+      for (const d of CL.divisions.SLOTS) g.facings[d] = 'left';
+      g.battleMap = { ...back, id: back.id };
+      g.place = back.land.words;
+    }
+    const m = g.battleMap;
+    if (m?.ground?.tide) g.battleMap = { ...m, slow: m.slow.map((z) => ({ ...z })), ground: { ...m.ground, pools: m.ground.pools.map((p) => ({ ...p })) } };
+    g.roof = m?.ground?.roof ? { at: m.ground.roof, thrown: [] } : null;
+  }
+  function moveYard(g) {
+    const gr = g.battleMap?.ground;
+    if (gr?.tide) {
+      const from = CL.content.table('battle_maps')[g.battleMap.id].ground.pools[0];
+      const k = Math.min(1, g.t / gr.tide.seconds);
+      for (const e of [gr.pools[0], g.battleMap.slow[0]]) for (const r of ['rx', 'ry']) e[r] = from[r] + (gr.tide[r] - from[r]) * k;
+    }
+    const roof = g.roof;
+    if (roof && roof.thrown.length < ROOF.shields && g.t >= ROOF.first + roof.thrown.length * ROOF.every) {
+      const foe = g.enemies.find((e) => e.alive);
+      const n = roof.thrown.length;
+      if (foe) roof.thrown.push({ t: g.t, x: foe.x + [30, -26, 34, -32][n], y: foe.y + [18, -20, -14, 22][n] });
+    }
+  }
+
   /** Its men, in its steps: the first outside, the rest from the door. */
   function wavesOf(t, troops) {
     const list = CL.autoresolve.expand(troops);
@@ -297,8 +348,10 @@
 
   function begin(g) {
     g.waiting = null;
+    g.roof = null;
     if (!stepped(g)) return;
     lead(g);
+    setYard(g);
     wait(g);
     CL.ui.message(g.totalWaves > 1 ? 'Only one is outside. He is yours.' : 'They have seen you.');
   }
@@ -318,6 +371,7 @@
 
   /** Your men wait for your word, but not for ever. */
   function tick(g) {
+    if (stepped(g)) moveYard(g);
     if (!g.waiting || g.t - g.waiting.since < FIGHT.alone) return;
     g.waiting = null;
     for (const div of Object.keys(g.orders)) g.orders[div] = 'charge';
@@ -330,5 +384,5 @@
     return Boolean(t?.retry) && n(troops) <= n(t.retry);
   };
 
-  CL.drill = { TASKS, NUM, FIGHT, DIALOGUE, open, offer, start, practise, YARD, update, drive, blow, ordered, pass, skip, end, task, green, fieldOf, wavesOf, begin, wave, tick, beaten };
+  CL.drill = { TASKS, NUM, FIGHT, DIALOGUE, open, offer, start, practise, YARD, update, drive, blow, ordered, pass, skip, end, task, green, fieldOf, wavesOf, begin, wave, tick, beaten, ways, goBy, ROOF };
 })(typeof window !== 'undefined' ? window : globalThis);

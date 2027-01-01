@@ -387,9 +387,9 @@
           moment: 'yield',
           text: ['Enough! I yield. We wanted the cart, not the man.'],
           options: [
-            { text: 'Stay down.', if: { not: { soldier: 'witness', is: 'fell' } }, next: 'revenge' },
-            { text: 'You go to the King’s law.', if: { soldier: 'witness', is: 'fell' }, do: [{ set: 'q0_choice', to: 'law' }], next: 'free' },
-            { text: 'Run. Do not come back.', if: { soldier: 'witness', is: 'fell' }, do: [{ set: 'q0_choice', to: 'run' }], next: 'free' }
+            { text: 'Stay down.', if: { soldier: 'witness', is: 'up' }, next: 'revenge' },
+            { text: 'You go to the King’s law.', if: { not: { soldier: 'witness', is: 'up' } }, do: [{ set: 'q0_choice', to: 'law' }], next: 'free' },
+            { text: 'Run. Do not come back.', if: { not: { soldier: 'witness', is: 'up' } }, do: [{ set: 'q0_choice', to: 'run' }], next: 'free' }
           ]
         },
         revenge: {
@@ -453,7 +453,7 @@
             { text: 'Every sack goes home.', do: [{ set: 'q0_choice', to: 'all' }], next: 'sacks' }
           ]
         },
-        sack: { services: false, moment: 'standing', text: ['One fire is warmer than two.', { if: { not: { soldier: 'witness', is: 'fell' } }, text: '{Cast:witness.short}, give him the small one.' }, { if: { soldier: 'witness', is: 'fell' }, text: 'Give him the small one.' }], options: [{ text: 'That is fair.', next: 'gift' }] },
+        sack: { services: false, moment: 'standing', text: ['One fire is warmer than two.', { if: { soldier: 'witness', is: 'up' }, text: '{Cast:witness.short}, give him the small one.' }, { if: { not: { soldier: 'witness', is: 'up' } }, text: 'Give him the small one.' }], options: [{ text: 'That is fair.', next: 'gift' }] },
         sacks: { services: false, moment: 'standing', text: ['Then load it. And do not look at him while you do.'], options: [{ text: 'Load it.', next: 'gift' }] },
         // Vessaro: the water is at the door.
         tide: {
@@ -514,14 +514,19 @@
       speaker: '{cast:driver}',
       cast: 'driver',
       tag: 'Carter',
-      start: [{ if: { flag: 'q0_choice' }, node: 'then' }, 'meet'],
+      start: [{ if: { flag: 'q0_choice' }, node: 'hail' }, 'meet'],
       nodes: {
         // P17-17: what came of the small choice at the hideout.
-        then: {
+        hail: {
+          services: false,
+          moment: 'cart',
+          text: ['There you are! A mended cart, and the same old horse.'],
+          options: [{ text: 'What news from {cast:start}?', next: 'news' }]
+        },
+        news: {
           services: false,
           moment: 'cart',
           text: [
-            'There you are!',
             { if: { flag: 'q0_choice', is: 'law' }, text: 'That robber mends the mill roof now, by order of the court. He is very bad at it.' },
             { if: { flag: 'q0_choice', is: 'run' }, text: 'Someone left a sack of flour at my door. No name on it. I think of the one you let run.' },
             { if: { flag: 'q0_choice', is: 'front' }, text: 'Livia filled in her line: ‘Returned, by the front gate, in good order.’ She read it to me twice.' },
@@ -540,7 +545,7 @@
         meet: {
           services: false,
           moment: 'cart',
-          text: [{ if: { not: { flag: 'q0_choice' } }, text: 'There you are!' }, 'A mended cart, and the same old horse. I hear that letter has grown: two charters now, and two heirs. I only carried it for the fee.', 'Is it safe out here for a carter, do you think?'],
+          text: [{ if: { not: { flag: 'q0_choice' } }, text: 'There you are! A mended cart, and the same old horse.' }, 'I hear that letter has grown: two charters now, and two heirs. I only carried it for the fee.', 'Is it safe out here for a carter, do you think?'],
           options: [
             { text: 'Keep to the main road, {cast:driver.short}.', do: [{ set: 'driver_word', to: 'road' }] },
             { text: 'Here. Buy a stronger axle. (10 crowns)', if: { gold: 10 }, do: [{ gold: -10 }, { set: 'driver_word', to: 'axle' }] },

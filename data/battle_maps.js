@@ -55,6 +55,38 @@
       spawn: { hero: { x: 215, y: 345 }, enemies: { x0: 545, x1: 565, y0: 330, y1: 350 }, door: { x0: door.x - 24, x1: door.x + 24, y0: door.y, y1: door.y + 22 } }
     }, props.slow && { slow: props.slow });
   };
+  // P17-17: the same yard come at from behind: everything the other way round, so every distance is the same.
+  var behind = function (m, id, words) {
+    var flip = function (x) { return m.width - x; };
+    var turn = function (o) {
+      var t = Object.assign({}, o, { x: o.shape === 'rect' ? flip(o.x + o.w) : flip(o.x) });
+      if (t.spec) t.spec = Object.assign({}, t.spec);
+      return t;
+    };
+    var box = function (b) { return Object.assign({}, b, { x0: flip(b.x1), x1: flip(b.x0) }); };
+    return Object.assign({}, m, {
+      id: id,
+      bounds: Object.assign({}, m.bounds, { minX: flip(m.bounds.maxX), maxX: flip(m.bounds.minX) }),
+      land: Object.assign({}, m.land, { words: words }),
+      ground: Object.assign({}, m.ground, {
+        gate: [flip(m.bounds.minX) - 2, 352], // the way you came
+        tracks: m.ground.tracks.map(function (t) { return Object.assign({}, t, { line: t.line.map(function (p) { return [flip(p[0]), p[1]]; }) }); }),
+        patches: m.ground.patches.map(function (p) { return Object.assign({}, p, { x: flip(p.x) }); })
+      }),
+      decor: m.decor.map(function (d) { return [d[0], flip(d[1] + d[3])].concat(d.slice(2)); }),
+      obstacles: m.obstacles.map(turn),
+      spawn: { hero: { x: flip(m.spawn.hero.x), y: m.spawn.hero.y }, enemies: box(m.spawn.enemies), door: box(m.spawn.door), turned: true }
+    });
+  };
+  /** Deep ground that slows whoever steps in it, you and them alike. */
+  var deep = function (list) {
+    return list.map(function (e) { return { shape: 'ellipse', x: e[0], y: e[1], rx: e[2], ry: e[3], factor: 0.6 }; });
+  };
+  var round = function (list, more) {
+    return list.map(function (e) { return Object.assign({ x: e[0], y: e[1], rx: e[2], ry: e[3] }, more); });
+  };
+  var DRIFTS = [[345, 265, 62, 24], [440, 410, 72, 27], [640, 405, 66, 25], [800, 290, 52, 24]];
+  var PANS = [[262, 196, 122, 88], [404, 196, 112, 88], [262, 398, 122, 74], [404, 398, 122, 74], [546, 398, 122, 60], [690, 398, 118, 74]];
   C.battle_maps = {
     yard_valedorn: yard('yard_valedorn', 'The Old Mill', 'valedorn', 81101, 'In the yard of the old mill.', '#7f9450', { x: 600, y: 110, w: 170, h: 116, seed: 1 }, {
       pieces: [[800, 170, 66, 24, 'cart'], [540, 150, 'haystack', 20, 3], [860, 300, 'well', 18], [840, 420, 6, 70, 'fence'], [380, 84, 150, 8, 'fence'], [120, 130, 'tree', 20, 4], [300, 470, 'tree', 20, 7], [700, 470, 'bush', 14, 2]],
@@ -66,22 +98,22 @@
     }),
     yard_hrothmark: yard('yard_hrothmark', 'The Charcoal Burners’ Hut', 'hrothmark', 81103, 'In the charcoal burners’ clearing.', '#6f8048', { x: 630, y: 126, w: 150, h: 96, seed: 0 }, {
       pieces: [[500, 130, 'cairn', 18, 2], [850, 330, 'cairn', 18, 6], [820, 190, 60, 24, 'cart', 2], [110, 110, 'pine', 20, 1], [230, 90, 'pine', 20, 5], [380, 95, 'pine', 20, 3], [160, 470, 'pine', 20, 6], [420, 470, 'pine', 20, 2], [700, 465, 'pine', 20, 8], [880, 460, 'pine', 20, 4]],
-      decor: [['ferns', 300, 130, 40, 31], ['leaves', 560, 440, 40, 31], ['ferns', 60, 230, 40, 31]]
-    }),
+      decor: [['ferns', 300, 130, 40, 31], ['leaves', 560, 440, 40, 31], ['ferns', 60, 230, 40, 31]],
+      slow: deep(DRIFTS)
+    }, { snow: round([[150, 250, 130, 46], [560, 300, 120, 38], [300, 420, 150, 44], [760, 420, 130, 50], [480, 180, 110, 34], [850, 130, 90, 44]]).concat(round(DRIFTS, { deep: true })) }),
     yard_vessaro: yard('yard_vessaro', 'The Drowned Chapel', 'vessaro', 81104, 'By the drowned chapel, on the last dry ground.', '#7c8a56', { x: 620, y: 96, w: 150, h: 116, seed: 2, spec: { chimney: null, roof: 'slate', form: 'gable' } }, {
       pieces: [[820, 210, 40, 26, 'shrine'], [470, 120, 90, 24, 'ruin', 4], [540, 460, 'standing_stone', 12, 2], [840, 400, 'standing_stone', 12, 5], [130, 470, 'bush', 14, 3], [280, 100, 'birch', 18, 2]],
       decor: [['reeds', 420, 440, 40, 31], ['reeds', 860, 300, 40, 31]],
-      slow: [{ shape: 'ellipse', x: 330, y: 470, rx: 90, ry: 26, factor: 0.6 }]
-    }, { tint: 'marsh', pools: [{ x: 330, y: 470, rx: 90, ry: 26 }, { x: 870, y: 110, rx: 70, ry: 34 }] }),
+      slow: deep([[420, 505, 200, 50]])
+    }, { tint: 'marsh', pools: round([[420, 505, 200, 50], [870, 110, 70, 34]]), tide: { rx: 340, ry: 104, seconds: 45 } }), // P17-17: the first pool creeps to this size while you fight (js/drill.js), and never to the middle
     yard_ostrand: yard('yard_ostrand', 'The Old Boathouse', 'ostrand', 81105, 'By the old boathouse, above the water.', '#7d8a5e', { x: 610, y: 118, w: 180, h: 104, seed: 1, spec: { form: 'long', chimney: null } }, {
       pieces: [[480, 126, 62, 24, 'broken_cart', 2], [850, 250, 6, 90, 'fence'], [430, 455, 'rock', 15, 2], [470, 470, 'rock', 13, 5], [800, 450, 'rock', 15, 7], [180, 120, 'birch', 18, 3], [320, 470, 'bush', 14, 2]],
       decor: [['stones', 560, 420, 52, 56], ['reeds', 380, 90, 40, 31]]
-    }, { sea: [{ x: -30, y: -30, w: 1020, h: 88 }] }),
+    }, { sea: [{ x: -30, y: -30, w: 1020, h: 88 }], roof: { x: 700, y: 138 } }), // P17-17: who is on the roof
     yard_saltreach: yard('yard_saltreach', 'The Abandoned Saltworks', 'saltreach', 81106, 'Among the pans of the abandoned saltworks.', '#a39a6c', { x: 630, y: 108, w: 170, h: 100, seed: 0, spec: { chimney: null } }, {
-      pieces: [[500, 130, 60, 24, 'cart', 2], [840, 200, 'haystack', 18, 4], [860, 340, 6, 90, 'fence'], [540, 465, 120, 8, 'fence'], [200, 110, 110, 24, 'ruin', 3], [130, 460, 'rock', 15, 2]],
-      decor: [['stones', 420, 420, 52, 56], ['stones', 730, 420, 52, 56]],
-      slow: [{ shape: 'ellipse', x: 360, y: 455, rx: 80, ry: 24, factor: 0.6 }]
-    }, { pools: [{ x: 360, y: 455, rx: 80, ry: 24 }, { x: 380, y: 120, rx: 70, ry: 26 }] }),
+      pieces: [[500, 130, 60, 24, 'cart', 2], [840, 200, 'haystack', 18, 4], [860, 340, 6, 90, 'fence'], [546, 472, 122, 8, 'fence'], [200, 110, 110, 24, 'ruin', 3], [130, 460, 'rock', 15, 2]],
+      slow: PANS.map(function (p) { return { x: p[0], y: p[1], w: p[2], h: p[3], factor: 0.6 }; })
+    }, { pans: PANS }),
     grass_field: {
       id: 'grass_field',
       name: 'Grass Field',
@@ -148,4 +180,5 @@
       spawn: { hero: { x: 300, y: 270 }, enemies: { x0: 620, x1: 880, y0: 135, y1: 410 } }
     }
   };
+  C.battle_maps.yard_aurelian_back = behind(C.battle_maps.yard_aurelian, 'yard_aurelian_back', 'Behind the ruined waystation, inside the old gate.');
 })(typeof window !== 'undefined' ? window : globalThis);

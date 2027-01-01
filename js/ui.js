@@ -62,7 +62,7 @@
       const where = e.hostile ? ` ${CL.arena.describe(e.def)}` : ''; // P15-05: where the fight would be
       return {
         title: e.name.toUpperCase(),
-        text: `${g.waitCut ? `${g.waitCut} ` : ''}${e.text}${them}${where} You have ${ready} soldier${ready === 1 ? '' : 's'} fit to fight.${e.hostile ? CL.reinforce.note(CL.campaign, e) : ''}`,
+        text: `${g.waitCut ? `${g.waitCut} ` : ''}${e.text}${e.tutorial ? ` ${CL.drill.ways()?.ask || ''}`.trimEnd() : ''}${them}${where} You have ${ready} soldier${ready === 1 ? '' : 's'} fit to fight.${e.hostile ? CL.reinforce.note(CL.campaign, e) : ''}`,
         button: null,
       };
     }
@@ -1758,9 +1758,16 @@
     const buttons = [];
     if (e.tutorial) {
       // P13-03, P17-08: the opening's first fight: in you go, with no screen to prepare on; once beaten, your men can do it.
-      const go = choice('Go in', 'Your men follow your lead', () => P.attack(CL.prep.plan('balanced', CL.arena.forEncounter(e.def), {})));
-      go.classList.add('encounterPrimary');
-      box.replaceChildren(go, ...(P.choices(c, e).includes('leave_it') ? [choice('Leave it to your men', 'They drive the robbers off while you rest', () => P.leaveIt())] : []));
+      const enter = () => P.attack(CL.prep.plan('balanced', CL.arena.forEncounter(P.current().def), {}));
+      const way = CL.drill.ways(c); // P17-17: two ways in
+      const go = way
+        ? way.options.map(([id, label, note]) => choice(label, note, () => {
+          CL.drill.goBy(id, c);
+          enter();
+        }))
+        : [choice('Go in', 'Your men follow your lead', enter)];
+      for (const b of go) b.classList.add('encounterPrimary');
+      box.replaceChildren(...go, ...(P.choices(c, e).includes('leave_it') ? [choice('Leave it to your men', 'They drive the robbers off while you rest', () => P.leaveIt())] : []));
       return;
     }
     const assessed = P.autoEstimate(c, e); // nearby parties that would ride in count too (V2-09)
