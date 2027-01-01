@@ -1628,6 +1628,12 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 **Brief.** `style.css` line 29, `js/input.js` (held buttons), `index.html` for the text fields.
 
+**Done** (version at merge).
+- **One rule** for the whole page in `style.css`: no selection, no iPhone bubble, no grey flash on a tap. Text fields and the Logs' text (`#debugPanel pre`) keep theirs.
+- **The long press's menu** is stopped after a finger (`js/input.js` `TYPED`), except in those places. A mouse's right click is as it was.
+- No button answers sooner or later than before.
+- **Not proven here:** the handles and the *Copy* bubble of a real iPhone or Android phone.
+
 ---
 
 ### P17-39 · A colour picker that stays open (S–M) — Needs nothing
