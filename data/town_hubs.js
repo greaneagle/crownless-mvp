@@ -1001,7 +1001,7 @@
       { name: 'Titus', lines: ['My father marched with the Ninth. I have his boots, at least.'] },
       { name: 'Gaius', lines: ['Robbers on a built road. It cannot be allowed. I am coming.'] }
     ]),
-    eldmoor: green('eldmoor', 'Eldmoor', 'The Longhouse', { look: 'standing_stone' }, ['pine'], '#8f9d92', { seed: 61231, ground: '#8c9a92', puddles: 2 }, [
+    eldmoor: green('eldmoor', 'Eldmoor', 'The Longhouse', { look: 'standing_stone' }, ['pine'], '#8f9d92', { seed: 61231, ground: '#8c9a92', puddles: 2, snow: [[170, 226, 120, 20], [470, 222, 110, 18], [140, 372, 110, 40], [560, 410, 130, 44], [800, 400, 120, 54], [700, 232, 90, 16], [330, 350, 50, 18], [420, 60, 160, 26], [870, 110, 90, 30]] }, [
       { name: 'Gunnar the Shepherd', tag: 'Shepherd', lines: ['Wool is cheap here and grain is dear. Remember it, if you mean to trade.'] },
       { name: 'Astrid the Smith’s wife', tag: 'Smith’s wife', gender: 'female', role: 'townswoman', lines: ['We hold this land from {lord}. He eats what we eat, when the winter is long.'] },
       { name: 'Hilda the Dyer', tag: 'Dyer', gender: 'female', role: 'townswoman', lines: ['Hills are slow and woods are slower. Take the road when there is one.'] },

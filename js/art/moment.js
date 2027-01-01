@@ -154,7 +154,7 @@
   let crowd = { of: null, looks: {} };
   function lookFor(c, id) {
     if (crowd.of !== c) crowd = { of: c, looks: {} };
-    return (crowd.looks[id] ||= (() => {
+    const look = () => {
       if (id.startsWith('opening_')) {
         const as = CL.story.lookOf(CL.content.get('dialogue', id), c);
         return G.town.personLook({ id, role: as.role, gender: as.gender, figure: as.figure }, c.startRealm);
@@ -162,7 +162,9 @@
       if (id === 'robber') return { ...G.town.personLook({ id: 'q0_robber', role: 'townsman' }, c.startRealm), hat: null, tunic: '#5d5245', legs: '#4c4238' };
       const n = Object.values(CL.content.table('town_hubs')).find((h) => h.settlement === CL.story.castOf(c).start)?.npcs[Number(id)];
       return G.town.personLook({ ...n, role: n?.role || 'townsman' }, c.startRealm);
-    })());
+    };
+    crowd.looks[id] ||= look();
+    return crowd.looks[id];
   }
   function stand(ctx, c, id, x, face, t, art, pose = {}) {
     G.fig.figure(ctx, x, GROUND + 6 + (pose.dy || 0), lookFor(c, id), { face, walk: 0, move: 0, t, scale: 1.75, art, role: 'local', ...pose });

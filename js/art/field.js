@@ -137,9 +137,96 @@
     (gr.streams || []).some((s) => CL.arena.lineDist(x, y, s.line) < s.hw + 6) ||
     (gr.pools || []).some((p) => ((x - p.x) / (p.rx + 4)) ** 2 + ((y - p.y) / (p.ry + 4)) ** 2 < 1) ||
     (gr.sea || []).some((s) => near(x, y, 4, s)) ||
+    (gr.pans || []).some(([px, py, w, h]) => near(x, y, 10, { x: px, y: py, w, h })) ||
+    (gr.snow || []).some((s) => s.deep && ((x - s.x) / (s.rx + 8)) ** 2 + ((y - s.y) / (s.ry + 10)) ** 2 < 1) ||
     (gr.tracks || []).some((t) => CL.arena.lineDist(x, y, t.line) < t.hw);
 
   // ---- The ground, painted over an area `a` (a tile, or the view when nothing can be baked) ----
+
+  /** P17-17: what two of the opening's yards have underfoot: snow, thin and deep, and the white pans of a saltworks. */
+  function snow(ctx, s, n = 1) {
+    ctx.globalAlpha = s.deep ? 1 : 0.5;
+    ctx.beginPath(); // one shape, so that thin snow has no seams
+    for (const [dx, dy, k] of [[0, 0, 1], [-0.45, 0.25, 0.6], [0.5, -0.2, 0.62], [0.28, 0.4, 0.55]]) {
+      const [x, y] = [s.x + dx * s.rx, s.y + dy * s.ry];
+      ctx.moveTo(x + s.rx * k, y);
+      ctx.ellipse(x, y, s.rx * k, s.ry * k, 0, 0, Math.PI * 2);
+    }
+    fill(ctx, s.deep ? '#b9c7cd' : '#dfe5e3');
+    if (s.deep) for (const [dx, dy, k] of [[0, -0.12, 0.92], [-0.42, 0.14, 0.52], [0.47, -0.3, 0.54], [0.28, 0.27, 0.46]]) {
+      ellipse(ctx, s.x + dx * s.rx, s.y + dy * s.ry, s.rx * k, s.ry * k);
+      fill(ctx, '#f1f4f2');
+    }
+    ctx.globalAlpha = n;
+  }
+  function yardGround(ctx, gr) {
+    for (const s of gr.snow || []) snow(ctx, s);
+    if (gr.gate) {
+      // The old gate: two posts, and a leaf of rusted iron swung in.
+      const [x, y] = gr.gate;
+      for (const py of [y - 34, y + 38]) G.story.masonry(ctx, x - 9, py - 30, 18, 32, '#a39d8c', 7, 4, 'weathered');
+      ctx.strokeStyle = '#6e4a33';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 5; i++) {
+        ctx.moveTo(x - 10 - i * 8, y - 56 + i * 2);
+        ctx.lineTo(x - 10 - i * 8, y - 34 + i * 2);
+      }
+      for (const dy of [-54, -38]) {
+        ctx.moveTo(x - 9, y + dy);
+        ctx.lineTo(x - 52, y + dy + 10);
+      }
+      ctx.stroke();
+    }
+    for (const [x, y, w, h] of gr.pans || []) {
+      G.rrect(ctx, x - 6, y - 6, w + 12, h + 12, 9);
+      fill(ctx, '#8d7b55');
+      G.rrect(ctx, x, y, w, h, 7);
+      fill(ctx, '#e9e6da');
+      G.rrect(ctx, x + w * 0.12, y + h * 0.5, w * 0.5, h * 0.34, 7);
+      fill(ctx, '#c9d2cc'); // brine under the crust
+      ctx.strokeStyle = '#c2bda9';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of [[0.1, 0.2, 0.34, 0.32], [0.34, 0.32, 0.4, 0.1], [0.34, 0.32, 0.62, 0.4], [0.62, 0.4, 0.88, 0.22], [0.62, 0.4, 0.76, 0.78]]) {
+        ctx.moveTo(x + w * x1, y + h * y1);
+        ctx.lineTo(x + w * x2, y + h * y2);
+      }
+      ctx.stroke();
+    }
+  }
+
+  /** P17-17: the one on the roof, throwing the shields that cover it. They hurt nobody. `down`: those that lie in the yard. */
+  function shield(ctx, x, y, i, s = 1, squash = 1) {
+    ellipse(ctx, x, y, 11 * s, 11 * s * squash);
+    G.fillLine(ctx, ['#8a3f35', '#3f5f74', '#b08a3a', '#5b6b45'][i % 4], 1.2);
+    ellipse(ctx, x, y, 3.4 * s, 3.4 * s * squash);
+    G.fillLine(ctx, '#a9aaa6', 0.9);
+  }
+  function roof(ctx, g, down) {
+    const R = g.roof;
+    if (!R) return;
+    const { flight, shields } = CL.drill.ROOF;
+    for (const [i, s] of R.thrown.entries()) {
+      const k = (g.t - s.t) / flight;
+      if (down === k >= 1) {
+        const q = Math.min(1, k);
+        const x = R.at.x + (s.x - R.at.x) * q;
+        const y = R.at.y - 24 + (s.y - R.at.y + 24) * q - Math.sin(q * Math.PI) * 60;
+        shield(ctx, x, y, i, 0.9, q < 1 ? 0.35 + 0.65 * Math.abs(Math.cos(q * 12)) : 0.55);
+      }
+    }
+    if (down) return;
+    for (let i = R.thrown.length; i < shields + 5; i++) shield(ctx, R.at.x - 76 + i * 19, R.at.y + (i % 2) * 5, i, 0.8, 0.8);
+    const c = CL.campaign;
+    if (CL.story.state(c).quests.q0?.status !== 'active') return;
+    const last = R.thrown.at(-1);
+    const since = last ? g.t - last.t : 9;
+    const as = CL.story.lookOf(CL.content.get('dialogue', 'opening_driver'), c);
+    R.look ||= G.town.personLook({ id: 'opening_driver', role: as.role, gender: as.gender, figure: as.figure }, c.startRealm);
+    G.fig.figure(ctx, R.at.x, R.at.y - 6 - (since < 0.3 ? 4 : 0), R.look, { face: 'down', walk: 0, move: since < 0.3 ? 0.8 : 0, t: g.t, scale: 1, art: G.art.style().figures === 'painted' ? 'v02' : null, role: 'local' });
+    if (since > 1.5 && R.thrown.length < shields) shield(ctx, R.at.x + 11, R.at.y - 22, R.thrown.length, 0.8);
+  }
 
   /** Paint everything of the ground that lies over `a`. */
   function paintGround(ctx, m, a) {
@@ -230,6 +317,7 @@
       fill(ctx, C.waterLight);
       ctx.globalAlpha = 1;
     }
+    yardGround(ctx, gr); // P17-17
     // Marsh pools.
     for (const pl of gr.pools || []) {
       if (!near(pl.x, pl.y, Math.max(pl.rx, pl.ry) + 12, a)) continue;
@@ -458,7 +546,7 @@
     const H = m.height;
     ctx.fillStyle = WP().meadowDark;
     ctx.fillRect(v.x, v.y, v.w, v.h); // beyond the field, if the view reaches past it
-    if (!root.document || !baking()) paintGround(ctx, m, v);
+    if (!root.document || !baking() || m.ground?.tide) paintGround(ctx, m, v);
     else {
       const q = bakeScale(k);
       const id = idOf(m);
@@ -675,5 +763,5 @@
     return true;
   }
 
-  G.field = { TILE, BAKE, ours, ground, obstacle, paintGround, paintPiece, bakeScale, tilesBaked: () => tiles().entries.size };
+  G.field = { TILE, BAKE, ours, ground, obstacle, paintGround, paintPiece, yardGround, snow, roof, bakeScale, tilesBaked: () => tiles().entries.size };
 })(typeof window !== 'undefined' ? window : globalThis);
