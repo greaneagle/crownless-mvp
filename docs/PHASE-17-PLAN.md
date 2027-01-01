@@ -1653,6 +1653,13 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 **Brief.** `js/ui.js` `lookEditor` (`colours`), `renderCreator`, `renderSheetLook`. Other parts of the editor are also rebuilt at every press; leave them, unless a press loses the keyboard's place.
 
+**Done** (version at merge).
+- **The field stays.** A colour of your own changes only the face, the figure and the chosen mark. The editor is not built again at all, neither while the picker is open nor after: no browser says for sure when it closes.
+- **The face follows** at most five times a second.
+- **The hero's page** saves, and redraws its small portrait, once the colour has rested for 0.7 seconds or the field is left.
+- All five rows, in the creator and on the hero's page, and in the debug appearance inspector, which uses the same editor.
+- **Not proven here:** a real iPhone. Step 5 (a picker of the game's own) is not built; it is for the case that the first way fails.
+
 ---
 
 ### P17-40 · Women's faces (L) — Needs nothing; the owner picks from samples
