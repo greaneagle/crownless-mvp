@@ -1,3 +1,18 @@
+## v9.35.0 — Six kingdoms, six openings (P17-17) · 2027-01-01
+
+### New
+- **Each kingdom begins its own way.** A horse comes home alone in Valedorn. A ledger has one empty line in Aurelian. There is blood in the snow in Hrothmark, a cart in the water in Vessaro, a bell for the missing in Ostrand, and a council that cannot agree in Saltreach.
+- **A picture before anyone speaks**, one for each kingdom.
+- **One small choice at the rescue.** It wins and costs you nothing. The driver brings it up when you meet again on the road.
+- **Each robbers' yard has one thing of its own:** two ways in, deep snow, rising water, a driver throwing shields from the roof, or salt pans that slow you.
+
+### Changed
+- The robbers took the post bags, not the cart: the cart was in the village all along.
+- Late snow lies on Eldmoor's green.
+
+### Under the hood
+- Conversations can depend on the kingdom you began in, and someone else can speak within a scene.
+
 ## v9.34.0 — Realm screens you can read (P17-28) · 2027-01-01
 
 ### New

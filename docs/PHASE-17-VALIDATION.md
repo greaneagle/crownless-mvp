@@ -507,6 +507,26 @@ Seen on the way, not this task's:
 - Node tests 1,652 pass; lint 0 errors. Desktop browser suite: 365 pass, 19 skipped. Phone: 369 pass, 14 skipped, 1 failed: `archery.spec.js:34`, which then passed 8 of 8 alone here and 8 of 8 on `main`, so by chance under load.
 - At the merge: Node 1,652 pass; lint 0 errors; the realm, fief, lord, claims, text-size, offline and main menu specs 47 pass, 4 skipped (desktop) and 50 pass, 1 skipped (phone).
 
+## P17-17 · Six kingdoms, six openings (9.35.0)
+
+The weak pilot of `scripts/first-hour.js` (walks in, strikes slowly, never blocks, gives no order), the same 100 seeds in each yard:
+
+| Yard | Won of 100 | Contact, s (seeds 1–60 / 61–100) |
+|---|---|---|
+| Valedorn | 100 | 36.5 / 36.4 |
+| Aurelian, the front | 100 | 29.5 / 30.0 |
+| Aurelian, the back | 100 | 30.9 / 32.0 |
+| Hrothmark | 99 | 34.6 / 33.1 |
+| Vessaro | 99 | 34.0 / 35.4 |
+| Ostrand | 99 | 33.5 / 32.6 |
+| Saltreach | 100 | 30.1 / 32.3 |
+
+- Longest speech from the six drafts: within the 25-word limit in all thirty starts and both choices. The driver's older line on the road (two charters, two heirs) is still 30 words, as before.
+- Full browser suite: desktop 369 passed, 19 skipped; phone 375 passed, 14 skipped. Failed: `opening.spec.js:262` on both (it expected Hob to speak first; the test was corrected, and passes), and `settlement.spec.js:40` on desktop (a known chance failure; passed when run again).
+- Full Node suite: 3 failed in the first run (the check of a realm's name was too strict for the small test world). Corrected, then run again whole: 1,659 passed, 0 failed.
+- Slow: `origins`, `second-world` and `test-world` pass. Not run: `gate-d-campaigns`.
+- At the merge: Node 1,659 pass; lint 0 errors; the opening, six-openings, settlement and offline specs 41 pass, 1 failed (desktop) and 40 pass, 2 failed (phone): `offline.spec.js:53` and `:78` ran out of time with everything running at once, and `settlement.spec.js:40` is the known chance failure. The offline and settlement files run again with less load: 27 of 27 on each screen.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -538,7 +558,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-14 | 9.24.0 | `npm test`, lint, 53 browser specs on both screens | C and O, O and 0 told apart at 9 px; one pair of faces for page and canvas; below | No real phone |
 | P17-15 | 9.23.0 | `npm test`, lint, 44 browser specs on both screens, `first-hour.js` | One way to each screen; no touch controls on a PC; below | No real phone or touch laptop; gear is one tap further away |
 | P17-16 (measured half) | 9.24.2 | `npm test`, lint, `first-hour.js`, `early-game.js` | Most targets met; contact time and blocking missed; chapter 3 played three ways in; below | **M11 open:** the owner's play and five newcomers |
-| P17-17 | | | | |
+| P17-17 | 9.35.0 | `npm test`, lint, the whole browser suite on both screens; slow `origins`, `second-world`, `test-world` | The weak pilot wins 99 or 100 of 100 in every yard; the six first pictures and yards looked at on both screens; below | `gate-d-campaigns`; a real phone; the owner’s look |
 | P17-18 | 9.25.0 | `npm test`, lint, 46 browser runs on both screens, `siege-lab.js`, `parity.js --siege` | A prepared attack wins 60% at size 150 (0 of 12 before), an unprepared one none; defence 55%; below | Not played by hand; 30% at size 40; quoted odds are P17-19's |
 | P17-19 | 9.26.0 | `npm test`, lint, browser specs of the changed screens, 11 slow bot files, `odds-lab.js`, `siege-lab.js`, `parity.js` | Cells more than 10 points off: 35 of 120 (68 before; luck alone about 29); below | The 10-point aim is not met everywhere; misses listed below; field cells not measured at size 150; not played by hand |
 | P17-20 | not built | | The owner said no (D-P17p) | |

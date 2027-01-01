@@ -187,7 +187,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-14 Readable letters | S–M | none | ✅ 9.24.0 |
 | P17-15 One bar, and the right controls | M | none | ✅ 9.23.0 |
 | P17-16 First-hour acceptance (**M11**) | M | P17-00 to P17-15 | Measured half done (9.24.2); **M11 open**, the play is in PENDING-CHECKS |
-| P17-17 Six kingdoms, six openings | L | P17-16 | Specified |
+| P17-17 Six kingdoms, six openings | L | P17-16 | ✅ 9.35.0 |
 | P17-18 Storming a fort | L | none | ✅ 9.25.0 |
 | P17-19 Honest odds | M–L | P17-07, P17-18 | ✅ 9.26.0 |
 | P17-20 Difficulty | M | P17-19 | Not built (D-P17p) |
@@ -947,7 +947,7 @@ It is not offered in the middle of a fight.
 
 ---
 
-### P17-17 · Six kingdoms, six openings (L) — Needs P17-16
+### P17-17 · Six kingdoms, six openings (L) — ✅ Done in 9.35.0
 
 **Problem.** All six kingdoms open with the same scenes; only names and colours differ (PT-14). A second playthrough, or a friend's story, is the same.
 
@@ -974,7 +974,7 @@ It is not offered in the middle of a fight.
 
 **Brief.** Words first, all six, for approval. Then data. `data/factions.js`, `data/quests.js`, `data/dialogue.js`, `data/battle_maps.js`.
 
-**Done** (version at merge). The owner read the drafts (`docs/P17-17-OPENINGS.md`) and chose all six, with Carlo's own loose tongue in Saltreach and thin snow in Hrothmark.
+**Done** (9.35.0). The owner read the drafts (`docs/P17-17-OPENINGS.md`) and chose all six, with Carlo's own loose tongue in Saltreach and thin snow in Hrothmark.
 
 - **Words.** What a kingdom says is in `data/factions.js` `story.opening.words` (`ask`, `held`, `saw`, `outside`, `picture`, `cart`, `ways`). The branches are in `data/dialogue.js`, on a new condition `{ crown: 'vessaro' }` (the realm you began in). A node may name its own `speaker` and `who`: the robber and the witness speak in the driver's scene.
 - **Pictures.** `moment: 'first'` draws each kingdom's own (`js/art/moment.js` `FIRST`); `'yield'` is the last robber on his knees.

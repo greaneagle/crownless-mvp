@@ -7453,7 +7453,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-14 | S–M | none | ✅ 9.24.0 |
 | P17-15 | M | none | ✅ 9.23.0 |
 | P17-16 | M | P17-00 to P17-15 | Measured half done (9.24.2); M11 open |
-| P17-17 | L | P17-16 | Specified |
+| P17-17 | L | P17-16 | ✅ 9.35.0 |
 | P17-18 | L | none | ✅ 9.25.0 |
 | P17-19 | M–L | P17-07, P17-18 | ✅ 9.26.0 |
 | P17-20 | M | P17-19 | Not built (D-P17p) |
@@ -7527,7 +7527,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** The measurements again, the owner's play on PC and phone, and five watched newcomers. Owner gate M11. **Done, the measured half:** 9.24.2; the play is written out in PENDING-CHECKS for later (D-P17n), and the first hour is not accepted. See the plan's P17-16.
 
 ### P17-17 · Six kingdoms, six openings (L)
-**Brief.** The same shape and letter, but a first scene, helper, ground and small choice of its own for each kingdom. **Done:** not started.
+**Brief.** The same shape and letter, but a first scene, helper, ground and small choice of its own for each kingdom. **Done** (9.35.0): each kingdom has its own first picture, words, yard and one remembered choice; see the plan’s P17-17.
 
 ### P17-18 · Storming a fort (L)
 **Brief.** No blows through walls, orders that make sense at ladders, safe waiting, a foothold on the wall, and a prepared attack that can win. **Done:** 9.25.0; a prepared attack wins 60% at the usual battle size, an unprepared one none; see the plan's P17-18.
