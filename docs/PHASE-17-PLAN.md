@@ -1604,6 +1604,13 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 **Brief.** `js/input.js` (`pointerdown`, `battleGestures`), `js/gestures.js`, `js/drill.js` (`TASKS`, `done` for `walk`), `js/tips.js` and `data/help.js` for the words; `js/town.js` `tap` and `walkTo` as the pattern.
 
+**Done** (version at merge).
+- **Walking.** `js/drill.js` `tap` and `walk`; the way round is the village's own (`CL.town.walkOn`), and it also goes round the post and the people. A tap on the post takes you to its near side, in reach and facing it.
+- **What stops it:** a key, the stick, a strike, a block, or the end of the lesson. A pinch or a drag never starts it.
+- **The mouse** walks in the *walk* lesson only. The *strike* lesson then says that a left click strikes.
+- **The ring** on the ground is new: the village shows none, so there was none to copy.
+- **The practice yard** in a town has the same, since it is the same drill. In a real battle a tap on the ground still does nothing (tested).
+
 ---
 
 ### P17-38 · Text that is never selected (S) — Needs nothing

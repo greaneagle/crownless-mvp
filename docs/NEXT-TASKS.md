@@ -7593,7 +7593,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Scripts and sheets for two more rounds of outside players; the late game reached by hand at least once. **Done:** not started.
 
 ### P17-37 · Tap to walk in the drill (S–M)
-**Brief.** A tap or click on the ground walks you there in the drill, as in the village; real battles keep their controls. **Done:** not started.
+**Brief.** A tap or click on the ground walks you there in the drill, as in the village; real battles keep their controls. **Done** (version at merge): also in a town's practice yard; see the plan’s P17-37.
 
 ### P17-38 · Text that is never selected (S)
 **Brief.** No button or label can be selected or opens the phone’s menu; typing fields and the Logs still can. **Done:** not started.
