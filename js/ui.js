@@ -2708,11 +2708,11 @@
         campaign: null,
         brief: true,
         name: () => $('#heroName').value,
-        onChange(look, { gear } = {}) {
+        onChange(look, { gear, live } = {}) {
           draft.look = look;
           if (gear === undefined) draft.touched = true;
           else draft.gear = gear;
-          renderCreator();
+          if (!live) renderCreator(); // P17-39: never under an open colour picker
         },
       }),
     );
@@ -2812,13 +2812,17 @@
    * The look editor: the preview (Show my gear, Randomise, Reset) and a row for each field: the face's
    * named picks and Other, skin, hair and its style, the beard and its colour, the eyes and the cloak;
    * each colour row ends in Custom (any #rrggbb). Every change calls `onChange(look)`; the gear toggle
-   * `onChange(look, { gear })`. The cloak's row keeps the id #cloakChoices in the creator.
+   * `onChange(look, { gear })`. P17-39: a colour of your own is `onChange(look, { live: 'moving' })` as it
+   * moves and `{ live: 'rest' }` once it rests: the editor shows it itself and must not be built again then,
+   * since that throws away the field the picker belongs to and closes it (an iPhone's `change` comes at every
+   * touch). The cloak's row keeps the id #cloakChoices in the creator.
    */
   let lookMoreOpen = false;
+  const COLOUR = { paint: 200, rest: 700 }; // ms: the face follows a moving colour this often; a colour left alone this long is chosen
   function lookEditor({ look, gender, gear, kit, campaign, name, onChange, idPrefix = '', inspection = null, brief = false }) {
     const C = CL.character;
     const A = CL.content.table('appearance');
-    const L0 = C.sanitizeLook(look, gender);
+    let L0 = C.sanitizeLook(look, gender); // P17-39: a colour being chosen changes it in place
     const set = (patch) => onChange(C.sanitizeLook({ ...L0, ...patch, face: { ...L0.face, ...(patch.face || {}) } }, gender));
     const swatch = (color) => {
       const s = el('span', { className: 'swatch' });
@@ -2830,25 +2834,42 @@
     const colours = (label, field, list, id) => {
       const known = list.some((p) => p.color === L0[field]);
       const custom = el('input', { type: 'color', value: L0[field], className: 'lookCustom', title: `${label}: your own colour`, ariaLabel: `${label}: your own colour` });
-      custom.onchange = () => {
-        const v = String(custom.value).toLowerCase();
-        if (!/^#[0-9a-f]{6}$/.test(v)) {
-          message('That colour cannot be used.'); // the previous one is kept
-          return;
-        }
-        set({ [field]: v });
+      let painting = 0;
+      let resting = 0;
+      const rest = () => {
+        if (!resting) return;
+        clearTimeout(resting);
+        resting = 0;
+        if (custom.isConnected) onChange(L0, { live: 'rest' }); // else another choice came after it, and was kept
       };
+      const pick = () => {
+        const v = String(custom.value).toLowerCase();
+        if (!/^#[0-9a-f]{6}$/.test(v)) return message('That colour cannot be used.'); // the previous one is kept
+        if (v === L0[field]) return;
+        L0 = C.sanitizeLook({ ...L0, [field]: v }, gender);
+        const at = list.findIndex((p) => p.color === v);
+        swatches.forEach((b, i) => b.setAttribute('aria-checked', String(i === at)));
+        customWrap.classList.toggle('chosen', at < 0);
+        painting ||= setTimeout(() => {
+          painting = 0;
+          if (custom.isConnected) paint();
+        }, COLOUR.paint);
+        clearTimeout(resting);
+        resting = setTimeout(rest, COLOUR.rest);
+        onChange(L0, { live: 'moving' });
+      };
+      custom.oninput = pick;
+      custom.onchange = pick;
+      custom.onblur = rest;
+      const swatches = list.map((p) => {
+        const b = choiceButton(p.name, p.color === L0[field], () => set({ [field]: p.color }), [swatch(p.color)]);
+        b.classList.add('swatchBtn');
+        b.title = p.name;
+        b.setAttribute('aria-label', `${label}: ${p.name}`);
+        return b;
+      });
       const customWrap = el('label', { className: `lookCustomWrap${known ? '' : ' chosen'}`, title: 'Custom' }, custom, el('span', { textContent: 'Custom' }));
-      return row(label, id, [
-        ...list.map((p) => {
-          const b = choiceButton(p.name, p.color === L0[field], () => set({ [field]: p.color }), [swatch(p.color)]);
-          b.classList.add('swatchBtn');
-          b.title = p.name;
-          b.setAttribute('aria-label', `${label}: ${p.name}`);
-          return b;
-        }),
-        customWrap,
-      ]);
+      return row(label, id, [...swatches, customWrap]);
     };
     // The 81 faces the original art draws (P14-01: the face is kept in ids; these are the ids each of the
     // four numbers stands for). A face with other ids (Randomise, later the painted controls) is none of them.
@@ -2901,7 +2922,8 @@
     face.setAttribute('aria-hidden', 'true');
     const body = el('canvas', { className: 'lookBody', id: `${idPrefix}heroPreview` });
     body.setAttribute('aria-hidden', 'true');
-    if (inspection) {
+    const paint = () => {
+      if (!inspection) return drawLook(face, body, CL.gfx.fig.heroFrom({ name: name?.(), gender, look: L0 }, gear ? kit : {}, { campaign }), gear);
       const { original, baseline, role, wear, facing, faces, fit, guides } = inspection;
       const L = { ...original, ...C.originalOf(L0), contract: L0, skin: L0.skin, hair: L0.hair, eyes: L0.eyes, beard: L0.beard };
       if (L0.cloak !== baseline.cloak) L.cloak = L0.cloak;
@@ -2919,10 +2941,8 @@
         });
         return 'v02';
       });
-    } else {
-      const L = CL.gfx.fig.heroFrom({ name: name?.(), gender, look: L0 }, gear ? kit : {}, { campaign });
-      drawLook(face, body, L, gear);
-    }
+    };
+    paint();
     const gearBox = el('input', { type: 'checkbox', checked: Boolean(gear), id: `${idPrefix}lookGear` });
     gearBox.onchange = () => onChange(L0, { gear: gearBox.checked });
     const preview = el('div', { className: 'lookPreview' },
@@ -3061,7 +3081,11 @@
           gender,
           idPrefix: 'inspect-',
           inspection,
-          onChange: (next) => {
+          onChange: (next, { live } = {}) => {
+            if (live) {
+              look = next;
+              return;
+            }
             if (next === baseline) {
               Object.assign(inspection, initial);
               renderControls();
@@ -3285,17 +3309,31 @@
         campaign: c,
         name: () => ch.name,
         idPrefix: 'sheet',
-        onChange(look, { gear } = {}) {
+        onChange(look, { gear, live } = {}) {
           if (gear !== undefined) sheetGear = gear;
           else {
             CL.character.setLook(look, c);
+            if (live === 'moving') return; // P17-39: saved once the colour rests
             CL.save.write();
             CL.diag.log('info', 'Look changed', { sig: CL.character.lookSig(c.character.look) });
           }
+          if (live) return $('#sheetStats .heroPortrait')?.replaceWith(sheetPortrait(c));
           renderSheet();
         },
       }),
     );
+  }
+
+  /** The hero's page's own portrait: painted by Settings → Art (the bust while its records load), in the kit's helmet (P14-07). */
+  function sheetPortrait(c) {
+    const heroL = heroPortraitLook(c);
+    const portrait = livePortrait(document.createElement('canvas'), 64, 80, portraitScale(), (x, again) => CL.gfx.ui.heroPortrait(x, -8, 0, 80, heroL, { onSettle: again }));
+    portrait.className = 'heroPortrait';
+    portrait.setAttribute('role', 'img');
+    portrait.setAttribute('aria-label', `Portrait of ${c.character.name}`);
+    portrait.dataset.sig = heroL.sig || ''; // P11-04: the kit it is drawn in (a test hook, and nothing else reads it)
+    portrait.dataset.look = heroL.lookSig || ''; // P12-07: and the look (a test hook too)
+    return portrait;
   }
 
   /** P17-22: the hero's page again, with the focus and the lists where they were. */
@@ -3343,18 +3381,10 @@
     const cap = CL.party.partyCap(c);
     // P10-08 (reference 04): a framed portrait, the name, level and origin, the road to the next level.
     // P10-G5: the hero's portrait, drawn by the art kit from the creator's choices and what they carry.
-    // P14-07: painted by Settings → Art (the bust while its records load), in the kit's helmet.
-    const heroL = heroPortraitLook(c);
-    const portrait = livePortrait(document.createElement('canvas'), 64, 80, portraitScale(), (x, again) => CL.gfx.ui.heroPortrait(x, -8, 0, 80, heroL, { onSettle: again }));
-    portrait.className = 'heroPortrait';
-    portrait.setAttribute('role', 'img');
-    portrait.setAttribute('aria-label', `Portrait of ${ch.name}`);
-    portrait.dataset.sig = heroL.sig || ''; // P11-04: the kit it is drawn in (a test hook, and nothing else reads it)
-    portrait.dataset.look = heroL.lookSig || ''; // P12-07: and the look (a test hook too)
     const origin = CL.content.get('origins', ch.origin);
     const toNext = ch.level >= C.MAX_LEVEL ? 1 : ch.xp / next;
     const card = el('div', { className: 'heroCard' },
-      el('div', { className: 'frame' }, portrait),
+      el('div', { className: 'frame' }, sheetPortrait(c)),
       el('div', { className: 'who' },
         el('b', { textContent: ch.name }),
         el('i', { textContent: `Level ${ch.level} ${origin?.name || ''}` }),
