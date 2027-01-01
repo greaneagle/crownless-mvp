@@ -7596,7 +7596,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A tap or click on the ground walks you there in the drill, as in the village; real battles keep their controls. **Done** (version at merge): also in a town's practice yard; see the plan’s P17-37.
 
 ### P17-38 · Text that is never selected (S)
-**Brief.** No button or label can be selected or opens the phone’s menu; typing fields and the Logs still can. **Done:** not started.
+**Brief.** No button or label can be selected or opens the phone’s menu; typing fields and the Logs still can. **Done** (version at merge); a real phone is in the pending checks; see the plan’s P17-38.
 
 ### P17-39 · A colour picker that stays open (S–M)
 **Brief.** Choosing your own colour no longer rebuilds the page under the picker, which closes it on an iPhone; the face follows the colour. **Done:** not started.

@@ -30,8 +30,14 @@
     stage.dataset.input = now;
   }
 
+  const TYPED = 'input, textarea, #debugPanel pre'; // P17-38: where text is typed or copied (style.css)
+
   function watchUsed() {
     use(null);
+    // P17-38: a finger held on the game opens no menu of the browser's; a mouse's right click is as it was.
+    root.addEventListener('contextmenu', (e) => {
+      if (used === 'touch' && !e.target.closest?.(TYPED)) e.preventDefault();
+    });
     root.addEventListener('pointerdown', (e) => use(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse'), true);
     root.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse' && used !== 'mouse' && used !== 'keys' && (e.movementX || e.movementY)) use('mouse');
