@@ -1320,6 +1320,15 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `#realmScreen` in `js/ui.js`; `js/realm.js`, `js/houses.js`, `js/diplomacy.js` for data. Mock-ups for the owner first.
 
+**Done** (version at merge). The owner chose from the mock-ups: World C (the map fills the page), People B (one house at a time as a tree), Diplomacy B (the realms in a ring, not the table of point 4).
+- **What it says** is `js/realm-view.js` (no page, tested in Node); **how it looks** is `js/realm-page.js`. `js/ui.js` keeps the old lists: *You* holds Allegiance, Fief and Your realm; *All details* holds Holdings, Lords and Treaties.
+- **World.** Each power has a colour and a pattern of its own, a founded realm too. A war is a red border with crossed swords, a truce an hourglass, an alliance a star. *What needs you* puts a siege first, then a summons, petitions and promises, and holdings in trouble; its button opens the page or shows the place on the road map.
+- **People.** The living only, by generation. A lord's card says what they hold, where they are, what they think of you and the latest deeds behind it (`CL.nobles.memories`), with *Ask…* and *Show on map*.
+- **Diplomacy.** One symbol for each pair not at peace; none lies over another (`ring`). Two realms chosen give their pair in words.
+- **Marks.** Seen once, under the tips' own list (`realm_marks`); not with the tips off.
+- **Cost.** Nothing is drawn until the page opens, and the same world is drawn once.
+- **At *Larger* text** the lists scroll inside their own panels; the page itself never does.
+
 ---
 
 ### P17-29 · A real ending (M–L) — ✅ Done in 9.29.0

@@ -858,7 +858,7 @@ button,
   box-shadow: var(--ui-button);
 }
 #primaryBtn, .prepActions button.primary,
-#realmScreen .realmTabs button.on, .viewTabs button.active {
+#realmScreen .realmTabs button.on, .realmTop button.on, .viewTabs button.active {
   background: var(--gold);
   color: var(--ui-on-gold);
   border-color: var(--gold-hi);
@@ -1625,8 +1625,173 @@ button,
 #stage[data-layout="phone"] #sheetTroops > div:first-child:has(.viewTabs) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 #stage[data-layout="phone"] #sheetTroops > div:first-child:has(.viewTabs) > * { margin: 0; }
 /* These two scroll inside the page, not with it. */
-#stage[data-layout="phone"]:is([data-mode="journal"], [data-mode="realm"]) #overlay > .modal { display: flex; flex-direction: column; overflow: hidden; }
-#stage[data-layout="phone"]:is([data-mode="journal"], [data-mode="realm"]) #overlay > .modal > :is(#journalScreen, #realmScreen) { flex: 1; min-height: 0; max-height: none; margin-top: 0; }
-#stage[data-layout="phone"]:is([data-mode="journal"], [data-mode="realm"]) #overlay > .modal > :not(#journalScreen, #realmScreen) { flex: none; }
+#stage[data-layout="phone"][data-mode="journal"] #overlay > .modal { display: flex; flex-direction: column; overflow: hidden; }
+#stage[data-layout="phone"][data-mode="journal"] #overlay > .modal > #journalScreen { flex: 1; min-height: 0; max-height: none; margin-top: 0; }
+#stage[data-layout="phone"][data-mode="journal"] #overlay > .modal > :not(#journalScreen) { flex: none; }
 #stage[data-layout="phone"][data-sheet="1"] :is(#heroScreen, #companyScreen) > * { justify-content: flex-start; }
 #stage[data-layout="phone"][data-text-size="larger"] #tradeGoods { grid-template-columns: 1fr 1fr; }
+
+/* P17-28: the Realms. One arrangement at every size: the title, five tabs and Back on one line, the page below. */
+#stage[data-wide="realm"] #overlay > .modal {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  width: min(98%, max(80%, calc(1480px * var(--ui-scale))));
+  height: min(98%, max(80%, calc(880px * var(--ui-scale))));
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+}
+#stage[data-wide="realm"] #overlay > .modal > h1 { position: static; display: flex; align-items: center; grid-area: 1 / 1; margin: 0; padding: 6px 14px; border: 0; border-bottom: 1px solid var(--ui-edge); font-size: calc(26px * var(--ui-scale)); background: var(--ui-header); }
+#stage[data-wide="realm"] #wideBar { grid-area: 1 / 2; padding: 6px 4px; border-bottom: 1px solid var(--ui-edge); background: var(--ui-header); font-size: var(--text-4); }
+#stage[data-wide="realm"] #overlay > .modal > #overlayActions { position: static; grid-area: 1 / 3; margin: 0; padding: 6px 14px; border: 0; border-bottom: 1px solid var(--ui-edge); background: var(--ui-header); }
+#stage[data-wide="realm"] :is(#overlaySub, #overlayText) { display: none; }
+#stage[data-wide="realm"] #realmScreen { grid-area: 2 / 1 / 3 / 4; min-height: 0; max-height: none; margin: 0; padding: 10px; font-size: var(--text-4); }
+#realmScreen:is([data-page="world"], [data-page="people"], [data-page="diplomacy"]) { overflow: hidden; }
+#stage[data-wide="realm"] #realmScreen[data-page="world"] { padding: 0; }
+.realmTabs { gap: 4px; margin: 0 0 8px; }
+.realmTop { flex-wrap: nowrap; margin: 0; }
+.realmTop button { min-height: calc(36px * var(--ui-grow)); padding: 4px 12px; font-size: var(--text-4); white-space: nowrap; }
+#realmScreen h2 { margin: 0 0 6px; font: 700 1.2em/1.15 var(--ui-display); color: var(--gold-hi); }
+#realmScreen .realmPage p { margin: 2px 0; font-size: 1em; line-height: 1.25; }
+.realmPage { position: relative; height: 100%; }
+.realmPage .row { gap: 6px; margin-top: 8px; justify-content: flex-start; }
+.realmPage button { min-height: calc(32px * var(--ui-grow)); padding: 4px 10px; font-size: 1em; }
+.realmPanel { position: relative; min-width: 0; min-height: 0; overflow: auto; padding: 9px 10px; background: var(--navy); border: 1px solid var(--ui-edge); }
+.realmIcon { width: 1.35em; height: 1.35em; flex: none; vertical-align: -.3em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.realmIcon .full { fill: currentColor; }
+.realmShield { width: 1.5em; height: 1.5em; flex: none; vertical-align: -.35em; }
+.realmHead .realmShield { width: 2.1em; height: 2.1em; }
+.realmStand { display: inline-flex; align-items: center; gap: 4px; vertical-align: bottom; }
+.realmPage .dim { color: var(--ink-dim); }
+.realmPage :is(.good, .good > .realmIcon) { color: var(--ink-good); }
+.realmPage :is(.warn, .warn > .realmIcon) { color: var(--ink-warn); }
+.realmPage :is(.bad, .bad > .realmIcon) { color: var(--ink-bad); }
+.realmHead { display: flex; align-items: center; gap: 9px; }
+.realmHead > div { flex: 1; min-width: 0; }
+#realmScreen .realmHead h2 { margin: 0; }
+#realmScreen .realmHead p { color: var(--ink-dim); font-size: .92em; }
+.realmHead .portrait { width: 52px; height: 52px; margin: 0; flex: none; }
+.realmFacts { display: grid; gap: 2px; margin: 7px 0 0; }
+.realmFacts > div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 1px solid var(--ui-rule); line-height: 1.25; }
+.realmFacts dt { flex: none; color: var(--ink-dim); }
+.realmFacts dd { margin: 0; text-align: right; }
+
+/* World: the map fills the page, the panels lie over it. */
+.powerMap { display: block; width: 100%; height: 100%; cursor: pointer; }
+.realmWorld .realmPanel { border-color: var(--ui-frame); background: color-mix(in srgb, var(--navy) 95%, transparent); }
+.realmSide { position: absolute; top: 8px; right: 8px; bottom: 8px; width: calc(320px * var(--ui-scale)); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; pointer-events: none; }
+.realmSide > * { pointer-events: auto; }
+.realmNeeds { flex: 0 1 auto; min-height: 6em; }
+.realmOne { flex: 0 1 auto; min-height: 8em; }
+.realmNeeds ul { list-style: none; margin: 0; padding: 0; }
+.need { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; padding: 5px 7px; border: 1px solid var(--ui-rule); background: var(--navy-2); }
+.need:first-child { border-color: var(--gold); box-shadow: inset 3px 0 var(--gold); }
+.need, .need small { font-weight: normal; }
+.need > div { flex: 1; min-width: 0; line-height: 1.2; }
+.need b { display: block; color: var(--ink); }
+.need small { display: block; color: var(--ink-dim); font-size: .9em; }
+.need > .realmIcon { width: 1.7em; height: 1.7em; }
+.need:first-child button { background: var(--gold); color: var(--ui-on-gold); border-color: var(--gold-hi); }
+.realmKey { position: absolute; left: 8px; bottom: 8px; right: calc(340px * var(--ui-scale)); width: fit-content; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 4px 8px; }
+.realmKey button { min-height: calc(28px * var(--ui-grow)); padding: 1px 6px; font-weight: normal; background: none; border-color: transparent; box-shadow: none; }
+.realmKey button.on { border-color: var(--gold); background: var(--ui-hover); }
+.realmBack { display: none; }
+.realmMarks { position: absolute; inset: 0; pointer-events: none; }
+.realmMark { position: absolute; display: flex; align-items: center; gap: 8px; max-width: calc(250px * var(--ui-scale)); padding: 6px 12px 6px 6px; border: 2px solid var(--gold-hi); border-radius: 22px; background: var(--navy); line-height: 1.15; box-shadow: 0 3px 12px #000a; }
+.realmMark b { flex: none; display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--gold); color: var(--ui-on-gold); }
+.realmMark[data-mark="1"] { left: 24%; top: 46%; }
+.realmMark[data-mark="2"] { right: calc(334px * var(--ui-scale)); top: 14%; }
+.realmMark[data-mark="3"] { left: 14%; top: 6px; }
+
+/* People: the houses, one of them as a tree, one person. */
+.realmPeople { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: calc(210px * var(--ui-scale)) minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px; }
+.realmSelect { display: none; width: 100%; font: 700 1em var(--ui-reading); }
+.houseRow { display: flex; align-items: center; gap: 7px; width: 100%; margin-bottom: 4px; text-align: left; font-weight: normal; background: var(--navy-2); border-color: var(--ui-rule); box-shadow: none; }
+.houseRow > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.houseRow.on { background: var(--ui-hover); border-color: var(--gold); box-shadow: inset 3px 0 var(--gold); }
+.houseRow .arms { margin: 0; }
+.otherRealms { margin-top: 12px; }
+.houseTree { padding: 14px 0 4px; }
+.houseGen { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; }
+.houseGen + .houseGen { margin-top: 26px; }
+.houseGen + .houseGen::before { content: ""; position: absolute; top: -24px; left: 50%; height: 22px; border-left: 2px solid var(--gold-lo); }
+.realmPage .treeFace { position: relative; display: block; width: calc(108px * var(--ui-scale)); min-height: 0; padding: 4px 2px; text-align: center; line-height: 1.15; background: none; border: 1px solid transparent; box-shadow: none; }
+.treeFace .portrait { display: block; width: calc(84px * var(--ui-scale)); height: calc(84px * var(--ui-scale)); margin: 0 auto 3px; }
+.treeFace :is(b, small) { display: block; }
+.treeFace small { color: var(--ink-dim); font-weight: normal; }
+.treeFace.on { border-color: var(--gold); background: var(--ui-hover); }
+.treeFace.on b { color: var(--gold-hi); }
+.treeFace + .treeFace::before { content: ""; position: absolute; top: calc(44px * var(--ui-scale)); right: calc(50% + 46px * var(--ui-scale)); width: calc(16px * var(--ui-scale) + 26px); border-top: 2px solid var(--gold-lo); }
+.treeFace.wed::before { border-top: 4px double var(--gold-lo) !important; }
+.houseBox .contractCard, .personCard .contractCard { margin: 10px 0 0; }
+.personCard .realmHead .portrait { width: calc(76px * var(--ui-scale)); height: calc(76px * var(--ui-scale)); }
+.personWhy { list-style: none; margin: 6px 0 0; padding: 0; line-height: 1.3; }
+.personWhy .realmIcon { width: 1em; height: 1em; margin-right: 5px; vertical-align: -.1em; }
+
+/* Diplomacy: the realms in a ring, a line for whatever is not peace. */
+.realmTreaties { display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 2.1fr) minmax(calc(260px * var(--ui-scale)), 1fr); gap: 10px; }
+.treatyWeb { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+.treatyRing { position: relative; min-height: 0; }
+.treatyRing > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.treatyRing line { stroke: currentColor; stroke-width: 3; }
+.treatyRing line.good { color: var(--ink-good); }
+.treatyRing line.warn { color: var(--ink-warn); }
+.treatyRing line.bad { color: var(--ink-bad); }
+.treatyRing line.war { stroke-width: 5; }
+.treatyRing line.truce { stroke-dasharray: 11 7; }
+.treatyRing line:is(.pact, .tense) { stroke-dasharray: 2 7; stroke-linecap: round; }
+.treatyRing line.on { stroke-width: 8; }
+.treatyRing > button { position: absolute; transform: translate(-50%, -50%); }
+.treatyRealm { display: flex; align-items: center; gap: 7px; padding: 5px 10px 5px 5px; background: var(--navy-2); }
+.treatyRealm .portrait { width: calc(46px * var(--ui-scale)); height: calc(46px * var(--ui-scale)); margin: 0; }
+.treatyRealm b { display: block; }
+.treatyRealm > span { line-height: 1.15; text-align: left; }
+.treatyRealm.on { border-color: var(--gold-hi); background: var(--ui-hover); }
+.treatyRealm.with { border-color: var(--gold); }
+.realmPage .treatySign { min-width: 0 !important; display: grid; place-items: center; width: calc(34px * var(--ui-scale)); height: calc(34px * var(--ui-scale)); min-height: 0; padding: 0 !important; border: 2px solid currentColor; border-radius: 50%; background: var(--navy); box-shadow: none; }
+.treatySign.on { background: var(--ui-hover); outline: 2px solid var(--gold-hi); outline-offset: 1px; }
+.treatyKey { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; padding-top: 6px; }
+.treatyNone { color: var(--ink-dim); }
+.treatyOthers { margin-top: 14px; }
+
+/* The Realms on a phone. */
+#stage[data-layout="phone"][data-wide="realm"] #overlay > .modal { width: 98.5%; height: 98%; max-height: 98%; }
+#stage[data-layout="phone"][data-wide="realm"] #overlay > .modal > h1 { min-height: 46px; padding: 0 8px; font-size: calc(17px * var(--ui-scale)); letter-spacing: 0; }
+#stage[data-layout="phone"][data-wide="realm"] #wideBar { padding: 1px 4px; }
+#stage[data-layout="phone"][data-wide="realm"] #overlay > .modal > #overlayActions { padding: 1px 6px; }
+#stage[data-layout="phone"] .realmTop button { min-height: 44px !important; padding: 2px 9px; }
+#stage[data-layout="phone"][data-wide="realm"] #realmScreen { padding: 5px; font-size: var(--text-3); }
+#stage[data-layout="phone"][data-wide="realm"] #realmScreen[data-page="world"] { padding: 0; }
+#stage[data-layout="phone"] .realmPage button { min-height: 40px; padding: 2px 8px; }
+#stage[data-layout="phone"] .realmPanel { padding: 5px 6px; }
+#stage[data-layout="phone"] .realmKey, #stage[data-layout="phone"] .realmNeeds > h2, #stage[data-layout="phone"] .need small { display: none; }
+#stage[data-layout="phone"] .realmSide { top: 5px; bottom: 5px; right: 5px; width: min(38%, calc(272px * var(--ui-scale))); justify-content: flex-start; }
+#stage[data-layout="phone"] .need { gap: 6px; margin-bottom: 3px; padding: 2px 3px 2px 6px; }
+#stage[data-layout="phone"] .realmWorld:not(.picked) .realmOne, #stage[data-layout="phone"] .realmWorld.picked .realmNeeds { display: none; }
+#stage[data-layout="phone"] .realmBack { display: block; }
+#stage[data-layout="phone"] .realmPage .row { margin-top: 5px; gap: 4px; }
+#stage[data-layout="phone"] .realmHead .portrait { width: 40px; height: 40px; }
+#stage[data-layout="phone"] .realmMark { max-width: 210px; }
+#stage[data-layout="phone"] .realmMark[data-mark="1"] { left: 4%; top: 50%; }
+#stage[data-layout="phone"] .realmMark[data-mark="2"] { right: 40%; top: 30%; }
+#stage[data-layout="phone"] .realmPeople { grid-template-columns: calc(150px * var(--ui-scale)) minmax(0, 1fr) minmax(0, 1.1fr); gap: 5px; }
+#stage[data-layout="phone"] .realmSelect { display: block; min-height: 44px; margin-bottom: 4px; }
+#stage[data-layout="phone"] :is(.otherRealms, .houseList > h2) { display: none; }
+#stage[data-layout="phone"] .houseRow { gap: 5px; padding: 2px 5px; }
+#stage[data-layout="phone"] .houseRow .arms { width: 18px; height: auto; }
+#stage[data-layout="phone"] .houseTree { padding-top: 4px; }
+#stage[data-layout="phone"] .houseGen { gap: 2px 14px; }
+#stage[data-layout="phone"] .houseGen + .houseGen { margin-top: 10px; }
+#stage[data-layout="phone"] .houseGen + .houseGen::before { top: -10px; height: 10px; }
+#stage[data-layout="phone"] .treeFace { width: calc(76px * var(--ui-scale)); padding: 1px; font-size: .92em; }
+#stage[data-layout="phone"] .treeFace .portrait { width: 48px; height: 48px; margin-bottom: 1px; }
+#stage[data-layout="phone"] .treeFace + .treeFace::before { top: 25px; right: calc(50% + 26px); width: calc(76px * var(--ui-scale) - 38px); }
+#stage[data-layout="phone"] .personCard .realmHead .portrait { width: 48px; height: 48px; }
+#stage[data-layout="phone"] .realmTreaties { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 5px; }
+#stage[data-layout="phone"] .treatyKey { display: none; }
+#stage[data-layout="phone"] .treatyRealm { gap: 4px; padding: 2px 6px 2px 2px; }
+#stage[data-layout="phone"] .treatyRealm .portrait { width: 30px; height: 30px; }
+#stage[data-layout="phone"] .treatyRealm .realmShield { display: none; }
+#stage[data-layout="phone"] .realmPage .treatySign { width: 26px; height: 26px; min-height: 0 !important; }
+#stage[data-layout="phone"] .treatySign::before { content: ""; position: absolute; inset: -9px; }

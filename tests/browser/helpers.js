@@ -21,7 +21,7 @@ const TEST_SETTINGS = { music: 0, sfx: 0, battleSize: 30, battleSizeChosen: true
 const HINTS = Object.keys((() => {
   require('../../data/help.js');
   return globalThis.CROWNLESS_CONTENT.tips;
-})());
+})()).concat('realm_marks'); // P17-28: and the Realms screen's three marks
 
 /** A fixed moment for Date.now and timers (Playwright's clock), so dates and animations repeat. */
 const START_TIME = new Date('2026-11-18T10:00:00Z');
@@ -164,6 +164,15 @@ async function closeSheet(page) {
     await waitMode(page, 'hero');
   }
   await press(page, '#primaryBtn');
+}
+
+/** P17-28: a page of the Realms screen: its tab along the top, and its own tab under *You* or *All details*. */
+const REALM_TAB = { world: 'world', people: 'people', diplomacy: 'diplomacy', allegiance: 'you', fief: 'you', rule: 'you', holdings: 'all', lords: 'all', treaties: 'all' };
+async function realmPage(page, id) {
+  await unfold(page);
+  await press(page, `#wideBar [data-tab="${REALM_TAB[id]}"]`);
+  if (REALM_TAB[id] !== id) await press(page, `#realmScreen [data-tab="${id}"]`);
+  await expect(page.locator('#realmScreen')).toHaveAttribute('data-page', id);
 }
 
 /** Open the relevant settlement page by its visible controls, then press the requested action. */
@@ -531,6 +540,7 @@ async function knowDrill(page) {
 }
 
 module.exports = {
+  realmPage,
   closeSheet,
   dock,
   openSheet,

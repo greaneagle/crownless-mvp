@@ -475,7 +475,7 @@
     }
     // Your spouse: held (a ransom to pay), or leaving you.
     const sp = spouseOf(c);
-    if (sp && c.people[sp].status === 'captive' && c.people[sp].heldBy !== PLAYER) CL.ui.message(`Your spouse ${R().titled(sp, c)} is held by the ${R().faction(c.people[sp].heldBy)?.name || 'enemy'}: the ransom is ${RULES.ransom} crowns (Lords tab).`);
+    if (sp && c.people[sp].status === 'captive' && c.people[sp].heldBy !== PLAYER) CL.ui.message(`Your spouse ${R().titled(sp, c)} is held by the ${R().faction(c.people[sp].heldBy)?.name || 'enemy'}: the ransom is ${RULES.ransom} crowns (People page).`);
     if (sp && c.people[sp].status === 'free' && N().opinion(c, sp, PLAYER) < RULES.endOpinion && c.day - (c.people[sp].married ?? 0) >= RULES.endAfter) {
       const r = end(c, sp);
       if (r.ok) CL.ui.message(`${R().titled(sp, c)} has left you.`);

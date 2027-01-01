@@ -124,7 +124,7 @@
     // P10-07: deeper hints. You are summoned to ride with your realm's army.
     summoned: (c) => Boolean(c.armyCall),
     // The Realms screen's Lords tab (houses and marriage) is open.
-    lordsTab: () => CL.game.realmTab === 'lords',
+    lordsTab: () => ['lords', 'people'].includes(CL.game.realmTab),
     // P8-04: at a kingdom's capital, where you may take service now.
     mayServe: (c) => {
       const sid = c.world?.location;
@@ -132,7 +132,7 @@
       return Boolean(f) && CL.realm.isRealm(f) && CL.realm.capitalOf(f) === sid && !CL.allegiance.serves(c) && CL.rights.may(c, 'player', 'serve', sid).ok;
     },
     // P8-07: a lord's petition is waiting for your answer.
-    petition: (c) => Boolean(CL.nobles?.petition(c)),
+    petition: (c) => Boolean(CL.nobles?.petition(c)) && ['lords', 'people'].includes(CL.game.realmTab), // P17-28: where it is answered
     // P9-03: the Your realm tab is open, and you rule.
     ruleTab: (c) => CL.game.realmTab === 'rule' && stage(c) === 'ruler',
     // P17-11: what the guide's fights teach, for who fights without it.
@@ -642,5 +642,5 @@
     }
   }
 
-  CL.tips = { commanding, showPlace, point, told, lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, amount, FEW, openingDone, markOpeningDone, OPENING_KEY, stage, showing: () => showing };
+  CL.tips = { commanding, showPlace, point, told, lookAround, lookOn, looking: () => looking, SEEN_KEY, WHEN, STAGES: ['captain', 'vassal', 'lord', 'ruler'], STEPS, STEP_TEXT, DRILL_TEXT, prompt, prompted, SLOW, LATE, steps, pace, check, cue, dismiss, putAway, tick, reset, due, textFor, shortFor, say, touchy, validate, amount, FEW, openingDone, markOpeningDone, known: (id) => loadSeen().has(id), know: markSeen, OPENING_KEY, stage, showing: () => showing };
 })(typeof window !== 'undefined' ? window : globalThis);

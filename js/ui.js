@@ -402,8 +402,8 @@
     $('#result').classList.toggle('hidden', mode !== 'result');
     $('#create').classList.toggle('hidden', mode !== 'create');
     $('#sheet').classList.toggle('hidden', mode !== 'character' && mode !== 'roster' && !wideHero(mode) && !wideCompany(mode));
-    $('#stage').dataset.wide = wideHero(mode) ? 'hero' : wideCompany(mode) ? 'company' : widePlace(mode) ? 'town' : ''; // P17-22
-    $('#wideBar').classList.toggle('hidden', !wideHero(mode) && !wideCompany(mode));
+    $('#stage').dataset.wide = wideHero(mode) ? 'hero' : wideCompany(mode) ? 'company' : widePlace(mode) ? 'town' : mode === 'realm' ? 'realm' : ''; // P17-22; P17-28: the Realms the same at every size
+    $('#wideBar').classList.toggle('hidden', !wideHero(mode) && !wideCompany(mode) && mode !== 'realm');
     $('#companyScreen').classList.toggle('hidden', mode !== 'company' || wideCompany(mode));
     $('#heroScreen').classList.toggle('hidden', mode !== 'hero' || wideHero(mode));
     $('#tradeScreen').classList.toggle('hidden', mode !== 'trade');
@@ -5391,6 +5391,7 @@
   // settlement menu have no room for another button. Back returns to the Journal.
   function openRealm() {
     if (!CL.campaign.character) return;
+    CL.game.realmTab = 'world'; // P17-28: the state of the world first
     changeMode('realm');
   }
 
@@ -5419,30 +5420,43 @@
   function renderRealm() {
     const c = CL.campaign;
     const R = CL.realm;
+    const V = CL.realmView;
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
     const S = (id) => CL.content.get('settlements', id);
-    const tab = ['lords', 'allegiance', 'fief', 'diplomacy', 'rule'].includes(CL.game.realmTab) ? CL.game.realmTab : 'holdings';
-    const tabs = el('div', 'row realmTabs');
-    for (const [id, label] of [
-      ['holdings', 'Holdings'],
-      ['lords', 'Lords'],
-      ['allegiance', 'Allegiance'],
-      ['fief', CL.realm.fiefsOf('player', c).length || !CL.claims?.mine(c).length ? 'Fief' : 'Claims'], // P8-08: landless with claims
-      ['diplomacy', 'Diplomacy'], // P9-02
-      ['rule', 'Your realm'], // P9-03
-    ]) {
-      const b = el('button', id === tab ? 'on' : '', label);
-      b.type = 'button';
-      b.dataset.tab = id;
-      b.setAttribute('aria-pressed', String(id === tab));
-      b.onclick = () => {
-        CL.game.realmTab = id;
-        renderRealm();
-        CL.tips?.check('realm'); // P9-02: the Diplomacy tab's first-time tip
-      };
-      tabs.append(b);
-    }
-    CL.wide.tabMenu(tabs, 'Realm page'); // P17-23
+    const tab = V.PAGES.includes(CL.game.realmTab) ? CL.game.realmTab : 'world';
+    const go = (page) => {
+      CL.game.realmTab = page;
+      renderRealm();
+      $('#realmScreen').scrollTop = 0;
+      CL.tips?.check('realm'); // P9-02: a page's first-time tip
+    };
+    const row = (cls, list, on) => {
+      const tabs = el('div', `row realmTabs ${cls}`);
+      for (const [id, label, page] of list) {
+        const b = el('button', id === on ? 'on' : '', label);
+        b.type = 'button';
+        b.dataset.tab = id;
+        b.setAttribute('aria-pressed', String(id === on));
+        b.onclick = () => go(page);
+        tabs.append(b);
+      }
+      CL.wide.tabMenu(tabs, 'Realm page'); // P17-23
+      return tabs;
+    };
+    // P17-28: five tabs along the top; the pages behind *You* and *All details* have a row of their own.
+    const on = V.tabOf(tab);
+    CL.wide.keep($('#wideBar'), () => $('#wideBar').replaceChildren(row('realmTop', Object.entries(V.TABS).map(([id, [label, pages]]) => [id, label, pages[0]]), on)));
+    $('#realmScreen').dataset.page = tab;
+    if (V.TABS[on][1].length === 1) return CL.realmPage.draw($('#realmScreen'), tab, realmKit(c, go));
+    const LABELS = {
+      holdings: 'Holdings',
+      lords: 'Lords',
+      treaties: 'Treaties', // P9-02
+      allegiance: 'Allegiance',
+      fief: R.fiefsOf('player', c).length || !CL.claims?.mine(c).length ? 'Fief' : 'Claims', // P8-08: landless with claims
+      rule: 'Your realm', // P9-03
+    };
+    const tabs = row('realmSub', V.TABS[on][1].map((id) => [id, LABELS[id], id]), tab);
     const cards = [];
     if (tab === 'fief') {
       $('#realmScreen').replaceChildren(tabs, ...fiefCards(c));
@@ -5452,7 +5466,7 @@
       $('#realmScreen').replaceChildren(tabs, ...ruleCards(c, () => renderRealm()), ...(CL.founding?.mine(c) ? armyCards(c, () => renderRealm(), { ruling: true }) : []));
       return;
     }
-    if (tab === 'diplomacy') {
+    if (tab === 'treaties') {
       // P9-02: each pair of realms, at peace, in tension or at war, their treaties and trust.
       const pairs = CL.diplomacy.pairLines(c).map((p) => {
         const card = el('div', 'contractCard realmCard diplomacyCard');
@@ -5573,7 +5587,7 @@
         if (fief) buttons.push([`Run ${CL.content.get('settlements', fief).name}`, say(() => H.askSpouse(c, 'run', fief))]);
       }
       buttons.push(['End the marriage', say(() => H.end(c, 'player'))]);
-    } else lines.push('Unmarried. Ask a lord of another house on the Lords tab: Ask…, then Propose marriage.');
+    } else lines.push('Unmarried. Ask a lord of another house on the People page: Ask…, then Propose marriage.');
     for (const sid of H.restorable(c, 'player').slice(0, 2)) buttons.push([`Petition for ${CL.content.get('settlements', sid).name}`, say(() => H.petition(c, 'player', sid))]);
     const card = contractCard(H.name(h), lines, buttons);
     card.classList.add('houseCard');
@@ -5596,15 +5610,16 @@
    * P8-07: the top of the Lords tab: the open petition (Accept or Decline), and the lord you chose to
    * ask (four requests, each with why not; the answer with its reasons, and Pay for a price).
    */
-  function lordsTop(c) {
+  const lordsTop = (c) => [...petitionCards(c), ...houseCards(c, renderRealm), ...askCards(c)];
+
+  function petitionCards(c) {
     const N = CL.nobles;
     const R = CL.realm;
     const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
     const out = [];
     const redo = () => renderRealm();
-    const btn = (label, fn, disabled = false, title = '') => {
-      const b = el('button', '', label);
-      Object.assign(b, { type: 'button', disabled, title });
+    const btn = (label, fn) => {
+      const b = Object.assign(el('button', '', label), { type: 'button' });
       b.onclick = fn;
       return b;
     };
@@ -5633,7 +5648,22 @@
       }
       out.push(card);
     }
-    out.push(...houseCards(c, redo));
+    return out;
+  }
+
+  /** The lord you chose to ask: what you may ask, how they would answer, and their answer. */
+  function askCards(c) {
+    const N = CL.nobles;
+    const R = CL.realm;
+    const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' });
+    const out = [];
+    const redo = () => renderRealm();
+    const btn = (label, fn, disabled = false, title = '') => {
+      const b = el('button', '', label);
+      Object.assign(b, { type: 'button', disabled, title });
+      b.onclick = fn;
+      return b;
+    };
     const pid = CL.game.realmLord;
     if (!pid || !c.people[pid] || R.rules(pid, c)) return out;
     const card = el('div', 'contractCard lordAskCard');
@@ -5737,12 +5767,41 @@
       CL.game.lordAnswer = null;
       CL.game.lordBye = { pid, text: N.farewell(c, pid) }; // P13-10: said once, in their own row
       redo();
-      $('#realmScreen .lordBye')?.closest('.lordRow').scrollIntoView({ block: 'nearest' });
+      $('#realmScreen .lordBye')?.closest('.lordRow')?.scrollIntoView({ block: 'nearest' });
     });
     close.id = 'lordAskClose';
     card.append(close);
     out.push(card);
     return out;
+  }
+
+  /** P17-28: what the pages of the Realms screen (js/realm-page.js) borrow from here. */
+  function realmKit(c, go) {
+    const toMap = () => {
+      if (c.world.location) CL.world.leaveSettlement();
+      else changeMode('map');
+      return CL.game.mode === 'map';
+    };
+    return {
+      c,
+      go,
+      redo: renderRealm,
+      armsPic,
+      face: (pid, size = FACE.lord[0]) => {
+        const img = Object.assign(document.createElement('img'), { className: 'portrait', alt: '' });
+        return faceImg(img, pid === 'player' ? heroPortraitLook(c) : CL.gfx.ui.lordLook(c, pid), size, { ...FACE.lord[1], lazy: true });
+      },
+      petition: petitionCards,
+      house: () => houseCards(c, renderRealm),
+      ask: askCards,
+      /** The road map, looking at a spot of it. */
+      show: (spot) => {
+        if (toMap()) CL.mapView.lookAt(spot);
+      },
+      grant: () => {
+        if (toMap()) openGrant();
+      },
+    };
   }
 
   function closeJournal() {

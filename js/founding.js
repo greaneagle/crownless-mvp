@@ -184,7 +184,7 @@
     if (r.asks.some((x) => x.lord === pid) || r.asks.length >= RULES.asksMax) return false;
     if (CL.nobles.opinion(c, pid, R().rulerOf(p.realm, c)) > RULES.grudge || CL.nobles.opinion(c, pid, PLAYER) < RULES.goodwill) return false;
     r.asks.push({ lord: pid, day: Math.floor(c.day) });
-    alert(c, `${R().titled(pid, c)} asks to swear to you. Answer on the Realms screen, Your realm tab.`);
+    alert(c, `${R().titled(pid, c)} asks to swear to you. Answer on the You page of the Realms, under Your realm.`);
     return true;
   }
   /** Your answer to a lord who asked to swear to you. */

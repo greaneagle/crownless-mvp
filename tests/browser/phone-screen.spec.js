@@ -145,6 +145,7 @@ test('with Larger text a row of tabs is a menu', async ({ page }) => {
   expect(await game(page, (CL) => CL.game.troopView)).toBe('tree');
   await expect(page.locator('#sheetTroops .tabMenu option:checked')).toHaveText('Troop tree');
   await game(page, (CL) => CL.ui.openRealm());
+  await page.locator('#wideBar .tabMenu').selectOption({ label: 'All details' });
   await page.locator('#realmScreen .tabMenu').selectOption({ label: 'Lords' });
   await expect(page.locator('#realmScreen .lordPics img').first()).toBeVisible();
 });

@@ -1,7 +1,7 @@
 // P8-02: the Realm screen (Holdings and Lords, read-only) from the Journal on the map and in a settlement, and a
 // settlement's holder on a map tap and on its screen, by real input at desktop and phone size (a touch
 // tap on the phone). (The model, transfer, saves and the 2.23 fixtures are in tests/holdings.test.js.)
-const { test, expect, open, waitMode, game, press, newGame, toMap, settlementOnPage, pressAt, expectLayoutSound, dock } = require('./helpers');
+const { test, expect, open, waitMode, game, press, newGame, toMap, settlementOnPage, pressAt, expectLayoutSound, dock, realmPage } = require('./helpers');
 
 test('Realm: Holdings and Lords tabs from the map’s Journal, every realm, and back', async ({ page }) => {
   await open(page);
@@ -12,6 +12,7 @@ test('Realm: Holdings and Lords tabs from the map’s Journal, every realm, and 
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
   await expect(page.locator('#overlayTitle')).toHaveText('THE REALMS');
+  await realmPage(page, 'holdings');
   const screen = page.locator('#realmScreen');
   await expect(screen.locator('.realmCard')).toHaveCount(6); // P10-02: with the coast's two realms
   const vale = screen.locator('.realmCard[data-realm="valedorn"]');
@@ -22,7 +23,7 @@ test('Realm: Holdings and Lords tabs from the map’s Journal, every realm, and 
   await expect(screen.locator('.realmNote')).toContainText('Free City of Merrow, Free Port of Gullhaven: free cities'); // P10-02
   await expectLayoutSound(page, ['#realmScreen [data-tab="holdings"]', '#realmScreen [data-tab="lords"]', '#primaryBtn']);
   // The Lords tab: what each holds (or landless), their kin, need and where they are (P8-07's lines).
-  await press(page, '#realmScreen [data-tab="lords"]');
+  await realmPage(page, 'lords');
   await expect(page.locator('#realmScreen [data-tab="lords"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(vale).toContainText('Lord Hamon Greymantle of House Greymantle · Valedorn · holds Greywall Fort, Highmere');
   await expect(vale).toContainText('Kin: Hawise Greymantle (sister), Tancred Greymantle (son)');
@@ -49,6 +50,7 @@ test('Realm: a change of hands shows; a settlement tells its holder on a tap and
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
+  await realmPage(page, 'holdings');
   const aur = page.locator('#realmScreen .realmCard[data-realm="aurelian"]');
   await expect(aur).toContainText('Westholt Castle (fort): First Magistrate Severin Aquila · claimed by Lady Avice Westmere');
   await expect(aur).toContainText('Ashby (village, under Westholt): First Magistrate Severin Aquila');
@@ -71,6 +73,7 @@ test('P9-01: each realm’s card shows its treasury and trend, its laws and its 
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
+  await realmPage(page, 'holdings');
   const want = await game(page, (CL) => ({ t: CL.crowns.treasury(CL.campaign, 'valedorn'), m: CL.realm.titled(CL.crowns.holder(CL.campaign, 'valedorn', 'marshal'), CL.campaign) }));
   const vale = page.locator('#realmScreen .realmCard[data-realm="valedorn"]');
   await expect(vale.locator('.realmCrown').first()).toHaveText(`Treasury: ${want.t} crowns, steady.`);
@@ -81,7 +84,7 @@ test('P9-01: each realm’s card shows its treasury and trend, its laws and its 
   await expectLayoutSound(page, ['#realmScreen [data-tab="holdings"]', '#primaryBtn']);
 });
 
-test('P9-02: the Diplomacy tab shows each pair of realms, their treaties with end days, and trust', async ({ page }) => {
+test('P9-02: All details, Treaties: each pair of realms, their treaties with end days, and trust', async ({ page }) => {
   await open(page);
   await newGame(page);
   await game(page, (CL) => {
@@ -94,15 +97,15 @@ test('P9-02: the Diplomacy tab shows each pair of realms, their treaties with en
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="diplomacy"]');
-  await expect(page.locator('#realmScreen [data-tab="diplomacy"]')).toHaveAttribute('aria-pressed', 'true');
+  await realmPage(page, 'treaties');
+  await expect(page.locator('#realmScreen [data-tab="treaties"]')).toHaveAttribute('aria-pressed', 'true');
   const cards = page.locator('#realmScreen .diplomacyCard');
   await expect(cards).toHaveCount(15); // every pair of six realms (P10-02)
   const vh = page.locator('#realmScreen .diplomacyCard[data-pair="hrothmark|valedorn"]');
   await expect(vh.locator('h3')).toHaveText(/^Valedorn and Hrothmark: at peace/);
   await expect(vh).toContainText('Treaties: trade until day 121.');
   await expect(page.locator('#realmScreen .diplomacyCard[data-pair="aurelian|vessaro"]')).toContainText('Trust: Aurelian in Vessaro -15, Vessaro in Aurelian 0.');
-  await expectLayoutSound(page, ['#realmScreen [data-tab="holdings"]', '#realmScreen [data-tab="diplomacy"]', '#primaryBtn']);
+  await expectLayoutSound(page, ['#realmScreen [data-tab="holdings"]', '#realmScreen [data-tab="treaties"]', '#primaryBtn']);
 });
 
 test('P9-03: the Your realm tab: declare a realm from a fort you hold, then set the marshal’s policy', async ({ page }) => {
@@ -120,7 +123,7 @@ test('P9-03: the Your realm tab: declare a realm from a fort you hold, then set 
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="rule"]');
+  await realmPage(page, 'rule');
   const card = page.locator('#realmScreen .ruleCard[data-declare="westholt_castle"]');
   await expect(card).toContainText('Your holdings leave the Valedorn Crown and become a realm of your own.');
   await press(page, card.locator('button', { hasText: 'Declare' }));
@@ -153,7 +156,7 @@ test('P9-T: the Your realm tab: offer a treaty to a realm, answered at once by i
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="rule"]');
+  await realmPage(page, 'rule');
   const card = page.locator('#realmScreen .ruleCard[data-treaties="aurelian"]');
   await expect(card.locator('h3')).toHaveText('Treaties with Aurelian');
   await expect(card).toContainText('Their ruler answers by their trust in you');
@@ -175,7 +178,7 @@ test('P12-21: the Allegiance tab lists the paths to influence, with where you st
   await waitMode(page, 'journal');
   await press(page, '#journalRealmBtn');
   await waitMode(page, 'realm');
-  await press(page, '#realmScreen [data-tab="allegiance"]');
+  await realmPage(page, 'allegiance');
   const card = page.locator('#realmScreen .pathsCard');
   await expect(card.locator('h3')).toHaveText('Paths to influence');
   await expect(card.locator('li')).toHaveCount(5);

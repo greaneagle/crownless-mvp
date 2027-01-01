@@ -47,8 +47,8 @@ const read = (page, screens) => game(page, (CL, screens) => {
     if (mode === 'wait') CL.ui.openWait?.();
     else CL.ui.changeMode(mode);
     scan(mode);
-    if (mode === 'realm') for (const id of ['lords', 'allegiance', 'fief', 'diplomacy', 'rule', 'holdings']) {
-      $(`#realmScreen [data-tab="${id}"]`)?.click();
+    if (mode === 'realm') for (const id of ['people', 'diplomacy', 'you', 'fief', 'rule', 'all', 'lords', 'treaties', 'world']) {
+      $(`#wideBar [data-tab="${id}"], #realmScreen [data-tab="${id}"]`)?.click();
       scan(`realm, ${id}`);
     }
     if (mode === 'roster') {
