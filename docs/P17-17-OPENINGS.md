@@ -1,6 +1,6 @@
 # Six kingdoms, six openings — drafts to read (P17-17)
 
-**Drafts, 2027-01-01. Nothing is built.** The owner reads these first. Then the words go into the game, then the pictures and the yards.
+**Approved by the owner on 2027-01-01, all six, with Carlo and the snow, and built.** The game's own words are in `data/factions.js` and `data/dialogue.js`; a few lines are a little shorter there. These are the drafts as approved.
 
 ## What stays the same in all six
 

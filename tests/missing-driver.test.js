@@ -348,3 +348,9 @@ test('P17-17: whoever makes no choice hears of none; the first picture has its w
   }
   assert.equal(seen.size, 6);
 });
+
+test('P17-17: every kingdom a line is kept for is one the game has', () => {
+  const { CL } = loadGame();
+  const named = new Set([...JSON.stringify(CL.content.table('dialogue')).matchAll(/"crown":"([^"]*)"/g)].map((m) => m[1]));
+  assert.deepEqual([...named].sort(), [...REALMS].sort());
+});

@@ -335,9 +335,9 @@ test('P13-04: the whole opening in Valedorn: Edda, three gathered, the ride to t
     }
   }
   expect(won).toBe(true);
-  // 5. Hob speaks, before the result: the gift, and the sealed letter for Elder Maren in Stonebridge.
+  // 5. The last robber yields (P17-17), then Hob speaks, before the result: the gift, and the sealed letter for Elder Maren in Stonebridge.
   await waitMode(page, 'talk', 10_000);
-  await expect(page.locator('#overlayTitle')).toHaveText('Hob Carter');
+  await expect(page.locator('#overlayTitle')).toHaveText('The last robber');
   await hearDriver(page, 'Stonebridge');
   await press(page, '#primaryBtn');
   await waitMode(page, 'map');

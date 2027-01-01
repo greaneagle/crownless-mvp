@@ -1475,7 +1475,7 @@
     if ((k === 'owner' || k === 'at') && !placeKnown(cond[k], C)) err(`${where}: unknown settlement ${cond[k]}`);
     if (k === 'owner' && 'is' in cond && !realmKnown(cond.is, C)) err(`${where}: unknown faction ${cond.is}`);
     if (k === 'origin' && !C.origins?.[cond.origin]) err(`${where}: unknown origin ${cond.origin}`);
-    if (k === 'crown' && !C.factions?.[cond.crown]?.story) err(`${where}: crown is a realm the story is told from, not ${cond.crown}`);
+    if (k === 'crown' && (typeof cond.crown !== 'string' || (C.factions?.[cond.crown] && !C.factions[cond.crown].story))) err(`${where}: crown is a realm the story is told from, not ${cond.crown}`); // one this world does not have is never yours
     if (k === 'skill' && !C.skills?.[cond.skill]) err(`${where}: unknown skill ${cond.skill}`);
     if (k === 'companion' && !C.companions?.[cond.companion]) err(`${where}: unknown companion ${cond.companion}`);
     if (k === 'soldier' && !(cond.soldier === 'witness' && ['serving', 'up', 'fell', 'left', 'home'].includes(cond.is))) err(`${where}: soldier is the witness: serving, up, fell, left or home`);
