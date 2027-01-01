@@ -7473,6 +7473,12 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-34 | M | P17-32 | After question 9 |
 | P17-35 | M | P17-16 | Specified; devices need the owner |
 | P17-36 | M | P17-16 | Question 10 |
+| P17-37 | S–M | none | Specified |
+| P17-38 | S | none | Specified |
+| P17-39 | S–M | none | Specified; an iPhone needs the owner or a tester |
+| P17-40 | L | none | Specified; the owner picks from samples |
+| P17-41 | M | P17-40 | Specified |
+| P17-42 | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T | M–L | all accepted tasks | Owner gate |
 
 ### P17-00 · Measure the first hour (S–M)
@@ -7585,6 +7591,24 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 
 ### P17-36 · Watched plays (M)
 **Brief.** Scripts and sheets for two more rounds of outside players; the late game reached by hand at least once. **Done:** not started.
+
+### P17-37 · Tap to walk in the drill (S–M)
+**Brief.** A tap or click on the ground walks you there in the drill, as in the village; real battles keep their controls. **Done:** not started.
+
+### P17-38 · Text that is never selected (S)
+**Brief.** No button or label can be selected or opens the phone’s menu; typing fields and the Logs still can. **Done:** not started.
+
+### P17-39 · A colour picker that stays open (S–M)
+**Brief.** Choosing your own colour no longer rebuilds the page under the picker, which closes it on an iPhone; the face follows the colour. **Done:** not started.
+
+### P17-40 · Women’s faces (L)
+**Brief.** Six faces and more hair of their own for women instead of one hard face; samples first, the owner picks; art only. **Done:** not started.
+
+### P17-41 · A man or a woman (M)
+**Brief.** *Unspecified* goes; the choice decides which hair, beards and small things are offered, and what *Randomise* draws from. **Done:** not started.
+
+### P17-42 · Women in the world (M)
+**Brief.** Lords, townspeople, companions and recruits show those features and say in the data who is a woman; more women soldiers only after question 12. **Done:** not started.
 
 ### P17-T · Acceptance (M–L)
 **Brief.** The first hour measured again, all suites, Phase 16's speed, and each review issue closed with proof. Owner gate M12. **Done:** not started.

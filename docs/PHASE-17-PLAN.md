@@ -11,6 +11,7 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 | **C. Screens and controls** | P17-22 to P17-26 | Desktop and phone layouts, rebinding, gamepad, polish |
 | **D. The long game** | P17-27 to P17-30 | Land worth owning, realm screens, an ending, ambitions |
 | **E. Ready for other people** | P17-31 to P17-36 | Downloads, offline play, credits, saves, browsers, watched plays |
+| **F. From the first tester** | P17-37 to P17-42 | Walking by a tap in the drill, buttons and colours that behave on a phone, women who look like women |
 | **Acceptance** | P17-T | Everything together. Milestone **M12** |
 
 ---
@@ -75,6 +76,9 @@ _Planned 2026-12-25 at build 9.10.2 (main 6e8627b), on the owner's request after
 | **D-P17n** | **The play by hand comes later, and nothing is changed because of it this time** (question 10). The agent does the measured half of P17-16; the play goes into PENDING-CHECKS. So P17-16's step 6 is dropped. The agent's reading: M11 stays open, and Parts B to E may go on | **Owner, 2026-12-30** |
 | **D-P17o** | **Until storming a fort worked, both fighting it and *Simulate* stayed on offer** (question 5): no stopgap | **Owner, 2026-12-30** |
 | **D-P17p** | **No difficulty choices** (question 1). D-P12j stands and P17-20 is not built | **Owner, 2026-12-30** |
+| **D-P17q** | **A hero is a man or a woman: *Unspecified* goes. The choice decides which features are offered**, men's or women's, with no women's styles in the men's list (two braids, for example). Women get more features of their own, and the people of the world show them too | **Owner, 2027-01-01**, after the first outside tester |
+| D-P17r | In the drill, a tap or click on open ground walks you there. Real battles keep today's controls: there a left click strikes | Agent's default |
+| D-P17s | The new women's faces are shown as samples first, and nothing is built on them until the owner has picked | Agent's default (the owner's art gate) |
 
 Kept from before: the village start (D-P13a), the sealed letter (D-P13b), q1 as the delivery (D-P13c), one flow for all origins (D-P13d), no capture after the first fight (D-P13g), old saves ignored (D-P10g, D-P11a) until question 9 is answered, art drawn in code or traced (D-P10k, D-P14a), gameplay and art in separate commits.
 
@@ -94,6 +98,7 @@ None of these blocks the core of the first hour (P17-00 to P17-06). Each task sa
 | 8 | Some portrait parts were traced from AI-made pictures. How is that told to players, and are they redrawn? | Say it plainly in the credits now; redraw the base heads later | P17-33 |
 | 9 | From which build are saves kept? | From the first build given to outside testers | P17-34 |
 | 10 | ✅ **Answered 2026-12-30: later, and nothing is changed from it this time** (D-P17n). May hand play resume for this phase? It has been deferred since 2026-12-01 | Yes. A first hour cannot be accepted by a script | P17-16, P17-36 |
+| 12 | Should more of the soldiers you hire be women? Today every regular soldier is a man (D-P8g), and only two troops have women: about 15 in 100 of Hrothmark's and Vessaro's first recruits | Yes: about one in five in every kingdom, in looks and name only, with the same strength and price | P17-42 (its step 4 only) |
 | 11 | ✅ **Answered 2026-12-28: not at all** (D-P17l). May the map run faster by itself when nothing is near? D-P12g set Relaxed as the default | The map keeps the speed the player chose | P17-12 |
 
 ---
@@ -207,11 +212,19 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-34 Saves and feedback for testers | M | P17-32 | After question 9 |
 | P17-35 Other browsers and devices | M | P17-16 | Specified; devices need the owner |
 | P17-36 Watched plays | M | P17-16 | Question 10 |
+| P17-37 Tap to walk in the drill | S–M | none | Specified |
+| P17-38 Text that is never selected | S | none | Specified |
+| P17-39 A colour picker that stays open | S–M | none | Specified; an iPhone needs the owner or a tester |
+| P17-40 Women's faces | L | none | Specified; **the owner picks from samples** |
+| P17-41 A man or a woman | M | P17-40 | Specified |
+| P17-42 Women in the world | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T Acceptance (**M12**) | M–L | all accepted tasks | Owner gate |
 
 **Order for Part A:** 00, then 01, 02, 03, 04, 05, 06, 07, 08, 12, 13, 09, 10, 11, 14, 15, then 16. The owner sees the opening twice before M11: after P17-06 (is the story clear?) and after P17-08 (does the fight teach?).
 
 **After M11** the parts are independent. The suggested order is B, then E's P17-31 to P17-34, then C, then D, with P17-17 whenever the pattern of the opening is settled.
+
+**The first tester's points** (2027-01-01) come before the rest of the open tasks: P17-37, P17-38 and P17-39 first, since they stop a new player at once; then P17-40, P17-41 and P17-42 in that order.
 
 **Side by side (D-AG1).** Most tasks touch `js/ui.js` and `style.css`, so **only one interface task is open at a time**. Pairs that keep apart:
 
@@ -221,6 +234,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-03 with P17-07 | `js/mapview.js` and `js/render.js` against `js/combat.js` |
 | P17-18 with P17-14 or P17-15 | `js/assault.js`, `js/arena.js`, `js/combat.js` against styles and navigation |
 | P17-21 with any task but P17-18 and P17-07 | `js/audio.js`, and small calls in combat |
+| P17-40 with P17-37, P17-38 or P17-39 | `js/art/portrait/` and `art/vectors/` against `js/drill.js`, `js/input.js`, `js/ui.js` and `style.css` |
 | P17-31 or P17-32 with any Part A task | Portrait data and loading; deploy and build files |
 
 **Before starting any of them** run `npm run agents`, and check the live branches' files.
@@ -1562,6 +1576,172 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ---
 
+## 10b. Part F — From the first tester
+
+The first person outside the project played on 2027-01-01 (build 9.35.0), on an iPhone among others. The owner passed on four points and asked for tasks. What is written under "Cause" was read in the code of 9.35.0; what could not be tried here says so.
+
+### P17-37 · Tap to walk in the drill (S–M) — Needs nothing
+
+**Problem.** The drill's first lesson asks you to walk to the post. In the village you have just learned to tap the ground to walk. In the drill a tap does nothing, and a mouse click swings your weapon.
+
+**Cause.** The drill runs on the battle engine. `js/input.js` handles a tap to walk for `town` and `map` only. In `battle` a finger is kept for pinching and the small map, and the left mouse button strikes.
+
+**Outcome.** What the village taught works in the drill too. Nobody is stuck on the first lesson.
+
+**Build.**
+1. In a drill (the green and the practice yard, `g.drill`), a clean tap on open ground walks the hero there, round the post and the people. A ring shows the spot, as in the village.
+2. Keys, the stick, an attack, a block or the end of the lesson stop that walk at once. A pinch or a drag never starts one.
+3. With a mouse, a left click walks during the *walk* lesson only. From the *strike* lesson on it strikes, as in every battle. The lesson's words say so when it changes.
+4. A tap on the post walks you to where you can reach it.
+5. The lesson's words name the tap as well as the stick or the keys: at most 25 words.
+6. Look at the robbers' yard: if the hero is still walking to a tapped place when the real fight begins, it stops.
+
+**Save.** None.
+
+**Tests and acceptance.** `tests/drill.test.js`: a tap walks and passes the lesson; a pinch does not; a strike cancels it. `drill.spec.js` on both screens: pass *walk* with one tap or click, then finish the drill. The same seed and keys without a tap give the same battle as before (Phase 16's traces).
+
+**Out.** Tap to walk in real battles. If testers ask for it, it is a question for the owner: a click already means a strike.
+
+**Brief.** `js/input.js` (`pointerdown`, `battleGestures`), `js/gestures.js`, `js/drill.js` (`TASKS`, `done` for `walk`), `js/tips.js` and `data/help.js` for the words; `js/town.js` `tap` and `walkTo` as the pattern.
+
+---
+
+### P17-38 · Text that is never selected (S) — Needs nothing
+
+**Problem.** On a phone, holding a button sometimes selects its words, with the phone's blue handles and its *Copy* bubble. In a fight, where BLOCK is held, that stops the game.
+
+**Cause.** No style rule in `style.css` turns selection off, so the browser treats the game's text as a page to read.
+
+**Outcome.** No text in the game can be selected, and no long press opens the phone's menu. Places made for typing or copying still work.
+
+**Build.**
+1. Turn selection off for the whole page (`user-select` and `-webkit-user-select`), and the long-press bubble on iPhones (`-webkit-touch-callout`) and the grey flash on a tap.
+2. Turn selection back on only where it is needed: text fields (the hero's name, a save's text) and the Logs text, which a tester may want to copy by hand.
+3. A long press on a button must not open the browser's menu on Android either (`contextmenu`), except in those same places.
+4. Nothing else about a press changes: no button answers sooner or later than now.
+
+**Save.** None.
+
+**Tests and acceptance.** A browser spec on both screens: on every main screen no button or label can be selected; the name field and the save's text can. Hold BLOCK for two seconds on the phone project: nothing is selected and the block holds. A real iPhone and Android: in PENDING-CHECKS.
+
+**Out.** The look of the buttons.
+
+**Brief.** `style.css` line 29, `js/input.js` (held buttons), `index.html` for the text fields.
+
+---
+
+### P17-39 · A colour picker that stays open (S–M) — Needs nothing
+
+**Problem.** With *Custom* hair colour, the iPhone's colour picker closes after every touch, so no colour of your own can be chosen. On an Android phone it works.
+
+**Cause.** In `lookEditor` (`js/ui.js`) every `change` of the colour field calls `onChange`, and both the creator and the hero's page then build the whole editor again (`replaceChildren`). The field the picker belongs to is thrown away. Most browsers send `change` once, when the picker closes; iPhones very likely send it at every touch, which fits what the tester saw. There is no iPhone here to prove it.
+
+**Outcome.** You can try colours for as long as you like, and see them on the face as you go, on every phone and computer.
+
+**Build.**
+1. While a colour is being chosen, only the face, the swatch and the chosen mark change. The field itself is never replaced.
+2. The face follows the colour as it moves, at most a few times a second, so a slow phone keeps up.
+3. The editor is built again, if at all, once the picker is closed. On the hero's page the save is written then, not at every touch.
+4. All of it for each colour row: skin, hair, beard, eyes and cloak.
+5. **If a real iPhone still closes it:** a small picker of the game's own (a strip of hues and a square of shades, with sliders for the keyboard), the same on every device. Do this only if the first way fails.
+
+**Save.** None: the look keeps its `#rrggbb`.
+
+**Tests and acceptance.** A browser spec on both screens sends several `input` and `change` events in a row, as an iPhone does: the field is the same element throughout, and the face and the draft have the last colour. It must fail on 9.35.0. **The proof is a real iPhone:** the owner or the tester; until then it stays in PENDING-CHECKS.
+
+**Out.** New palettes.
+
+**Brief.** `js/ui.js` `lookEditor` (`colours`), `renderCreator`, `renderSheetLook`. Other parts of the editor are also rebuilt at every press; leave them, unless a press loses the keyboard's place.
+
+---
+
+### P17-40 · Women's faces (L) — Needs nothing; the owner picks from samples
+
+**Problem.** Women in the game look like men. The tester said so at once, of the hero and of the people met.
+
+**What is there today** (drawn and looked at in 9.35.0):
+- **Every woman hero has the same one face.** Men have five painted faces, chosen by the face's shape. Women have one (`faces/woman`), and the eight shapes hardly change it. A second (`scout`) goes to some of the other women, and a third (`elder`) to the old.
+- That one face has heavy, straight brows set low, a lined forehead, hard cheeks, a long straight nose and a strong neck.
+- *Randomise* and the recruits often give women a man's cropped hair, or a face that frowns, sneers or scowls.
+
+**Outcome.** At the size of a small portrait, anyone can tell a woman from a man without reading the name. Women differ from each other as much as men do. They still look like people of this hard world, not like dolls.
+
+**Build.** Art only: no rule, name or choice changes here.
+1. **Samples first.** Three directions for the same four women (young, grown, weathered, old), drawn beside today's, large and at 48 px. **The owner picks. Nothing further is built before that.**
+2. **The faces.** At least six for women, one for each group of shapes: oval, round, tapered and heart, square and broad, long, chiselled. What makes the difference: softer and higher brows, larger eyes with lashes, a smaller nose, fuller lips, a rounder cheek, a narrower jaw, and a slimmer neck. The neck stays short (the owner's rule). Forehead lines only for the old.
+3. **More hair for women:** at least four new styles beside today's (for example loose and long over one shoulder, a low knot, a wrapped braid, a short soft bob), on the face and on the whole figure.
+4. **Small things of their own:** earrings and a hair ribbon or comb, as choices and never by default; a hint of colour on the lips and cheeks.
+5. **The figure:** the painted body of a woman in armour and in plain clothes gets a narrower shoulder and waist, if the samples show it is needed. No hitbox or timing changes.
+6. Skin, hair and eye colours work on every new face, the darkest skins too: today the eyes and mouth are hard to see on them.
+7. Older and weathered women are kept, and get their own variety.
+
+**How the art is made.** As D-P14a allows: drawn in code, or studies made offline and traced into vector records. No picture files are shipped. Each new record gets its line in `art/vectors/CATALOGUE.md` with its source (P17-33 needs it).
+
+**Save.** None. Today's ids stay valid.
+
+**Tests and acceptance.** A sheet of 24 women and 24 men, mixed, at 48 and 120 px: the owner, and later testers, name each one; aim for 9 in 10 right. No two of the six faces look like the same person. The first hour stays at or under 10 MB of portraits (P17-31). Painting a face is no slower. `portrait`, `art`, `assets` tests; `look.spec.js`. Men's portraits are unchanged, pixel for pixel.
+
+**Out.** Who is a woman (P17-42), the choices in the editor (P17-41), new men's faces.
+
+**Brief.** `js/art/portrait/rig.js` (`studyOf`, `MASCULINE`, `baseOf`), `js/art/portrait/drawn.js` (`feminine`), `js/art/figures.js`, `art/vectors/faces` and `hair`, `tools/stonebridge-art/pipeline/`, `scripts/lighten-vectors.js`, `scripts/portrait-load.js`.
+
+---
+
+### P17-41 · A man or a woman (M) — Needs P17-40
+
+**Problem.** The creator offers Man, Woman and *Unspecified*, and starts on *Unspecified*, which draws a man. All three are offered the same features, so a man can have two braids or a crown braid and a woman a forked beard.
+
+**Outcome.** You choose a man or a woman first. Every feature offered then suits that choice.
+
+**Build.**
+1. **Two choices, as two pictures** at the top of *Your look*: a man and a woman (D-P17q). *Unspecified* goes from the creator, the rules and the types. A look or a save without a valid choice reads as a man, which is what it was drawn as.
+2. **The recommended start and *Randomise*** use either, evenly. Today the recommended captain is always *Unspecified*.
+3. **Lists of their own** in `data/character.js`: each hair style, face, marking and small thing says whether it is for men, women or both. The agent's default, for the owner to correct:
+
+| For | Hair | Other |
+|---|---|---|
+| Both | Short, curls, long, tied | All eyes, noses, mouths, face shapes and markings |
+| Men | Crop, side part, fringe, receding, bald | All beards |
+| Women | Half up, waves, bun, braid, two braids, crown braid, and P17-40's new ones | Earrings, ribbon or comb; no beard rows |
+
+4. **Changing your mind:** switching keeps the skin, colours, eyes and name, and turns a feature the other does not have into its nearest one. Switching back brings the first look back, until you leave the page.
+5. **Randomise, and the faces made for people** (`randomLook`, `cultureFace`) draw only from the right list. For women, a frown, a sneer or a scowl is chosen, not drawn by chance.
+6. **Words:** every line that speaks of the hero uses the choice. Read the texts for a hero called "they" or given no word at all, and mend them.
+7. The hero's page shows the same lists, and the man or woman choice stays as it was made.
+
+**Save.** `character.gender` is `man` or `woman`; `sanitize` reads anything else as `man`. No migration (D-P10g).
+
+**Tests and acceptance.** For both choices, 200 random looks hold only features from the right list. Switching there and back gives the same look. No text or type says *unspecified*. `character`, `art-ui`, `portrait` tests; `startup` and `look` specs on both screens, where every row still fits.
+
+**Out.** Any difference in rules: a man and a woman have the same strength, price and chances.
+
+**Brief.** `js/character.js` (`GENDERS`, `defaultLook`, `sanitizeLook`, `randomLook`), `js/ui.js` (`renderCreator`, `lookEditor`, the draft at `gender: 'unspecified'`), `data/character.js` `appearance`, `index.html` `#heroGender`, `types/crownless.d.ts`.
+
+---
+
+### P17-42 · Women in the world (M) — Needs P17-40 and P17-41; step 4 question 12
+
+**Problem.** The people you meet already are men or women in the data: 16 of 38 lords, about half of the townspeople, three companions. But they are drawn with the features of P17-40's problem, so many women are not seen as women.
+
+**Outcome.** Everyone you meet is plainly a man or a woman, on the street, in a conversation, in lists and in battle, and their name and words agree with it.
+
+**Build.**
+1. Every person made by the game (townspeople, lords, companions, recruits, rivals, the people of the six openings) takes a face, hair and small things from the lists for a man or a woman (P17-41). The same person keeps the same face everywhere.
+2. Go through the named people by hand: each one's face, hair and dress against their name, work and words. Write down who changed.
+3. **Everyone has it in the data.** Townspeople say `female` today or nothing. Each person says which; a missing one is an error, so nobody is a man by accident.
+4. **Soldiers, only after question 12.** If the answer is yes: women among the recruits of every kingdom, in name and looks only. The draw for it uses a stream of its own, so the same seed gives the same battles. If no: only the two troops that have women now get the new faces.
+5. Small portraits in lists and the small figures in battle show it too: hair and outline, not only the face.
+
+**Save.** A soldier's kept portrait code (`m-…`, `f-…`) gets new values for women; old ones are read as they are.
+
+**Tests and acceptance.** A test reads every person: gender given, features from the right list, words that agree. A sheet of every named person, looked at. Battles of the same seed are the same before and after steps 1 to 3. `women-soldiers`, `troops`, `opening-faces`, `art-town` tests; `village`, `settlement` and `six-openings` specs.
+
+**Out.** New characters, new troops, new rules for who may hold land or marry.
+
+**Brief.** `js/art/ui.js` (`lordLook`, `speakerLook`, the soldier's `portrait`), `js/art/town.js` (`personLook`), `js/art/figures.js` (`townLook`, the troop look), `js/soldiers.js` (`portraitFor`, `fresh`), `js/content.js` 567, `data/town_hubs.js`, `data/world_map.js`, `data/companions.js`.
+
+---
+
 ### P17-T · Acceptance, milestone M12 (M–L) — Needs every accepted task
 
 **Build.**
@@ -1627,6 +1807,10 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 | §13 | Font credit, privacy, share description | P17-32, P17-33 |
 | §14 | Save promise, feedback, other browsers | P17-34, P17-35 |
 | §17 | Watched plays, hand-played late game | P17-16, P17-36 |
+| First tester, 1 | No tap to walk in the drill | P17-37 |
+| First tester, 2 | Button text gets selected on a phone | P17-38 |
+| First tester, 3 | The colour picker closes itself on an iPhone | P17-39 |
+| First tester, 4 | Women look like men; features not split; people met | P17-40, P17-41, P17-42 |
 
 ---
 
