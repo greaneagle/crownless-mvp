@@ -52,10 +52,10 @@
         },
         {
           id: 'q0_witness',
-          steps: [{ id: 'witness', text: 'Meet {cast:witness.short} by the cart', where: '{Cast:witness.short} is by the empty cart, on the green in {cast:start}.', point: '@witness' }],
-          journal: 'Speak to {cast:witness} by the empty cart in {cast:start}. {Cast:witness.short} saw where the robbers went.',
+          steps: [{ id: 'witness', text: 'Meet {cast:witness.short} by the cart', where: '{Cast:witness.short} is by {opening:cart}, on the green in {cast:start}.', point: '@witness' }],
+          journal: 'Speak to {cast:witness} by {opening:cart} in {cast:start}. {Cast:witness.short} saw where the robbers went.',
           mark: '@start',
-          guide: { text: '{Cast:witness.short} saw the robbers. Talk to {cast:witness.him} by the empty cart.', point: '@witness' },
+          guide: { text: '{Cast:witness.short} saw the robbers. Talk to {cast:witness.him} by {opening:cart}.', point: '@witness' },
           hold: { place: '@start', text: '“Not without {cast:witness.short},” calls {cast:giver.short}. “Only {cast:witness.short} knows where they went.”' }
         },
         {
@@ -97,7 +97,7 @@
             troops: { looter: 3 }, // P17-08: one outside, then two from the door, the last with a shield
             camp: true,
             tutorial: { field: '@yard', first: 1, leader: true, wait: true, retry: { looter: 2 }, steps: ['move', 'attack', 'block', 'order'] },
-            text: 'One robber sits outside {cast:hideout}; you hear more within, and {cast:driver} calling out. He reaches for his club.'
+            text: '{opening:outside}'
           },
           on: [{ event: 'battle', match: { win: true, tag: 'q0_robbers' }, do: [{ stage: 'q0_free' }, { note: 'The robbers at {cast:hideout} are broken.' }, { origin: 'hideout' }] }]
         },

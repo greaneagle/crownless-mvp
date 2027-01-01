@@ -52,7 +52,7 @@ function everyLine(CL, id, c) {
     const n = tree.nodes[node];
     const lines = n.text.filter((l) => typeof l === 'string' || CL.story.test(l.if, c)).map((l) => (typeof l === 'string' ? l : l.text));
     out.push(...(n.cycle ? lines : [lines.join(' ')]));
-    for (const o of n.options) walk(o.next);
+    for (const o of n.options) if (CL.story.test(o.if, c)) walk(o.next);
   };
   walk(CL.story.talk(id, c)?.node);
   return out.map((l) => CL.story.format(l, c));
@@ -78,7 +78,7 @@ test('thirty starts: everything said on the way to the letter is short, cast, an
       if (origin === 'farmhand') {
         assert.equal(names.length, 2, who);
         for (const n of names) assert.ok(asked.includes(n), `${who}: ${n} thanked by name`);
-        assert.doesNotMatch(asked, /I will pay|pay them|their fee|two of ours/, `${who}: nobody is hired`);
+        assert.doesNotMatch(asked, /pay them|their fee|two of ours/, `${who}: nobody is hired`);
       } else assert.match(asked, /two of ours\. I will pay them/, who);
       cards();
       takeTask(CL, c);

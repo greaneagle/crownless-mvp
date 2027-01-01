@@ -19,6 +19,7 @@
  *    { lastBattle: 'won' | 'lost' }  { visited: 'stonebridge' | '@home' }  { loyalty: { id: 'sigrun', min: 60 } }
  *    { together: { id: 'sigrun', days: 8 } } (P13-09: a companion with you, and for that long since they joined)
  *    { soldier: 'witness', is: 'serving' | 'fell' | 'left' | 'home' } (P17-29: a cast person who joined you, or never did)
+ *    { crown: 'valedorn' } (P17-17: the realm you began in)
  *    { motive: 'glory' } (the lord spoken of: see {lord})  { region: 'id' } (where the company is)
  *
  *  Effects (`do`): a list, applied in order.
@@ -69,6 +70,7 @@
  * P17-08; what a band's `tutorial` holds is told there too). { gift: 'wear' | 'pack' } gives the quest's `gift` (the first piece of the list the hero
  * can wear in an empty place), once. { recruit, name: '@neighbours' } names recruits after the start village's
  * volunteers who are not with you. {opening:key} is your realm's own line (data/factions.js story.opening.words),
+ * P17-17: a node's `speaker` and `who` (a dialogue's id, or any id for a stranger) are for a line said by someone else in the same scene.
  * {company} your soldiers' names, {soldiers} how many, {gift} the gift and what it does.
  *
  * Text may use {name}, {gold}, {renown}, {settlement}, {veteran} and {flag:some_flag}. P13-07: {veteran} is
@@ -139,7 +141,7 @@
   const PLACE_ROLES = ['home', 'village', 'border', 'fort', 'rival_fort', 'rival_town', 'fence_town', 'start'];
   const REALM_ROLES = ['crown', 'rival'];
   const OPENING_PEOPLE = ['giver', 'witness', 'driver']; // P13-00: the opening's people, data/factions.js story.opening
-  const OPENING_WORDS = ['saw', 'rules', 'place', 'look_home', 'look_border', 'look_rival']; // P17-06: {opening:key}
+  const OPENING_WORDS = ['picture', 'ask', 'held', 'cart', 'outside', 'saw', 'rules', 'place', 'look_home', 'look_border', 'look_rival']; // P17-06: {opening:key}
   const PEOPLE_ROLES = ['elder', 'recruiter', 'innkeeper', 'merchant', 'crown_agent', 'rival_agent', 'caravan', ...OPENING_PEOPLE, 'recipient'];
   const STREET_ROLES = ['elder', 'recruiter', 'innkeeper', 'merchant']; // spoken in person by your start town's people
   const ROLES = [...REALM_ROLES, ...PLACE_ROLES, 'camp', 'hideout', ...PEOPLE_ROLES];
@@ -150,7 +152,7 @@
   const OPEN_GROUND = ['road', 'grass', 'forest', 'hills', 'ford', 'bridge'];
   // P13-01: the buttons a stage's guide may point at (the settlement menu's and the HUD's).
   const GUIDE_BUTTONS = ['#recruitA', '#recruitB', '#recruitC', '#volunteersBtn', '#contractsBtn', '#tradeBtn', '#buyFoodA', '#buyFoodB', '#restBtn', '#primaryBtn', '#secondaryBtn', '#waitBtn'];
-  const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'together', 'motive', 'region', 'soldier'];
+  const COND_KEYS = ['flag', 'not', 'all', 'any', 'quest', 'gold', 'renown', 'level', 'soldiers', 'rep', 'standing', 'skill', 'attribute', 'origin', 'has', 'owner', 'at', 'companion', 'room', 'veteran', 'follower', 'lastBattle', 'visited', 'loyalty', 'together', 'motive', 'region', 'soldier', 'crown'];
   // P13-07: what a remark may answer: the retinue's events (js/retinue.js EVENTS) and the chronicle's moments.
   // P13-08: toll_refused, Reavers wanting a toll sent off (js/parties.js, intimidate).
   const REMARK_EVENTS = ['bandits_beaten', 'kingdom_attacked', 'toll_paid', 'toll_refused', 'caravan_saved', 'paid', 'unpaid', 'battle_won', 'battle_lost', 'soldier_fell', 'place_reached', 'tourney', 'sold_gain', 'sold_loss', 'road_quiet'];
@@ -451,6 +453,7 @@
     if ('skill' in cond) return compare(CL.character.skill(cond.skill, c), cond);
     if ('attribute' in cond) return compare(CL.character.attribute(cond.attribute, c), cond);
     if ('origin' in cond) return c.character?.origin === cond.origin;
+    if ('crown' in cond) return castOf(c)?.crown === cond.crown;
     if ('has' in cond) return (c.inventory[cond.has] || 0) > 0 || Object.values(c.equipment || {}).includes(cond.has);
     if ('owner' in cond) return CL.realm.owner(resolve(cond.owner, c), c) === resolve(cond.is, c);
     if ('at' in cond) return c.world.location === resolve(cond.at, c);
@@ -1139,7 +1142,7 @@
     const options = (node.options || [])
       .map((o, i) => ({ ...o, index: i, text: format(o.text, c), ...(o.note ? { note: format(o.note, c) } : {}) }))
       .filter((o) => test(o.if, c));
-    return { dialogue: dialogueId, speaker: format(t.speaker, c), node: nodeId, moment: node.moment || null, text: nodeText(node, c, Math.max(0, visit)), options, services: node.services !== false };
+    return { dialogue: dialogueId, speaker: format(node.speaker || t.speaker, c), who: node.who || null, node: nodeId, moment: node.moment || null, text: nodeText(node, c, Math.max(0, visit)), options, services: node.services !== false };
   }
 
   /** Pick an option: apply its effects and move on. Returns the next view, or null when the talk ends. */
@@ -1469,6 +1472,7 @@
     if ((k === 'owner' || k === 'at') && !placeKnown(cond[k], C)) err(`${where}: unknown settlement ${cond[k]}`);
     if (k === 'owner' && 'is' in cond && !realmKnown(cond.is, C)) err(`${where}: unknown faction ${cond.is}`);
     if (k === 'origin' && !C.origins?.[cond.origin]) err(`${where}: unknown origin ${cond.origin}`);
+    if (k === 'crown' && !C.factions?.[cond.crown]?.story) err(`${where}: crown is a realm the story is told from, not ${cond.crown}`);
     if (k === 'skill' && !C.skills?.[cond.skill]) err(`${where}: unknown skill ${cond.skill}`);
     if (k === 'companion' && !C.companions?.[cond.companion]) err(`${where}: unknown companion ${cond.companion}`);
     if (k === 'soldier' && !(cond.soldier === 'witness' && ['serving', 'fell', 'left', 'home'].includes(cond.is))) err(`${where}: soldier is the witness: serving, fell, left or home`);
@@ -1700,6 +1704,8 @@
         if (!entries.length || entries.some((x) => typeof x !== 'string' && typeof x?.text !== 'string')) err(`${wn}: needs text`);
         for (const x of entries) if (typeof x === 'object') checkCond(x.if, C, wn, err);
         checkText(entries, wn, err); // P13-07
+        if (node.speaker) checkText(node.speaker, wn, err);
+        if (Boolean(node.speaker) !== Boolean(node.who)) err(`${wn}: a line of someone else's needs both speaker and who`);
         for (const o of node.options || []) {
           if (!o.text) err(`${wn}: option needs text`);
           checkText(o.text, wn, err);

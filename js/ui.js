@@ -83,7 +83,7 @@
       // P10-08 (reference 05): the speaker's own name, and what they are beneath it.
       const cast = t.npc.dialogue && CL.content.table('dialogue')[t.npc.dialogue]?.cast;
       const own = cast && CL.story.person(cast)?.short === t.npc.tag; // P17-06: on the green the opening's people wear their names: not said twice
-      return { title: t.npc.name, sub: (!own && t.npc.tag) || null, text: t.conv && t.line.includes('“') ? t.line : `“${t.line}”`, button: null }; // P13-12: a line that is part telling marks its own speech
+      return { title: t.conv?.who ? t.conv.speaker : t.npc.name, sub: (!own && !t.conv?.who && t.npc.tag) || null, text: t.conv && t.line.includes('“') ? t.line : `“${t.line}”`, button: null }; // P13-12: a line that is part telling marks its own speech
     }
     if (mode === 'journal') {
       return { title: 'JOURNAL', text: '', button: 'Back' };
@@ -897,7 +897,7 @@
     const wayOut = conv?.options?.some((o) => !o.next && !o.do);
     if (conv?.dialogue !== CL.drill.DIALOGUE && !wayOut) opt('Goodbye', () => leaveTalk(CL.game.messageUntil));
     $('#talkOptions').replaceChildren(...opts);
-    talkPortrait(n);
+    talkPortrait(conv?.who ? { id: conv.who, name: conv.speaker, ...(conv.who === 'q0_robber' ? { role: 'townsman' } : {}) } : n); // P17-17: another speaks
     talkMoment(conv);
   }
 

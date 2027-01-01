@@ -711,7 +711,7 @@ test('P13-04: the rescue walks through every realm’s cast: the giver, three ga
     CL.campaign = CL.save.load();
     const c2 = CL.campaign;
     assert.equal(S.scene(c2), 'opening_driver', `${at}: the scene survives a reload`);
-    assert.equal(S.talk('opening_driver', c2).speaker, op.driver.name);
+    assert.equal(S.view('opening_driver', 'letter', c2).speaker, op.driver.name);
     const recipient = S.person('recipient', c2).name;
     const home = CL.content.get('settlements', k.home).name;
     const heard = hearDriver(CL, c2);
