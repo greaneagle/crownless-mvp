@@ -7464,7 +7464,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-25 | M–L | P17-24 | Specified |
 | P17-26 | M | P17-05 | ✅ 9.31.0 |
 | P17-27 | M | none | After question 6 |
-| P17-28 | L | P17-22 | Specified |
+| P17-28 | L | P17-22 | ✅ 9.34.0 |
 | P17-29 | M–L | none | ✅ 9.29.0 |
 | P17-30 | L | P17-29 | After question 7 |
 | P17-31 | M | none | ✅ 9.27.0 |
@@ -7560,7 +7560,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** A first village that changes how you play: recruits, a home, a voice, and fairer income. **Done:** not started.
 
 ### P17-28 · Realm screens you can read (L)
-**Brief.** A map of powers, one list of what needs you, family trees and a small table of diplomacy, before the long lists. **Done:** not started.
+**Brief.** A map of powers, one list of what needs you, family trees and a small table of diplomacy, before the long lists. **Done** (9.34.0): a map of powers with what needs you, houses as trees with a card for each lord, the realms in a ring; see the plan’s P17-28.
 
 ### P17-29 · A real ending (M–L)
 **Brief.** Full-screen endings with what became of the people you met and your company's roll; the opening's people return on the way. **Done** (9.29.0): four pictures an ending, what became of everyone, your company by name, a count to copy, and the end again in the Journal; the three of the opening meet you once each on the road; see the plan’s P17-29.

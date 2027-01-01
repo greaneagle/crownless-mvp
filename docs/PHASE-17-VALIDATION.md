@@ -500,6 +500,13 @@ Seen on the way, not this task's:
 - What assumed 960×540: `js/render.js`, `js/mapview.js`, `js/input.js`, `js/tactics.js` (small map, overview), `js/prep.js` (preview), `js/ui.js` (panels, cards), `js/town.js` and the menu's picture now follow `CL.view`. Left at one screen because they are rules or pictures of their own: `js/arena.js`, `js/fields.js`, `js/drill.js`, `sightView` and the zoom range in `js/camera.js`, `js/art/town.js`, `js/art/menu.js`, `js/art/ending.js`.
 - `scripts/bench-browser.js --sizes` stops before it measures ("Leave" is not visible); it stopped on main before this task too; not fixed.
 
+## P17-28 · Realm screens you can read (9.34.0)
+
+- A late war (six realms, a siege, a summons, a petition, a restless village) at 1280×720 and 812×375, normal text: World fits without scrolling. Also looked at in 1920×1080, 1024×768 and 667×375, and with *Larger* text.
+- Headless on this computer, not slowed: each page opens in 6 to 30 ms once its faces are drawn; a page with new faces took up to 105 ms.
+- Node tests 1,652 pass; lint 0 errors. Desktop browser suite: 365 pass, 19 skipped. Phone: 369 pass, 14 skipped, 1 failed: `archery.spec.js:34`, which then passed 8 of 8 alone here and 8 of 8 on `main`, so by chance under load.
+- At the merge: Node 1,652 pass; lint 0 errors; the realm, fief, lord, claims, text-size, offline and main menu specs 47 pass, 4 skipped (desktop) and 50 pass, 1 skipped (phone).
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -542,7 +549,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-25 | | | | |
 | P17-26 | 9.31.0 | `npm test`, lint, the whole browser suite on both screens | Eight faults mended, with before and after pictures; map and battle frames as before; below | A real phone; the owner’s eye on the new looks |
 | P17-27 | | | | |
-| P17-28 | | | | |
+| P17-28 | 9.34.0 | `npm test`, lint, the whole browser suite on both screens | A late war on a computer and a phone: the first page fits without scrolling; each power a pattern of its own; nothing drawn while closed; below | A real phone; the owner’s look |
 | P17-29 | 9.29.0 | `npm test`, lint, the whole browser suite on both screens | All three endings read whole from every kingdom, with 0 to 40 soldiers; the thirty recorded map days unchanged; below | The owner's reading; `gate-d-campaigns`; no real phone |
 | P17-30 | | | | |
 | P17-31 | 9.27.0 | `npm test`, lint, 60 browser specs on both screens, `portrait-load.js`, `portrait-compare.js` | A first hour asks for 7.3 to 8.7 MB of faces (19.7 to 20.7 before), 2.2 to 2.6 MB as sent; below | No real phone; the owner's look at the faces |

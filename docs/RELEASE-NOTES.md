@@ -1,3 +1,15 @@
+## v9.34.0 — Realm screens you can read (P17-28) · 2027-01-01
+
+### New
+- **The Realms open on a map of powers.** See who holds what, and where there is war, truce or alliance. Press a land to read about it.
+- **What needs you:** a siege, a summons, a petition or a village in trouble, the most pressing on top. Each has a button to where you deal with it.
+- **People:** each house as a family tree with faces, and a card for each lord: what they hold, what they think of you, and why.
+- **Diplomacy:** the realms in a ring, with one symbol for each war, truce, alliance or pact. Press a symbol, or two realms, for the details.
+### Changed
+- Allegiance, Fief and Your realm are now under *You*. The old lists of holdings, lords and treaties are under *All details*.
+### Under the hood
+- The map is drawn only when the page is open, and once for the same world.
+
 ## v9.33.0 — The phone's whole screen (P17-23) · 2026-12-31
 
 ### New

@@ -198,7 +198,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-25 Gamepad | M–L | P17-24 | Specified |
 | P17-26 Visual polish | M | P17-05 | ✅ 9.31.0 |
 | P17-27 Land worth owning | M | none | After question 6 |
-| P17-28 Realm screens you can read | L | P17-22 | Specified |
+| P17-28 Realm screens you can read | L | P17-22 | ✅ 9.34.0 |
 | P17-29 A real ending | M–L | none | ✅ 9.29.0 |
 | P17-30 Ambitions and epilogues | L | P17-29 | After question 7 |
 | P17-31 Lighter portraits | M | none | ✅ 9.27.0 |
@@ -1298,7 +1298,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 ---
 
-### P17-28 · Realm screens you can read (L) — Needs P17-22
+### P17-28 · Realm screens you can read (L) — ✅ Done in 9.34.0
 
 **Problem.** *Realms* is long lists of text (PT-28). The deepest part of the game is the least visible.
 
@@ -1320,7 +1320,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 **Brief.** `#realmScreen` in `js/ui.js`; `js/realm.js`, `js/houses.js`, `js/diplomacy.js` for data. Mock-ups for the owner first.
 
-**Done** (version at merge). The owner chose from the mock-ups: World C (the map fills the page), People B (one house at a time as a tree), Diplomacy B (the realms in a ring, not the table of point 4).
+**Done** (9.34.0). The owner chose from the mock-ups: World C (the map fills the page), People B (one house at a time as a tree), Diplomacy B (the realms in a ring, not the table of point 4).
 - **What it says** is `js/realm-view.js` (no page, tested in Node); **how it looks** is `js/realm-page.js`. `js/ui.js` keeps the old lists: *You* holds Allegiance, Fief and Your realm; *All details* holds Holdings, Lords and Treaties.
 - **World.** Each power has a colour and a pattern of its own, a founded realm too. A war is a red border with crossed swords, a truce an hourglass, an alliance a star. *What needs you* puts a siege first, then a summons, petitions and promises, and holdings in trouble; its button opens the page or shows the place on the road map.
 - **People.** The living only, by generation. A lord's card says what they hold, where they are, what they think of you and the latest deeds behind it (`CL.nobles.memories`), with *Ask…* and *Show on map*.

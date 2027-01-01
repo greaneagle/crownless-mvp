@@ -58,7 +58,6 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **FIX-WALK (build 9.17.1 or later) ·** On a phone, walk Vessara and Merrow by tapping people | You always arrive, and the way taken looks natural |
 | **P17-08 (build 9.17.0 or later) ·** The parry, on a PC and on a phone | Can you do it on purpose? Do you see when to press? Is the opening worth it, without making fights easy? |
 | **P17-16 (M11) ·** The whole first hour: you on a PC and on a phone, then five newcomers, watched | *How to play P17-16*, below. |
-| P17-14, P17-22, P17-28 · Samples and mock-ups | Pick one before it is built. |
 | **P17-18 (build 9.25.0 or later) ·** One prepared siege, fought, on a PC and on a phone. Besiege a fort for three days, then Storm the walls. Leave the orders alone at first; try Follow and Charge in a second one | Did the soldiers do what you ordered? Is the wait for the ram too long (about a minute)? Did you know why you won or lost? |
 | **P17-18 (build 9.25.0 or later) ·** Defend a fort of yours once | Does the garrison stay on its wall? Do you live long enough to matter? |
 | `node --test tests/slow/battle-parity.test.js` (26 to 45 min; ask first) | Passes. The siege attack is a real check again, no longer `todo`. Veterans at a battle size of 40 are a new `todo` |
@@ -75,6 +74,7 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-22 (build 9.32.0 or later)** · On your PC, at your usual window size: Hero, Company (with 20 or more soldiers), and a town (hire, food, market, contracts); try the arrow keys and Escape; try *Larger* text | Nothing cut off or lost; the comparison is easy to read; you find what you look for on the left of a town |
 | **P17-22 (build 9.32.0 or later)** · On your phone: the same three screens | They look as before |
 | **P17-23 (build 9.33.0 or later) · On your phone, held sideways:** the map, a small and a big battle, a town's streets, and the Soldiers, Hero and Market pages; once with *Larger* text | Does it fill the screen, clear of the notch? Are the battle buttons easy to reach? Do the menu bars fold and return when you expect? Is the picture still sharp enough, and as smooth as before? |
+| **P17-28 (build 9.34.0 or later) · The Realms, on the computer and on your phone:** World, People and Diplomacy, at the start and late in a war; follow each line of *What needs you* | Can you tell at a glance who is at war and what needs you? Are the lands and symbols easy to tell apart? Does each button take you where you expect? Is anything you used before hard to find? |
 | P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
 | P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
 | P17-06, P17-07, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |
