@@ -1,7 +1,7 @@
 // P17-08: the drill on the green, by real input on a desktop and a phone: the witness asks, each task waits
 // for its action and its card names this device's control, and it ends back on the green with nothing spent.
 // Then the first fight's second step. The rules without a browser: tests/drill.test.js.
-const { test, expect, open, waitMode, inVillage, game, press, hold, touch, newGame, say } = require('./helpers');
+const { test, expect, open, waitMode, inVillage, game, press, hold, touch, newGame, say, pressAt } = require('./helpers');
 
 /** On the green with three at your back (test setup: opening-play.spec.js plays the way there). */
 async function onGreen(page) {
@@ -66,7 +66,7 @@ test('P17-08: the drill by real input: every task waits, is done, and nothing is
   await say(page, 'Show me.');
   await waitMode(page, 'battle');
   // Its card stays until it is done, clear of the way out.
-  await expect(page.locator('#tipText')).toHaveText(touchy ? 'Walk to the post with the stick on the left.' : 'Walk to the post: W A S D or the arrow keys.');
+  await expect(page.locator('#tipText')).toHaveText(touchy ? 'Walk to the post: tap it, or use the stick on the left.' : 'Walk to the post: click it, or use W A S D or the arrow keys.');
   await expect(page.locator('#leavePracticeBtn')).toHaveText('I know this');
   await page.waitForTimeout(2500);
   expect(await task(page)).toBe('walk');
@@ -124,6 +124,54 @@ test('P17-08: the drill by real input: every task waits, is done, and nothing is
   const done = await game(page, (CL) => CL.story.state(CL.campaign).guide.done);
   for (const k of ['move', 'attack', 'block', 'parry', 'order', 'drill']) expect(done).toContain(k);
   await expect(page.locator('#hudStepsBtn')).toContainText('Take the road out of Oakford');
+});
+
+/** The page's place for a spot on the field. */
+const onPage = (page, dx, dy) => game(page, (CL, [dx, dy]) => {
+  const { post } = CL.game.drill;
+  const p = CL.camera.toScreen(CL.game, post.x + dx, post.y + dy);
+  const r = document.querySelector('#game').getBoundingClientRect();
+  return [r.left + (p.x * r.width) / CL.view.w, r.top + (p.y * r.height) / CL.view.h];
+}, [dx, dy]);
+
+test('P17-37: one tap or click walks to the post; a pinch or a drag does not; then a click strikes and a tap still walks', async ({ page }) => {
+  await onGreen(page);
+  await say(page, 'Show me.');
+  await waitMode(page, 'battle');
+  await until(page, 'walk');
+  const where = () => game(page, (CL) => [CL.game.hero.x, CL.game.hero.y]);
+  const from = await where();
+  if (page.crownlessTouch) {
+    const t = await touch(page);
+    const [x, y] = await onPage(page, -60, 0);
+    await t.down([{ id: 1, x, y }, { id: 2, x: x + 60, y }]);
+    await t.move([{ id: 1, x: x - 15, y }, { id: 2, x: x + 75, y }]);
+    await t.up();
+    await t.down([{ id: 1, x, y }]);
+    await t.move([{ id: 1, x: x + 40, y }]);
+    await t.up();
+    await page.waitForTimeout(300);
+    expect(await where()).toEqual(from);
+  }
+  const at = await onPage(page, 0, -15);
+  await pressAt(page, ...at);
+  await page.waitForFunction(() => window.Crownless.game.drill.walkTo);
+  await until(page, 'strike');
+  const [x, y] = await onPage(page, -110, 30);
+  await pressAt(page, x, y);
+  if (page.crownlessTouch) {
+    await page.waitForFunction(() => window.Crownless.game.hero.x < window.Crownless.game.drill.post.x - 90);
+    await pressAt(page, ...at);
+    await page.waitForFunction(() => !window.Crownless.game.drill.walkTo);
+  } else expect(await game(page, (CL) => CL.game.drill.walkTo || null)).toBeNull();
+  for (let i = 0; i < 12 && (await task(page)) === 'strike'; i++) {
+    if (page.crownlessTouch) await press(page, '#attackBtn');
+    else await pressAt(page, ...at);
+    await page.waitForTimeout(500);
+  }
+  expect(await task(page)).not.toBe('strike');
+  await press(page, '#leavePracticeBtn');
+  await inVillage(page);
 });
 
 test('P17-08: Not now passes one task, I know this ends the drill; the first steps have it until then', async ({ page }) => {
