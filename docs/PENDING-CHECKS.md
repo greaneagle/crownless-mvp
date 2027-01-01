@@ -78,6 +78,9 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-17 (build 9.35.0 or later)** · Begin a new game in each of the six kingdoms, as far as the letter (about 5 minutes each) | The first picture, the words, the choice, and the yard: does each feel like its own place? In Hrothmark, Vessaro and Saltreach, is it clear that the snow, water and pans slow you? |
 | **P17-17 (build 9.35.0 or later)** · The same on the phone, one kingdom at least | The picture and every answer fit on the screen |
 | **P17-17 (build 9.35.0 or later)** · `node --test tests/slow/gate-d-campaigns.test.js` (41 minutes; needs the owner's yes) | The campaigns still pass: the opening's words and flag changed, the `plain` start did not |
+| **P17-37 (build 9.36.0 or later)** · Phone and PC: a new game with the guide, then the drill | Does a tap take you where you meant? On a PC, is it clear that a click now strikes? |
+| **P17-38 (build 9.36.0 or later)** · A real iPhone and a real Android phone: hold buttons, labels and BLOCK in a fight | No blue handles, no *Copy* bubble. The hero's name can still be typed and selected |
+| **P17-39 (build 9.36.0 or later)** · **A real iPhone:** creator and hero's page, *Custom* hair colour, several touches | The picker stays open until you close it, and the colour is kept. If it still closes: P17-39 step 5 |
 | P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
 | P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
 | P17-06, P17-07, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |

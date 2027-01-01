@@ -212,9 +212,9 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-34 Saves and feedback for testers | M | P17-32 | After question 9 |
 | P17-35 Other browsers and devices | M | P17-16 | Specified; devices need the owner |
 | P17-36 Watched plays | M | P17-16 | Question 10 |
-| P17-37 Tap to walk in the drill | S–M | none | Specified |
-| P17-38 Text that is never selected | S | none | Specified |
-| P17-39 A colour picker that stays open | S–M | none | Specified; an iPhone needs the owner or a tester |
+| P17-37 Tap to walk in the drill | S–M | none | ✅ 9.36.0 |
+| P17-38 Text that is never selected | S | none | ✅ 9.36.0 |
+| P17-39 A colour picker that stays open | S–M | none | ✅ 9.36.0 |
 | P17-40 Women's faces | L | none | Specified; **the owner picks from samples** |
 | P17-41 A man or a woman | M | P17-40 | Specified |
 | P17-42 Women in the world | M | P17-40, P17-41 | Specified; step 4 after question 12 |
@@ -1580,7 +1580,7 @@ A larger enemy loses its advantage when only part of it fits on the field. So **
 
 The first person outside the project played on 2027-01-01 (build 9.35.0), on an iPhone among others. The owner passed on four points and asked for tasks. What is written under "Cause" was read in the code of 9.35.0; what could not be tried here says so.
 
-### P17-37 · Tap to walk in the drill (S–M) — Needs nothing
+### P17-37 · Tap to walk in the drill (S–M) — ✅ Done in 9.36.0
 
 **Problem.** The drill's first lesson asks you to walk to the post. In the village you have just learned to tap the ground to walk. In the drill a tap does nothing, and a mouse click swings your weapon.
 
@@ -1604,7 +1604,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 **Brief.** `js/input.js` (`pointerdown`, `battleGestures`), `js/gestures.js`, `js/drill.js` (`TASKS`, `done` for `walk`), `js/tips.js` and `data/help.js` for the words; `js/town.js` `tap` and `walkTo` as the pattern.
 
-**Done** (version at merge).
+**Done** (9.36.0).
 - **Walking.** `js/drill.js` `tap` and `walk`; the way round is the village's own (`CL.town.walkOn`), and it also goes round the post and the people. A tap on the post takes you to its near side, in reach and facing it.
 - **What stops it:** a key, the stick, a strike, a block, or the end of the lesson. A pinch or a drag never starts it.
 - **The mouse** walks in the *walk* lesson only. The *strike* lesson then says that a left click strikes.
@@ -1613,7 +1613,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 ---
 
-### P17-38 · Text that is never selected (S) — Needs nothing
+### P17-38 · Text that is never selected (S) — ✅ Done in 9.36.0
 
 **Problem.** On a phone, holding a button sometimes selects its words, with the phone's blue handles and its *Copy* bubble. In a fight, where BLOCK is held, that stops the game.
 
@@ -1635,7 +1635,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 **Brief.** `style.css` line 29, `js/input.js` (held buttons), `index.html` for the text fields.
 
-**Done** (version at merge).
+**Done** (9.36.0).
 - **One rule** for the whole page in `style.css`: no selection, no iPhone bubble, no grey flash on a tap. Text fields and the Logs' text (`#debugPanel pre`) keep theirs.
 - **The long press's menu** is stopped after a finger (`js/input.js` `TYPED`), except in those places. A mouse's right click is as it was.
 - No button answers sooner or later than before.
@@ -1643,7 +1643,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 ---
 
-### P17-39 · A colour picker that stays open (S–M) — Needs nothing
+### P17-39 · A colour picker that stays open (S–M) — ✅ Done in 9.36.0
 
 **Problem.** With *Custom* hair colour, the iPhone's colour picker closes after every touch, so no colour of your own can be chosen. On an Android phone it works.
 
@@ -1666,7 +1666,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 **Brief.** `js/ui.js` `lookEditor` (`colours`), `renderCreator`, `renderSheetLook`. Other parts of the editor are also rebuilt at every press; leave them, unless a press loses the keyboard's place.
 
-**Done** (version at merge).
+**Done** (9.36.0).
 - **The field stays.** A colour of your own changes only the face, the figure and the chosen mark. The editor is not built again at all, neither while the picker is open nor after: no browser says for sure when it closes.
 - **The face follows** at most five times a second.
 - **The hero's page** saves, and redraws its small portrait, once the colour has rested for 0.7 seconds or the field is left.

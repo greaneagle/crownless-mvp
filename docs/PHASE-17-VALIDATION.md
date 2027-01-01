@@ -527,6 +527,25 @@ The weak pilot of `scripts/first-hour.js` (walks in, strikes slowly, never block
 - Slow: `origins`, `second-world` and `test-world` pass. Not run: `gate-d-campaigns`.
 - At the merge: Node 1,659 pass; lint 0 errors; the opening, six-openings, settlement and offline specs 41 pass, 1 failed (desktop) and 40 pass, 2 failed (phone): `offline.spec.js:53` and `:78` ran out of time with everything running at once, and `settlement.spec.js:40` is the known chance failure. The offline and settlement files run again with less load: 27 of 27 on each screen.
 
+## P17-37 · Tap to walk in the drill (9.36.0)
+
+- `drill.spec.js` on both screens: 8 passed. Node: 1,661 passed, 1 failed: the benchmark's speed limit, with three suites running at once; alone it passes.
+- Lint: no errors, 2 warnings and 16 infos, as before.
+- Full browser suite with P17-37, P17-38 and P17-39 merged together: desktop 374 passed, 2 failed, 19 skipped; phone 380 passed, 1 failed, 14 skipped. Failed: `archery.spec.js:63` and `settlement.spec.js:40` (desktop), `portraits.spec.js:33` (phone), all known chance failures. Run once more alone: all three passed.
+
+## P17-38 · Text that is never selected (9.36.0)
+
+- `no-select.spec.js` on both screens: 4 passed; on 9.35.0 three of the four fail. Node: 1,658 passed, 1 failed: the benchmark's speed limit, with three suites running at once; alone it passes.
+- Lint: no errors, 2 warnings and 16 infos, as before.
+- Full browser suite with P17-37, P17-38 and P17-39 merged together: desktop 374 passed, 2 failed, 19 skipped; phone 380 passed, 1 failed, 14 skipped. Failed: `archery.spec.js:63` and `settlement.spec.js:40` (desktop), `portraits.spec.js:33` (phone), all known chance failures. Run once more alone: all three passed.
+
+## P17-39 · A colour picker that stays open (9.36.0)
+
+- `colour-picker.spec.js` on both screens: 4 passed; on 9.35.0 all four fail ("thrown away"). Node: 1,659 passed, 0 failed.
+- Lint: no errors, 2 warnings and 16 infos, as before.
+- Full browser suite with P17-37, P17-38 and P17-39 merged together: desktop 374 passed, 2 failed, 19 skipped; phone 380 passed, 1 failed, 14 skipped. Failed: `archery.spec.js:63` and `settlement.spec.js:40` (desktop), `portraits.spec.js:33` (phone), all known chance failures. Run once more alone: all three passed.
+- At the merge, all three: Node 1,662 pass; lint 0 errors; the drill, no-select, colour-picker, startup, look, controls, offline, appearance-inspector and main menu specs 59 pass, 3 skipped (desktop) or 62 pass (phone), none failed.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -578,9 +597,9 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-34 | | | | |
 | P17-35 | | | | |
 | P17-36 | | | | |
-| P17-37 | | | | |
-| P17-38 | | | | |
-| P17-39 | | | | |
+| P17-37 | 9.36.0 | `npm test`, lint, the whole browser suite on both screens | The post reached by one tap or click in all six kingdoms; round the post and the people; below | A hand on a real phone |
+| P17-38 | 9.36.0 | `npm test`, lint, the whole browser suite on both screens | Nothing selectable on the main screens; BLOCK held two seconds; below | A real iPhone and Android phone |
+| P17-39 | 9.36.0 | `npm test`, lint, the whole browser suite on both screens | The field kept through four colours a row, on all five rows; fails on 9.35.0; below | **A real iPhone** |
 | P17-40 | | | | |
 | P17-41 | | | | |
 | P17-42 | | | | |

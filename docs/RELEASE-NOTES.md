@@ -1,3 +1,18 @@
+## v9.36.0 — What the first tester found (P17-37, P17-38, P17-39) · 2027-01-01
+
+### New
+- **Tap to walk in the drill.** The drill now walks as the village does: tap the ground, or the post, and you go there. With a mouse, a click walks in the first lesson, and strikes from the second on.
+
+### Changed
+- The drill's words name the tap or the click, and say when a click begins to strike.
+- Holding a button on a phone no longer selects its words or opens the phone's menu. Your name, a save's text and the Logs can still be selected.
+- Choosing a custom colour should no longer close the picker on an iPhone. The face follows the colour as you choose.
+
+### Under the hood
+- The village's way round walls now serves the drill too.
+- One style rule and one listener.
+- The look editor is no longer rebuilt while a colour is chosen; the save is written once, when the colour rests.
+
 ## v9.35.0 — Six kingdoms, six openings (P17-17) · 2027-01-01
 
 ### New

@@ -7473,9 +7473,9 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-34 | M | P17-32 | After question 9 |
 | P17-35 | M | P17-16 | Specified; devices need the owner |
 | P17-36 | M | P17-16 | Question 10 |
-| P17-37 | S–M | none | Specified |
-| P17-38 | S | none | Specified |
-| P17-39 | S–M | none | Specified; an iPhone needs the owner or a tester |
+| P17-37 | S–M | none | ✅ 9.36.0 |
+| P17-38 | S | none | ✅ 9.36.0 |
+| P17-39 | S–M | none | ✅ 9.36.0 |
 | P17-40 | L | none | Specified; the owner picks from samples |
 | P17-41 | M | P17-40 | Specified |
 | P17-42 | M | P17-40, P17-41 | Specified; step 4 after question 12 |
@@ -7593,13 +7593,13 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Scripts and sheets for two more rounds of outside players; the late game reached by hand at least once. **Done:** not started.
 
 ### P17-37 · Tap to walk in the drill (S–M)
-**Brief.** A tap or click on the ground walks you there in the drill, as in the village; real battles keep their controls. **Done** (version at merge): also in a town's practice yard; see the plan’s P17-37.
+**Brief.** A tap or click on the ground walks you there in the drill, as in the village; real battles keep their controls. **Done** (9.36.0): also in a town's practice yard; see the plan’s P17-37.
 
 ### P17-38 · Text that is never selected (S)
-**Brief.** No button or label can be selected or opens the phone’s menu; typing fields and the Logs still can. **Done** (version at merge); a real phone is in the pending checks; see the plan’s P17-38.
+**Brief.** No button or label can be selected or opens the phone’s menu; typing fields and the Logs still can. **Done** (9.36.0); a real phone is in the pending checks; see the plan’s P17-38.
 
 ### P17-39 · A colour picker that stays open (S–M)
-**Brief.** Choosing your own colour no longer rebuilds the page under the picker, which closes it on an iPhone; the face follows the colour. **Done** (version at merge); a real iPhone is in the pending checks; see the plan’s P17-39.
+**Brief.** Choosing your own colour no longer rebuilds the page under the picker, which closes it on an iPhone; the face follows the colour. **Done** (9.36.0); a real iPhone is in the pending checks; see the plan’s P17-39.
 
 ### P17-40 · Women’s faces (L)
 **Brief.** Six faces and more hair of their own for women instead of one hard face; samples first, the owner picks; art only. **Done:** not started.
