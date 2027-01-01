@@ -202,14 +202,16 @@
    * The way a tap's walk takes: the points to walk to in turn, straight from each to the next. Straight there
    * when nothing is in the way; else the shortest way round the walls, to within talking range of a person, or
    * as near as one can come to a spot. Never through the gate, unless the gate is what was tapped.
+   * P17-37: the drill's field too (js/drill.js): its own `bounds`, and `solid(x, y)` for the post and the people.
    * @param {any} t the town scene @param {{x: number, y: number, npc: string | null}} to
    */
   function wayTo(t, to) {
     const { x: hx, y: hy } = t.hero;
-    const b = CL.units.BOUNDS;
+    const b = t.bounds || CL.units.BOUNDS;
     const z = t.hub.exitZone;
     const out = inZone(z, to.x, to.y) && !to.npc;
-    const open = (x, y) => x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY && !CL.units.blocked(x, y) && (out || !inZone(z, x, y, 2));
+    const shut = (x, y) => CL.units.blocked(x, y) || Boolean(t.solid?.(x, y));
+    const open = (x, y) => x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY && !shut(x, y) && (out || !inZone(z, x, y, 2));
     if (straight(open, hx, hy, to.x, to.y)) return [[to.x, to.y]];
     // Every square the hero can come to, the nearest first, and the square it was come to from.
     const cols = Math.ceil((b.maxX - b.minX) / CELL) + 3; // a square over on every side
@@ -219,7 +221,7 @@
     t.ground ||= new Uint8Array(cols * rows);
     const free = (k) => {
       const [x, y] = at(k);
-      if (!t.ground[k]) t.ground[k] = x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY && !CL.units.blocked(x, y) ? 1 : 2;
+      if (!t.ground[k]) t.ground[k] = x >= b.minX && x <= b.maxX && y >= b.minY && y <= b.maxY && !shut(x, y) ? 1 : 2;
       return t.ground[k] === 1 && (out || !inZone(z, x, y, 2));
     };
     const from = new Int32Array(cols * rows).fill(-2); // -2 not come to, -1 a beginning
@@ -472,5 +474,5 @@
     else CL.ui.changeMode('settlement');
   }
 
-  CL.town = { TALK_RANGE, ROLES, hubFor, streetsOf, refresh, pointAt, peopleOf, waiting, cast, enter, enterPlace, streetPeople, view, tap, npcAt, update, interact, open, leave, backToPlace };
+  CL.town = { TALK_RANGE, ROLES, hubFor, streetsOf, refresh, pointAt, peopleOf, waiting, cast, enter, enterPlace, streetPeople, view, tap, walkOn, npcAt, update, interact, open, leave, backToPlace };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -289,8 +289,8 @@
   const COMMAND = ['overview', 'send', 'back'];
   // P17-08: the drill's tasks (js/drill.js), in the witness's words. An order is two of them.
   const DRILL_TEXT = {
-    walk: { textKeys: 'Walk to the post: {walk}.', textTouch: 'Walk to the post with the stick on the left.', help2: 'It stands in the middle of the green.', control: '#joystick' },
-    strike: { textKeys: 'Hit it: {k:attack} or the left mouse button. Watch your swing: a miss costs time.', textTouch: 'Hit it: tap ATTACK. Watch your swing: a miss costs time.', help2: 'Face it, and stand close.', control: '#attackBtn' },
+    walk: { textKeys: 'Walk to the post: click it, or use {walk}.', textTouch: 'Walk to the post: tap it, or use the stick on the left.', help2: 'It stands in the middle of the green.', control: '#joystick' },
+    strike: { textKeys: 'Now a left click strikes, and so does {k:attack}. Hit the post. Watch your swing: a miss costs time.', textTouch: 'Hit it: tap ATTACK. Watch your swing: a miss costs time.', help2: 'Face it, and stand close.', control: '#attackBtn' },
     guard: { textKeys: 'I’ll swing slowly. {Hold:block} {k:block} or the right mouse button to raise your guard.', textTouch: 'I’ll swing slowly. {Hold:block} BLOCK to raise your guard.', help2: 'Face me, and keep it up.', control: '#blockBtn' },
     parry: { textKeys: 'Now lower it, and raise it just as my blow comes.', textTouch: 'Now let BLOCK go, and press it just as my blow comes.', help2: 'Watch my blade: it glints before I strike.', control: '#blockBtn' },
     call: { textKeys: 'Call your men to you: press {k:follow}.', textTouch: 'Call your men to you: ORDERS, then Follow.', help2: 'They come and walk with you.', control: '#ordersBtn' },

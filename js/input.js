@@ -412,6 +412,7 @@
         // The minimap (tap to look) and the tactical overview (tap to send a group), V2-06.
         const r = canvas.getBoundingClientRect();
         if (CL.tactics.tap(g, ((e.clientX - r.left) * CL.view.w) / r.width, ((e.clientY - r.top) * CL.view.h) / r.height)) return;
+        if (e.button === 0 && CL.drill.tap(g, ((e.clientX - r.left) * CL.view.w) / r.width, ((e.clientY - r.top) * CL.view.h) / r.height, true)) return; // P17-37
       }
       if (e.pointerType !== 'mouse') return;
       if (e.button === 0 && !pressAttack()) {
@@ -556,7 +557,8 @@
       onTap: (x, y) => {
         if (g.mode !== 'battle') return;
         const r = CL.ui.$('#game').getBoundingClientRect();
-        CL.tactics.tap(g, ((x - r.left) * CL.view.w) / r.width, ((y - r.top) * CL.view.h) / r.height);
+        const [sx, sy] = [((x - r.left) * CL.view.w) / r.width, ((y - r.top) * CL.view.h) / r.height];
+        if (!CL.tactics.tap(g, sx, sy)) CL.drill.tap(g, sx, sy); // P17-37: in the drill, a tap walks
       },
       onPinch: (f) => {
         if (startZoom == null) startZoom = C().zoomOf(g);

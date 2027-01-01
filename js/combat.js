@@ -1454,6 +1454,7 @@
       h.speed = old;
     }
     const wantsAttack = g.attackHeld || k.Space || g.attackQueuedAt !== null;
+    if (g.drill) CL.drill.walk(g, dt, Boolean(x || y || blockInput || wantsAttack)); // P17-37: a tap's walk
     if (h.ranged) {
       // P11-07: the bow or crossbow in hand (a tap queues a loose; Space held draws like the button).
       if (g.attackQueuedAt !== null && !g.attackHeld && !k.Space) {

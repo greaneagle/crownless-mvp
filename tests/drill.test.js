@@ -105,6 +105,66 @@ test('each task waits for its action, in every kingdom; the drill spends nothing
   }
 });
 
+/** P17-37: a tap (or a mouse's click) at a place on the field. */
+const tapAt = (CL, x, y, mouse = false) => {
+  const s = CL.camera.toScreen(CL.game, x, y);
+  return CL.drill.tap(CL.game, s.x, s.y, mouse);
+};
+
+test('P17-37: one tap on the post walks there, passes the lesson and leaves you facing it, in reach, in every kingdom', () => {
+  for (const realm of REALMS) {
+    const { CL, g } = ready(realm);
+    CL.drill.start();
+    assert.ok(tapAt(CL, g.drill.post.x, g.drill.post.y - 15, true), realm);
+    step(CL, 4, () => CL.drill.task() === 'strike' && assert.equal(g.drill.walkTo, null));
+    assert.equal(CL.drill.task(), 'strike', realm);
+    CL.combat.queueAttack();
+    step(CL, 1.5);
+    assert.ok(g.drill.struck > 0, `${realm}: one blow lands from there`);
+    assert.equal(tapAt(CL, g.hero.x - 60, g.hero.y, true), false, 'a click strikes from now on');
+    assert.ok(tapAt(CL, g.hero.x - 60, g.hero.y), 'a finger still walks');
+  }
+});
+
+test('P17-37: a tapped walk goes round the post and the people, and stops at a key, a strike or a block', () => {
+  const { CL, g } = ready();
+  CL.drill.start();
+  const { post, master } = g.drill;
+  CL.drill.pass();
+  step(CL, 0.1);
+  Object.assign(g.hero, { x: post.x - 60, y: post.y });
+  assert.ok(tapAt(CL, post.x + 60, post.y));
+  step(CL, 4);
+  assert.ok(Math.hypot(g.hero.x - post.x - 60, g.hero.y - post.y) < 8, 'the other side of it');
+  const [mx, my] = [master.x, master.y];
+  assert.ok(tapAt(CL, post.x - 130, post.y - 66));
+  step(CL, 5);
+  assert.ok(Math.hypot(g.hero.x - post.x + 130, g.hero.y - post.y + 66) < 8, 'past the witness');
+  assert.ok(Math.hypot(master.x - mx, master.y - my) < 2, 'who was not pushed aside');
+  for (const stop of [() => (g.joystick = { x: 1, y: 0 }), () => CL.combat.queueAttack(), () => (g.blockHeld = true)]) {
+    g.joystick = { x: 0, y: 0 };
+    g.blockHeld = false;
+    step(CL, 1.2);
+    assert.ok(tapAt(CL, post.x - 60, post.y + 60));
+    step(CL, 0.02);
+    assert.ok(g.drill.walkTo);
+    stop();
+    step(CL, 0.02);
+    assert.equal(g.drill.walkTo, null);
+    Object.assign(g.hero, { x: post.x - 130, y: post.y });
+  }
+});
+
+test('P17-37: no tap to walk in a real battle, and none is left over from the drill', () => {
+  const { CL, g } = atYard('valedorn');
+  CL.parties.attack();
+  const at = [g.hero.x, g.hero.y];
+  assert.equal(tapAt(CL, at[0] + 80, at[1]), false);
+  assert.equal(tapAt(CL, at[0] + 80, at[1], true), false);
+  step(CL, 1);
+  assert.deepEqual([g.hero.x, g.hero.y, g.drill || null], [...at, null]);
+});
+
 test('three parries missed and it goes on, the lesson not marked; nobody is hurt', () => {
   const { CL, c, g, said } = ready();
   CL.drill.start();

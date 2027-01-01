@@ -1199,6 +1199,20 @@
     ctx.restore();
   }
 
+  /** P17-37: where a tap in the drill sends you, on the ground. */
+  function walkRing(ctx, w) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(w.x, w.y + 5, 11, 4.6, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(30,22,14,0.55)';
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#fff3d6';
+    ctx.stroke();
+    ctx.restore();
+  }
+
   /** P11-05: the enemy the hero is facing and close to (for the glint). */
   function heroFoe(g) {
     const h = g.hero;
@@ -1266,6 +1280,7 @@
     }
     ctx.globalAlpha = 1;
     P?.end('scenery');
+    if (g.drill?.walkTo) walkRing(ctx, g.drill.walkTo);
     P?.begin('fallen');
     const bodies = chars.filter((u) => !u.alive && !u.drillTarget && u.ground && seen(u.x, u.y, 60)).sort((a, b) => a.y - b.y);
     for (const u of bodies) {

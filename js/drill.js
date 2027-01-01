@@ -6,6 +6,9 @@
  * nothing is gained and no result is written (`g.drill`; js/party.js endBattle comes here). The save keeps
  * only the lessons done (`c.story.guide.done`).
  *
+ * P17-37: a tap on the ground walks you there, as in a village's streets (`tap`, `walk`); a mouse's click does
+ * only while the first task is on, and strikes from then on. Real battles have neither.
+ *
  * P17-11: the same drill again in any town's practice yard (`practise`), with a drillmaster in the witness's place.
  *
  * The first fight (`begin`, `wave`, `tick`; a story band's `tutorial` in data/quests.js):
@@ -26,6 +29,8 @@
     up: 74, // px: the post's place above the green's open spot, clear of a phone's buttons
     post: 44, // px: near enough to the post to hit it
     solid: 24, // px: nobody walks through it
+    beside: 34, // px: where a tap on it takes you
+    body: 16, // px: a tap's walk goes round the people
     blows: 2, // that land on it
     slow: { guard: 4.5, parry: 3 }, // the witness's wind-up is so many times longer
     rest: 1.3, // s between the witness's blows
@@ -173,8 +178,39 @@
     if (well) story().lessonDone(CL.campaign, LESSON[k]);
     if (words) CL.ui.message(words);
     CL.tips.prompt(null);
+    if (d.walkTo && k === 'walk') CL.combat.aim(g.hero, d.post); // P17-37: there, and facing it
+    d.walkTo = null;
     d.i++;
     d.wait = k === 'order' && well ? NUM.charge : well ? NUM.praise : 0.01;
+  }
+
+  /**
+   * P17-37: a tap on the field (canvas coordinates): walk there, or to the post's near side. `mouse`: a click,
+   * which walks in the first task only. Returns whether the press was used.
+   */
+  function tap(g, sx, sy, mouse = false) {
+    const d = g.drill;
+    if (!d || g.mode !== 'battle' || g.paused || !g.hero?.alive || (mouse && task(g) !== 'walk')) return false;
+    let { x, y } = CL.camera.toWorld(g, sx, sy);
+    const { post, master } = d;
+    const h = g.hero;
+    const atPost = Math.abs(x - post.x) < NUM.solid && y > post.y - 48 && y < post.y + NUM.solid;
+    if (atPost) [x, y] = [post.x + (h.x < post.x ? -1 : 1) * NUM.beside, post.y];
+    const people = [master, ...g.allies].filter((u) => u?.alive);
+    const far = { x: -1e6, y: -1e6, w: 0, h: 0 }; // no gate here
+    d.walkTo = { x, y, npc: null, atPost, field: { hero: h, npcs: [], hub: { exitZone: far }, bounds: g.battleMap?.bounds, solid: (a, b) => Math.hypot(a - post.x, b - post.y) < NUM.solid || people.some((u) => Math.hypot(a - u.x, b - u.y) < NUM.body) } };
+    return true;
+  }
+
+  /** P17-37: a step of that walk (js/combat.js updateHero). `busy`: the player walks, strikes or blocks, which ends it. */
+  function walk(g, dt, busy) {
+    const w = g.drill.walkTo;
+    if (!w) return;
+    if (busy) g.drill.walkTo = null;
+    else if (!CL.units.isCommitted(g.hero) && CL.town.walkOn(w.field, w, dt)) {
+      if (w.atPost) CL.combat.aim(g.hero, g.drill.post);
+      g.drill.walkTo = null;
+    }
   }
 
   /** Each step of the drill's battle, instead of who has won (js/combat.js). */
@@ -384,5 +420,5 @@
     return Boolean(t?.retry) && n(troops) <= n(t.retry);
   };
 
-  CL.drill = { TASKS, NUM, FIGHT, DIALOGUE, open, offer, start, practise, YARD, update, drive, blow, ordered, pass, skip, end, task, green, fieldOf, wavesOf, begin, wave, tick, beaten, ways, goBy, ROOF };
+  CL.drill = { TASKS, NUM, FIGHT, DIALOGUE, open, offer, start, practise, YARD, tap, walk, update, drive, blow, ordered, pass, skip, end, task, green, fieldOf, wavesOf, begin, wave, tick, beaten, ways, goBy, ROOF };
 })(typeof window !== 'undefined' ? window : globalThis);
