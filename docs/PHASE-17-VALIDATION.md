@@ -558,6 +558,16 @@ The weak pilot of `scripts/first-hour.js` (walks in, strikes slowly, never block
 - Slow tests not run: no rule, number or timing is touched.
 - At the merge: Node 1,666 pass, 1 failed; lint 0 errors; the look, portrait, portraits, hero-portrait, art, head-cache, appearance-inspector, colour-picker, startup, main-menu, loading and offline specs 142 pass on both screens, none failed. The Node failure is "twelve small choices" in `tests/missing-driver.test.js`: the same three companions in another order. It is an older chance failure: run alone, 0 of 43 failed on 9.37.0 and 1 of 40 on 9.36.0. Noted, not fixed.
 
+## P17-41 · A man or a woman (9.38.0)
+
+- 200 looks by chance for each, and 400 changes there and back: only the right lists, and the first look again (`tests/man-or-woman.test.js`).
+- First hour with a woman as the hero (`scripts/portrait-load.js --woman`): Valedorn 9.97 MB, Aurelian 9.15, Hrothmark 9.41, Vessaro 8.70, Ostrand 8.72, Saltreach 8.96 (limit 10).
+- Node: 1,673 passed, 0 failed. Lint: no errors, 2 warnings and 16 infos, as before.
+- Full browser suite: desktop 377 passed, 2 failed, 19 skipped; phone 379 passed, 5 failed, 14 skipped. `hero-portrait.spec.js:33` gave a man a crown braid: mended in the test. The others (`battle.spec.js:62`, `battle-size.spec.js:62`, `company.spec.js:68`, `settlement.spec.js:40`, `tourney.spec.js:113`) came under load; run once more alone, on both screens: all passed.
+- The recorded map days: the first four days of each, which the tests check, are the same. Over all thirty, two of the three recordings (80 and 200 parties) differ from day 9 and day 7, on main (9.37.0) too; the branch and main give the same thirty days, to the last figure, in all three. Noted, not mended.
+- Slow tests not run: no rule, number or timing is touched.
+- At the merge: Node 1,673 pass; lint 0 errors; the look, startup, hero-portrait, portrait, portraits, colour-picker, appearance-inspector, no-select, main-menu, offline and opening-play specs 53 pass (desktop) and 52 pass, 1 failed (phone): `opening-play.spec.js:81` looked for a message that had already faded, with everything running at once. Run alone: 4 of 4 passed.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -613,7 +623,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-38 | 9.36.0 | `npm test`, lint, the whole browser suite on both screens | Nothing selectable on the main screens; BLOCK held two seconds; below | A real iPhone and Android phone |
 | P17-39 | 9.36.0 | `npm test`, lint, the whole browser suite on both screens | The field kept through four colours a row, on all five rows; fails on 9.35.0; below | **A real iPhone** |
 | P17-40 | 9.37.0 | `npm test`, lint, the whole browser suite on both screens | 780 pictures of men unchanged; the first hour under 10 MB in all six kingdoms; below | Naming the 48 mixed faces; a real phone |
-| P17-41 | | | | |
+| P17-41 | 9.38.0 | `npm test`, lint, the whole browser suite on both screens | 200 looks by chance for each from the right list; there and back gives the first look; below | A real phone |
 | P17-42 | | | | |
 | P17-T | | | | |
 

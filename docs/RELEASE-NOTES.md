@@ -1,3 +1,18 @@
+## v9.38.0 — A man or a woman (P17-41) · 2027-01-02
+
+### New
+- You choose a man or a woman from two pictures. Each is then offered hair of their own; beards are for men, earrings, ribbon and comb for women.
+
+### Changed
+- *Unspecified* is gone. An older hero without a choice is a man, as he was drawn.
+- Changing between the two keeps your colours, face and name. Change back, and the first look is there again.
+- The recommended captain is a man or a woman, by chance.
+- A woman lord is a Lady where the game tells what you could become, and a captain may become a queen.
+
+### Under the hood
+- A saved hero with hair or a beard from the other list gets the nearest of their own.
+- Women have no grim face by chance.
+
 ## v9.37.0 — Women's faces (P17-40) · 2027-01-02
 
 ### New

@@ -216,7 +216,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-38 Text that is never selected | S | none | ✅ 9.36.0 |
 | P17-39 A colour picker that stays open | S–M | none | ✅ 9.36.0 |
 | P17-40 Women's faces | L | none | ✅ 9.37.0 |
-| P17-41 A man or a woman | M | P17-40 | Built on its branch; the owner's look at it is open |
+| P17-41 A man or a woman | M | P17-40 | ✅ 9.38.0 |
 | P17-42 Women in the world | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T Acceptance (**M12**) | M–L | all accepted tasks | Owner gate |
 
@@ -1718,7 +1718,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 ---
 
-### P17-41 · A man or a woman (M) — Needs P17-40
+### P17-41 · A man or a woman (M) — ✅ Done in 9.38.0
 
 **Problem.** The creator offers Man, Woman and *Unspecified*, and starts on *Unspecified*, which draws a man. All three are offered the same features, so a man can have two braids or a crown braid and a woman a forked beard.
 
@@ -1748,7 +1748,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 **Brief.** `js/character.js` (`GENDERS`, `defaultLook`, `sanitizeLook`, `randomLook`), `js/ui.js` (`renderCreator`, `lookEditor`, the draft at `gender: 'unspecified'`), `data/character.js` `appearance`, `index.html` `#heroGender`, `types/crownless.d.ts`.
 
-**Done** (version at merge).
+**Done** (9.38.0).
 - **Two pictures** at the top of the look's step, a man and a woman. *Unspecified* is gone from the creator, the rules, the types and the texts.
 - **Chance, evenly:** the recommended captain is a man or a woman. *Randomise* draws either until you have picked one, and then keeps it: otherwise it would undo a choice you made.
 - **Lists of their own** in `data/character.js`: `for` (men, women, or none for both) and `near` (what it turns into on the other). Nine hair styles for men, fourteen for women; all beards for men; the small things for women. Faces and markings are for both.

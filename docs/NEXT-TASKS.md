@@ -7477,7 +7477,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-38 | S | none | ✅ 9.36.0 |
 | P17-39 | S–M | none | ✅ 9.36.0 |
 | P17-40 | L | none | ✅ 9.37.0 |
-| P17-41 | M | P17-40 | Built on its branch; the owner's look is open |
+| P17-41 | M | P17-40 | ✅ 9.38.0 |
 | P17-42 | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T | M–L | all accepted tasks | Owner gate |
 
@@ -7605,7 +7605,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Six faces and more hair of their own for women instead of one hard face; samples first, the owner picks; art only. **Done** (9.37.0): nine faces, four hairstyles, earrings, a ribbon and a comb; naming the mixed sheet is in the pending checks; see the plan’s P17-40.
 
 ### P17-41 · A man or a woman (M)
-**Brief.** *Unspecified* goes; the choice decides which hair, beards and small things are offered, and what *Randomise* draws from. **Done:** not started.
+**Brief.** *Unspecified* goes; the choice decides which hair, beards and small things are offered, and what *Randomise* draws from. **Done** (9.38.0): two pictures, lists of their own, and switching that keeps the rest; a real phone is in the pending checks; see the plan’s P17-41.
 
 ### P17-42 · Women in the world (M)
 **Brief.** Lords, townspeople, companions and recruits show those features and say in the data who is a woman; more women soldiers only after question 12. **Done:** not started.
