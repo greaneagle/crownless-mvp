@@ -30,15 +30,22 @@
   const PLANE = { width: 712, height: 912 };
   const STUDY = {
     man: { midtone: '#e99b67', width: 552, guideWidth: 538, y: [0, 300, 502, 650, 760], eyes: [[171, 299, 19], [370, 299, 19]] },
-    woman: { midtone: '#e19562', width: 534, guideWidth: 502, y: [0, 310, 504, 632, 760], eyes: [[158, 306, 20], [346, 306, 20]] },
-    elder: { midtone: '#ec935e', width: 548, guideWidth: 532, y: [0, 310, 509, 633, 760], eyes: [[169, 311, 19], [367, 311, 19]] },
-    scout: { midtone: '#e28e58', width: 523, guideWidth: 510, y: [0, 307, 510, 635, 760], eyes: [[158, 307, 17], [352, 308, 17]] },
     veteran: { midtone: '#e9925b', width: 555, guideWidth: 560, y: [0, 287, 478, 648, 760], eyes: [[183, 287, 16], [381, 286, 16]] },
     roundMan: { midtone: '#e99360', width: 552, guideWidth: 568, y: [0, 294, 483, 638, 760], eyes: [[192, 294, 19], [386, 294, 19]] },
     squareMan: { midtone: '#ea9964', width: 552, guideWidth: 549, y: [0, 279, 484, 637, 760], eyes: [[177, 279, 19], [376, 279, 19]] },
     longMan: { midtone: '#e59561', width: 510, guideWidth: 483, y: [0, 272, 509, 655, 760], eyes: [[163, 272, 19], [346, 272, 19]] },
     taperedMan: { midtone: '#e89460', width: 531, guideWidth: 517, y: [0, 296, 505, 644, 760], eyes: [[169, 294, 19], [359, 297, 19]] },
   };
+  // P17-40: the women, painted in the plane itself (tools/stonebridge-art/pipeline/womens_faces.py): one frame and
+  // straight bands for all, and their eyes and lips once more by themselves. `like`: whose scalp and beard line.
+  // `give`: how much of a shape's width still goes on top, since each face is already painted to its shape.
+  const WOMAN = { midtone: '#e19562', width: 534, guideWidth: 484, y: [0, 326.7, 533.4, 671.2, 760], eyes: [[145.5, 318, 22], [338.5, 318, 22]], like: 'woman', give: 0.4, mouthReach: [60, 184, 0.55], calm: 0.55 };
+  const SCOUT = { ...WOMAN, midtone: '#e28e58', like: 'scout' };
+  const ELDER = { ...WOMAN, midtone: '#ec935e', like: 'elder' };
+  Object.assign(STUDY, {
+    woman: WOMAN, taperedWoman: WOMAN, longWoman: WOMAN, chiseledWoman: WOMAN,
+    roundWoman: SCOUT, squareWoman: SCOUT, scout: SCOUT, elder: ELDER, roundElder: ELDER,
+  });
   // P14-09: a head plate (art/vectors/heads) with its eyes, nose and mouth cleared, and the parts that
   // go on it (art/vectors/eyes, nose, mouth: one record per contract id, each blended into the plate's
   // skin at its edge, its placement in the plate's native px). The parts keep the plate's frame.
@@ -79,6 +86,8 @@
   const partOf = (base, id) => (base === 'oval' ? id : `${base}-${id}`);
   const SHARED_Y = [79, 425, 644, 790, 884];
   const MASCULINE = { oval: 'man', round: 'roundMan', tapered: 'taperedMan', square: 'squareMan', long: 'longMan', heart: 'taperedMan', broad: 'squareMan', chiseled: 'man' };
+  const FEMININE = { oval: 'woman', round: 'roundWoman', tapered: 'taperedWoman', square: 'squareWoman', long: 'longWoman', heart: 'taperedWoman', broad: 'squareWoman', chiseled: 'chiseledWoman' };
+  const FULL_FACED = ['round', 'broad', 'square', 'heart'];
   const ROLE_WIDTH = {
     hero: [1, 1, 1, 1], guard: [0.98, 1.05, 1.07, 1.01], sergeant: [1.012, 0.98, 0.92, 1.015], innkeeper: [1.01, 1.03, 0.96, 1],
     merchant: [0.98, 1.056, 1.02, 0.97], elder: [1, 0.99, 0.97, 1.01], local: [1.018, 0.98, 1.028, 0.99],
@@ -162,7 +171,8 @@
     return V().compiled(group, id, (src) => {
       const list = (l) => l.map(([c, d]) => [c, new root.Path2D(d)]);
       const mask = src.mask ? new root.Path2D(src.mask) : null;
-      return { silhouette: new root.Path2D(src.silhouette), mask, base: list(src.underpaint), detail: list(src.layers) };
+      const own = src.eyes ? { eyes: list(src.eyes), lips: list(src.lips), irises: src.irises } : null;
+      return { silhouette: new root.Path2D(src.silhouette), mask, base: list(src.underpaint), detail: list(src.layers), own };
     });
   }
   function layers(ctx, list, shade, width) {
@@ -201,8 +211,8 @@
   const sourceOf = (p) => (p.head ? V().get('heads', p.head) : V().get('faces', p.study));
   function irisClip(ctx, list, sx, sy) {
     ctx.beginPath();
-    for (const [x, y, r, lid] of list) {
-      const h = r * 0.89;
+    for (const [x, y, r, lid, tall = 0.89] of list) {
+      const h = r * tall;
       // P14-09: a part says where its upper lid crosses the iris: the colour stops there.
       const cut = lid == null ? 1 : Math.max(0, Math.min(1, (y - lid) / h));
       const t = Math.asin(cut);
@@ -211,6 +221,22 @@
       ctx.closePath();
     }
     ctx.clip();
+  }
+  /**
+   * P17-40: the eyes and lips traced by themselves, drawn over the face. They keep most of their own light on a
+   * dark skin, where the skin's palette put them out; only their few shapes are drawn twice, not the whole face.
+   */
+  function ownFeatures(ctx, own, shade, eyes) {
+    const keep = (share) => (color) => {
+      const [a, b] = [channels(shade(color)), channels(color)];
+      return hexOf(a.map((v, i) => v + (b[i] - v) * share));
+    };
+    layers(ctx, own.lips, keep(0.4), 0.8);
+    layers(ctx, own.eyes, keep(0.75), 0.8);
+    ctx.save();
+    irisClip(ctx, own.irises, 1, 1);
+    layers(ctx, own.eyes, irisPalette(eyes || '#5a6e48'), 0.8);
+    ctx.restore();
   }
   /** A record's paint in one palette (and the irises in the eyes' colour, when it has any). */
   function study(ctx, a, shade, eyes, irisList, sx, sy, whole = false) {
@@ -221,7 +247,8 @@
     ctx.clip(a.silhouette, 'evenodd');
     layers(ctx, a.base, whole ? paintTones(shade, 12) : shade, 1.75);
     detail(ctx, a, shade, 1.03, whole ? 0.55 : 1);
-    if (eyes && irisList) {
+    if (a.own) ownFeatures(ctx, a.own, shade, eyes);
+    else if (eyes && irisList) {
       ctx.save();
       irisClip(ctx, irisList, sx, sy);
       const iris = irisPalette(eyes);
@@ -297,7 +324,8 @@
     const info = infoOf(p);
     // P14-09: a part painted for the chosen id already has its shape: no warp on top of it.
     const exact = p.exact || {};
-    const whole = SHAPE_WIDTH[D.shape] || SHAPE_WIDTH.oval;
+    const give = (!p.head && info.give) || 1;
+    const whole = (SHAPE_WIDTH[D.shape] || SHAPE_WIDTH.oval).map((v) => (give === 1 ? v : 1 + (v - 1) * give));
     // P14-09: on a head plate the jaw's own warp shapes the lower face (none, when the plate has the shape).
     const shape = !p.head ? whole : info.own === D.shape ? SHAPE_WIDTH.oval : [whole[0], 1, 1, whole[3]];
     const from = SHAPE_JAW[info.own];
@@ -309,7 +337,7 @@
       jaw: jaw?.some((v) => v) ? jaw : null,
       brow,
       mouth,
-      tense,
+      tense: tense * (info.calm || 1), // P17-40: a woman's open eyes narrow and widen by less
       eyebrow: D.expression === 'grim' || D.expression === 'scowl',
       eyeShape: exact.eyes ? G.v02.EYES.natural : D.eyeShape,
       noseShape: exact.nose ? G.v02.NOSES.natural : D.noseShape,
@@ -533,6 +561,111 @@
     }
   }
 
+  // ---- P17-40: earrings, a ribbon, a comb ----
+
+  function earrings(ctx, lobes) {
+    for (const [x, y] of lobes) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#4b2c18';
+      ctx.beginPath();
+      ctx.ellipse(0, 9, 7.5, 10, 0, 0, Math.PI * 2);
+      ctx.lineWidth = 7.5;
+      ctx.stroke();
+      ctx.strokeStyle = '#d3a04a';
+      ctx.lineWidth = 4.4;
+      ctx.stroke();
+      ctx.strokeStyle = '#f6dc98';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(-1, 7, 7.5, Math.PI * 0.95, Math.PI * 1.5);
+      ctx.stroke();
+      ctx.fillStyle = '#4b2c18';
+      ctx.beginPath();
+      ctx.arc(0, 24, 6.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#b5483c';
+      ctx.beginPath();
+      ctx.arc(0, 24, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  const RIBBON = 'M108 372 Q112 246 196 160 Q270 96 355 94 Q442 96 516 160 Q600 246 604 372';
+  const BOW = ['M164 190 Q118 148 96 168 Q84 196 104 224 Q136 226 164 196Z', 'M166 188 Q176 138 206 130 Q232 142 226 172 Q202 196 168 196Z', 'M158 200 Q140 236 112 262 L128 270 142 290 Q166 246 168 204Z'];
+  /** On the hair, in its own outline: a ribbon round the head with its bow, or a comb over the temple. */
+  function hairOrnaments(ctx, list, rec, color) {
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (list.includes('ribbon')) {
+      const dye = HEX.test(color) ? color : '#8f3a33';
+      ctx.save();
+      if (rec) {
+        const [x, y, w, h] = rec.placement;
+        ctx.translate(x, y);
+        ctx.scale(w / rec.width, h / rec.height);
+        ctx.clip(path(rec.silhouette), 'evenodd');
+        ctx.scale(rec.width / w, rec.height / h);
+        ctx.translate(-x, -y);
+      } else ctx.clip(path(H().SHORT_HAIR));
+      for (const [c, w] of [[tone(dye, -0.62), 25], [dye, 19], [tone(dye, 0.2), 6]]) {
+        const tucked = ctx.createLinearGradient(0, 270, 0, 350); // its ends go in under the hair
+        tucked.addColorStop(0, c);
+        tucked.addColorStop(1, `${c}00`);
+        ctx.strokeStyle = tucked;
+        ctx.lineWidth = w;
+        ctx.stroke(path(RIBBON));
+      }
+      ctx.restore();
+      for (const d of BOW) {
+        ctx.fillStyle = dye;
+        ctx.fill(path(d));
+        ctx.strokeStyle = tone(dye, -0.62);
+        ctx.lineWidth = 3.4;
+        ctx.stroke(path(d));
+      }
+      ctx.strokeStyle = tone(dye, 0.24);
+      ctx.lineWidth = 3;
+      ctx.stroke(path('M150 190 Q122 172 106 182 M176 184 Q186 156 204 146 M152 218 Q142 238 130 252'));
+      ctx.fillStyle = tone(dye, -0.18);
+      ctx.strokeStyle = tone(dye, -0.62);
+      ctx.beginPath();
+      ctx.ellipse(165, 194, 11, 13, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (list.includes('comb')) {
+      ctx.translate(500, 178);
+      ctx.rotate(0.72);
+      ctx.fillStyle = '#5b3a20';
+      ctx.fill(path('M-48 6 Q-44 -30 0 -36 Q44 -30 48 6 L42 12 H-42Z'));
+      ctx.fillStyle = '#d9bd86';
+      ctx.fill(path('M-43 5 Q-39 -26 0 -31 Q39 -26 43 5Z'));
+      ctx.strokeStyle = '#8d6537';
+      ctx.lineWidth = 2.6;
+      ctx.stroke(path('M-33 2 Q-28 -17 0 -20 Q28 -17 33 2 M-16 1 Q-14 -9 0 -10 Q14 -9 16 1'));
+      ctx.strokeStyle = '#fbeec6';
+      ctx.lineWidth = 2;
+      ctx.stroke(path('M-37 -6 Q-28 -23 -4 -27'));
+      for (const x of [-24, 0, 24]) {
+        ctx.fillStyle = '#5b3a20';
+        ctx.beginPath();
+        ctx.arc(x, x ? -14 : -20, 5.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#9fc0b6';
+        ctx.beginPath();
+        ctx.arc(x, x ? -14 : -20, 3.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#8d6537';
+      ctx.lineWidth = 3.4;
+      ctx.stroke(path('M-36 9 v13 M-24 10 v16 M-12 10 v17 M0 10 v18 M12 10 v17 M24 10 v16 M36 9 v13'));
+    }
+    ctx.restore();
+  }
+
   /** What covers the head under a policy: the look's own helmet or hat ('worn'), none ('bare'); a crown always. */
   function covering(L, headwear = 'worn') {
     const worn = headwear === 'bare' ? null : G.v02.gearOf(L);
@@ -591,8 +724,9 @@
   function studyOf(L, D, role) {
     const old = role === 'elder' || Boolean(G.fig.features(L).old);
     if (L.female) {
-      if (old) return 'elder';
-      return role !== 'hero' && role !== 'innkeeper' && G.fig.num(`scout|${L.seed ?? 1}`) % 2 ? 'scout' : 'woman';
+      if (old) return FULL_FACED.includes(D.shape) ? 'roundElder' : 'elder';
+      // P17-40: one in five of the women you meet has the weathered face; a hero has the one her shape names.
+      return role !== 'hero' && role !== 'innkeeper' && G.fig.num(`scout|${L.seed ?? 1}`) % 5 === 0 ? 'scout' : FEMININE[D.shape] || 'woman';
     }
     if (role !== 'hero' && (old || role === 'sergeant')) return 'veteran';
     return MASCULINE[D.shape] || 'man';
@@ -639,8 +773,11 @@
     if (hair && style === 'short') parts.push(['reference', 'hero']);
     if (cover) parts.push(['gear', cover.wear]);
     if (cover?.ring) parts.push(['gear', cover.ring]);
-    const markingList = G.fig.contractOf(L).markings || [];
-    return { D, role, cover, study, head, mode, features: modular?.features, exact: modular?.exact, style, hair, record, beard, parts, markings: markingList };
+    const { markings: markingList = [], ornaments = [] } = G.fig.contractOf(L);
+    // P17-40: under a helmet or a hat only the earrings could show, and a wrap hides the ears.
+    const ears = ornaments.includes('earrings') && !['hood', 'coif', 'kerchief', 'veil-circlet', 'great', 'bascinet'].includes(cover?.wear);
+    const inHair = hair && !cover ? ornaments.filter((o) => o !== 'earrings') : [];
+    return { D, role, cover, study, head, mode, features: modular?.features, exact: modular?.exact, style, hair, record, beard, parts, markings: markingList, ears, inHair };
   }
 
   const paintedBeardTargets = {
@@ -710,7 +847,7 @@
   };
 
   function beardTargets(p, layout) {
-    if (!layout) return paintedBeardTargets[p.head ? { oval: 'woman', square: 'squareMan', man: 'man', 'old-woman': 'elder', 'old-man': 'veteran' }[p.head] : p.study];
+    if (!layout) return paintedBeardTargets[p.head ? { oval: 'woman', square: 'squareMan', man: 'man', 'old-woman': 'elder', 'old-man': 'veteran' }[p.head] : STUDY[p.study].like || p.study];
     const { cheekWidth, chin, mouthWidth, corner, rightCorner } = layout;
     const cheekRoot = cheekWidth - 19;
     return [
@@ -734,7 +871,7 @@
       ];
     }
     const [upperLeft, upperRight, left, right] =
-      G.attachments.paintedScalps[p.head ? { oval: 'woman', square: 'squareMan', man: 'man', 'old-woman': 'elder', 'old-man': 'veteran' }[p.head] : p.study];
+      G.attachments.paintedScalps[p.head ? { oval: 'woman', square: 'squareMan', man: 'man', 'old-woman': 'elder', 'old-man': 'veteran' }[p.head] : STUDY[p.study].like || p.study];
     return [
       [355, 97],
       [upperLeft, 235],
@@ -1034,12 +1171,13 @@
     ctx.save();
     clipScalpUnderCover(ctx, p.cover, gearFit);
     clipCoveredEars(ctx, p.cover);
-    if (drawn || beardFrom || p.markings.length) {
+    if (drawn || beardFrom || p.markings.length || p.ears) {
       const face = canvasOf(PLANE.width, PLANE.height);
       const c = face.getContext('2d');
       if (drawn) G.drawnFace.paint(c, L, F, p.D, p.role === 'elder' || F.old, layout);
       else c.drawImage(base, 0, 0);
       markings(c, L, p.markings);
+      if (p.ears) earrings(c, (!p.head && !drawn && sourceOf(p).lobes) || [[161, 578], [549, 578]]);
       if (fit && beardFrom) fitPortraitBeard(c, L, F, p.beard, beardFrom, beardTo);
       else if (beardFrom) beardLayer(c, L, F, p.beard);
       if (drawn) ctx.drawImage(face, 0, 0);
@@ -1049,10 +1187,12 @@
     if (p.hair) {
       ctx.save();
       clipUnderCover(ctx, p.cover?.wear, gearFit);
-      paintHeadAttachment(ctx, hairFit, `hair-front|${p.style}|${color}`, (ink) => {
+      const dye = p.inHair.includes('ribbon') ? L.cloak : '';
+      paintHeadAttachment(ctx, hairFit, `hair-front|${p.style}|${color}|${p.inHair}|${dye}`, (ink) => {
         if (hairRec) hairStudy(ink, 'hair', p.style, color, p.style);
         else if (p.style === 'short') shortHair(ink, color);
         else H().foreground(ink, p.style, color);
+        if (p.inHair.length) hairOrnaments(ink, p.inHair, hairRec, L.cloak);
       });
       ctx.restore();
     }

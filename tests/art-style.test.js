@@ -12,7 +12,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 test('P14-01: every contract id round-trips through sanitizeLook, and a bad one falls back alone', () => {
   const { CL } = loadGame();
   const C = CL.character;
-  assert.equal(C.HAIR_STYLES.length, 15);
+  assert.equal(C.HAIR_STYLES.length, 19, 'the lab’s 15 and the four of P17-40');
   assert.equal(C.BEARD_STYLES.length, 7);
   const base = C.defaultLook('man');
   const lists = [

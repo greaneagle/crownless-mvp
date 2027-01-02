@@ -168,6 +168,11 @@
       { id: 'braid', name: 'Braid' },
       { id: 'double-braid', name: 'Two braids' },
       { id: 'braided-crown', name: 'Crown braid' },
+      // P17-40: offered to women.
+      { id: 'bob', name: 'Bob', for: 'women' },
+      { id: 'over-shoulder', name: 'Over the shoulder', for: 'women' },
+      { id: 'low-knot', name: 'Low knot', for: 'women' },
+      { id: 'wrapped-braid', name: 'Wrapped braid', for: 'women' },
       { id: 'bald', name: 'Bald' }
     ],
     beards: [
@@ -212,6 +217,8 @@
       saltreach: { shape: { round: 3 }, eyes: { round: 2 }, nose: { button: 3 }, mouth: { full: 3 } },
       border: { shape: { chiseled: 2, tapered: 2 }, eyes: { downturned: 2 }, nose: { arched: 2, broad: 1 }, mouth: { thin: 1, wide: 1 } }
     },
+    // P17-40: small things a woman may wear, none by default. A ribbon takes the cloak's colour.
+    ornaments: [{ id: 'earrings', name: 'Earrings' }, { id: 'ribbon', name: 'Ribbon' }, { id: 'comb', name: 'Comb' }],
     markings: [
       { id: 'freckles', name: 'Freckles' },
       { id: 'brow-scar', name: 'Brow scar' },

@@ -208,7 +208,7 @@
       hairStyle: c.hairStyle || 'short',
       beardStyle: c.beardStyle || 'clean',
     };
-    d.key = [d.shape, d.expression, nose || '', EYES[f.eyes] ? f.eyes : '', LIPS[f.mouth] ? f.mouth : '', d.hairStyle, d.beardStyle].join(','); // P16-02
+    d.key = [d.shape, d.expression, nose || '', EYES[f.eyes] ? f.eyes : '', LIPS[f.mouth] ? f.mouth : '', d.hairStyle, d.beardStyle, (c.ornaments || []).join('+')].join(','); // P16-02
     if (L && typeof L === 'object') designs.set(L, d);
     return d;
   }
@@ -340,6 +340,7 @@
     const ring = L.crown ? ringOf(L) : null;
     const cover = wear || (ring === 'veil-circlet' ? ring : null);
     hairUnderCover(ctx, L, D.hairStyle, side, back, cover, fit);
+    ornaments(ctx, L, side, back, cover || ring, D.hairStyle !== 'bald', fit);
     if (wear) headgear(ctx, L, side, back, wear, fit);
     if (ring) headgear(ctx, L, side, back, wear && ring === 'veil-circlet' ? 'circlet' : ring, fit);
     if ((P.showHairAnchors && D.hairStyle !== 'bald') || (P.showHeadwearAnchors && (wear || ring))) {
@@ -569,6 +570,45 @@
       },
     },
   };
+  // P17-40: four more, each the swept cap ('tied') or the long fall with its own ends.
+  const { front: CAP, side: CAP_SIDE, back: CAP_BACK } = HAIR.tied;
+  Object.assign(HAIR, {
+    bob: {
+      front: ['M-14 -89 Q-15 -101 -2 -102 C9 -105 17 -96 16 -84 Q18 -74 15 -68 Q12 -66 9 -68 Q12 -74 11 -80 Q13 -93 2 -96 Q-8 -93 -10 -83 Q-11 -74 -8 -68 Q-12 -65 -15 -68 Q-18 -76 -14 -89Z', 'M0 -99 Q-11 -95 -12 -85 Q-14 -76 -12 -70 M7 -98 Q16 -94 13 -82 Q15 -75 13 -70'],
+      side: ['M-16 -67 Q-19 -74 -18 -82 C-19 -95 -10 -103 1 -103 C9 -103 15 -98 14 -91 Q13 -89 11 -90 Q7 -96 2 -95 Q-4 -91 -8 -90 Q-7 -83 -7 -78 Q-7 -72 -4 -69 Q-7 -66 -10 -67 Q-13 -64 -16 -67Z', 'M-14 -70 Q-17 -84 -7 -98 M-9 -70 Q-11 -78 -11 -83 M-6 -94 Q0 -100 6 -98'],
+      back: ['M-16 -68 Q-19 -76 -16 -84 C-16 -96 -10 -103 0 -103 C10 -103 16 -95 16 -84 Q19 -75 15 -68 Q11 -65 7 -68 Q0 -65 -7 -68 Q-11 -65 -16 -68Z', 'M-2 -100 C-12 -93 -11 -79 -12 -71 M1 -100 Q-3 -84 -3 -71 M5 -98 Q10 -84 8 -71 M12 -94 Q15 -83 13 -73'],
+    },
+    'over-shoulder': {
+      front: CAP,
+      side: CAP_SIDE,
+      back: CAP_BACK,
+      tails: {
+        front: ['M10 -86 Q15 -83 16 -77 Q20 -72 17 -66 Q20 -61 16 -55 Q11 -54 10 -58 Q7 -63 10 -69 Q8 -75 10 -79Z', 'M12 -82 Q15 -75 12 -68 Q11 -62 13 -57 M15 -75 Q17 -69 15 -62'],
+        side: ['M-12 -88 Q-19 -87 -19 -79 Q-23 -71 -20 -64 Q-21 -57 -16 -54 Q-11 -55 -12 -61 Q-8 -68 -11 -75 Q-8 -81 -9 -86Z', 'M-15 -84 Q-18 -76 -15 -69 Q-17 -62 -15 -57 M-11 -82 Q-13 -75 -12 -68'],
+        back: ['M1 -80 Q8 -84 13 -80 Q19 -73 17 -66 Q19 -59 15 -55 Q9 -55 9 -61 Q5 -69 2 -74Z', 'M6 -80 Q12 -73 11 -66 Q12 -60 13 -57 M10 -80 Q16 -73 14 -65'],
+      },
+    },
+    'low-knot': {
+      front: CAP,
+      side: CAP_SIDE,
+      back: CAP_BACK,
+      tails: {
+        front: ['M10 -79 Q12 -83 16 -81 Q20 -78 18 -73 Q15 -70 11 -72 Q8 -75 10 -79Z', 'M12 -78 Q15 -80 16 -77 Q16 -74 13 -74'],
+        side: ['M-11 -84 Q-17 -87 -20 -82 Q-22 -76 -17 -73 Q-11 -73 -10 -79Z', 'M-13 -82 Q-18 -83 -18 -79 Q-17 -76 -14 -77'],
+        back: ['M-6 -80 Q-3 -85 3 -84 Q8 -82 7 -76 Q4 -71 -2 -72 Q-7 -74 -6 -80Z', 'M-3 -79 Q-1 -82 3 -81 Q5 -78 2 -75 Q-1 -74 -2 -77'],
+      },
+    },
+    'wrapped-braid': {
+      front: CAP,
+      side: CAP_SIDE,
+      back: CAP_BACK,
+      tails: {
+        front: ['M-15 -84 Q-19 -88 -15 -92 Q-16 -98 -10 -99 Q-8 -105 -2 -103 Q3 -107 8 -102 Q14 -102 14 -96 Q19 -92 16 -87 L14 -83 Q11 -87 12 -91 Q7 -98 0 -98 Q-8 -97 -11 -90 Q-11 -86 -15 -84Z', 'M-15 -91 L-11 -90 M-11 -98 L-8 -94 M-4 -103 L-2 -98 M4 -103 L4 -98 M11 -100 L8 -96 M16 -94 L12 -91'],
+        side: ['M-14 -84 Q-18 -88 -15 -93 Q-15 -99 -9 -100 Q-6 -106 0 -104 Q7 -107 11 -101 L9 -97 Q4 -101 -1 -99 Q-8 -97 -10 -91 Q-9 -87 -14 -84Z', 'M-15 -92 L-10 -91 M-10 -100 L-7 -95 M-2 -104 L-1 -99 M6 -104 L5 -99'],
+        back: ['M-15 -86 Q-19 -92 -14 -97 Q-13 -103 -6 -103 Q0 -107 6 -103 Q14 -103 15 -96 Q19 -91 15 -86 Q11 -88 11 -92 Q7 -98 0 -98 Q-7 -98 -11 -92 Q-11 -88 -15 -86Z', 'M-15 -93 L-11 -92 M-10 -102 L-7 -97 M0 -104 L0 -98 M9 -102 L7 -97 M16 -93 L11 -92'],
+      },
+    },
+  });
   /** The hair styles drawn (every contract id; 'bald' draws none). */
   const HAIR_STYLES = [...Object.keys(HAIR), 'bald'];
 
@@ -834,6 +874,29 @@
   };
   const DEEP_BRIM = ['M-28 -81 Q0 -85 28 -81 V-48 H-28Z', 'M-28 -80 Q-5 -84 28 -82 V-48 H-28Z', 'M-28 -80 Q0 -77 28 -80 V-48 H-28Z'];
   const OPEN_BRIM = ['M-28 -84 Q0 -88 28 -84 V-48 H-28Z', 'M-28 -83 Q0 -86 28 -85 V-48 H-28Z', 'M-28 -81 Q0 -78 28 -81 V-48 H-28Z'];
+  /** P17-40: earrings, a ribbon and a comb, no larger than the figure can show. */
+  function ornaments(ctx, L, side, back, cover, hairy, fit) {
+    const list = G.fig.contractOf(L).ornaments;
+    if (!list?.length) return;
+    if (list.includes('earrings') && !back && !['hood', 'coif', 'kerchief', 'veil-circlet', 'great', 'bascinet'].includes(cover)) {
+      for (const [x, y] of side ? [fit.point(-6.4, -75)] : [fit.point(-12, -74), fit.point(12, -74)]) {
+        stud(ctx, x, y, 1.15, '#4b2c18');
+        stud(ctx, x, y, 0.75, '#e0b25a');
+      }
+    }
+    if (!hairy || cover) return;
+    if (list.includes('ribbon')) {
+      const dye = HEX.test(L.cloak) ? L.cloak : '#8f3a33';
+      const band = fit.path(side ? 'M-6 -86 Q-5 -98 0 -103' : back ? 'M-14 -91 Q-9 -99 0 -100 Q9 -99 14 -91' : 'M-13 -88 Q-9 -99 1 -100 Q10 -99 14 -88');
+      mark(ctx, band, tone(dye, -0.55), 2.6);
+      mark(ctx, band, dye, 1.6);
+    }
+    if (list.includes('comb')) {
+      const at = fit.path(side ? 'M-9 -97 L-4 -101' : back ? 'M-4 -93 L4 -93' : 'M6 -99 L11 -95');
+      mark(ctx, at, '#5b3a20', 3);
+      mark(ctx, at, '#d9bd86', 1.7);
+    }
+  }
   function hairUnderCover(ctx, L, style, side, back, cover, fit) {
     if (style === 'bald' || cover === 'great') return;
     if (!cover) {

@@ -32,6 +32,7 @@
     fringe:[38,68,113], receding:[36,61,111], long:[32,62,121],
     bun:[32,60,111], braid:[33,62,118], tied:[32,61,117],
     'braided-crown':[23,66,139], 'double-braid':[30,52,105], 'court-curls':[23,50,121], 'half-up':[30,60,125],
+    bob:[32,62,121], 'over-shoulder':[32,61,121], 'low-knot':[32,61,117], 'wrapped-braid':[30,60,117],
     'beard:short':[31,70,120], 'beard:full':[30,63,119], 'beard:forked':[30,63,116],
     'beard:goatee':[30,66,121], 'beard:lip-full':[34,66,131],
     'beard:lip-goatee':[37,68,132], 'beard:lip-standalone':[35,71,135],
