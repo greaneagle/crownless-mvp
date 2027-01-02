@@ -275,6 +275,7 @@
     const F = features(L);
     const f = L.face && typeof L.face === 'object' ? L.face : faceOf(`p|${L.seed ?? 1}`);
     const c = CL.character.fromOriginal({ hairStyle: L.hairStyle, beardKind: F.beardKind, face: f, seed: num(`e|${L.seed ?? 1}`) });
+    if (L.female && CL.character.HARD.includes(c.face.expression)) c.face.expression = 'thoughtful'; // P17-41: no hard face by chance on a woman
     // P14-09: a seeded person of a culture (L.culture: troops, townsfolk) takes the culture's leanings
     // over the shared face ids (the expression stays). Never a look someone chose.
     if (!L.culture || L.lookChosen) return c;

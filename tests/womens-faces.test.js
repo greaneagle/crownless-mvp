@@ -45,8 +45,7 @@ test('each woman’s record holds her eyes and lips apart, with where they and h
 test('four hairstyles more: named, seated, painted, and drawn from the front, the side and behind', () => {
   const { CL } = loadGame();
   const C = CL.character;
-  assert.equal(C.WOMENS_HAIR.length, 4);
-  for (const id of C.WOMENS_HAIR) {
+  for (const id of ['bob', 'over-shoulder', 'low-knot', 'wrapped-braid']) {
     assert.ok(C.HAIR_STYLES.includes(id) && CL.gfx.v02.HAIR_STYLES.includes(id), id);
     assert.equal(CL.content.table('appearance').hairStyles.find((h) => h.id === id).for, 'women', id);
     const r = record(`hair/${id}`);
@@ -59,7 +58,7 @@ test('four hairstyles more: named, seated, painted, and drawn from the front, th
 test('earrings, a ribbon and a comb: never by default or by chance, for a woman only, kept in a fixed order', () => {
   const { CL } = loadGame();
   const C = CL.character;
-  for (const g of ['woman', 'man', 'unspecified']) assert.ok(!('ornaments' in C.defaultLook(g)) && !('ornaments' in C.sanitizeLook({}, g)) && !('ornaments' in C.randomLook(g, () => 0.4)), g);
+  for (const g of ['woman', 'man']) assert.ok(!('ornaments' in C.defaultLook(g)) && !('ornaments' in C.sanitizeLook({}, g)) && !('ornaments' in C.randomLook(g, () => 0.4)), g);
   const look = C.sanitizeLook({ ornaments: ['comb', 'earrings', 'tiara', 'comb'] }, 'woman');
   assert.deepEqual(plain(look.ornaments), ['earrings', 'comb']);
   assert.ok(!('ornaments' in C.sanitizeLook(look, 'man')));

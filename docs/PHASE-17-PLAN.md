@@ -216,7 +216,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-38 Text that is never selected | S | none | ✅ 9.36.0 |
 | P17-39 A colour picker that stays open | S–M | none | ✅ 9.36.0 |
 | P17-40 Women's faces | L | none | ✅ 9.37.0 |
-| P17-41 A man or a woman | M | P17-40 | Specified |
+| P17-41 A man or a woman | M | P17-40 | Built on its branch; the owner's look at it is open |
 | P17-42 Women in the world | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T Acceptance (**M12**) | M–L | all accepted tasks | Owner gate |
 
@@ -1747,6 +1747,17 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 **Out.** Any difference in rules: a man and a woman have the same strength, price and chances.
 
 **Brief.** `js/character.js` (`GENDERS`, `defaultLook`, `sanitizeLook`, `randomLook`), `js/ui.js` (`renderCreator`, `lookEditor`, the draft at `gender: 'unspecified'`), `data/character.js` `appearance`, `index.html` `#heroGender`, `types/crownless.d.ts`.
+
+**Done** (version at merge).
+- **Two pictures** at the top of the look's step, a man and a woman. *Unspecified* is gone from the creator, the rules, the types and the texts.
+- **Chance, evenly:** the recommended captain is a man or a woman. *Randomise* draws either until you have picked one, and then keeps it: otherwise it would undo a choice you made.
+- **Lists of their own** in `data/character.js`: `for` (men, women, or none for both) and `near` (what it turns into on the other). Nine hair styles for men, fourteen for women; all beards for men; the small things for women. Faces and markings are for both.
+- **Changing your mind:** skin, colours, face, markings and name stay. Each keeps their own hair, beard and small things, so going there and back gives the first look, until the creator is left.
+- **The hero is always from the right list**, in the creator, on the hero's page and in a save: a man saved with a braid has his hair tied, a woman saved with a beard has none.
+- **Faces by chance:** no grim, sneering or scowling woman unless chosen. This holds for the women the game makes too: a few look thoughtful where they frowned.
+- **Words:** the texts speak to the hero as *you*. Two did not fit a woman and now do: *Lady* on the ladder of what you could become, and *A captain can become a queen* in the Journal.
+- **No rule differs:** a man and a woman begin the same in everything but the look.
+- **The recorded map days** are compared with the hero's new word read as the old one; the recordings are as they were.
 
 ---
 

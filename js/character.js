@@ -23,7 +23,7 @@
   };
   /** Does an item go in this slot? A weapon also goes in the second weapon's. @param {any} it @param {string} slot */
   const fits = (it, slot) => Boolean(it?.slot) && (it.slot === slot || (slot === 'weapon2' && it.slot === 'weapon'));
-  const GENDERS = ['man', 'woman', 'unspecified'];
+  const GENDERS = ['man', 'woman']; // P17-41 (D-P17q): anything else reads as a man
   const CLOAKS = ['crimson', 'forest', 'violet', 'ash'];
   // P12-07 (D-P12n): the hero's look. Colours are #rrggbb; the four old cloak names still name theirs.
   const CLOAK_COLOURS = { crimson: '#a8423a', forest: '#4f7b4f', violet: '#6b4f8a', ash: '#7f8387' };
@@ -31,8 +31,6 @@
   // renderer reads these; the original art draws them through ORIGINAL (below), so nothing looks different
   // until the painted figures come.
   const HAIR_STYLES = ['short', 'crop', 'side-part', 'fringe', 'receding', 'court-curls', 'long', 'bun', 'braid', 'tied', 'braided-crown', 'half-up', 'waves', 'double-braid', 'bob', 'over-shoulder', 'low-knot', 'wrapped-braid', 'bald'];
-  /** P17-40: made for women's heads; the editor offers them there, and Randomise gives them to nobody else. */
-  const WOMENS_HAIR = ['bob', 'over-shoulder', 'low-knot', 'wrapped-braid'];
   /** P17-40: small things of her own, as choices: never by default. */
   const ORNAMENTS = ['earrings', 'ribbon', 'comb'];
   const BEARD_STYLES = ['clean', 'stubble', 'moustache', 'short', 'full', 'goatee', 'forked'];
@@ -41,6 +39,8 @@
   const EYE_SHAPES = ['natural', 'almond', 'round', 'hooded', 'wide', 'downturned'];
   const NOSES = ['natural', 'straight', 'button', 'broad', 'long', 'arched'];
   const MOUTHS = ['natural', 'narrow', 'wide', 'thin', 'full'];
+  /** P17-41: on a woman's face only when chosen, never by chance. */
+  const HARD = ['grim', 'sneer', 'scowl'];
   const EXPRESSIONS = ['easy', 'warm', 'gentle', 'curious', 'thoughtful', 'focused', 'grim', 'wary', 'sneer', 'scowl'];
   const MARKINGS = ['freckles', 'brow-scar', 'cheek-scar', 'beauty-mark', 'sun-lines'];
   const MAX_MARKINGS = 2;
@@ -77,7 +77,7 @@
    * the name). P14-01: the face in ids (the same face as before: round, soft brows, a button nose, level).
    * @param {string} [gender]
    */
-  function defaultLook(gender = 'unspecified') {
+  function defaultLook(gender = 'man') {
     return {
       skin: '#e2b48c',
       hair: '#a8743e',
@@ -113,7 +113,7 @@
    * one of the old names (a save or a caller from before 6.7.0). P14-01: a caller's `beardKind` (0–3) and
    * today's face numbers are read as their ids when no id is given. @param {any} raw @param {string} [gender]
    */
-  function sanitizeLook(raw, gender = 'unspecified') {
+  function sanitizeLook(raw, gender = 'man') {
     const d = defaultLook(gender);
     const r = raw && typeof raw === 'object' ? raw : {};
     return {
@@ -129,6 +129,20 @@
       ...sanitizeOrnaments(r.ornaments, gender),
     };
   }
+  /** P17-41: the choices of a list (data/character.js `appearance`) a man or a woman is offered. @param {string} list @param {string} gender @returns {any[]} */
+  const offered = (list, gender) => (CL.content.table('appearance')?.[list] || []).filter((x) => !x.for || x.for === (gender === 'woman' ? 'women' : 'men'));
+  /** P17-41: a hero's look, valid and from their own lists: a hair style or beard of the other's turns into its nearest. @param {any} raw @param {string} [gender] */
+  function suitLook(raw, gender = 'man') {
+    const L = sanitizeLook(raw, gender);
+    const near = (list, id) => (offered(list, gender).some((x) => x.id === id) ? id : CL.content.table('appearance')?.[list]?.find((x) => x.id === id)?.near || id);
+    return { ...L, hairStyle: near('hairStyles', L.hairStyle), beardStyle: near('beards', L.beardStyle) };
+  }
+  /**
+   * P17-41: a man's look made a woman's, or the other way round. The skin, colours, face and markings stay;
+   * the hair style, beard and small things are each one's own: those in `own` (what this one had before)
+   * come back, else the nearest. @param {any} look @param {string} gender @param {any} [own] a look, or nothing
+   */
+  const changeGender = (look, gender, own) => suitLook(own ? { ...look, hairStyle: own.hairStyle, beardStyle: own.beardStyle, ornaments: own.ornaments } : look, gender);
   /**
    * The original art's parts of a look (P14-01): its cut among the six, its beard 0–3 and its face as four
    * numbers. @param {any} look a sanitized look
@@ -167,7 +181,7 @@
   const lookOf = (ch) => sanitizeLook(ch?.look ?? { cloak: ch?.cloak }, ch?.gender);
   /**
    * Randomise (P12-07): a look from the palettes' presets. Only the look: never the name, origin, kingdom,
-   * attributes, skills or gear. A woman gets no beard (the default, not a rule). P14-08: every hair style
+   * attributes, skills or gear. P17-41: hair and beard from a man's or a woman's list; no hard face for a woman by chance. P14-08: every hair style
    * and beard, and every part of the face (shape, eyes, nose, mouth, expression); no marking half the time,
    * one most of the rest, two now and then.
    * @param {string} [gender] @param {() => number} [rnd]
@@ -189,21 +203,20 @@
     };
     return { shape: pick('shape', FACE_SHAPES), eyes: pick('eyes', EYE_SHAPES), nose: pick('nose', NOSES), mouth: pick('mouth', MOUTHS) };
   }
-  function randomLook(gender = 'unspecified', rnd = Math.random) {
+  function randomLook(gender = 'man', rnd = Math.random) {
     const A = CL.content.table('appearance') || {};
     const pick = (list) => list[Math.floor(rnd() * list.length) % list.length];
     const hair = pick(A.hair || [{ color: '#a8743e' }]).color;
-    const styles = gender === 'woman' ? HAIR_STYLES.filter((s) => s !== 'bald' && s !== 'receding') : HAIR_STYLES.filter((s) => !WOMENS_HAIR.includes(s));
     return sanitizeLook(
       {
         skin: pick(A.skin || [{ color: '#e2b48c' }]).color,
         hair,
-        hairStyle: pick(styles),
-        beardStyle: gender === 'woman' ? 'clean' : pick(BEARD_STYLES),
+        hairStyle: pick(offered('hairStyles', gender)).id,
+        beardStyle: pick(offered('beards', gender)).id,
         beard: hair,
         eyes: pick(A.eyes || [{ color: '#5a6e48' }]).color,
         cloak: pick(A.cloak || [{ color: CLOAK_COLOURS.crimson }]).color,
-        face: { shape: pick(FACE_SHAPES), eyes: pick(EYE_SHAPES), nose: pick(NOSES), mouth: pick(MOUTHS), expression: pick(EXPRESSIONS) },
+        face: { shape: pick(FACE_SHAPES), eyes: pick(EYE_SHAPES), nose: pick(NOSES), mouth: pick(MOUTHS), expression: pick(gender === 'woman' ? EXPRESSIONS.filter((e) => !HARD.includes(e)) : EXPRESSIONS) },
         markings: ((n) => {
           const left = [...MARKINGS];
           return Array.from({ length: n }, () => left.splice(Math.floor(rnd() * left.length) % left.length, 1)[0]);
@@ -390,11 +403,12 @@
     const placed = cleanStrengths(strengths, attributes);
     for (const [a, v] of Object.entries(placed)) attributes[a] += v;
     const used = Object.values(placed).reduce((x, y) => x + y, 0);
+    const who = one(GENDERS, gender) ?? 'man';
     return {
       name: cleanName(name),
-      gender: GENDERS.includes(gender) ? gender : 'unspecified',
+      gender: who,
       // P12-07: the look (the cloak is one of its colours; an old cloak name still works).
-      look: sanitizeLook({ ...(look && typeof look === 'object' ? look : {}), ...(look?.cloak ? {} : { cloak }) }, GENDERS.includes(gender) ? gender : 'unspecified'),
+      look: suitLook({ ...(look && typeof look === 'object' ? look : {}), ...(look?.cloak ? {} : { cloak }) }, who),
       origin: bg.id,
       attributes,
       skills,
@@ -760,7 +774,7 @@
     CLOAKS,
     CLOAK_COLOURS,
     HAIR_STYLES,
-    WOMENS_HAIR,
+    HARD,
     ORNAMENTS,
     BEARD_STYLES,
     FACE_SHAPES,
@@ -773,6 +787,9 @@
     ORIGINAL,
     defaultLook,
     sanitizeLook,
+    offered,
+    suitLook,
+    changeGender,
     originalOf,
     fromOriginal,
     lookOf,
@@ -781,7 +798,7 @@
     /** Change the hero's look (the sheet's editor: free, at once). @param {any} look */
     setLook(look, c = camp()) {
       if (!c?.character) return false;
-      c.character.look = sanitizeLook(look, c.character.gender);
+      c.character.look = suitLook(look, c.character.gender);
       return true;
     },
     MAX_NAME,

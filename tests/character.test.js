@@ -30,7 +30,7 @@ test('names are cleaned: control characters and angle brackets dropped, 20 chars
   assert.equal(name('x'.repeat(40)).length, 20);
   assert.equal(name('   '), 'Wanderer');
   const ch = CL.character.create({ name: 'Q', gender: 'dragon', cloak: 'neon', origin: 'scout' });
-  assert.equal(ch.gender, 'unspecified');
+  assert.equal(ch.gender, 'man', 'P17-41: anything else reads as a man');
   assert.equal(ch.look.cloak, '#a8423a', 'an unknown cloak: crimson'); // P12-07: the cloak is the look's colour
 });
 
@@ -187,7 +187,7 @@ test('P12-07: Randomise changes only the look; Reset gives the default; the shee
   const C = CL.character;
   CL.character.begin({ name: 'Edda', gender: 'woman', origin: 'peddler', look: LOOK });
   const c = CL.campaign;
-  assert.deepEqual(JSON.parse(JSON.stringify(c.character.look)), LOOK, 'the creator\'s look is kept, a beard on a woman too');
+  assert.deepEqual(JSON.parse(JSON.stringify(c.character.look)), { ...LOOK, beardStyle: 'clean' }, 'the creator\'s look is kept; P17-41: no beard on a woman');
   const before = JSON.stringify({ ...c.character, look: null, equipment: c.equipment, gold: c.gold });
   let r = 0.37;
   const rnd = () => {
@@ -336,7 +336,7 @@ test('P14-08: Randomise reaches every hair style, beard and part of the face, an
     seen.counts.add(L.markings.length);
     assert.equal(new Set(L.markings).size, L.markings.length, 'a marking once');
   }
-  assert.deepEqual([...seen.hairStyle].sort(), [...C.HAIR_STYLES].filter((s) => !C.WOMENS_HAIR.includes(s)).sort(), 'all but the women’s four (P17-40)');
+  assert.deepEqual([...seen.hairStyle].sort(), [...C.offered('hairStyles', 'man')].map((s) => s.id).sort(), 'the men’s list (P17-41)');
   assert.equal(seen.beardStyle.size, C.BEARD_STYLES.length);
   assert.equal(seen.shape.size, C.FACE_SHAPES.length);
   assert.equal(seen.eyes.size, C.EYE_SHAPES.length);

@@ -4,11 +4,11 @@
 const { test, expect, open, waitMode, game, press, newGame, openSheet, sheetPart, isWide } = require('./helpers');
 
 const RECORD = /\/art\/vectors\//;
-// The lab's seed 9728740: the braided crown, blond, a goatee.
+// The lab's seed 9728740: blond, a goatee; curls (P17-41: a man's) for the braided crown.
 const SEED_LOOK = {
   skin: '#f1c9a5',
   hair: '#d9b36a',
-  hairStyle: 'braided-crown',
+  hairStyle: 'court-curls',
   beardStyle: 'goatee',
   beard: '#c9a35a',
   eyes: '#638399',
@@ -46,7 +46,7 @@ test('the sheet, Appearance, a conversation and the Journal paint the hero; the 
   await openSheet(page);
   const sheetPic = page.locator('#sheetStats .heroPortrait');
   await painted(sheetPic);
-  expect(records).toEqual(expect.arrayContaining(['faces/man.json', 'hair/braided-crown.json', 'beard/goatee.json']));
+  expect(records).toEqual(expect.arrayContaining(['faces/man.json', 'hair/court-curls.json', 'beard/goatee.json']));
 
   // Appearance: the same face bare-headed and in the kit's helmet.
   if (await isWide(page)) await sheetPart(page, 'look');

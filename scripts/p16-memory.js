@@ -32,7 +32,7 @@ async function main() {
     await mode('title');
     await page.locator('#primaryBtn').click();
     await mode('create');
-    await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Bench', strengths: {}, begin: 'full' })); // P17-04: the last step
+    await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Bench', gender: 'man', strengths: {}, begin: 'full' })); // P17-04: the last step
     await page.evaluate(() => (window.Crownless.game.plainStart = true));
     await page.locator('#primaryBtn').click();
     await mode('settlement');

@@ -54,7 +54,7 @@ async function one(browser, profile, sharpness, sizes, seconds, scenario = 'mixe
   await waitMode(page, 'title');
   await page.locator('#primaryBtn').click(); // New game
   await waitMode(page, 'create');
-  await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Bench', strengths: {}, begin: 'full' })); // P17-04: the last step
+  await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Bench', gender: 'man', strengths: {}, begin: 'full' })); // P17-04: the last step
   await page.evaluate(() => (window.Crownless.game.plainStart = true));
   await page.locator('#primaryBtn').click(); // Begin
   await waitMode(page, 'settlement');
@@ -91,7 +91,7 @@ async function surface(browser, profile, name, seconds) {
   await waitMode(page, 'title');
   await page.locator('#primaryBtn').click();
   await waitMode(page, 'create');
-  await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Bench', strengths: {}, begin: 'full' })); // P17-04: the last step
+  await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Bench', gender: 'man', strengths: {}, begin: 'full' })); // P17-04: the last step
   await page.evaluate(() => (window.Crownless.game.plainStart = true));
   await page.locator('#primaryBtn').click();
   await waitMode(page, 'settlement');

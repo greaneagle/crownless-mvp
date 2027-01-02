@@ -3,7 +3,7 @@
 // loading screen on, and at each stop asks for every record the quiet painting ahead would come to if you
 // stayed long enough (the worst case; the painting itself is left out, it only takes time). Each vector
 // record counts once: a browser keeps what it has fetched.
-//   node scripts/portrait-load.js [realm …]   (all six by default; a few run side by side)
+//   node scripts/portrait-load.js [realm …] [--woman]   (all six by default; a few run side by side; the hero a man, or a woman)
 // Bytes are the files' own, before compression, and as gzip sends them.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -44,10 +44,10 @@ async function play(browser, realm) {
   });
   await page.click('#primaryBtn');
   await H.waitMode(page, 'create');
-  await H.game(page, (CL, r) => {
-    CL.ui.setCreator({ name: 'Tester', realm: r, strengths: {}, begin: 'full' });
+  await H.game(page, (CL, [r, g]) => {
+    CL.ui.setCreator({ name: 'Tester', gender: g, realm: r, strengths: {}, begin: 'full' });
     CL.game.plainStart = false;
-  }, realm);
+  }, [realm, process.argv.includes('--woman') ? 'woman' : 'man']);
   await page.click('#primaryBtn');
   await H.villageMenu(page);
   await quiet('the village');

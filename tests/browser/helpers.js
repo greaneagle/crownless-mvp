@@ -323,7 +323,7 @@ async function newGame(page, { name = 'Tester', origin = null, opening = false }
   // creation points kept, so every spec starts from the bare attributes.
   await game(page, (CL, { name, origin }) => {
     const o = Object.values(CL.content.table('origins')).find((x) => x.name.includes(origin || 'Farmhand'));
-    CL.ui.setCreator({ name, origin: o.id, strengths: {}, begin: 'full' });
+    CL.ui.setCreator({ name, gender: 'man', origin: o.id, strengths: {}, begin: 'full' });
   }, { name, origin });
   await game(page, (CL, plain) => (CL.game.plainStart = plain), !opening);
   await press(page, '#primaryBtn'); // Begin

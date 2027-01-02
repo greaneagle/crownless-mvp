@@ -33,7 +33,7 @@ test('character creation: name, presentation, origin and cloak, then the first s
   await press(page, origins.nth(3)); // Scout
   await press(page, '#primaryBtn'); // Next
   await page.locator('#heroName').fill('Ada Tester');
-  await page.locator('#heroGender').selectOption('woman');
+  await press(page, page.locator('#heroGender').getByRole('radio', { name: 'Woman', exact: true }));
   const cloaks = page.locator('#cloakChoices button');
   expect(await cloaks.count()).toBeGreaterThan(1);
   await press(page, cloaks.nth(2));
@@ -56,7 +56,7 @@ test('P12-07: your look in the creator: a face, hair, beard, a custom skin; Rand
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
   await game(page, (CL) => CL.ui.setCreator({ step: 'look' }));
-  await page.locator('#heroGender').selectOption('man');
+  await press(page, page.locator('#heroGender').getByRole('radio', { name: 'Man', exact: true }));
   const ed = page.locator('#lookEditor');
   await press(page, ed.locator('.lookMore > summary')); // P17-04: the rest of the look
   const choose = (name) => press(page, ed.getByRole('radio', { name, exact: true }));
