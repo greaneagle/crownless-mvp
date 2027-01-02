@@ -567,7 +567,7 @@
     for (const [x, y] of lobes) {
       ctx.save();
       ctx.translate(x, y);
-      ctx.lineWidth = 2;
+      ctx.scale(1.45, 1.45); // seen at the editor's size
       ctx.strokeStyle = '#4b2c18';
       ctx.beginPath();
       ctx.ellipse(0, 9, 7.5, 10, 0, 0, Math.PI * 2);
@@ -637,11 +637,12 @@
       ctx.stroke();
     }
     if (list.includes('comb')) {
-      ctx.translate(500, 178);
+      ctx.translate(498, 176);
       ctx.rotate(0.72);
+      ctx.scale(1.3, 1.3);
       ctx.fillStyle = '#5b3a20';
       ctx.fill(path('M-48 6 Q-44 -30 0 -36 Q44 -30 48 6 L42 12 H-42Z'));
-      ctx.fillStyle = '#d9bd86';
+      ctx.fillStyle = '#f0deb2';
       ctx.fill(path('M-43 5 Q-39 -26 0 -31 Q39 -26 43 5Z'));
       ctx.strokeStyle = '#8d6537';
       ctx.lineWidth = 2.6;

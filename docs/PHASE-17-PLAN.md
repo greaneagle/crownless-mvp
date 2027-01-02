@@ -215,7 +215,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-37 Tap to walk in the drill | S–M | none | ✅ 9.36.0 |
 | P17-38 Text that is never selected | S | none | ✅ 9.36.0 |
 | P17-39 A colour picker that stays open | S–M | none | ✅ 9.36.0 |
-| P17-40 Women's faces | L | none | Specified; **the owner picks from samples** |
+| P17-40 Women's faces | L | none | Built on its branch; the owner's look at it is open |
 | P17-41 A man or a woman | M | P17-40 | Specified |
 | P17-42 Women in the world | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T Acceptance (**M12**) | M–L | all accepted tasks | Owner gate |
@@ -1704,6 +1704,17 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 **Out.** Who is a woman (P17-42), the choices in the editor (P17-41), new men's faces.
 
 **Brief.** `js/art/portrait/rig.js` (`studyOf`, `MASCULINE`, `baseOf`), `js/art/portrait/drawn.js` (`feminine`), `js/art/figures.js`, `art/vectors/faces` and `hair`, `tools/stonebridge-art/pipeline/`, `scripts/lighten-vectors.js`, `scripts/portrait-load.js`.
+
+**Done** (version at merge).
+- **Samples** of three directions were drawn; the owner picked (2027-01-02): direction A, with C's narrower jaw and fuller lips, and a gentler brow.
+- **Nine faces** in place of three: six by the face's shape, a weathered one for about one in five of the women you meet, and two old ones. All are made from the game's own earlier faces, repainted in code.
+- **Eyes and lips on every skin.** Each woman's record keeps them apart, so they show on the darkest skins too. A frown, a smile or a grim look pulls less at them than at a man's face.
+- **Four hairstyles:** bob, over the shoulder, low knot, wrapped braid; on the face and on the figure, from the front, the side and behind. The editor offers them to women. *Randomise* gives them to women only.
+- **Earrings, a ribbon, a comb:** a row *Small things* in the editor, for a woman. None is on until chosen. The ribbon has the cloak's colour. A look without any is saved exactly as before.
+- **Step 5 is not built.** With the new faces and hair the figure reads as a woman's; its shoulder and waist stay as they were.
+- **The men are unchanged:** 780 pictures of portraits and figures from before and after are the same, pixel for pixel.
+- **First hour:** 8.4 to 10.0 MB of faces by kingdom (the most, 9.97 MB, in Valedorn; 7.3 to 8.7 MB before). Painting a woman's face takes about 102 ms where it took 161 ms; a man's is the same.
+- **Left for the owner and testers:** naming the 48 faces of the mixed sheet (aim: 9 in 10 right).
 
 ---
 

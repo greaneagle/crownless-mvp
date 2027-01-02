@@ -20,8 +20,8 @@ const ROOT = path.join(__dirname, '..');
 const SOURCE = 'f15fb59'; // 9.26.0: the last commit with every study at full detail
 // 'group/id' → the commit with its full trace, for studies added later.
 const FROM = Object.fromEntries([
-  ...['woman', 'roundWoman', 'taperedWoman', 'squareWoman', 'longWoman', 'chiseledWoman', 'scout', 'elder', 'roundElder'].map((id) => [`faces/${id}`, 'd64427a']), // P17-40
-  ...['bob', 'over-shoulder', 'low-knot', 'wrapped-braid'].map((id) => [`hair/${id}`, 'd64427a']),
+  ...['woman', 'roundWoman', 'taperedWoman', 'squareWoman', 'longWoman', 'chiseledWoman', 'scout', 'elder', 'roundElder'].map((id) => [`faces/${id}`, 'cc89215']), // P17-40
+  ...['bob', 'over-shoulder', 'low-knot', 'wrapped-braid'].map((id) => [`hair/${id}`, 'cc89215']),
 ]);
 const DEFAULTS = { tolerance: 0.35, grid: 0.5, speck: 1.5 }; // native px of a study
 

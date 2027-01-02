@@ -9,7 +9,12 @@ The JSON records contain the accepted render data for the lab. They preserve the
 | `reference/hero` | Fixed full face from the owner's supplied auburn-haired portrait. The same record yields the clipped hero-wave layer for short hair. |
 | `faces/man` | Main masculine base, used for oval and chiseled defaults. |
 | `faces/roundMan`, `faces/squareMan`, `faces/longMan`, `faces/taperedMan` | Distinct further masculine studies; round, square/broad, long, tapered/heart default mapping. |
-| `faces/woman`, `faces/elder`, `faces/scout`, `faces/veteran` | Alternate adult, elder, scout and veteran source faces. Review feminine and older roles with several hairstyles and in neutral expressions. |
+| `faces/veteran` | The older man's face. |
+| `faces/woman`, `faces/roundWoman`, `faces/taperedWoman`, `faces/squareWoman`, `faces/longWoman`, `faces/chiseledWoman` | P17-40: the six women, by shape: oval, round, tapered and heart, square and broad, long, chiselled. |
+| `faces/scout` | P17-40: a weathered woman, about one in five of those you meet. |
+| `faces/elder`, `faces/roundElder` | P17-40: two old women, narrow and full-faced. |
+
+**Source of the nine women's faces (P17-40, 2027-01-02).** The game's own earlier `faces/woman`, `faces/elder` and `faces/scout` at full detail (commit `f15fb59`), drawn by `tools/stonebridge-art/pipeline/render_records.js`, reshaped and repainted in code by `womens_faces.py` with `brush.py`, and traced again. No new outside picture was used. Each record also holds its `eyes` and `lips` apart, its `irises`, and its `lobes` (where earrings hang, on the portrait plane).
 
 The non-reference faces are isolated, traced painted studies. Their calibration anchors are in `runtime/stonebridge-portrait-rig.js`. An explicit Portrait face option is available for the five named role studies. The four additional masculine studies are selected by shape when the portrait face is set to Match Classic Tempera V02.
 
@@ -52,7 +57,13 @@ Each part is the donor's paint blended into the plate's skin at its edge (a harm
 | `half-up` | `hair/half-up` | `long` |
 | `waves` | `hair/waves` (P14-09) | `long` |
 | `double-braid` | `hair/double-braid` (P14-09) | `braid` |
+| `bob` | `hair/bob` (P17-40) | `long` |
+| `over-shoulder` | `hair/over-shoulder` (P17-40) | `long` |
+| `low-knot` | `hair/low-knot` (P17-40) | `bun` |
+| `wrapped-braid` | `hair/wrapped-braid` (P17-40) | `bun` |
 | `bald` | No hair layer | `bald` |
+
+**Source of the four women's styles (P17-40, 2027-01-02).** Strands of the game's own hair at full detail (commit `f15fb59`), put together and traced again by `tools/stonebridge-art/pipeline/womens_hair.py`: `bob` from `long`; `over-shoulder` from `tied` and `half-up`; `low-knot` from `tied` and `bun`; `wrapped-braid` from `tied` and `braid`. No new outside picture was used. The earrings, ribbon and comb are drawn in code (`js/art/portrait/rig.js`, `js/art/figures-v02.js`), not records.
 
 Gameplay V02 uses the shared style id. Everyday front cuts and the crown braid can reuse the traced outer mask, with hand-built highlights. The other V02 views are fitted sprite shapes in `stonebridge-classic-tempera.js`.
 
