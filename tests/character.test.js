@@ -336,7 +336,7 @@ test('P14-08: Randomise reaches every hair style, beard and part of the face, an
     seen.counts.add(L.markings.length);
     assert.equal(new Set(L.markings).size, L.markings.length, 'a marking once');
   }
-  assert.equal(seen.hairStyle.size, C.HAIR_STYLES.length);
+  assert.deepEqual([...seen.hairStyle].sort(), [...C.HAIR_STYLES].filter((s) => !C.WOMENS_HAIR.includes(s)).sort(), 'all but the women’s four (P17-40)');
   assert.equal(seen.beardStyle.size, C.BEARD_STYLES.length);
   assert.equal(seen.shape.size, C.FACE_SHAPES.length);
   assert.equal(seen.eyes.size, C.EYE_SHAPES.length);

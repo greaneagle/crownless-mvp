@@ -1573,7 +1573,7 @@
     // P14-01: the original art draws the contract's ids through their own parts (`originalOf`); the ids
     // ride along for the painted renderers (`contract`).
     const O = look ? CL.character.originalOf(look) : null;
-    if (look) Object.assign(L, { skin: look.skin, hair: look.hair, hairStyle: O.hairStyle, eyes: look.eyes, cloak: look.cloak, beardKind: O.beardKind, beard: look.beard, face: O.face, lookChosen: true, contract: { hairStyle: look.hairStyle, beardStyle: look.beardStyle, face: { ...look.face }, markings: [...look.markings] } });
+    if (look) Object.assign(L, { skin: look.skin, hair: look.hair, hairStyle: O.hairStyle, eyes: look.eyes, cloak: look.cloak, beardKind: O.beardKind, beard: look.beard, face: O.face, lookChosen: true, contract: { hairStyle: look.hairStyle, beardStyle: look.beardStyle, face: { ...look.face }, markings: [...look.markings], ...(look.ornaments && { ornaments: [...look.ornaments] }) } });
     else Object.assign(L, { face: faceOf(`hero|${character?.name || ''}`, 0), beardKind: 0 });
     const c = 'campaign' in ctx ? ctx.campaign : CL.campaign?.character && CL.campaign.character === character ? CL.campaign : null;
     const which = ctx.which || 'primary';

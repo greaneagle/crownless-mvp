@@ -207,3 +207,34 @@ test('P14-08: the creator and Appearance offer every part of the look, painted s
   expect(after.markings).toEqual(['brow-scar']);
   await expect(page.locator('#sheetlookFace')).toHaveAttribute('data-portrait', 'painted', { timeout: 15_000 });
 });
+
+test('P17-40: a woman is offered four hairstyles more and small things to wear; none is on until chosen, and they are kept', async ({ page }, info) => {
+  await open(page);
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'create');
+  await game(page, (CL) => CL.ui.setCreator({ step: 'look', strengths: {} }));
+  const ed = page.locator('#lookEditor');
+  await page.locator('#heroGender').selectOption('man');
+  await press(page, ed.locator('.lookMore > summary'));
+  await expect(page.locator('#look-hairStyle button')).toHaveCount(15);
+  await expect(page.locator('#look-ornaments')).toHaveCount(0);
+  await page.locator('#heroGender').selectOption('woman');
+  await expect(page.locator('#look-hairStyle button')).toHaveCount(19);
+  const things = page.locator('#look-ornaments [role="checkbox"]');
+  await expect(things).toHaveCount(3);
+  await expect(page.locator('#look-ornaments [aria-checked="true"]')).toHaveCount(0);
+  await press(page, ed.getByRole('radio', { name: 'Low knot', exact: true }));
+  for (const name of ['Earrings', 'Comb']) await press(page, ed.getByRole('checkbox', { name, exact: true }));
+  await expect(page.locator('#look-ornaments [aria-checked="true"]')).toHaveText(['Earrings', 'Comb']);
+  await expect(page.locator('#lookFace')).toHaveAttribute('data-portrait', 'painted', { timeout: 15_000 });
+  await page.screenshot({ path: info.outputPath('woman.png') });
+  // Begun from the creator itself, and saved.
+  await game(page, (CL) => {
+    CL.game.plainStart = true;
+    CL.ui.setCreator({ step: 'begin' });
+  });
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'settlement');
+  const look = await game(page, () => JSON.parse(localStorage.getItem('crownless_save')).character.look);
+  expect(look).toMatchObject({ hairStyle: 'low-knot', ornaments: ['earrings', 'comb'] });
+});

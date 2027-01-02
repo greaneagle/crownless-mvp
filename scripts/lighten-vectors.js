@@ -18,7 +18,11 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const SOURCE = 'f15fb59'; // 9.26.0: the last commit with every study at full detail
-const FROM = {}; // 'group/id' → the commit with its full trace, for studies added later
+// 'group/id' → the commit with its full trace, for studies added later.
+const FROM = Object.fromEntries([
+  ...['woman', 'roundWoman', 'taperedWoman', 'squareWoman', 'longWoman', 'chiseledWoman', 'scout', 'elder', 'roundElder'].map((id) => [`faces/${id}`, 'cc89215']), // P17-40
+  ...['bob', 'over-shoulder', 'low-knot', 'wrapped-braid'].map((id) => [`hair/${id}`, 'cc89215']),
+]);
 const DEFAULTS = { tolerance: 0.35, grid: 0.5, speck: 1.5 }; // native px of a study
 
 const COUNT = { m: 2, l: 2, h: 1, v: 1, q: 4, c: 6, s: 4, t: 2, z: 0 };
@@ -155,7 +159,9 @@ function write(pts, o) {
 /** A record, lightened: `seen(box)` says whether a shape there can show at all. */
 function lighten(record, o = DEFAULTS, seen = () => true) {
   const list = (l) => l.map(([color, d]) => [color, shapes(d).filter((s) => s.length > 1 && seen(boxOf(s))).map((s) => write(s, o)).join('')]).filter(([, d]) => d);
-  return { ...record, underpaint: list(record.underpaint), layers: list(record.layers) };
+  const out = { ...record };
+  for (const k of ['eyes', 'lips', 'underpaint', 'layers']) if (record[k]) out[k] = list(record[k]);
+  return out;
 }
 
 /** What the short hair's clip lets through (js/art/portrait/hair.js), as a test of a shape's box. */

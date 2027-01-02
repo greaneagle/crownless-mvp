@@ -2922,6 +2922,20 @@
           return b;
         })), { role: 'group', ariaLabel: 'Markings' }),
     );
+    // P17-40: earrings, a ribbon, a comb: offered to women, each on or off.
+    const worn = L0.ornaments || [];
+    const ornaments = gender === 'woman' && el('div', { className: 'lookRow' },
+      el('span', { className: 'lookLabel', textContent: 'Small things' }),
+      Object.assign(el('div', { className: 'choiceRow lookChoices', id: `${idPrefix}look-ornaments` },
+        ...A.ornaments.map((o) => {
+          const on = worn.includes(o.id);
+          const b = el('button', { type: 'button', textContent: o.name });
+          b.setAttribute('role', 'checkbox');
+          b.setAttribute('aria-checked', String(on));
+          b.onclick = () => set({ ornaments: on ? worn.filter((x) => x !== o.id) : [...worn, o.id] });
+          return b;
+        })), { role: 'group', ariaLabel: 'Small things' }),
+    );
     // The preview.
     const face = el('canvas', { className: 'lookFace', id: `${idPrefix}lookFace` });
     face.setAttribute('aria-hidden', 'true');
@@ -2969,7 +2983,8 @@
       markings,
       brief ? null : colours('Skin', 'skin', A.skin),
       brief ? null : colours('Hair', 'hair', A.hair),
-      row('Hair style', `${idPrefix}look-hairStyle`, A.hairStyles.map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
+      row('Hair style', `${idPrefix}look-hairStyle`, A.hairStyles.filter((s) => s.for !== 'women' || gender === 'woman' || L0.hairStyle === s.id).map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
+      ornaments || null,
       row('Beard', `${idPrefix}look-beard`, A.beards.map((s) => choiceButton(s.name, L0.beardStyle === s.id, () => set({ beardStyle: s.id })))),
       L0.beardStyle !== 'clean' ? colours('Beard colour', 'beard', A.hair) : null,
       colours('Eyes', 'eyes', A.eyes),

@@ -99,7 +99,7 @@ def compact_record(record):
     for key, value in record.items():
         if key == 'mask':
             value = compact(value)
-        elif key in ('underpaint', 'layers'):
+        elif key in ('eyes', 'lips', 'underpaint', 'layers'):
             value = [[colour, compact(d)] for colour, d in value]
         out[key] = value
     return out

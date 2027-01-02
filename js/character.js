@@ -30,7 +30,11 @@
   // P14-01 (D-P14e): the appearance contract, the Stonebridge lab's ids (tools/stonebridge-art). Every
   // renderer reads these; the original art draws them through ORIGINAL (below), so nothing looks different
   // until the painted figures come.
-  const HAIR_STYLES = ['short', 'crop', 'side-part', 'fringe', 'receding', 'court-curls', 'long', 'bun', 'braid', 'tied', 'braided-crown', 'half-up', 'waves', 'double-braid', 'bald'];
+  const HAIR_STYLES = ['short', 'crop', 'side-part', 'fringe', 'receding', 'court-curls', 'long', 'bun', 'braid', 'tied', 'braided-crown', 'half-up', 'waves', 'double-braid', 'bob', 'over-shoulder', 'low-knot', 'wrapped-braid', 'bald'];
+  /** P17-40: made for women's heads; the editor offers them there, and Randomise gives them to nobody else. */
+  const WOMENS_HAIR = ['bob', 'over-shoulder', 'low-knot', 'wrapped-braid'];
+  /** P17-40: small things of her own, as choices: never by default. */
+  const ORNAMENTS = ['earrings', 'ribbon', 'comb'];
   const BEARD_STYLES = ['clean', 'stubble', 'moustache', 'short', 'full', 'goatee', 'forked'];
   // Face shapes: the plan's six, and heart and broad (the lab draws all eight; today's "broad" face is one).
   const FACE_SHAPES = ['oval', 'chiseled', 'round', 'square', 'long', 'tapered', 'heart', 'broad'];
@@ -46,7 +50,7 @@
    * its maps. Today's 81 faces, six cuts and four beards go there and back unchanged.
    */
   const ORIGINAL = {
-    hair: { short: 'short', crop: 'short', 'side-part': 'short', fringe: 'short', receding: 'short', 'court-curls': 'short', long: 'long', bun: 'bun', braid: 'braid', tied: 'tied', 'braided-crown': 'braid', 'half-up': 'long', waves: 'long', 'double-braid': 'braid', bald: 'bald' },
+    hair: { short: 'short', crop: 'short', 'side-part': 'short', fringe: 'short', receding: 'short', 'court-curls': 'short', long: 'long', bun: 'bun', braid: 'braid', tied: 'tied', 'braided-crown': 'braid', 'half-up': 'long', waves: 'long', 'double-braid': 'braid', bob: 'long', 'over-shoulder': 'long', 'low-knot': 'bun', 'wrapped-braid': 'bun', bald: 'bald' },
     beard: { clean: 0, stubble: 1, moustache: 0, short: 2, full: 3, goatee: 2, forked: 3 },
     shape: { round: 0, oval: 1, broad: 2, chiseled: 2, square: 2, long: 1, tapered: 1, heart: 0 },
     brow: { focused: 0, easy: 1, grim: 2, warm: 1, gentle: 1, curious: 2, thoughtful: 2, wary: 1, sneer: 2, scowl: 0 },
@@ -98,6 +102,11 @@
     };
   }
   /** Markings: known ids, each once, at most two, in the catalogue's order. @param {any} raw */
+  /** P17-40: what a woman wears in her hair and ears; a look without any has no such field, so older looks stay as they are. */
+  const sanitizeOrnaments = (v, gender) => {
+    const ornaments = gender === 'woman' && Array.isArray(v) ? ORNAMENTS.filter((o) => v.includes(o)) : [];
+    return ornaments.length ? { ornaments } : {};
+  };
   const sanitizeMarkings = (raw) => (Array.isArray(raw) ? MARKINGS.filter((m) => raw.includes(m)).slice(0, MAX_MARKINGS) : []);
   /**
    * A look kept field by field: each valid field as given, each other from the default. `cloak` may be
@@ -117,6 +126,7 @@
       cloak: colour(r.cloak) || CLOAK_COLOURS[r.cloak] || d.cloak,
       face: sanitizeFace(r.face, d.face),
       markings: sanitizeMarkings(r.markings),
+      ...sanitizeOrnaments(r.ornaments, gender),
     };
   }
   /**
@@ -151,7 +161,7 @@
   const lookSig = (look) => {
     const L = look || {};
     const f = L.face || {};
-    return [L.skin, L.hair, L.hairStyle, L.beardStyle, L.beard, L.eyes, L.cloak, f.shape, f.eyes, f.nose, f.mouth, f.expression, (L.markings || []).join('+')].join(',');
+    return [L.skin, L.hair, L.hairStyle, L.beardStyle, L.beard, L.eyes, L.cloak, f.shape, f.eyes, f.nose, f.mouth, f.expression, (L.markings || []).join('+'), (L.ornaments || []).join('+')].join(',');
   };
   /** A character's look, sanitized (a character from before 6.7.0, or a gallery's sketch, gets the default). */
   const lookOf = (ch) => sanitizeLook(ch?.look ?? { cloak: ch?.cloak }, ch?.gender);
@@ -183,7 +193,7 @@
     const A = CL.content.table('appearance') || {};
     const pick = (list) => list[Math.floor(rnd() * list.length) % list.length];
     const hair = pick(A.hair || [{ color: '#a8743e' }]).color;
-    const styles = gender === 'woman' ? HAIR_STYLES.filter((s) => s !== 'bald' && s !== 'receding') : HAIR_STYLES;
+    const styles = gender === 'woman' ? HAIR_STYLES.filter((s) => s !== 'bald' && s !== 'receding') : HAIR_STYLES.filter((s) => !WOMENS_HAIR.includes(s));
     return sanitizeLook(
       {
         skin: pick(A.skin || [{ color: '#e2b48c' }]).color,
@@ -750,6 +760,8 @@
     CLOAKS,
     CLOAK_COLOURS,
     HAIR_STYLES,
+    WOMENS_HAIR,
+    ORNAMENTS,
     BEARD_STYLES,
     FACE_SHAPES,
     EYE_SHAPES,

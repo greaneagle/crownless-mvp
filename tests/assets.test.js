@@ -64,7 +64,7 @@ test('no code or data names an image file, a sprite tile or sprite frames', () =
 // strings and #rrggbb colours in painting order, drawn on Canvas. Never an embedded image or a URL. The
 // budget keeps growth a deliberate choice (D-P14d ships them at full detail, loaded lazily).
 const VECTOR_DIRS = ['art/vectors']; // P14-06: the records moved here from tools/stonebridge-art/artwork/
-const VECTOR_BUDGET = { file: 2 ** 20, total: 22 * 2 ** 20 }; // bytes; 86 records are 19 MiB since P17-31 (scripts/lighten-vectors.js), 43.7 before
+const VECTOR_BUDGET = { file: 2 ** 20, total: 22 * 2 ** 20 }; // bytes; 96 records are 21.7 MiB since P17-40 (women's faces and hair), 86 were 19 MiB after P17-31 (scripts/lighten-vectors.js), 43.7 before
 const PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/;
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -84,7 +84,7 @@ test('vector records (D-P14a): JSON paths and colours only, inside the budget', 
     assert.ok(Number.isFinite(r.width) && Number.isFinite(r.height), `${rel}: width and height`);
     assert.ok(typeof r.silhouette === 'string' && PATH.test(r.silhouette), `${rel}: a path silhouette`);
     if (r.spriteSilhouette !== undefined) assert.ok(typeof r.spriteSilhouette === 'string' && PATH.test(r.spriteSilhouette), `${rel}: a path sprite silhouette`);
-    for (const k of ['underpaint', 'layers']) {
+    for (const k of ['underpaint', 'layers', ...['eyes', 'lips'].filter((l) => r[l] !== undefined)]) {
       assert.ok(Array.isArray(r[k]) && r[k].length, `${rel}: ${k}`);
       for (const e of r[k]) {
         assert.ok(Array.isArray(e) && e.length === 2 && HEX.test(e[0]) && typeof e[1] === 'string' && PATH.test(e[1]), `${rel}: ${k} holds [colour, path] only`);
