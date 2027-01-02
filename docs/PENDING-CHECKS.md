@@ -81,6 +81,8 @@ _The owner's rule (D-P10f, 2026-11-24). A task that needs a run over 20 minutes 
 | **P17-37 (build 9.36.0 or later)** · Phone and PC: a new game with the guide, then the drill | Does a tap take you where you meant? On a PC, is it clear that a click now strikes? |
 | **P17-38 (build 9.36.0 or later)** · A real iPhone and a real Android phone: hold buttons, labels and BLOCK in a fight | No blue handles, no *Copy* bubble. The hero's name can still be typed and selected |
 | **P17-39 (build 9.36.0 or later)** · **A real iPhone:** creator and hero's page, *Custom* hair colour, several touches | The picker stays open until you close it, and the colour is kept. If it still closes: P17-39 step 5 |
+| **P17-40 (build 9.37.0 or later)** · The mixed sheet of 24 women and 24 men, at 120 and 48 px: the owner, then testers, say who is who | 9 in 10 right |
+| **P17-40 (build 9.37.0 or later)** · The creator and the hero's page on a real phone, as a woman: each face shape, the four new hairstyles, the small things | She looks like a woman at every size; nothing sits wrong on her head |
 | P17-21 · A battle, a town and the map with headphones and on a phone | Only ears can accept this. |
 | P17-T (M12) · A PC and a phone, a new game and an old campaign | The review's issues, closed one by one. |
 | P17-06, P17-07, P17-29 · Long runs: `gate-d-campaigns` (about 41 min), `battle-parity` (26 to 45 min) | Asked for by each task when it is ready; the results go into PHASE-17-VALIDATION. |

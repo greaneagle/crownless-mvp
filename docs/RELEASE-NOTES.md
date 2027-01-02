@@ -1,3 +1,17 @@
+## v9.37.0 — Women's faces (P17-40) · 2027-01-02
+
+### New
+- Women have faces of their own: six by the shape of the face, a weathered one, and two for the old.
+- Four hairstyles for women: bob, over the shoulder, low knot and wrapped braid.
+- Earrings, a ribbon and a comb, if you want them. The ribbon takes the colour of your cloak.
+
+### Changed
+- A woman's eyes and lips can be seen on every skin colour.
+
+### Under the hood
+- Men's faces are the same as before, and old saves keep their look; a woman's face is the new one of her shape.
+- A woman's face is painted about a third faster.
+
 ## v9.36.0 — What the first tester found (P17-37, P17-38, P17-39) · 2027-01-01
 
 ### New

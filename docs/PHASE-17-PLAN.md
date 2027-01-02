@@ -215,7 +215,7 @@ This is the target the tasks build together. Valedorn's people are used here; ev
 | P17-37 Tap to walk in the drill | S–M | none | ✅ 9.36.0 |
 | P17-38 Text that is never selected | S | none | ✅ 9.36.0 |
 | P17-39 A colour picker that stays open | S–M | none | ✅ 9.36.0 |
-| P17-40 Women's faces | L | none | Built on its branch; the owner's look at it is open |
+| P17-40 Women's faces | L | none | ✅ 9.37.0 |
 | P17-41 A man or a woman | M | P17-40 | Specified |
 | P17-42 Women in the world | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T Acceptance (**M12**) | M–L | all accepted tasks | Owner gate |
@@ -1675,7 +1675,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 ---
 
-### P17-40 · Women's faces (L) — Needs nothing; the owner picks from samples
+### P17-40 · Women's faces (L) — ✅ Done in 9.37.0
 
 **Problem.** Women in the game look like men. The tester said so at once, of the hero and of the people met.
 
@@ -1705,7 +1705,7 @@ The first person outside the project played on 2027-01-01 (build 9.35.0), on an 
 
 **Brief.** `js/art/portrait/rig.js` (`studyOf`, `MASCULINE`, `baseOf`), `js/art/portrait/drawn.js` (`feminine`), `js/art/figures.js`, `art/vectors/faces` and `hair`, `tools/stonebridge-art/pipeline/`, `scripts/lighten-vectors.js`, `scripts/portrait-load.js`.
 
-**Done** (version at merge).
+**Done** (9.37.0).
 - **Samples** of three directions were drawn; the owner picked (2027-01-02): direction A, with C's narrower jaw and fuller lips, and a gentler brow.
 - **Nine faces** in place of three: six by the face's shape, a weathered one for about one in five of the women you meet, and two old ones. All are made from the game's own earlier faces, repainted in code.
 - **Eyes and lips on every skin.** Each woman's record keeps them apart, so they show on the darkest skins too. A frown, a smile or a grim look pulls less at them than at a man's face.

@@ -7476,7 +7476,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-37 | S–M | none | ✅ 9.36.0 |
 | P17-38 | S | none | ✅ 9.36.0 |
 | P17-39 | S–M | none | ✅ 9.36.0 |
-| P17-40 | L | none | Specified; the owner picks from samples |
+| P17-40 | L | none | ✅ 9.37.0 |
 | P17-41 | M | P17-40 | Specified |
 | P17-42 | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T | M–L | all accepted tasks | Owner gate |
@@ -7602,7 +7602,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 **Brief.** Choosing your own colour no longer rebuilds the page under the picker, which closes it on an iPhone; the face follows the colour. **Done** (9.36.0); a real iPhone is in the pending checks; see the plan’s P17-39.
 
 ### P17-40 · Women’s faces (L)
-**Brief.** Six faces and more hair of their own for women instead of one hard face; samples first, the owner picks; art only. **Done:** not started.
+**Brief.** Six faces and more hair of their own for women instead of one hard face; samples first, the owner picks; art only. **Done** (9.37.0): nine faces, four hairstyles, earrings, a ribbon and a comb; naming the mixed sheet is in the pending checks; see the plan’s P17-40.
 
 ### P17-41 · A man or a woman (M)
 **Brief.** *Unspecified* goes; the choice decides which hair, beards and small things are offered, and what *Randomise* draws from. **Done:** not started.

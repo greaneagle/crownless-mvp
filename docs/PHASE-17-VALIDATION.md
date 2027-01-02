@@ -546,6 +546,18 @@ The weak pilot of `scripts/first-hour.js` (walks in, strikes slowly, never block
 - Full browser suite with P17-37, P17-38 and P17-39 merged together: desktop 374 passed, 2 failed, 19 skipped; phone 380 passed, 1 failed, 14 skipped. Failed: `archery.spec.js:63` and `settlement.spec.js:40` (desktop), `portraits.spec.js:33` (phone), all known chance failures. Run once more alone: all three passed.
 - At the merge, all three: Node 1,662 pass; lint 0 errors; the drill, no-select, colour-picker, startup, look, controls, offline, appearance-inspector and main menu specs 59 pass, 3 skipped (desktop) or 62 pass (phone), none failed.
 
+## P17-40 · Women's faces (9.37.0)
+
+- Men, 9.36.0 against the branch: 780 pictures (portraits at 144 px; figures from the front, the side and behind) over every shape, role, hair, beard, feature, marking and head covering, young and old: none differs.
+- First hour (`scripts/portrait-load.js`): Valedorn 9.97 MB, Aurelian 9.15, Hrothmark 9.09, Vessaro 8.37, Ostrand 8.39, Saltreach 8.96 (limit 10). A first version took 10.42 in Valedorn; a coarser underpaint brought it down, with no loss to be seen side by side.
+- Painting a new face at 360 px, the middle of 12: a woman's 158 to 163 ms before, 100 to 110 ms after; a man's 119 to 176 ms, the same.
+- Vector records: 22.8 MB in 96 files, inside the unchanged 22 MiB budget.
+- Node: 1,667 passed, 0 failed. Lint: no errors, 2 warnings and 16 infos, as before.
+- Full browser suite, both screens: 758 passed, 33 skipped, 1 failed (`realm.spec.js:111`, phone). Run once more alone: passed.
+- After the suite the comb and earrings were made larger. Run again after that: the look, portrait, art and head-cache specs (68 passed), 130 Node tests, lint and the men's comparison.
+- Slow tests not run: no rule, number or timing is touched.
+- At the merge: Node 1,666 pass, 1 failed; lint 0 errors; the look, portrait, portraits, hero-portrait, art, head-cache, appearance-inspector, colour-picker, startup, main-menu, loading and offline specs 142 pass on both screens, none failed. The Node failure is "twelve small choices" in `tests/missing-driver.test.js`: the same three companions in another order. It is an older chance failure: run alone, 0 of 43 failed on 9.37.0 and 1 of 40 on 9.36.0. Noted, not fixed.
+
 ## M11 · People in the first hour (P17-16)
 
 One row for each person. No names. "Watched" or "by themselves".
@@ -600,7 +612,7 @@ One row for each person. No names. "Watched" or "by themselves".
 | P17-37 | 9.36.0 | `npm test`, lint, the whole browser suite on both screens | The post reached by one tap or click in all six kingdoms; round the post and the people; below | A hand on a real phone |
 | P17-38 | 9.36.0 | `npm test`, lint, the whole browser suite on both screens | Nothing selectable on the main screens; BLOCK held two seconds; below | A real iPhone and Android phone |
 | P17-39 | 9.36.0 | `npm test`, lint, the whole browser suite on both screens | The field kept through four colours a row, on all five rows; fails on 9.35.0; below | **A real iPhone** |
-| P17-40 | | | | |
+| P17-40 | 9.37.0 | `npm test`, lint, the whole browser suite on both screens | 780 pictures of men unchanged; the first hour under 10 MB in all six kingdoms; below | Naming the 48 mixed faces; a real phone |
 | P17-41 | | | | |
 | P17-42 | | | | |
 | P17-T | | | | |
