@@ -2581,10 +2581,11 @@
 
   // ---- Character creator ----
 
-  // P12-07: the look being chosen (`touched` once the player changes it: a new presentation then keeps it).
+  // P12-07: the look being chosen. P17-41: `gender`, a man or a woman: by chance, evenly, until `picked`; `own`, each
+  // one's hair, beard and small things while the creator is open, so changing your mind twice changes nothing.
   // P12-08: `strengths`, the creation points placed (the rest are kept for the sheet).
   // P17-04: `placed` once the player has placed them (until then they follow the origin's suggestion), `begin`: how to begin.
-  const draft = { origin: 'farmhand', realm: null, look: null, touched: false, gear: false, strengths: {}, placed: false, begin: null };
+  const draft = { origin: 'farmhand', realm: null, gender: 'man', picked: false, own: {}, look: null, gear: false, strengths: {}, placed: false, begin: null };
 
   // P17-04: the creator's screens: the quick start, then four short steps (an old save without a character: three).
   const STEP_TITLES = { who: 'YOUR KINGDOM AND PAST', look: 'YOUR NAME AND LOOK', strengths: 'YOUR STRENGTHS', begin: 'HOW TO BEGIN' };
@@ -2599,9 +2600,45 @@
   /** The creator opened from another screen: its first step, with what was chosen before kept. */
   function openCreator() {
     createStep = createSteps()[0];
+    draft.own = {};
+    if (!draft.picked) setGender(eitherGender());
     draft.begin ||= CL.tips.openingDone() ? 'story' : 'full';
     if (!CL.story.startRealms().includes(draft.realm)) draft.realm = CL.story.recommended().realm;
     if (!draft.placed) draft.strengths = CL.character.suggestedStrengths(draft.origin);
+  }
+
+  const eitherGender = () => (Math.random() < 0.5 ? 'man' : 'woman');
+  /** P17-41: a man or a woman: the rest of the look stays, an untouched one is the other's default. */
+  function setGender(gender) {
+    if (draft.gender === gender && draft.look) return;
+    const C = CL.character;
+    const before = draft.look;
+    const plain = !before || C.lookSig(before) === C.lookSig(C.defaultLook(draft.gender));
+    if (before) draft.own[draft.gender] = before;
+    draft.look = plain && !draft.own[gender] ? C.defaultLook(gender) : C.changeGender(before || C.defaultLook(gender), gender, draft.own[gender]);
+    draft.gender = gender;
+  }
+
+  /** P17-41: the man and the woman at the top of the look's step: two pictures, built once. */
+  function renderGenders() {
+    const box = $('#heroGender');
+    if (!box.firstChild) {
+      box.append(...[['man', 'Man'], ['woman', 'Woman']].map(([id, name]) => {
+        const b = choiceButton(name, false, () => {
+          draft.picked = true;
+          setGender(id);
+          renderCreator();
+        }, [Object.assign(el('canvas', { className: 'genderPic' }), { ariaHidden: 'true' }), name]);
+        b.dataset.gender = id;
+        return b;
+      }));
+      for (const b of box.children) {
+        const gender = b.dataset.gender;
+        const L = CL.gfx.fig.heroFrom({ name: '', gender, look: CL.character.defaultLook(gender) }, {}, { campaign: null });
+        livePortrait(b.firstChild, 64, 64, portraitScale(), (x, again) => CL.gfx.ui.heroPortrait(x, 0, 0, 64, L, { headwear: 'bare', onSettle: again }));
+      }
+    }
+    for (const b of box.children) b.setAttribute('aria-checked', String(b.dataset.gender === draft.gender));
   }
 
   /** Next (+1) or Back (−1). False at either end: past the last is Begin, before the first the main menu. */
@@ -2618,7 +2655,12 @@
   function setCreator({ step = 'begin', name, ...patch } = {}) {
     if (name !== undefined) $('#heroName').value = name;
     if (patch.strengths) patch.placed = true;
-    Object.assign(draft, patch);
+    const { gender, ...rest } = patch;
+    Object.assign(draft, rest);
+    if (gender) {
+      draft.picked = true;
+      setGender(gender);
+    }
     createStep = step;
     changeMode('create');
   }
@@ -2642,6 +2684,7 @@
     $('#createWho').textContent = `${$('#heroName').value.trim() || 'Wanderer'}, ${o.name}`;
     if (look) return;
     const L = CL.gfx.fig.heroFrom({ name: $('#heroName').value, gender: who.gender, look: who.look }, o.kit?.equipment || {}, { campaign: null });
+    $('#createPortrait').dataset.gender = who.gender;
     livePortrait($('#createPortrait'), 120, 120, portraitScale(), (x, again) => CL.gfx.ui.heroPortrait(x, 0, 0, 120, L, { onSettle: again }));
   }
 
@@ -2650,7 +2693,7 @@
     renderCreatorSteps();
     const quick = createStep === 'quick';
     const best = recommendedChoices();
-    renderCreatorSide(quick ? best : { origin: draft.origin, gender: $('#heroGender').value, look: draft.look });
+    renderCreatorSide(quick ? best : { origin: draft.origin, gender: draft.gender, look: draft.look });
     const o = CL.content.get('origins', best.origin);
     $('#quickNote').textContent = `A good first captain: a ${o.name} of ${CL.realm.faction(best.realm).short}. ${o.gain} ${o.days}`;
     $('#beginNote').textContent = 'How would you like to start?';
@@ -2669,7 +2712,7 @@
   /** The recommended captain (chosen by measurement: `recommended` in data/origins.js), as Begin takes it. */
   function recommendedChoices() {
     const { origin, realm } = CL.story.recommended();
-    return { origin, realm, gender: 'unspecified', look: CL.character.defaultLook('unspecified'), strengths: CL.character.suggestedStrengths(origin) };
+    return { origin, realm, gender: draft.gender, look: CL.character.defaultLook(draft.gender), strengths: CL.character.suggestedStrengths(origin) };
   }
 
   function renderCreatorSteps() {
@@ -2693,25 +2736,25 @@
     const chosen = CL.realm.faction(draft.realm);
     $('#realmNote').textContent = chosen ? `${chosen.fights || ''} ${chosen.name}: ${chosen.description}`.trim() : '';
     // P12-07: Your look: the editor and its preview (in the origin's kit with "Show my gear").
-    const gender = $('#heroGender').value;
-    if (!draft.look || (!draft.touched && draft.lookFor !== gender)) {
-      draft.look = CL.character.defaultLook(gender);
-      draft.lookFor = gender;
-    }
-    $('#heroGender').onchange = () => renderCreator(); // a man or a woman shows at once (and a new default look, until you change it)
+    if (!draft.look) setGender(draft.gender);
+    if (createStep === 'look') renderGenders();
     $('#lookEditor').replaceChildren(
       lookEditor({
         look: draft.look,
-        gender,
+        gender: draft.gender,
         gear: draft.gear,
         kit: CL.content.get('origins', draft.origin)?.kit?.equipment || {},
         campaign: null,
         brief: true,
         name: () => $('#heroName').value,
+        randomise() {
+          if (!draft.picked) draft.gender = eitherGender(); // P17-41: either, until you have picked one
+          draft.own = {};
+          return CL.character.randomLook(draft.gender);
+        },
         onChange(look, { gear, live } = {}) {
           draft.look = look;
-          if (gear === undefined) draft.touched = true;
-          else draft.gear = gear;
+          if (gear !== undefined) draft.gear = gear;
           if (!live) renderCreator(); // P17-39: never under an open colour picker
         },
       }),
@@ -2819,7 +2862,7 @@
    */
   let lookMoreOpen = false;
   const COLOUR = { paint: 200, rest: 700 }; // ms: the face follows a moving colour this often; a colour left alone this long is chosen
-  function lookEditor({ look, gender, gear, kit, campaign, name, onChange, idPrefix = '', inspection = null, brief = false }) {
+  function lookEditor({ look, gender, gear, kit, campaign, name, onChange, idPrefix = '', inspection = null, brief = false, randomise = () => CL.character.randomLook(gender) }) {
     const C = CL.character;
     const A = CL.content.table('appearance');
     let L0 = C.sanitizeLook(look, gender); // P17-39: a colour being chosen changes it in place
@@ -2924,10 +2967,11 @@
     );
     // P17-40: earrings, a ribbon, a comb: offered to women, each on or off.
     const worn = L0.ornaments || [];
-    const ornaments = gender === 'woman' && el('div', { className: 'lookRow' },
+    const things = C.offered('ornaments', gender);
+    const ornaments = things.length > 0 && el('div', { className: 'lookRow' },
       el('span', { className: 'lookLabel', textContent: 'Small things' }),
       Object.assign(el('div', { className: 'choiceRow lookChoices', id: `${idPrefix}look-ornaments` },
-        ...A.ornaments.map((o) => {
+        ...things.map((o) => {
           const on = worn.includes(o.id);
           const b = el('button', { type: 'button', textContent: o.name });
           b.setAttribute('role', 'checkbox');
@@ -2968,10 +3012,13 @@
       el('div', { className: 'lookPics' }, face, body),
       !inspection && el('label', { className: 'lookGear' }, gearBox, ' Show my gear'),
       el('div', { className: 'row lookButtons' },
-        Object.assign(el('button', { type: 'button', id: `${idPrefix}lookRandom`, textContent: 'Randomise', title: 'A look at random (only the look)' }), { onclick: () => onChange(C.randomLook(gender)) }),
+        Object.assign(el('button', { type: 'button', id: `${idPrefix}lookRandom`, textContent: 'Randomise', title: 'A look at random (only the look)' }), { onclick: () => onChange(randomise()) }),
         Object.assign(el('button', { type: 'button', id: `${idPrefix}lookReset`, textContent: 'Reset', title: inspection ? 'Back to the character’s appearance' : 'Back to the default look' }), { onclick: () => onChange(inspection?.baseline || C.defaultLook(gender)) }),
       ),
     );
+    // P17-41: a man's or a woman's list, and what this one wears already (the character inspector: anyone).
+    const list = (field, now) => A[field].filter((x) => x.id === now || C.offered(field, gender).includes(x));
+    const beards = list('beards', L0.beardStyle);
     // P17-04: in the creator the choices that show most come first, the rest behind one more tap.
     const short = brief && [faces, colours('Skin', 'skin', A.skin), colours('Hair', 'hair', A.hair), colours('Cloak', 'cloak', A.cloak, 'cloakChoices')];
     const more = short && el('details', { className: 'lookMore', open: lookMoreOpen }, el('summary', { textContent: 'More of your look' }));
@@ -2983,9 +3030,9 @@
       markings,
       brief ? null : colours('Skin', 'skin', A.skin),
       brief ? null : colours('Hair', 'hair', A.hair),
-      row('Hair style', `${idPrefix}look-hairStyle`, A.hairStyles.filter((s) => s.for !== 'women' || gender === 'woman' || L0.hairStyle === s.id).map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
+      row('Hair style', `${idPrefix}look-hairStyle`, list('hairStyles', L0.hairStyle).map((s) => choiceButton(s.name, L0.hairStyle === s.id, () => set({ hairStyle: s.id })))),
       ornaments || null,
-      row('Beard', `${idPrefix}look-beard`, A.beards.map((s) => choiceButton(s.name, L0.beardStyle === s.id, () => set({ beardStyle: s.id })))),
+      beards.length > 1 ? row('Beard', `${idPrefix}look-beard`, beards.map((s) => choiceButton(s.name, L0.beardStyle === s.id, () => set({ beardStyle: s.id })))) : null,
       L0.beardStyle !== 'clean' ? colours('Beard colour', 'beard', A.hair) : null,
       colours('Eyes', 'eyes', A.eyes),
       brief ? null : colours('Cloak', 'cloak', A.cloak, idPrefix ? '' : 'cloakChoices'),
@@ -3161,7 +3208,7 @@
   function creatorChoices() {
     // CL.game.plainStart (debug, and the browser tests): the bare start, without the opening quest.
     const who = createStep === 'quick' ? recommendedChoices()
-      : { gender: $('#heroGender').value, look: draft.look, origin: draft.origin, realm: draft.realm, strengths: { ...draft.strengths } };
+      : { gender: draft.gender, look: draft.look, origin: draft.origin, realm: draft.realm, strengths: { ...draft.strengths } };
     return { ...who, name: $('#heroName').value, plain: Boolean(CL.game.plainStart), skip: draft.begin === 'skip', guide: draft.begin === 'story' ? 'story' : 'full' };
   }
 
@@ -5987,7 +6034,7 @@
     wayCard.id = 'journalRoads';
     const wayRow = el('div', 'row');
     wayRow.append(...[['journalBecomeBtn', 'What you could become', openBecome], ...(CL.story.openingOn(CL.campaign) ? [] : [['journalBasicsBtn', 'First steps', openBasics]]), ...(CL.story.openingOn(CL.campaign) || CL.world.map().sandbox ? [] : [['journalRoadsBtn', way ? 'Change your road' : 'Choose your road', openRoads]])].map(([id, text, onclick]) => Object.assign(el('button', '', text), { type: 'button', id, onclick })));
-    wayCard.append(el('h3', '', 'Your road'), el('p', '', way ? `${way.title}: ${way.spot.name}, marked on the map.` : 'A captain can become a king.'), wayRow);
+    wayCard.append(el('h3', '', 'Your road'), el('p', '', way ? `${way.title}: ${way.spot.name}, marked on the map.` : `A captain can become a ${CL.campaign.character?.gender === 'woman' ? 'queen' : 'king'}.`), wayRow);
     extra.unshift(wayCard);
     // P12-22: the campaign's milestones, kept for the whole campaign (js/chronicle.js).
     const marks = CL.chronicle.milestoneList(CL.campaign);

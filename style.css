@@ -71,8 +71,11 @@ input,textarea,#debugPanel pre{-webkit-user-select:text;user-select:text;-webkit
 #heroPreview{width:72px;height:92px;background:#0b1620;border:1px solid #6d5a3a;flex:none}
 .createFields{display:flex;flex-direction:column;gap:6px;flex:1}
 .createFields label{display:flex;gap:8px;align-items:center}
-#heroName,#heroGender,#cheatPanel select{font:inherit;font-size:max(16px, calc(16px * var(--ui-scale)));padding:calc(6px * var(--ui-scale)) calc(8px * var(--ui-scale));min-height:calc(44px * var(--ui-grow));background:#0c1823;color:var(--ink);border:1px solid #b89b64;border-radius:6px}
+#heroName,#cheatPanel select{font:inherit;font-size:max(16px, calc(16px * var(--ui-scale)));padding:calc(6px * var(--ui-scale)) calc(8px * var(--ui-scale));min-height:calc(44px * var(--ui-grow));background:#0c1823;color:var(--ink);border:1px solid #b89b64;border-radius:6px}
 #heroName{flex:1;min-width:0}
+/* P17-41: a man or a woman, as two pictures */
+#heroGender button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;padding:3px calc(10px * var(--ui-scale)) 3px 3px}
+.genderPic{width:64px;height:64px;border-radius:5px;background:#0b1620}
 .choiceRow{display:flex;gap:6px;flex-wrap:wrap}
 .choiceRow button{min-height:calc(44px * var(--ui-grow));flex:1}
 .choiceRow button[aria-checked="true"]{border-color:#ffe7a8;background:linear-gradient(#8a7346,#4d3d22);box-shadow:0 0 0 2px #ffe7a855}
@@ -327,10 +330,10 @@ input,textarea,#debugPanel pre{-webkit-user-select:text;user-select:text;-webkit
 #beginChoices button{margin:0;flex:none}
 #stage[data-mode="create"] #overlay>.modal{width:min(94%,calc(760px * var(--ui-scale)))}
 #create .createFields{flex-direction:row;flex-wrap:wrap;margin-bottom:8px}
-#create .createFields label:first-child{flex:1 1 220px}
+#create .createFields label{flex:1 1 220px}
 .lookMore>summary{cursor:pointer;font-weight:bold;min-height:calc(44px * var(--ui-grow));display:flex;align-items:center}
 .lookMore .lookRow{margin-bottom:6px}
-@media(max-height:430px){#createSide{width:96px}#createPortrait{width:96px;height:96px}#stage[data-mode="create"] #overlay>.modal h1{font-size:var(--text-7);margin:0 0 4px}#createMain p{margin:3px 0}#createMain .setH{margin:4px 0 0}#beginChoices{gap:4px;margin-top:0}#beginChoices button{padding-top:4px;padding-bottom:4px}#create #strengthsEditor .strengths{gap:0}}
+@media(max-height:430px){.genderPic{width:48px;height:48px}#createSide{width:96px}#createPortrait{width:96px;height:96px}#stage[data-mode="create"] #overlay>.modal h1{font-size:var(--text-7);margin:0 0 4px}#createMain p{margin:3px 0}#createMain .setH{margin:4px 0 0}#beginChoices{gap:4px;margin-top:0}#beginChoices button{padding-top:4px;padding-bottom:4px}#create #strengthsEditor .strengths{gap:0}}
 .firstStepsList{list-style:none;margin:2px 0;padding:0}
 .firstStepsList li{line-height:var(--lh-text)}
 .firstStepsList li.done{opacity:.7}
@@ -893,7 +896,7 @@ button,
   border-color: var(--ui-edge);
   border-radius: 0;
 }
-:is(select, input[type="text"], textarea), #heroName, #heroGender, #importText {
+:is(select, input[type="text"], textarea), #heroName, #importText {
   background: var(--ui-header);
   color: var(--ink);
   border-color: var(--ui-edge);

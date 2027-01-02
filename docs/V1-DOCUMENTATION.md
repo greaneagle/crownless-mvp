@@ -28,7 +28,7 @@ Crownless is a single-player, top-down 2D warband RPG for the browser. You are a
 ### 2.1 Starting out
 You create a character with:
 - a **name** (up to 20 characters)
-- a **presentation** (man, woman or unspecified) and a **cloak colour** (crimson, forest, violet or ash)
+- a **man or a woman**, and a **cloak colour** (crimson, forest, violet or ash)
 - a **background**, which adds +1 to one attribute and +1 to one skill:
 
 | Background | Attribute | Skill | Flavour |

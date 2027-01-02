@@ -81,7 +81,7 @@ test('the hero, every companion, every lord and ruler, and the town’s speakers
   const U = CL.gfx.ui;
   const c = CL.campaign;
   for (const cloak of Object.keys(CL.gfx.fig.CLOAKS)) {
-    for (const gender of ['man', 'woman', 'unspecified']) {
+    for (const gender of ['man', 'woman']) {
       const L = U.heroLook({ cloak, gender, name: 'Aldric' });
       assert.equal(L.female, gender === 'woman');
       assert.ok(draws((ctx) => U.portrait(ctx, 0, 0, 80, L)).fill > 10, `${cloak} ${gender}`);
@@ -181,13 +181,13 @@ test('the icons: the ten stats and every trade good as vectors in the kit’s st
 test('P12-07: one look feeds the portrait and the figure; its signature changes with it, so no stale art', () => {
   const { CL } = loadGame();
   const c = CL.campaign;
-  c.character = CL.character.create({ name: 'Ada', gender: 'woman', origin: 'farmhand', look: { hair: '#b25a32', hairStyle: 'bun', beardStyle: 'short', eyes: '#638399', skin: '#7a4e33', cloak: '#2e2a2a', face: { shape: 'oval', eyes: 'almond', nose: 'broad', mouth: 'narrow', expression: 'grim' } } });
+  c.character = CL.character.create({ name: 'Ada', gender: 'man', origin: 'farmhand', look: { hair: '#b25a32', hairStyle: 'tied', beardStyle: 'short', eyes: '#638399', skin: '#7a4e33', cloak: '#2e2a2a', face: { shape: 'oval', eyes: 'almond', nose: 'broad', mouth: 'narrow', expression: 'grim' } } });
   const fig = CL.gfx.fig.heroFrom(c.character, c.equipment, { campaign: c });
   const por = CL.gfx.ui.heroLook(c.character, c.equipment, { campaign: c });
   for (const k of ['skin', 'hair', 'hairStyle', 'eyes', 'cloak', 'beardKind', 'beard', 'lookSig']) assert.equal(por[k], fig[k], k);
   assert.deepEqual({ ...por.face }, { ...CL.character.originalOf(c.character.look).face }, 'the original art draws the chosen face');
-  assert.deepEqual(JSON.parse(JSON.stringify(CL.gfx.fig.contractOf(fig))), JSON.parse(JSON.stringify({ hairStyle: 'bun', beardStyle: 'short', face: c.character.look.face, markings: [] })), 'the contract carries the choices');
-  // The beard the player chose shows on a woman (a choice, not a rule).
+  assert.deepEqual(JSON.parse(JSON.stringify(CL.gfx.fig.contractOf(fig))), JSON.parse(JSON.stringify({ hairStyle: 'tied', beardStyle: 'short', face: c.character.look.face, markings: [] })), 'the contract carries the choices');
+  // The beard the player chose shows.
   assert.equal(CL.gfx.fig.features(fig).beardKind, 2);
   // Each field changes the signature (what the map, town, battle and portrait caches are keyed by).
   const sig0 = fig.lookSig;

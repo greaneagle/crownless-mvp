@@ -7477,7 +7477,7 @@ The owner asked for a better first hour after the playtest review ([PLAYTEST-REV
 | P17-38 | S | none | ✅ 9.36.0 |
 | P17-39 | S–M | none | ✅ 9.36.0 |
 | P17-40 | L | none | ✅ 9.37.0 |
-| P17-41 | M | P17-40 | Specified |
+| P17-41 | M | P17-40 | Built on its branch; the owner's look is open |
 | P17-42 | M | P17-40, P17-41 | Specified; step 4 after question 12 |
 | P17-T | M–L | all accepted tasks | Owner gate |
 

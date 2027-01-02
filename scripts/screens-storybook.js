@@ -170,7 +170,7 @@ async function shoot(browser, profile, scene, dir) {
   await waitMode(page, 'title');
   await page.locator('#primaryBtn').click();
   await waitMode(page, 'create');
-  await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Aldo', strengths: {}, begin: 'full' })); // P17-04: the last step
+  await page.evaluate(() => window.Crownless.ui.setCreator({ name: 'Aldo', gender: 'man', strengths: {}, begin: 'full' })); // P17-04: the last step
   await page.evaluate(() => (window.Crownless.game.plainStart = true));
   await page.locator('#primaryBtn').click();
   await waitMode(page, 'settlement');

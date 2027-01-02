@@ -23,6 +23,9 @@ async function brightness(page, dx, { fog }) {
   }, { dx, fog });
 }
 
+/** P17-41: the man or the woman at the top of the look's step. */
+const pickGender = (page, name) => press(page, page.locator('#heroGender').getByRole('radio', { name, exact: true }));
+
 test('the fog of sight: darker beyond what you can see, as drawn within; night shrinks it; reduced effects turn it off', async ({ page }) => {
   await open(page);
   await newGame(page);
@@ -146,15 +149,15 @@ test('P14-08: the creator and Appearance offer every part of the look, painted s
   await press(page, '#primaryBtn');
   await waitMode(page, 'create');
   await game(page, (CL) => CL.ui.setCreator({ step: 'look', strengths: {} })); // P17-04: the second of the creator's steps
-  await page.locator('#heroGender').selectOption('man');
+  await pickGender(page, 'Man');
   const ed = page.locator('#lookEditor');
   await press(page, ed.locator('.lookMore > summary')); // the rest of the look
   const choose = (name) => press(page, ed.getByRole('radio', { name, exact: true }));
   // Every row is there, with every choice.
   const counts = await game(page, () => Object.fromEntries(['shape', 'eyes', 'nose', 'mouth', 'expression', 'markings', 'hairStyle', 'beard'].map((k) => [k, document.querySelectorAll(`#look-${k} button`).length])));
-  expect(counts).toEqual({ shape: 8, eyes: 6, nose: 6, mouth: 5, expression: 10, markings: 5, hairStyle: 15, beard: 7 });
-  // The lab's seed 9728740: the braided crown, blond, a goatee; and a chiselled, focused face, an arched nose, freckles and a brow scar.
-  await choose('Crown braid');
+  expect(counts).toEqual({ shape: 8, eyes: 6, nose: 6, mouth: 5, expression: 10, markings: 5, hairStyle: 9, beard: 7 });
+  // The lab's seed 9728740: curls (P17-41: a man's), blond, a goatee; and a chiselled, focused face, an arched nose, freckles and a brow scar.
+  await choose('Curls');
   await choose('Goatee');
   await choose('Hair: Fair');
   await choose('Face shape: Chiselled');
@@ -171,7 +174,7 @@ test('P14-08: the creator and Appearance offer every part of the look, painted s
   // The painted portrait and the painted figure, side by side.
   await expect(page.locator('#lookFace')).toHaveAttribute('data-portrait', 'painted', { timeout: 15_000 });
   await expect(page.locator('#heroPreview')).toHaveAttribute('data-portrait', 'v02');
-  const want = { hairStyle: 'braided-crown', beardStyle: 'goatee', hair: '#d9b36a', face: { shape: 'chiseled', eyes: 'almond', nose: 'arched', mouth: 'thin', expression: 'focused' }, markings: ['freckles', 'brow-scar'] };
+  const want = { hairStyle: 'court-curls', beardStyle: 'goatee', hair: '#d9b36a', face: { shape: 'chiseled', eyes: 'almond', nose: 'arched', mouth: 'thin', expression: 'focused' }, markings: ['freckles', 'brow-scar'] };
   // Randomise changes only the look; Reset; then choose again and begin.
   await page.locator('#heroName').fill('Seed');
   for (let i = 0; i < 3; i++) await press(page, '#lookRandom');
@@ -179,7 +182,7 @@ test('P14-08: the creator and Appearance offer every part of the look, painted s
   await expect(ed.locator('#look-shape [aria-checked="true"]')).toHaveCount(1);
   await press(page, '#lookReset');
   await expect(ed.getByRole('radio', { name: 'Steady' })).toHaveAttribute('aria-checked', 'true');
-  for (const n of ['Crown braid', 'Goatee', 'Hair: Fair', 'Face shape: Chiselled', 'Eye shape: Almond', 'Nose: Arched', 'Mouth: Thin', 'Expression: Focused']) await choose(n);
+  for (const n of ['Curls', 'Goatee', 'Hair: Fair', 'Face shape: Chiselled', 'Eye shape: Almond', 'Nose: Arched', 'Mouth: Thin', 'Expression: Focused']) await choose(n);
   await press(page, mark('Freckles'));
   await press(page, mark('Brow scar'));
   await game(page, (CL) => {
@@ -214,12 +217,13 @@ test('P17-40: a woman is offered four hairstyles more and small things to wear; 
   await waitMode(page, 'create');
   await game(page, (CL) => CL.ui.setCreator({ step: 'look', strengths: {} }));
   const ed = page.locator('#lookEditor');
-  await page.locator('#heroGender').selectOption('man');
+  await pickGender(page, 'Man');
   await press(page, ed.locator('.lookMore > summary'));
-  await expect(page.locator('#look-hairStyle button')).toHaveCount(15);
+  await expect(page.locator('#look-hairStyle button')).toHaveCount(9);
   await expect(page.locator('#look-ornaments')).toHaveCount(0);
-  await page.locator('#heroGender').selectOption('woman');
-  await expect(page.locator('#look-hairStyle button')).toHaveCount(19);
+  await pickGender(page, 'Woman');
+  await expect(page.locator('#look-hairStyle button')).toHaveCount(14);
+  await expect(page.locator('#look-beard')).toHaveCount(0); // P17-41
   const things = page.locator('#look-ornaments [role="checkbox"]');
   await expect(things).toHaveCount(3);
   await expect(page.locator('#look-ornaments [aria-checked="true"]')).toHaveCount(0);
@@ -237,4 +241,75 @@ test('P17-40: a woman is offered four hairstyles more and small things to wear; 
   await waitMode(page, 'settlement');
   const look = await game(page, () => JSON.parse(localStorage.getItem('crownless_save')).character.look);
   expect(look).toMatchObject({ hairStyle: 'low-knot', ornaments: ['earrings', 'comb'] });
+});
+
+test('P17-41: a man or a woman, as two pictures: each has their own hair and beards, and changing your mind twice changes nothing', async ({ page }, info) => {
+  await open(page);
+  await press(page, '#primaryBtn');
+  await waitMode(page, 'create');
+  await game(page, (CL) => CL.ui.setCreator({ step: 'look', strengths: {} }));
+  const ed = page.locator('#lookEditor');
+  const chosen = (row) => ed.locator(`${row} [aria-checked="true"]`);
+  await expect(page.locator('#heroGender [role="radio"]')).toHaveText(['Man', 'Woman']);
+  await expect(page.locator('#heroGender [aria-checked="true"]')).toHaveCount(1); // one of them, by chance
+  for (const pic of await page.locator('#heroGender canvas').all()) await expect(pic).toHaveAttribute('data-portrait', 'painted', { timeout: 15_000 });
+  await pickGender(page, 'Man');
+  await page.locator('#heroName').fill('Ada');
+  await press(page, ed.locator('.lookMore > summary'));
+  const choose = (name) => press(page, ed.getByRole('radio', { name, exact: true }));
+  for (const n of ['Bald', 'Forked', 'Skin: Brown', 'Eyes: Blue', 'Nose: Arched']) await choose(n);
+  await pickGender(page, 'Woman');
+  await expect(chosen('#look-hairStyle')).toHaveText('Short'); // the nearest she has
+  await expect(page.locator('#look-beard')).toHaveCount(0);
+  await expect(ed.getByRole('radio', { name: 'Skin: Brown', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(ed.getByRole('radio', { name: 'Nose: Arched', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await choose('Two braids');
+  await press(page, ed.getByRole('checkbox', { name: 'Ribbon', exact: true }));
+  await pickGender(page, 'Man');
+  await expect(chosen('#look-hairStyle')).toHaveText('Bald');
+  await expect(chosen('#look-beard')).toHaveText('Forked');
+  await pickGender(page, 'Woman');
+  await expect(chosen('#look-hairStyle')).toHaveText('Two braids');
+  await expect(chosen('#look-ornaments')).toHaveText('Ribbon');
+  await expect(page.locator('#heroName')).toHaveValue('Ada');
+  // Randomise keeps the one you picked.
+  for (let i = 0; i < 6; i++) {
+    await press(page, '#lookRandom');
+    await expect(page.locator('#heroGender [aria-checked="true"]')).toHaveText('Woman');
+    await expect(page.locator('#look-beard')).toHaveCount(0);
+  }
+  // Nothing wider than the page; the pictures fit beside or above the name.
+  expect(await page.locator('#createMain').evaluate((m) => m.scrollWidth <= m.clientWidth + 1)).toBe(true);
+  await page.locator('#heroGender').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('gender.png') });
+  await game(page, (CL) => {
+    CL.game.plainStart = true;
+    CL.ui.setCreator({ step: 'begin' });
+  });
+  await press(page, '#primaryBtn'); // Begin
+  await waitMode(page, 'settlement');
+  expect(await game(page, (CL) => CL.campaign.character.gender)).toBe('woman');
+  await openSheet(page);
+  if (await isWide(page)) await sheetPart(page, 'look');
+  else await page.locator('#sheetLook > summary').click();
+  await expect(page.locator('#sheetlook-hairStyle button')).toHaveCount(14);
+  await expect(page.locator('#sheetlook-beard')).toHaveCount(0);
+});
+
+test('P17-41: the recommended captain is a man or a woman, by chance and evenly, and stays the same while you look', async ({ page }) => {
+  await open(page);
+  const seen = new Set();
+  for (const roll of [0.2, 0.8]) {
+    await game(page, (CL, r) => {
+      const real = Math.random;
+      Math.random = () => r;
+      CL.ui.changeMode('title');
+      CL.game.newGame = true;
+      CL.ui.changeMode('create');
+      Math.random = real;
+    }, roll);
+    await waitMode(page, 'create');
+    seen.add(await page.locator('#createPortrait').getAttribute('data-gender'));
+  }
+  expect([...seen].sort()).toEqual(['man', 'woman']);
 });

@@ -153,36 +153,36 @@
       { name: 'Black', color: '#2e2a2a' }
     ],
     // P14-08: every id of the appearance contract (js/character.js), in the order the editor shows them.
+    // P17-41: `for` says whose list a choice is on, men's or women's (none: both), and `near` what it turns into on the other's.
     hairStyles: [
       { id: 'short', name: 'Short' },
-      { id: 'crop', name: 'Crop' },
-      { id: 'side-part', name: 'Side part' },
-      { id: 'fringe', name: 'Fringe' },
-      { id: 'receding', name: 'Receding' },
+      { id: 'crop', name: 'Crop', for: 'men', near: 'short' },
+      { id: 'side-part', name: 'Side part', for: 'men', near: 'short' },
+      { id: 'fringe', name: 'Fringe', for: 'men', near: 'short' },
+      { id: 'receding', name: 'Receding', for: 'men', near: 'short' },
       { id: 'court-curls', name: 'Curls' },
       { id: 'long', name: 'Long' },
-      { id: 'half-up', name: 'Half up' },
-      { id: 'waves', name: 'Waves' },
+      { id: 'half-up', name: 'Half up', for: 'women', near: 'long' },
+      { id: 'waves', name: 'Waves', for: 'women', near: 'long' },
       { id: 'tied', name: 'Tied' },
-      { id: 'bun', name: 'Bun' },
-      { id: 'braid', name: 'Braid' },
-      { id: 'double-braid', name: 'Two braids' },
-      { id: 'braided-crown', name: 'Crown braid' },
-      // P17-40: offered to women.
-      { id: 'bob', name: 'Bob', for: 'women' },
-      { id: 'over-shoulder', name: 'Over the shoulder', for: 'women' },
-      { id: 'low-knot', name: 'Low knot', for: 'women' },
-      { id: 'wrapped-braid', name: 'Wrapped braid', for: 'women' },
-      { id: 'bald', name: 'Bald' }
+      { id: 'bun', name: 'Bun', for: 'women', near: 'tied' },
+      { id: 'braid', name: 'Braid', for: 'women', near: 'tied' },
+      { id: 'double-braid', name: 'Two braids', for: 'women', near: 'tied' },
+      { id: 'braided-crown', name: 'Crown braid', for: 'women', near: 'tied' },
+      { id: 'bob', name: 'Bob', for: 'women', near: 'long' },
+      { id: 'over-shoulder', name: 'Over the shoulder', for: 'women', near: 'long' },
+      { id: 'low-knot', name: 'Low knot', for: 'women', near: 'tied' },
+      { id: 'wrapped-braid', name: 'Wrapped braid', for: 'women', near: 'tied' },
+      { id: 'bald', name: 'Bald', for: 'men', near: 'short' }
     ],
     beards: [
       { id: 'clean', name: 'None' },
-      { id: 'stubble', name: 'Stubble' },
-      { id: 'moustache', name: 'Moustache' },
-      { id: 'goatee', name: 'Goatee' },
-      { id: 'short', name: 'Short beard' },
-      { id: 'full', name: 'Full beard' },
-      { id: 'forked', name: 'Forked' }
+      { id: 'stubble', name: 'Stubble', for: 'men', near: 'clean' },
+      { id: 'moustache', name: 'Moustache', for: 'men', near: 'clean' },
+      { id: 'goatee', name: 'Goatee', for: 'men', near: 'clean' },
+      { id: 'short', name: 'Short beard', for: 'men', near: 'clean' },
+      { id: 'full', name: 'Full beard', for: 'men', near: 'clean' },
+      { id: 'forked', name: 'Forked', for: 'men', near: 'clean' }
     ],
     // P14-08: the face's parts, each its own row under the named faces (`label` names the row).
     faceParts: [
@@ -218,7 +218,7 @@
       border: { shape: { chiseled: 2, tapered: 2 }, eyes: { downturned: 2 }, nose: { arched: 2, broad: 1 }, mouth: { thin: 1, wide: 1 } }
     },
     // P17-40: small things a woman may wear, none by default. A ribbon takes the cloak's colour.
-    ornaments: [{ id: 'earrings', name: 'Earrings' }, { id: 'ribbon', name: 'Ribbon' }, { id: 'comb', name: 'Comb' }],
+    ornaments: [{ id: 'earrings', name: 'Earrings', for: 'women' }, { id: 'ribbon', name: 'Ribbon', for: 'women' }, { id: 'comb', name: 'Comb', for: 'women' }],
     markings: [
       { id: 'freckles', name: 'Freckles' },
       { id: 'brow-scar', name: 'Brow scar' },

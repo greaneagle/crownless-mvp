@@ -76,7 +76,7 @@ declare global {
 
   interface Character {
     name: string;
-    gender: 'man' | 'woman' | 'unspecified';
+    gender: 'man' | 'woman';
     cloak: string;
     origin: ContentId;
     attributes: Record<string, number>;

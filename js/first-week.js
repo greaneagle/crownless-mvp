@@ -231,7 +231,7 @@
   /** The four rungs, lowest first: [{ id, name, text, state: 'done' | 'now' | 'next' | 'later' }]. */
   function rungs(c = camp()) {
     const at = CL.tips.STAGES.indexOf(CL.tips.stage(c));
-    return CL.tips.STAGES.map((id, i) => ({ id, name: RUNGS[id][0], text: RUNGS[id][1], state: i < at ? 'done' : i === at ? 'now' : i === at + 1 ? 'next' : 'later' }));
+    return CL.tips.STAGES.map((id, i) => ({ id, name: id === 'lord' && c.character?.gender === 'woman' ? 'Lady' : RUNGS[id][0], text: RUNGS[id][1], state: i < at ? 'done' : i === at ? 'now' : i === at + 1 ? 'next' : 'later' }));
   }
 
   // ---- Your road ----
